@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.domain.model.keys;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +38,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
  *     player; only players with {@link #permission} (or ControlCore's {@code keys.server} node) can use it
  * @param permission full permission node a player needs to see and use the action; empty means everyone (for
  *     server-run actions: ControlCore's {@code <base>.keys.server})
+ * @param repeatCooldown how long after running the action its keys are ignored for the same player
  */
 public record KeyAction(
         SettingId id,
@@ -47,7 +49,11 @@ public record KeyAction(
         KeyBinds defaultKeys,
         boolean blocksGameAction,
         boolean runsAsServer,
-        Optional<String> permission) {
+        Optional<String> permission,
+        Duration repeatCooldown) {
+
+    /** How long an action's keys are ignored after it ran, unless {@link #repeatCooldown(Duration)} changes it. */
+    public static final Duration DEFAULT_REPEAT_COOLDOWN = Duration.ofMillis(250);
 
     /**
      * Creates a key action; prefer {@link #of(String, String)} and the builder methods. The command is normalized
@@ -62,7 +68,9 @@ public record KeyAction(
      * @param blocksGameAction whether the game's own action of the pressed key is cancelled
      * @param runsAsServer whether the command runs as the server console
      * @param permission permission node needed to use the action, or empty for everyone
-     * @throws DomainException if an argument is {@code null}, the display name is blank or the command is empty
+     * @param repeatCooldown how long the keys are ignored after the action ran; zero or more
+     * @throws DomainException if an argument is {@code null}, the display name is blank, the command is empty or
+     *     the cooldown is negative
      */
     public KeyAction {
         Guard.notNull(id, "id");
@@ -78,6 +86,47 @@ public record KeyAction(
             throw new DomainException("The command of key action " + id + " is empty");
         }
         permission = permission.map(String::strip).filter(node -> !node.isEmpty());
+        Guard.notNull(repeatCooldown, "repeatCooldown");
+        if (repeatCooldown.isNegative()) {
+            throw new DomainException("The repeat cooldown of key action " + id + " is negative");
+        }
+    }
+
+    /**
+     * Creates a key action with the default repeat cooldown; kept for mods built before API 2.6.0.
+     *
+     * @param id unique id, {@code modId:action}
+     * @param nameText the display name; its English text must not be blank
+     * @param descriptionText one sentence explaining the action; may be empty
+     * @param command chat command to run, or empty
+     * @param onPress code to run, or empty
+     * @param defaultKeys default bindings
+     * @param blocksGameAction whether the game's own action of the pressed key is cancelled
+     * @param runsAsServer whether the command runs as the server console
+     * @param permission permission node needed to use the action, or empty for everyone
+     * @throws DomainException if an argument is {@code null}, the display name is blank or the command is empty
+     */
+    public KeyAction(
+            SettingId id,
+            Text nameText,
+            Text descriptionText,
+            Optional<String> command,
+            Optional<Consumer<PlayerId>> onPress,
+            KeyBinds defaultKeys,
+            boolean blocksGameAction,
+            boolean runsAsServer,
+            Optional<String> permission) {
+        this(
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                DEFAULT_REPEAT_COOLDOWN);
     }
 
     /**
@@ -104,7 +153,8 @@ public record KeyAction(
                 KeyBinds.UNBOUND,
                 true,
                 false,
-                Optional.empty());
+                Optional.empty(),
+                DEFAULT_REPEAT_COOLDOWN);
     }
 
     /**
@@ -128,7 +178,16 @@ public record KeyAction(
      */
     public KeyAction displayName(Text name) {
         return new KeyAction(
-                id, name, descriptionText, command, onPress, defaultKeys, blocksGameAction, runsAsServer, permission);
+                id,
+                name,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -152,7 +211,16 @@ public record KeyAction(
      */
     public KeyAction describedAs(Text text) {
         return new KeyAction(
-                id, nameText, text, command, onPress, defaultKeys, blocksGameAction, runsAsServer, permission);
+                id,
+                nameText,
+                text,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -191,7 +259,8 @@ public record KeyAction(
                 defaultKeys,
                 blocksGameAction,
                 runsAsServer,
-                permission);
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -213,7 +282,8 @@ public record KeyAction(
                 defaultKeys,
                 blocksGameAction,
                 runsAsServer,
-                permission);
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -265,7 +335,16 @@ public record KeyAction(
      */
     public KeyAction keepGameAction() {
         return new KeyAction(
-                id, nameText, descriptionText, command, onPress, defaultKeys, false, runsAsServer, permission);
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                false,
+                runsAsServer,
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -277,7 +356,16 @@ public record KeyAction(
      */
     public KeyAction runAsServer() {
         return new KeyAction(
-                id, nameText, descriptionText, command, onPress, defaultKeys, blocksGameAction, true, permission);
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                true,
+                permission,
+                repeatCooldown);
     }
 
     /**
@@ -298,7 +386,31 @@ public record KeyAction(
                 defaultKeys,
                 blocksGameAction,
                 runsAsServer,
-                Optional.of(node));
+                Optional.of(node),
+                repeatCooldown);
+    }
+
+    /**
+     * Sets how long the keys are ignored after the action ran for a player (250 ms by default), for example a
+     * shorter time for actions pressed in quick sequences.
+     *
+     * @param cooldown the time to ignore repeats; zero turns it off
+     * @return a copy with the new cooldown
+     * @throws DomainException if {@code cooldown} is {@code null} or negative
+     * @since API 2.6.0
+     */
+    public KeyAction repeatCooldown(Duration cooldown) {
+        return new KeyAction(
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                cooldown);
     }
 
     /**
@@ -342,6 +454,15 @@ public record KeyAction(
 
     private KeyAction withDefaults(KeyBinds binds) {
         return new KeyAction(
-                id, nameText, descriptionText, command, onPress, binds, blocksGameAction, runsAsServer, permission);
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                binds,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                repeatCooldown);
     }
 }

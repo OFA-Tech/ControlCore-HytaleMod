@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+API 2.6.0: additions only.
+
+### Added
+- **Player data for mods**: `api.playerData()` stores text per player and mod in `players.json`.
+- **Permission check for mods**: `api.permissions().has(player, node)`.
+- **Repeat cooldown per key action**: `KeyAction.repeatCooldown(Duration)`; the default stays 250 ms.
+
 ## 0.21.0 - 2026-11-06
 
 Beta for Hytale `>=0.7.2 <0.8.0` (tested on 0.7.6). API 2.5.0: additions only, so mods built for 2.0.0 and later keep working. No migration needed; as always, back up `mods/OFATech_ControlCore/` first. Restoring a backup replaces the world folder at the next start; the previous universe is always kept as `universe-before-restore-<date>`.

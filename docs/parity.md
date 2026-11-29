@@ -261,7 +261,8 @@ Exception: panel and command only. Players need `ofatech.controlcore.debug`.
 
 These describe or plumb a mod's own integration and have no panel button or command, so `ParityDocTest` allow-lists
 them: `actingFor` and `register`/`unregister` on every section, `events()`, `scheduler()`, `sessions()`, `actions()`
-(automation actions and triggers a mod adds), `settings().setModName`, `settings().modName`,
+(automation actions and triggers a mod adds), `playerData()` (a mod's own values per player), `permissions().has`
+(a mod checking its own nodes), `settings().setModName`, `settings().modName`,
 `settings().setCategoryPermission`, `settings().categoryPermission`, `settings().onAnyChange`, `players().rights`, and
 the chat/title helpers `notifications().message`, `broadcast`, `toAdmins`, `title`, `titleAll` (automation rules
 send these as actions).

@@ -33,6 +33,17 @@ public interface PermissionsApi {
     PermissionsApi actingFor(PlayerId player);
 
     /**
+     * Returns whether a player has a permission node, as the server's permission system answers it (operators have
+     * every node). Not limited by {@link #actingFor(PlayerId)}.
+     *
+     * @param player the player to check
+     * @param node the full permission node, for example {@code homes.use}
+     * @return whether the player has the node; {@code false} if an argument is {@code null} or the node is blank
+     * @since API 2.6.0
+     */
+    boolean has(PlayerId player, String node);
+
+    /**
      * Lists every target a rule can be set on, as the Permissions tab does: each mod, then its categories and
      * settings, with the rule an admin set on each.
      *

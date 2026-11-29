@@ -311,6 +311,17 @@ lists the player may not see are empty. `players().teleportTo` and `bring` move 
 `actingFor`. The input probe and "Detect key" are not part of the API. Details:
 [Server management API](https://github.com/OFA-Tech/ControlCore-HytaleMod/wiki/Server-Management-API).
 
+## Player data, permission checks and fast keys (API 2.6.0)
+
+For mods that keep state per player and react to quick key presses:
+
+- `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
+  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `remove`. Store one value per feature
+  (for example a JSON document). A mod id cannot contain `:`, so mods cannot read each other's keys or ControlCore's.
+- `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
+- `KeyAction.repeatCooldown(Duration)`: how long an action's keys are ignored after it ran for a player. The default
+  stays 250 ms; give a shorter time (or zero) to actions pressed in quick sequences.
+
 ## Maintenance and announcements (API 2.5.0)
 
 `server()` reads and switches maintenance mode (`maintenance()`, `setMaintenance(on, MaintenanceOptions)`); turning it

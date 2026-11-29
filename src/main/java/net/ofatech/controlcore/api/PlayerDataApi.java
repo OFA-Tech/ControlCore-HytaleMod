@@ -1,0 +1,53 @@
+package net.ofatech.controlcore.api;
+
+import java.util.Optional;
+import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.model.PlayerId;
+
+/**
+ * A small text store per player for other mods, kept in ControlCore's {@code players.json} and saved every few
+ * minutes and at shutdown. Each mod sees only its own keys. Store one value per feature (for example a JSON
+ * document), not one per field. Get it with {@link ControlCoreApi#playerData()}.
+ *
+ * <pre>{@code
+ * PlayerDataApi data = api.playerData();
+ * data.put(playerId, "homes", "list", json);
+ * Optional<String> saved = data.get(playerId, "homes", "list");
+ * }</pre>
+ *
+ * @since API 2.6.0
+ */
+public interface PlayerDataApi {
+
+    /**
+     * Reads a value.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @return the stored text, or empty if there is none
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    Optional<String> get(PlayerId player, String modId, String key);
+
+    /**
+     * Stores a value, replacing the one already there.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @param value the text to store
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    void put(PlayerId player, String modId, String key, String value);
+
+    /**
+     * Removes a value; does nothing if there is none.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    void remove(PlayerId player, String modId, String key);
+}
