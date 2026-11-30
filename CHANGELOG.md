@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-API 2.6.0: additions only.
+API 2.6.0: additions only. Built and tested against Hytale server 0.7.7; the manifest range stays `>=0.7.2 <0.8.0`.
 
 ### Added
 - **Player data for mods**: `api.playerData()` stores text per player and mod in `players.json`.
