@@ -5,6 +5,7 @@
 API 2.6.0: additions only. Built and tested against Hytale server 0.7.7; the manifest range stays `>=0.7.2 <0.8.0`.
 
 ### Added
+- **Input probe shows how an interaction ends**: `/cc-input-probe` now prints a line when an interaction chain changes state (for example `NotFinished -> Finished`), to see whether a held key or button is reported being let go.
 - **Player data for mods**: `api.playerData()` stores text per player and mod in `players.json`.
 - **Permission check for mods**: `api.permissions().has(player, node)`.
 - **Repeat cooldown per key action**: `KeyAction.repeatCooldown(Duration)`; the default stays 250 ms.
