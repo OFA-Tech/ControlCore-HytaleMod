@@ -4,14 +4,18 @@ import com.hypixel.hytale.component.ComponentRegistryProxy;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.event.EventRegistry;
+import com.hypixel.hytale.protocol.MouseButtonEvent;
+import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.server.core.event.events.player.AddPlayerToWorldEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
+import com.hypixel.hytale.server.core.event.events.player.PlayerMouseButtonEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
+import net.ofatech.controlcore.domain.event.PlayerMouseButton;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Ids;
 
@@ -33,6 +37,7 @@ public final class HytaleGameEvents {
         registry.register(PlayerDisconnectEvent.class, (PlayerDisconnectEvent event) -> onDisconnect(event));
         entities.registerSystem(new GameModeChangeSystem(publisher));
         registry.registerGlobal(AddPlayerToWorldEvent.class, (AddPlayerToWorldEvent event) -> onEnterWorld(event));
+        registry.registerGlobal(PlayerMouseButtonEvent.class, (PlayerMouseButtonEvent event) -> onMouse(event));
     }
 
     private void onReady(PlayerReadyEvent event) {
@@ -55,6 +60,15 @@ public final class HytaleGameEvents {
         if (ref != null) {
             publisher.publish(
                     new PlayerEnteredWorld(Ids.player(ref), event.getWorld().getName()));
+        }
+    }
+
+    private void onMouse(PlayerMouseButtonEvent event) {
+        PlayerRef ref = event.getPlayerRefComponent();
+        MouseButtonEvent button = event.getMouseButton();
+        if (ref != null && button != null && button.mouseButtonType != null && button.state != null) {
+            publisher.publish(new PlayerMouseButton(
+                    Ids.player(ref), button.mouseButtonType.name(), button.state == MouseButtonState.Pressed));
         }
     }
 

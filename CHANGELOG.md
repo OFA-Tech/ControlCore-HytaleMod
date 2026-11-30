@@ -5,6 +5,7 @@
 API 2.6.0: additions only. Built and tested against Hytale server 0.7.7; the manifest range stays `>=0.7.2 <0.8.0`.
 
 ### Added
+- **Mouse buttons, pressed and let go**: the event `PlayerMouseButton(player, button, pressed)` is published when the game reports a mouse button, so a mod can tell how long one was held. Not yet seen in a running game.
 - **Input probe shows how an interaction ends**: `/cc-input-probe` now prints a line when an interaction chain changes state (for example `NotFinished -> Finished`), to see whether a held key or button is reported being let go.
 - **Player data for mods**: `api.playerData()` stores text per player and mod in `players.json`.
 - **Permission check for mods**: `api.permissions().has(player, node)`.

@@ -313,6 +313,9 @@ lists the player may not see are empty. `players().teleportTo` and `bring` move 
 
 ## Player data, permission checks and fast keys (API 2.6.0)
 
+The event `PlayerMouseButton(player, button, pressed)` reports a mouse button being pressed and let go, when the
+game reports it. It is the only input that tells a release.
+
 For mods that keep state per player and react to quick key presses:
 
 - `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
