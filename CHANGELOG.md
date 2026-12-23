@@ -19,8 +19,8 @@ API 2.6.0: additions only. For Hytale `>=0.8.0 <0.9.0`; servers still on 0.7 sta
   setting turns it off too), badges, facts, the death rule and recent messages.
 - **Open inventory**: look at an online player's live hotbar, storage, backpack, armor and utility slots in the game's
   own window, without being able to move anything. A button on Details, `/cc-inventory-open <player>` and
-  `players().openInventory`. History records who looked into whose inventory, and the window closes when the viewer
-  loses the permission.
+  `players().openInventory`. History records who looked into whose inventory (also with `/cc-inventory`), and the window
+  closes when the viewer loses the permission.
 - **Event for every change**: `ChangeRecorded` tells mods about anything that enters the change history (bans, mutes,
   groups, death rules, permissions, mods, maintenance, announcements, backups, settings, keys).
 - **Input probe shows how an interaction ends**: `/cc-input-probe` now prints a line when an interaction chain changes state (for example `NotFinished -> Finished`), to see whether a held key or button is reported being let go.

@@ -90,7 +90,7 @@ The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` n
 | `/cc-group-perm <give\|take> <group> <node>` | admins | give a group a permission node or take it away |
 | `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players` or bans | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
-| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries |
+| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries; recorded in History |
 | `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` | look at an online player's hotbar, storage, backpack, armor and utility slots (in that order) in the game's own window; nothing can be taken or moved. You must be in the same world |
 | `/cc-chat` | `ofatech.controlcore.players` | the last 50 chat messages |
 

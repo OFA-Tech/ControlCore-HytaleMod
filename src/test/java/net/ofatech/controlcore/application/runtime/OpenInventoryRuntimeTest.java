@@ -137,6 +137,24 @@ class OpenInventoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void readingItAsTextIsRecordedToo() {
+        platform.commands.run("cc-inventory", moderator, Map.of("player", "Builder"));
+
+        ChangeRecord look = platform.changeLog.records.getLast();
+        assertThat(look.target()).startsWith("player:inventory:").endsWith(":Builder");
+        assertThat(look.actor().player()).contains(moderator.id());
+
+        int before = platform.changeLog.records.size();
+        platform.commands.run("cc-inventory", moderator, Map.of("player", "Admin"));
+        platform.commands.run("cc-inventory", admin, Map.of("player", "Admin"));
+        platform.commands.run("cc-player", moderator, Map.of("player", "Builder"));
+        assertThat(platform.changeLog.records).hasSize(before);
+
+        platform.commands.runAsConsole("cc-inventory", Map.of("player", "Builder"));
+        assertThat(platform.changeLog.records).hasSize(before + 1);
+    }
+
+    @Test
     void lookingAtYourselfOrNotAtAllIsNotRecorded() {
         int before = platform.changeLog.records.size();
 

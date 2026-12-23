@@ -170,16 +170,22 @@ public final class PlayerControl {
         return admin.openInventory(viewer, owner).thenApply(look -> switch (look) {
             case OPENED -> {
                 watchInventories();
-                if (!viewer.equals(owner)) {
-                    ChangeContext.as(attribution, () -> {
-                        history.record(Kind.PLAYER, PlayerChange.INVENTORY.target(owner, name), "", "opened", false);
-                        return null;
-                    });
-                }
+                recordLook(Optional.of(viewer), owner, attribution);
                 yield Result.success(tr.t("controlcore.players.inventory_opened", "player", name));
             }
             case OTHER_WORLD -> Result.failure(PlayerErrors.otherWorld(name));
             case FAILED -> Result.failure(PlayerErrors.failed());
+        });
+    }
+
+    void recordLook(Optional<PlayerId> viewer, PlayerId owner, ChangeContext.Attribution attribution) {
+        if (viewer.filter(owner::equals).isPresent()) {
+            return;
+        }
+        String target = PlayerChange.INVENTORY.target(owner, directory.nameOf(owner));
+        ChangeContext.as(attribution, () -> {
+            history.record(Kind.PLAYER, target, "", "opened", false);
+            return null;
         });
     }
 

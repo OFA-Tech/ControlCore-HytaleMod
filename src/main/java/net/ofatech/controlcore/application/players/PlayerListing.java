@@ -314,6 +314,10 @@ public final class PlayerListing {
         return directory.nameOf(id);
     }
 
+    boolean online(PlayerId id) {
+        return directory.online(id);
+    }
+
     List<PlayersView.ChatLine> recentChat() {
         return chatLines(chat.last(RecentChat.SHOWN));
     }

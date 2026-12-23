@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.players;
 
 import java.util.Optional;
 import net.ofatech.controlcore.application.bans.BansService;
+import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -62,6 +63,12 @@ public final class PlayersService {
 
     void enteredWorld(PlayerId player) {
         control.closeInventories(player);
+    }
+
+    void readInventory(Optional<PlayerId> viewer, PlayerId owner, ChangeContext.Attribution attribution) {
+        if (listing.online(owner)) {
+            control.recordLook(viewer, owner, attribution);
+        }
     }
 
     public PlayersView viewedBy(PlayerId viewer) {

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
+import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -41,6 +42,10 @@ public final class PlayerCommands {
 
     boolean maySee(CommandContext context) {
         return players.maySee(who(context));
+    }
+
+    void readInventory(CommandContext context, String owner, ChangeContext.Attribution attribution) {
+        PlayerDirectory.parse(owner).ifPresent(id -> players.readInventory(who(context), id, attribution));
     }
 
     Translator tr(CommandContext context) {
