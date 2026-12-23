@@ -26,4 +26,6 @@ public interface AnnouncementsView {
     Result<String> move(String id, int by);
 
     Result<String> send(String id);
+
+    Result<String> sendNext();
 }

@@ -249,7 +249,7 @@ With an empty hand the client only reports keys the hand has an interaction for.
 interaction for right click, abilities 1, 2 and 4 and dodge, so those keys can be bound too. Weapons and tools keep
 their own abilities. Turn it off if another mod changes the empty hand (`Server/Item/Unarmed/Interactions`).
 
-ControlCore registers `controlcore:open-preferences` (runs `/prefs`, default `CTRL + F`).
+ControlCore registers `controlcore:open-preferences` (default `CTRL + F`): it opens the whole panel for players who may use an admin tab, and `/prefs` for everyone else.
 
 ## HUD (API 2.0.0)
 

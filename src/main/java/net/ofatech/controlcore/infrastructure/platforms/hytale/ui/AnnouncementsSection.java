@@ -19,6 +19,7 @@ final class AnnouncementsSection {
 
     private static final String TOGGLE_ALL = "AnnounceToggleAll";
     private static final String SAVE = "AnnounceSave";
+    private static final String SEND_NEXT = "AnnounceSendNext";
     private static final String ADD = "AnnounceAdd";
     private static final String TOGGLE = "AnnounceItemToggle";
     private static final String UP = "AnnounceUp";
@@ -68,6 +69,8 @@ final class AnnouncementsSection {
         commands.set("#AnnounceText.PlaceholderText", tr.t("controlcore.panel.announce.text_hint"));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#AnnounceToggle", EventData.of(PanelAction.KEY, TOGGLE_ALL));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating, "#AnnounceSendNext", EventData.of(PanelAction.KEY, SEND_NEXT));
         EventData save = new EventData().append(PanelAction.KEY, SAVE);
         for (String field : SETTINGS) {
             save.append("@Announce" + field, "#Announce" + field + ".Value");
@@ -125,6 +128,7 @@ final class AnnouncementsSection {
             case UP -> refreshAfter(view.move(text(action.id), -1));
             case DOWN -> refreshAfter(view.move(text(action.id), 1));
             case SEND -> footer(view.send(text(action.id)));
+            case SEND_NEXT -> footer(view.sendNext());
             case REMOVE -> remove(text(action.id));
             default -> {
                 return false;

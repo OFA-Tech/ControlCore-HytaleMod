@@ -118,5 +118,5 @@ Create a bind that runs any command:
 
 | Id | Does | Default |
 |---|---|---|
-| `controlcore:open-preferences` | runs `/prefs` | `ctrl+f` |
+| `controlcore:open-preferences` | opens the panel: every tab for admins, `/prefs` for players | `ctrl+f` |
 | `controlcore:toggle-hud` | hides or shows the whole HUD | none |

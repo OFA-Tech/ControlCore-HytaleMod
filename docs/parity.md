@@ -155,7 +155,7 @@ Rotating announcements, in the Automation tab's **Announcements** view. Players 
 | Move an announcement | Announcements row: Up / Down | `/cc-announce-move <id> <up or down>` | `announcements().move` |
 | Turn announcements on or off | Announcements: Turn announcements on / off | `/cc-announce-toggle <on or off>` | `announcements().setSettings` |
 | Interval, order, channel, minimum players | Announcements: fields, Save settings | `/cc-announce-set [--interval=] [--order=] [--channel=] [--min-players=]` | `announcements().setSettings` |
-| Send the next one now | - (each row has Send now) | `/cc-announce-now` | `announcements().sendNow` |
+| Send the next one now | Announcements: Send next now | `/cc-announce-now` | `announcements().sendNow` |
 | Send one announcement now | Announcements row: Send now | `/cc-announce-now --id=<id>` | `announcements().send` |
 ## Backups & restarts
 
@@ -246,8 +246,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | Is the panel available | — | — | `controlPanel().isAvailable` |
-| Open the admin panel | CustomInventory: ControlCore button | `/open-admin-config` | `controlPanel().open` |
-| Open my preferences | CustomInventory: ControlCore button (players) | `/prefs` | `controlPanel().open` (preference tabs) |
+| Open the admin panel | Ctrl + F (can be changed in Keymaps); CustomInventory: ControlCore button | `/open-admin-config` | `controlPanel().open` |
+| Open my preferences | Ctrl + F (players); CustomInventory: ControlCore button (players) | `/prefs` | `controlPanel().open` (preference tabs) |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools

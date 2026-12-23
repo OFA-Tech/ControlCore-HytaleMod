@@ -33,11 +33,10 @@ class KeysRuntimeTest extends RuntimeTestBase {
         var list = platform.commands.run("cc-keys", player, Map.of());
 
         assertThat(bind.isSuccess()).isTrue();
-        assertThat(platform.commandRunner.runs)
-                .extracting(run -> run.command())
-                .containsExactly("home", "prefs", "home");
+        assertThat(platform.commandRunner.runs).extracting(run -> run.command()).containsExactly("home", "home");
+        assertThat(platform.controlPanel.players()).containsExactly(player.id());
         assertThat(list.value().text().orElseThrow())
-                .contains("Go home: CTRL + F (yours)", "Open my preferences: CTRL + F");
+                .contains("Go home: CTRL + F (yours)", "Open ControlCore: CTRL + F");
         assertThat(platform.commands.commands.get("cc-bind-server").spec().permission())
                 .isPresent();
     }

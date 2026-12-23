@@ -95,6 +95,19 @@ class AnnouncementsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void thePanelSendsTheNextOneInTurn() {
+        api().add("One");
+        api().add("Two");
+        platform.commands.run(COMMAND, admin, Map.of());
+        var view = platform.controlPanel.lastContent.announcements().orElseThrow();
+
+        assertThat(view.sendNext().isSuccess()).isTrue();
+        assertThat(view.sendNext().isSuccess()).isTrue();
+
+        assertThat(platform.messenger.broadcasts).containsExactly("One", "Two");
+    }
+
+    @Test
     void playersNeedTheRight() {
         PlayerInfo guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(guest.id(), List.of("admin", "settings", "announcements"));

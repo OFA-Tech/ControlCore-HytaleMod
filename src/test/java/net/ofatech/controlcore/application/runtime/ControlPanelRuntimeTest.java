@@ -9,6 +9,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.model.mods.ModDependency;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
@@ -48,6 +49,28 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         assertThat(result.isSuccess()).isTrue();
         assertThat(platform.controlPanel.players()).containsExactly(player.id());
         assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.PLAYER_PREFERENCES);
+    }
+
+    @Test
+    void thePanelKeyOpensTheWholePanelForAdminsAndPreferencesForPlayers() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo admin = platform.players.join("Admin");
+        PlayerInfo guest = platform.players.join("Guest");
+        platform.deniedNodesFor.put(
+                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+
+        pressPanelKey(admin);
+        assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);
+
+        pressPanelKey(guest);
+        assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.PLAYER_PREFERENCES);
+        assertThat(platform.controlPanel.players()).containsExactly(admin.id(), guest.id());
+    }
+
+    private void pressPanelKey(PlayerInfo player) {
+        platform.input.hold(player.id(), KeySignal.CROUCHING);
+        platform.input.press(player.id(), KeySignal.USE);
     }
 
     @Test

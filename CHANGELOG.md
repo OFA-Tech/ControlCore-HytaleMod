@@ -25,6 +25,9 @@ API 2.6.0: additions only. For Hytale `>=0.8.0 <0.9.0`; servers still on 0.7 sta
   groups, death rules, permissions, mods, maintenance, announcements, backups, settings, keys).
 - **Input probe shows how an interaction ends**: `/cc-input-probe` now prints a line when an interaction chain changes state (for example `NotFinished -> Finished`), to see whether a held key or button is reported being let go.
 - **Player data for mods**: `api.playerData()` stores, lists and removes text per player and mod in `players.json`; `removeAll(player)` erases what every mod stored for a player.
+- **Ctrl + F opens the whole panel for admins** (players still get their preferences), so nobody needs a command to open
+  ControlCore. Keys you already changed stay as they are.
+- **Send next now** in Announcements: sends the next one in turn, like `/cc-announce-now`.
 - **Permission check for mods**: `api.permissions().has(player, node)`.
 - **Repeat cooldown per key action**: `KeyAction.repeatCooldown(Duration)`; the default stays 250 ms.
 
