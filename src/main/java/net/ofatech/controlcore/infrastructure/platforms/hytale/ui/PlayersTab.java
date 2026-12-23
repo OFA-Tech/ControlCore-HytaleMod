@@ -36,7 +36,6 @@ final class PlayersTab {
     private static final String GAME_MODE = "PlayerGameMode";
     private static final String TELEPORT_TO = "PlayerTeleportTo";
     private static final String BRING = "PlayerBring";
-    private static final String OPEN_INVENTORY = "PlayerOpenInventory";
     private static final String FILTER = "PlayerFilter";
     private static final String SEARCH = "PlayerSearch";
     private static final String REQUIRE = "WhitelistRequire";
@@ -165,7 +164,8 @@ final class PlayersTab {
                 CustomUIEventBindingType.Activating,
                 row + " #Details",
                 new EventData().append(PanelAction.KEY, DETAILS).append(PanelAction.ID, entry.id()));
-        buildPlayer(commands, events, row, entry);
+        showPlayer(commands, row, entry);
+        buildActions(commands, events, row, entry);
         if (entry.online()) {
             view.live(entry.id())
                     .thenAccept(text -> text.ifPresent(found -> host.later(() -> {
@@ -195,8 +195,7 @@ final class PlayersTab {
         }
     }
 
-    private void buildPlayer(UICommandBuilder commands, UIEventBuilder events, String row, PlayersView.Entry entry) {
-        PlayersView.Rights rights = view.rights();
+    private static void showPlayer(UICommandBuilder commands, String row, PlayersView.Entry entry) {
         commands.set(row + " #Initial.Text", entry.initial());
         int colour = entry.colour(AVATAR_COLOURS);
         for (int shade = 0; shade < AVATAR_COLOURS; shade++) {
@@ -209,6 +208,10 @@ final class PlayersTab {
         commands.set(row + " #OpBadge.Visible", entry.operator());
         commands.set(row + " #MutedBadge.Visible", entry.muted());
         commands.set(row + " #FrozenBadge.Visible", entry.frozen());
+    }
+
+    private void buildActions(UICommandBuilder commands, UIEventBuilder events, String row, PlayersView.Entry entry) {
+        PlayersView.Rights rights = view.rights();
         boolean other = !entry.id().equals(view.viewer());
         commands.set(row + " #GameMode.Visible", entry.online() && rights.gameMode());
         commands.set(row + " #TeleportTo.Visible", entry.online() && other && rights.teleport());
@@ -346,13 +349,7 @@ final class PlayersTab {
             PlayersView.Entry entry = profile.entry().orElseThrow();
             commands.set("#PlayerDetailsTitle.Text", entry.name().isEmpty() ? nameOf(entry.id()) : entry.name());
             profile.build(commands, events);
-            buildPlayer(commands, events, PlayerDetailsPage.ROOT, entry);
-            String look = PlayerDetailsPage.ROOT + " #OpenInventory";
-            commands.set(look + ".Visible", entry.online() && view.rights().inventory());
-            events.addEventBinding(
-                    CustomUIEventBindingType.Activating,
-                    look,
-                    new EventData().append(PanelAction.KEY, OPEN_INVENTORY).append(PanelAction.ID, entry.id()));
+            showPlayer(commands, PlayerDetailsPage.ROOT, entry);
             if (heads) {
                 showPicture(PlayerDetailsPage.ROOT, PlayerHeads.Kind.FULL, entry.name(), built);
             }
@@ -456,7 +453,7 @@ final class PlayersTab {
             case GAME_MODE -> rowAction(action, () -> view.toggleGameMode(action.id));
             case TELEPORT_TO -> rowAction(action, () -> view.teleportTo(action.id));
             case BRING -> rowAction(action, () -> view.bring(action.id));
-            case OPEN_INVENTORY -> openInventory(text(action.id));
+            case PlayerDetailsPage.OPEN_INVENTORY -> openInventory(text(action.id));
             default -> {
                 return false;
             }

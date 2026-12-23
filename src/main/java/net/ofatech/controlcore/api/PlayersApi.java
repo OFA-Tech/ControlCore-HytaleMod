@@ -191,9 +191,9 @@ public interface PlayersApi {
     CompletableFuture<Result<String>> bring(String player);
 
     /**
-     * Opens another online player's hotbar, storage and backpack for the acting player, in the game's own window.
-     * The slots are live and look only: nothing can be taken, added or moved. The window closes when either player
-     * leaves or changes world. Needs {@link #actingFor(PlayerId)}.
+     * Opens another online player's hotbar, storage, backpack, armor and utility slots for the acting player, in the
+     * game's own window. The slots are live and look only: nothing can be taken, added or moved. The window closes
+     * when either player leaves or changes world. Needs {@link #actingFor(PlayerId)}.
      *
      * @param player the name or UUID of the player whose inventory to show
      * @return a confirmation message, or an error such as {@code Players.PlayersOnly}, {@code Players.NotOnline},

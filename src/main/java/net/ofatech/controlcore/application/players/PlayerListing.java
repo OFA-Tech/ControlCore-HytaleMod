@@ -141,20 +141,15 @@ public final class PlayerListing {
         Optional<String> world = online ? sessions.world(id) : Optional.empty();
         CompletableFuture<Optional<String>> mode =
                 online ? admin.gameMode(id) : CompletableFuture.completedFuture(Optional.empty());
-        CompletableFuture<Optional<List<PlayerAdmin.Section>>> sections =
-                online && maySeeInventory ? admin.sections(id) : CompletableFuture.completedFuture(Optional.empty());
-        return mode.thenCombine(
-                sections,
-                (foundMode, foundSections) -> new PlayersView.Profile(
-                        entry,
-                        facts(id, online, world, foundMode, tr),
-                        deathRules.of(id),
-                        deathRules.now(id, world, tr),
-                        mayChangeRule,
-                        maySeeInventory,
-                        foundSections,
-                        notes,
-                        chatLines(chat.of(id, RecentChat.PER_PLAYER))));
+        return mode.thenApply(foundMode -> new PlayersView.Profile(
+                entry,
+                facts(id, online, world, foundMode, tr),
+                deathRules.of(id),
+                deathRules.now(id, world, tr),
+                mayChangeRule,
+                maySeeInventory,
+                notes,
+                chatLines(chat.of(id, RecentChat.PER_PLAYER))));
     }
 
     private List<PlayersView.Fact> facts(

@@ -113,7 +113,6 @@ public interface PlayersView {
             String outcome,
             boolean mayChangeRule,
             boolean maySeeInventory,
-            Optional<List<PlayerAdmin.Section>> sections,
             List<String> notes,
             List<ChatLine> chat) {
 

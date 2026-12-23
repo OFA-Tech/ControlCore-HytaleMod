@@ -229,36 +229,6 @@ Group {
         @Text = %controlcore.ui.players.openInventory;
         Anchor: (Width: 170, Height: 32, Right: 6);
       }
-
-      $C.@SmallTertiaryTextButton #GameMode {
-        @Text = %controlcore.ui.players.gameMode;
-        Anchor: (Width: 150, Height: 32, Right: 6);
-      }
-
-      $C.@SmallTertiaryTextButton #TeleportTo {
-        @Text = %controlcore.ui.players.teleportTo;
-        Anchor: (Width: 140, Height: 32, Right: 6);
-      }
-
-      $C.@SmallTertiaryTextButton #Bring {
-        @Text = %controlcore.ui.players.bring;
-        Anchor: (Width: 110, Height: 32, Right: 6);
-      }
-
-      $C.@SmallTertiaryTextButton #Kick {
-        @Text = %controlcore.ui.players.kick;
-        Anchor: (Width: 110, Height: 32, Right: 6);
-      }
-
-      $C.@SmallTertiaryTextButton #Ban {
-        @Text = %controlcore.ui.players.ban;
-        Anchor: (Width: 110, Height: 32, Right: 6);
-      }
-
-      $C.@SmallTertiaryTextButton #Unban {
-        @Text = %controlcore.ui.players.unban;
-        Anchor: (Width: 120, Height: 32);
-      }
     }
   }
 }

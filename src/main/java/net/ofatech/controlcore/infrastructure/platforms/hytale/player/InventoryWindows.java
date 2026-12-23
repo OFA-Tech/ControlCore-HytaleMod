@@ -44,7 +44,9 @@ final class InventoryWindows {
         ItemContainer[] parts = Stream.of(
                         store.getComponent(target, InventoryComponent.Hotbar.getComponentType()),
                         store.getComponent(target, InventoryComponent.Storage.getComponentType()),
-                        store.getComponent(target, InventoryComponent.Backpack.getComponentType()))
+                        store.getComponent(target, InventoryComponent.Backpack.getComponentType()),
+                        store.getComponent(target, InventoryComponent.Armor.getComponentType()),
+                        store.getComponent(target, InventoryComponent.Utility.getComponentType()))
                 .filter(Objects::nonNull)
                 .map(InventoryComponent::getInventory)
                 .filter(part -> part != null && part.getCapacity() > 0)

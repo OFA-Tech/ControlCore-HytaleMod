@@ -10,7 +10,7 @@ plain list of text; it should show who the player is and what they carry at a gl
 ## Goals
 
 - A death rule at three levels: server, world, player.
-- A details page with the full character, badges, facts, actions and real item icons.
+- A details page with the full character, badges, facts, the death rule and buttons that open full views.
 - A button that opens an online player's inventory in the game's own window, look only.
 - Panel, command and API for each, with the same permission checks.
 
@@ -68,32 +68,29 @@ Where it is set:
 | full body |  World | Mode | Ping | Played | First joined | Groups
 |  picture  |  ON DEATH  [ Default v ]   (sliders when Custom)
 |           |  Now: keeps items (from world "default")
-+-----------+  [Game mode] [Teleport] [Bring] [Kick] [Ban]
-INVENTORY                                   [Open inventory]
- Armour  [ ][ ][ ][ ]
- Hotbar  [ ][ ][ ][ ][ ][ ][ ][ ][ ]
- Storage, Backpack: the same, one block each
++-----------+  [Open inventory]
 RECENT MESSAGES
 ```
 
 - The picture uses the existing player heads setting, download checks and cache. If it is off or fails, the coloured
   initial is shown. The setting's description will say it covers full pictures too.
-- Buttons follow the same rights as the list rows. Ban and Kick keep their current confirmation behaviour.
+- No repeats (owner, 2026-12-23): quick actions (game mode, teleport, bring, kick, ban) are only on the list rows,
+  and items are only in the Open inventory window, not on this page.
 - Someone who is not an admin sees the "Now" line but no dropdown.
 - Ban and mute details stay on the page.
 
 ## Open inventory
 
 - Needs the existing `players.inventory` permission; a non-admin still cannot open an admin's.
-- The window shows the player's live slots with every move refused.
+- The window shows the player's live slots with every move refused: hotbar, storage, backpack, armor, utility.
 - **Builder's call:** if the two players are in different worlds the button says so, because a live window across worlds
-  is not safe. The icons on the page still work.
+  is not safe. `/cc-inventory` still lists the items as text.
 - It closes if the watched player leaves or changes world.
 - Command: `/cc-inventory-open <player>`.
 
 ## Checks
 
-- Tests: rule order, every choice, slider limits, unreadable data, admin-only on every path, rollback, item slots.
+- Tests: rule order, every choice, slider limits, unreadable data, admin-only on every path, rollback.
 - In game: die with each choice; Keep items with and without CustomInventory; a world rule over a server rule; the
   Forgotten Temple with a server rule; picture on and off; try to take an item from the opened window.
 - Needs a second player: opening someone else's inventory, and that player leaving while it is open.

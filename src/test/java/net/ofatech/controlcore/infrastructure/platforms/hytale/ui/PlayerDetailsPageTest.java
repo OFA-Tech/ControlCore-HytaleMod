@@ -3,27 +3,14 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Optional;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
-import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.fakes.TestTexts;
 import org.junit.jupiter.api.Test;
 
 class PlayerDetailsPageTest {
 
     private final PlayerDetailsPage page = new PlayerDetailsPage(TestTexts.english());
-
-    @Test
-    void itemsKeepTheirSlotAndGapsStayEmpty() {
-        PlayerAdmin.Item sword = new PlayerAdmin.Item("hotbar", 0, "Sword", 1);
-        PlayerAdmin.Item bread = new PlayerAdmin.Item("hotbar", 3, "Bread", 12);
-        PlayerAdmin.Item outside = new PlayerAdmin.Item("hotbar", 9, "Lost", 1);
-
-        assertThat(PlayerDetailsPage.slots(new PlayerAdmin.Section("hotbar", 5, List.of(bread, sword, outside))))
-                .containsExactly(
-                        Optional.of(sword), Optional.empty(), Optional.empty(), Optional.of(bread), Optional.empty());
-    }
 
     @Test
     void choosingCustomStartsAtTheGamesValuesAndSavesNothingYet() {
@@ -83,6 +70,6 @@ class PlayerDetailsPageTest {
     private static PlayersView.Profile profile(String id, DeathRule rule) {
         PlayersView.Entry entry =
                 new PlayersView.Entry(id, "Player " + id, true, false, false, false, false, false, "", "");
-        return new PlayersView.Profile(entry, List.of(), rule, "", true, true, Optional.empty(), List.of(), List.of());
+        return new PlayersView.Profile(entry, List.of(), rule, "", true, true, List.of(), List.of());
     }
 }

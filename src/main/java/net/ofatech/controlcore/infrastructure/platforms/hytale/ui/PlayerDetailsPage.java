@@ -1,24 +1,18 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.ui.Anchor;
 import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
-import com.hypixel.hytale.server.core.ui.ItemGridSlot;
 import com.hypixel.hytale.server.core.ui.LocalizableString;
-import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.text.Translator;
-import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 
 final class PlayerDetailsPage {
 
@@ -26,14 +20,12 @@ final class PlayerDetailsPage {
     static final String ITEMS = "PlayerRuleItems";
     static final String WEAR = "PlayerRuleWear";
     static final String SAVE = "PlayerRuleSave";
+    static final String OPEN_INVENTORY = "PlayerOpenInventory";
     static final String BODY = "#PlayerDetailsBody";
     static final String ROOT = BODY + "[0]";
 
     private static final DeathRule CUSTOM_START = DeathRule.custom(50, 10);
-    private static final List<String> SECTIONS = List.of("armor", "hotbar", "utility", "storage", "tools", "backpack");
     private static final int FACTS_PER_LINE = 3;
-    private static final int SLOTS_PER_ROW = 9;
-    private static final int SLOT_PIXELS = 50;
 
     private final Translator tr;
     private Optional<PlayersView.Profile> profile = Optional.empty();
@@ -125,20 +117,19 @@ final class PlayerDetailsPage {
             commands.set(fact + " #FactValue.Text", shown.facts().get(index).value());
         }
         commands.set(ROOT + " #Outcome.Text", shown.outcome());
+        commands.set(ROOT + " #OpenInventory.Visible", shown.entry().online() && shown.maySeeInventory());
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                ROOT + " #OpenInventory",
+                new EventData()
+                        .append(PanelAction.KEY, OPEN_INVENTORY)
+                        .append(PanelAction.ID, shown.entry().id()));
         buildRule(commands, events);
         showRule(commands);
 
         int next = 1;
         for (String note : shown.notes()) {
             next = line(commands, next, note, false);
-        }
-        if (shown.maySeeInventory()) {
-            next = line(commands, next, tr.t("controlcore.players.details.inventory"), true);
-            if (shown.sections().isEmpty()) {
-                next = line(commands, next, tr.t("controlcore.players.details.inventory_offline"), false);
-            } else {
-                next = buildSections(commands, next, shown.sections().get());
-            }
         }
         next = line(commands, next, tr.t("controlcore.players.details.chat"), true);
         if (shown.chat().isEmpty()) {
@@ -176,43 +167,6 @@ final class PlayerDetailsPage {
                 bar,
                 new EventData().append(PanelAction.KEY, action).append(PanelAction.NUMBER, bar + ".Value"),
                 false);
-    }
-
-    private int buildSections(UICommandBuilder commands, int first, List<PlayerAdmin.Section> sections) {
-        int next = first;
-        for (String id : SECTIONS) {
-            for (PlayerAdmin.Section section : sections) {
-                if (!section.id().equals(id) || section.capacity() <= 0) {
-                    continue;
-                }
-                String element = BODY + "[" + next++ + "]";
-                commands.append(BODY, "Pages/ControlCore/PlayerItems.ui");
-                commands.set(element + " #SectionName.Text", tr.t("controlcore.players.section." + id));
-                Anchor size = new Anchor();
-                size.setWidth(Value.of(SLOTS_PER_ROW * SLOT_PIXELS));
-                size.setHeight(Value.of(Math.ceilDiv(section.capacity(), SLOTS_PER_ROW) * SLOT_PIXELS));
-                commands.setObject(element + " #Grid.Anchor", size);
-                commands.set(
-                        element + " #Grid.Slots",
-                        slots(section).stream()
-                                .map(item -> item.map(
-                                                found -> new ItemGridSlot(new ItemStack(found.id(), found.quantity())))
-                                        .orElseGet(ItemGridSlot::new))
-                                .toArray(ItemGridSlot[]::new));
-            }
-        }
-        return next;
-    }
-
-    static List<Optional<PlayerAdmin.Item>> slots(PlayerAdmin.Section section) {
-        List<Optional<PlayerAdmin.Item>> slots =
-                new ArrayList<>(Collections.nCopies(section.capacity(), Optional.empty()));
-        for (PlayerAdmin.Item item : section.items()) {
-            if (item.slot() >= 0 && item.slot() < slots.size()) {
-                slots.set(item.slot(), Optional.of(item));
-            }
-        }
-        return slots;
     }
 
     static int line(UICommandBuilder commands, int index, String text, boolean heading) {

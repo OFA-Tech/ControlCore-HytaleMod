@@ -12,8 +12,6 @@ import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.players.PlayersView.Fact;
 import net.ofatech.controlcore.domain.model.players.PlayersView.Profile;
-import net.ofatech.controlcore.domain.ports.game.PlayerAdmin.Item;
-import net.ofatech.controlcore.domain.ports.game.PlayerAdmin.Section;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -48,37 +46,28 @@ class PlayerProfileRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void anOnlinePlayerHasFactsAndSlotsThatKeepTheirPlace() {
-        Item sword = new Item("hotbar", 3, "Weapon_Sword_Iron", 1);
-        platform.admin.inventories.put(builder.id(), List.of(sword));
-
+    void anOnlinePlayerHasFactsAndNoItemsAreRead() {
         Profile profile = profile(admin, builder.id());
 
         assertThat(profile.entry().name()).isEqualTo("Builder");
         assertThat(profile.entry().online()).isTrue();
         assertThat(profile.facts()).contains(new Fact("World", "default"), new Fact("Ping", "42 ms"));
         assertThat(profile.maySeeInventory()).isTrue();
-        assertThat(profile.sections().orElseThrow()).containsExactly(new Section("hotbar", 9, List.of(sword)));
+        assertThat(platform.admin.inventoryReads).isEmpty();
     }
 
     @Test
-    void anOfflinePlayerHasNoSections() {
+    void anOfflinePlayerIsShownAsOffline() {
         Profile profile = profile(admin, ghost);
 
         assertThat(profile.entry().online()).isFalse();
         assertThat(profile.maySeeInventory()).isTrue();
-        assertThat(profile.sections()).isEmpty();
     }
 
     @Test
-    void withoutTheRightTheInventoryIsNotEvenRead() {
-        platform.admin.inventories.put(admin.id(), List.of(new Item("hotbar", 0, "Admin_Secret_Blade", 1)));
-
-        Profile adminsOwn = profile(moderator, admin.id());
-
-        assertThat(adminsOwn.maySeeInventory()).isFalse();
-        assertThat(adminsOwn.sections()).isEmpty();
-        assertThat(platform.admin.inventoryReads).isEmpty();
+    void aModeratorMayNotSeeAnAdminsInventory() {
+        assertThat(profile(moderator, admin.id()).maySeeInventory()).isFalse();
+        assertThat(profile(moderator, builder.id()).maySeeInventory()).isTrue();
     }
 
     @Test
