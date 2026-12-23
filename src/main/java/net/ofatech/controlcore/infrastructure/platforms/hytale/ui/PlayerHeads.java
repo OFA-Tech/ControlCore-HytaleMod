@@ -28,9 +28,27 @@ import java.util.function.Consumer;
 
 final class PlayerHeads {
 
-    static final int SLOTS = 24;
+    enum Kind {
+        HEAD("Head", 24, "", 64),
+        FULL("Full", 4, "full/", 256);
 
-    private static final String FOLDER = "Pages/ControlCore/Heads/Head";
+        private final String file;
+        private final int slots;
+        private final String path;
+        private final int pixels;
+
+        Kind(String file, int slots, String path, int pixels) {
+            this.file = file;
+            this.slots = slots;
+            this.path = path;
+            this.pixels = pixels;
+        }
+
+        String texture(int slot) {
+            return "Pages/ControlCore/Heads/" + file + (slot + 1) + ".png";
+        }
+    }
+
     private static final String SOURCE = "https://hyvatar.io/render/";
     private static final Duration KEEP = Duration.ofHours(6);
     private static final Duration RETRY = Duration.ofMinutes(10);
@@ -39,10 +57,12 @@ final class PlayerHeads {
     private static final int MAX_PICTURES = 512;
     private static final HttpClient HTTP =
             HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private static final Map<String, Picture> PICTURES = new ConcurrentHashMap<>();
+    private static final Map<Wanted, Picture> PICTURES = new ConcurrentHashMap<>();
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
 
-    private record Session(Object connection, Map<String, Integer> slots) {}
+    private record Wanted(Kind kind, String name) {}
+
+    private record Session(Object connection, Map<Kind, Map<String, Integer>> slots) {}
 
     private record Picture(Optional<byte[]> png, long until) {}
 
@@ -50,8 +70,8 @@ final class PlayerHeads {
 
         private final byte[] png;
 
-        Head(int slot, byte[] png) {
-            super("UI/Custom/" + texture(slot), png);
+        Head(String texture, byte[] png) {
+            super("UI/Custom/" + texture, png);
             this.png = png;
         }
 
@@ -68,57 +88,54 @@ final class PlayerHeads {
 
     private PlayerHeads() {}
 
-    static String texture(int slot) {
-        return FOLDER + (slot + 1) + ".png";
-    }
-
     static void forget(UUID viewer) {
         SESSIONS.remove(viewer);
     }
 
-    static void show(PlayerRef viewer, String name, Consumer<String> ready) {
+    static void show(PlayerRef viewer, Kind kind, String name, Consumer<String> ready) {
         if (name == null || name.isBlank() || looksLikeUuid(name)) {
             return;
         }
         String key = name.strip().toLowerCase(Locale.ROOT);
         Thread.ofVirtual().name("controlcore-head").start(() -> {
-            Optional<byte[]> png = picture(key);
+            Optional<byte[]> png = picture(new Wanted(kind, key));
             if (png.isEmpty() || !viewer.isValid()) {
                 return;
             }
             Integer slot;
             boolean send;
-            Map<String, Integer> slots = slotsOf(viewer);
+            Map<String, Integer> slots = slotsOf(viewer, kind);
             synchronized (slots) {
                 slot = slots.get(key);
                 send = slot == null;
                 if (send) {
-                    slot = freeSlot(slots);
+                    slot = freeSlot(slots, kind.slots);
                     slots.put(key, slot);
                 } else {
                     slots.put(key, slots.remove(key));
                 }
             }
             if (send) {
-                sendTo(viewer, new Head(slot, png.get()));
+                sendTo(viewer, new Head(kind.texture(slot), png.get()));
             }
-            ready.accept(texture(slot));
+            ready.accept(kind.texture(slot));
         });
     }
 
-    private static Map<String, Integer> slotsOf(PlayerRef viewer) {
+    private static Map<String, Integer> slotsOf(PlayerRef viewer, Kind kind) {
         Object connection = viewer.getPacketHandler();
         return SESSIONS.compute(
                         viewer.getUuid(),
                         (id, session) -> session != null && session.connection() == connection
                                 ? session
-                                : new Session(connection, new LinkedHashMap<>()))
-                .slots();
+                                : new Session(connection, new ConcurrentHashMap<>()))
+                .slots()
+                .computeIfAbsent(kind, unused -> new LinkedHashMap<>());
     }
 
-    private static int freeSlot(Map<String, Integer> slots) {
-        if (slots.size() < SLOTS) {
-            for (int slot = 0; slot < SLOTS; slot++) {
+    private static int freeSlot(Map<String, Integer> slots, int count) {
+        if (slots.size() < count) {
+            for (int slot = 0; slot < count; slot++) {
                 if (!slots.containsValue(slot)) {
                     return slot;
                 }
@@ -128,7 +145,7 @@ final class PlayerHeads {
         return slots.remove(oldest);
     }
 
-    private static Optional<byte[]> picture(String key) {
+    private static Optional<byte[]> picture(Wanted key) {
         long now = System.currentTimeMillis();
         Picture known = PICTURES.get(key);
         if (known != null && known.until() > now) {
@@ -145,10 +162,13 @@ final class PlayerHeads {
         return png;
     }
 
-    private static Optional<byte[]> download(String name) {
+    private static Optional<byte[]> download(Wanted wanted) {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(SOURCE
-                            + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20") + "?size=64"))
+                            + wanted.kind().path
+                            + URLEncoder.encode(wanted.name(), StandardCharsets.UTF_8)
+                                    .replace("+", "%20")
+                            + "?size=" + wanted.kind().pixels))
                     .timeout(Duration.ofSeconds(8))
                     .header("Accept", "image/png")
                     .GET()
