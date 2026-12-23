@@ -6,6 +6,7 @@ import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
+import net.ofatech.controlcore.domain.ports.game.DeathGate;
 
 public final class PlayersService {
 
@@ -29,7 +30,8 @@ public final class PlayersService {
             PlayerDeathRules deathRules,
             BansService bans,
             Texts texts,
-            ChatGate chatGate) {
+            ChatGate chatGate,
+            DeathGate deathGate) {
         this.changes = changes;
         this.guard = guard;
         this.listing = listing;
@@ -40,6 +42,7 @@ public final class PlayersService {
         this.bans = bans;
         this.texts = texts;
         moderation.listenTo(chatGate);
+        deathGate.listen(deathRules::outcome);
     }
 
     public boolean maySee(Optional<PlayerId> who) {

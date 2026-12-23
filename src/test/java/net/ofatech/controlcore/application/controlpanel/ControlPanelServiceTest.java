@@ -185,7 +185,7 @@ class ControlPanelServiceTest {
                 chat,
                 new FakeClock());
         var deathRules = new net.ofatech.controlcore.application.players.PlayerDeathRules(
-                directory, guard, playerData, changes, playersChanges, log);
+                directory, guard, playerData, serverConfig, changes, playersChanges, log);
         var playerAdmin = new net.ofatech.controlcore.application.players.PlayersService(
                 playersChanges,
                 guard,
@@ -196,7 +196,8 @@ class ControlPanelServiceTest {
                 deathRules,
                 bans,
                 texts,
-                net.ofatech.controlcore.domain.ports.game.ChatGate.NONE);
+                net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
+                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
         var maintenance = new net.ofatech.controlcore.application.maintenance.MaintenanceService(
                 new net.ofatech.controlcore.fakes.FakeMaintenanceStore(),
                 net.ofatech.controlcore.domain.ports.game.JoinGate.NONE,

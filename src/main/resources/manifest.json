@@ -13,7 +13,8 @@
     "Website": "https://github.com/OFA-Tech/ControlCore-HytaleMod",
     "ServerVersion": ">=0.8.0 <0.9.0",
     "Dependencies": {
-        "Hytale:AssetModule": "*"
+        "Hytale:AssetModule": "*",
+        "Hytale:DamageModule": "*"
     },
     "OptionalDependencies": {
         "SupremoSama:CustomInventory": "*"

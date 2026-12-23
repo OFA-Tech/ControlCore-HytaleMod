@@ -5,13 +5,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
+import net.ofatech.controlcore.domain.model.players.DeathRules;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.Worlds;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -24,6 +29,7 @@ public final class PlayerDeathRules {
     private final PlayerDirectory directory;
     private final PlayerGuard guard;
     private final PlayerData data;
+    private final ServerConfigEditor serverConfig;
     private final ChangeHistory history;
     private final PlayersChanges changes;
     private final Log log;
@@ -33,12 +39,14 @@ public final class PlayerDeathRules {
             PlayerDirectory directory,
             PlayerGuard guard,
             PlayerData data,
+            ServerConfigEditor serverConfig,
             ChangeHistory history,
             PlayersChanges changes,
             Log log) {
         this.directory = directory;
         this.guard = guard;
         this.data = data;
+        this.serverConfig = serverConfig;
         this.history = history;
         this.changes = changes;
         this.log = log;
@@ -77,6 +85,28 @@ public final class PlayerDeathRules {
             log.warn("Ignored the saved death rule \"" + stored.get() + "\" of " + id + "; using the default");
         }
         return rule.orElse(DeathRule.DEFAULT);
+    }
+
+    DeathRules.Outcome outcome(PlayerId id, String world, boolean gameKeepsItems) {
+        return DeathRules.resolve(
+                of(id),
+                configured(path -> ServerConfigEditor.worldIdOf(world, path)),
+                configured(ServerConfigEditor::idOf),
+                gameKeepsItems);
+    }
+
+    private DeathRule configured(Function<String, SettingId> ids) {
+        String choice = value(ids.apply(Worlds.DEATH_RULE));
+        String encoded = choice.equals(DeathRule.Choice.CUSTOM.id())
+                ? choice + ":" + value(ids.apply(Worlds.DEATH_ITEMS_LOST)) + ":"
+                        + value(ids.apply(Worlds.DEATH_GEAR_WEAR))
+                : choice;
+        return DeathRule.parse(encoded).orElse(DeathRule.DEFAULT);
+    }
+
+    private String value(SettingId id) {
+        var read = serverConfig.read(id, Optional.empty());
+        return read.isSuccess() ? read.value().value() : "";
     }
 
     CompletableFuture<Result<DeathRule>> read(Optional<PlayerId> who, String player) {

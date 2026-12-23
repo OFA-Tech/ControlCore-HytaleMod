@@ -29,6 +29,7 @@ A platform contains translations only, never feature logic.
 | `ServerConfiguration` | `server/HytaleServerConfiguration` | `HytaleServer.getConfig()`, `HytaleServerConfig.save` |
 | `ControlPanelView` | `ui/HytaleControlPanelView`, `ControlPanelPage` | `InteractiveCustomUIPage`, `PageManager`, `.ui` layout |
 | `ModCatalog` | `mods/HytaleModCatalog` | `PluginManager`, `AssetModule`, `HytaleServerConfig.getModConfig` |
+| `DeathGate` | `event/HytaleDeathGate` | `DeathSystems.OnDeathSystem`, `DeathComponent` |
 | `HudDisplay` | `player/HytaleHudDisplay` | `HudManager` |
 | `EmptyHandInput` | `input/HytaleEmptyHandInput` | `UnarmedInteractions` asset store |
 | `PlayerData`, `SettingStore`, key bind and permission stores | `infrastructure/persistence/Json*Store` | none; JSON files in the plugin data folder |

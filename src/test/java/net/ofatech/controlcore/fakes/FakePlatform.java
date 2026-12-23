@@ -77,6 +77,7 @@ public final class FakePlatform implements Platform {
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
     public final FakeChatGate chat = new FakeChatGate();
+    public final FakeDeathGate deaths = new FakeDeathGate();
     public final FakeJoinGate joins = new FakeJoinGate();
     public final FakeMaintenanceStore maintenance = new FakeMaintenanceStore();
     public final FakeAnnouncementStore announcements = new FakeAnnouncementStore();
@@ -160,6 +161,7 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerAdmin.class, admin);
         binder.bind(net.ofatech.controlcore.domain.ports.game.AccessLists.class, access);
         binder.bind(net.ofatech.controlcore.domain.ports.game.ChatGate.class, chat);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.DeathGate.class, deaths);
         binder.bind(net.ofatech.controlcore.domain.ports.game.JoinGate.class, joins);
         binder.bind(net.ofatech.controlcore.domain.ports.config.MaintenanceStore.class, maintenance);
         binder.bind(net.ofatech.controlcore.domain.ports.config.AnnouncementStore.class, announcements);

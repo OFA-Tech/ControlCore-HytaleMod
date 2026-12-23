@@ -11,6 +11,8 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
+import net.ofatech.controlcore.domain.model.players.DeathRules.Outcome;
+import net.ofatech.controlcore.domain.model.players.DeathRules.Source;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.ports.command.Reply;
 import net.ofatech.controlcore.domain.result.Result;
@@ -146,6 +148,41 @@ class PlayerDeathRulesRuntimeTest extends RuntimeTestBase {
 
         assertThat(platform.log.lines.stream().filter(line -> line.contains("\"junk\"")))
                 .hasSize(1);
+    }
+
+    private void set(String id, String value) {
+        assertThat(platform.commands
+                        .run("cc-set", admin, Map.of("id", id, "value", value))
+                        .isSuccess())
+                .isTrue();
+    }
+
+    private Outcome death(boolean gameKeepsItems) {
+        return platform.deaths.rules.outcome(ghost, "default", gameKeepsItems);
+    }
+
+    @Test
+    void aDeathAsksThePlayerThenTheWorldThenTheServer() {
+        assertThat(death(false)).isEqualTo(new Outcome(Source.GAME, DeathRule.DEFAULT));
+
+        set("server:death-rule", "custom");
+        set("server:death-items-lost", "20");
+        assertThat(death(false)).isEqualTo(new Outcome(Source.SERVER, DeathRule.custom(20, 10)));
+        assertThat(death(true)).isEqualTo(new Outcome(Source.GAME, DeathRule.DEFAULT));
+
+        set("world:default.death-rule", "drop");
+        assertThat(death(true)).isEqualTo(new Outcome(Source.WORLD, DeathRule.DROP));
+
+        command("keep", Map.of());
+        assertThat(death(false)).isEqualTo(new Outcome(Source.PLAYER, DeathRule.KEEP));
+    }
+
+    @Test
+    void aDeathInAnUnknownWorldStillUsesTheServerRule() {
+        set("server:death-rule", "keep");
+
+        assertThat(platform.deaths.rules.outcome(ghost, "gone", false))
+                .isEqualTo(new Outcome(Source.SERVER, DeathRule.KEEP));
     }
 
     @Test
