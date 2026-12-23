@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-API 2.6.0: additions only. For Hytale `>=0.8.0 <0.9.0`; servers still on 0.7 stay on ControlCore 0.21.0.
+## 0.22.0 - 2026-12-23
+
+Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3); servers still on 0.7 stay on ControlCore 0.21.0. API 2.6.0: additions only, so mods built for 2.0.0 and later keep working. No migration needed; as always, back up `mods/OFATech_ControlCore/` first.
 
 ### Hytale
 
