@@ -13,6 +13,7 @@ Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migrat
 - **Detect key explains numpad keys**: when no key is heard, the message says numpad and other extra keys need a game
   action in Hytale's Controls first.
 - After detecting a key in the New bind form, the message now names the right button, **Save bind**.
+- The Detect key button is no longer cut off in Spanish and Portuguese.
 
 ## 0.22.0 - 2026-12-23
 

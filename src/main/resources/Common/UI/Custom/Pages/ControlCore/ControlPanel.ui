@@ -866,7 +866,7 @@ $C.@PageOverlay {
 
                   $C.@SmallTertiaryTextButton #NewBindDetect {
                     @Text = %controlcore.ui.keys.detect;
-                    Anchor: (Width: 120, Height: 32, Right: 6);
+                    Anchor: (Width: 146, Height: 32, Right: 6);
                   }
 
                   $C.@TextField #NewBindCommand {
