@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.22.1 - Unreleased
+## 0.22.1 - 2026-12-23
 
 Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migration needed.
 
