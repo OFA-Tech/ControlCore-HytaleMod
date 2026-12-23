@@ -1,12 +1,14 @@
 package net.ofatech.controlcore.fakes;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 
@@ -16,6 +18,7 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final List<String> kicked = new ArrayList<>();
     public final List<String> teleports = new ArrayList<>();
     public final Map<PlayerId, List<Item>> inventories = new ConcurrentHashMap<>();
+    public final List<PlayerId> inventoryReads = new ArrayList<>();
 
     @Override
     public OptionalInt ping(PlayerId player) {
@@ -43,8 +46,15 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
-    public CompletableFuture<Optional<List<Item>>> inventory(PlayerId player) {
-        return CompletableFuture.completedFuture(Optional.ofNullable(inventories.get(player)));
+    public CompletableFuture<Optional<List<Section>>> sections(PlayerId player) {
+        inventoryReads.add(player);
+        return CompletableFuture.completedFuture(Optional.ofNullable(inventories.get(player))
+                .map(items -> items.stream()
+                        .collect(Collectors.groupingBy(Item::section, LinkedHashMap::new, Collectors.toList()))
+                        .entrySet()
+                        .stream()
+                        .map(section -> new Section(section.getKey(), 9, section.getValue()))
+                        .toList()));
     }
 
     @Override

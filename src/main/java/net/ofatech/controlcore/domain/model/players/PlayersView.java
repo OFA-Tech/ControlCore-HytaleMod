@@ -104,6 +104,26 @@ public interface PlayersView {
 
     record ChatLine(Instant at, PlayerId player, String name, String text) {}
 
+    record Fact(String label, String value) {}
+
+    record Profile(
+            Entry entry,
+            List<Fact> facts,
+            DeathRule rule,
+            String outcome,
+            boolean mayChangeRule,
+            boolean maySeeInventory,
+            Optional<List<PlayerAdmin.Section>> sections,
+            List<String> notes,
+            List<ChatLine> chat) {
+
+        public Profile {
+            facts = List.copyOf(facts);
+            notes = List.copyOf(notes);
+            chat = List.copyOf(chat);
+        }
+    }
+
     String viewer();
 
     Rights rights();
@@ -161,6 +181,8 @@ public interface PlayersView {
     CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input);
 
     CompletableFuture<Result<Details>> details(String id);
+
+    CompletableFuture<Result<Profile>> profile(String id);
 
     Details chat();
 

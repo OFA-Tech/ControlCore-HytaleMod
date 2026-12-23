@@ -120,10 +120,10 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
-    public CompletableFuture<Optional<List<Item>>> inventory(PlayerId player) {
-        CompletableFuture<Optional<List<Item>>> done = new CompletableFuture<>();
+    public CompletableFuture<Optional<List<Section>>> sections(PlayerId player) {
+        CompletableFuture<Optional<List<Section>>> done = new CompletableFuture<>();
         onWorldThread(player, "read the inventory of", done, Optional.empty(), (ref, store) -> {
-            List<Item> items = new ArrayList<>();
+            List<Section> read = new ArrayList<>();
             Map<String, InventoryComponent> sections = new LinkedHashMap<>();
             sections.put("hotbar", store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()));
             sections.put("storage", store.getComponent(ref, InventoryComponent.Storage.getComponentType()));
@@ -133,14 +133,16 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             sections.put("backpack", store.getComponent(ref, InventoryComponent.Backpack.getComponentType()));
             sections.forEach((section, component) -> {
                 if (component != null && component.getInventory() != null) {
+                    List<Item> items = new ArrayList<>();
                     component.getInventory().forEach((slot, stack) -> {
                         if (stack != null && !stack.isEmpty() && stack.getItemId() != null) {
                             items.add(new Item(section, slot, stack.getItemId(), stack.getQuantity()));
                         }
                     });
+                    read.add(new Section(section, component.getInventory().getCapacity(), items));
                 }
             });
-            done.complete(Optional.of(List.copyOf(items)));
+            done.complete(Optional.of(List.copyOf(read)));
         });
         return done;
     }

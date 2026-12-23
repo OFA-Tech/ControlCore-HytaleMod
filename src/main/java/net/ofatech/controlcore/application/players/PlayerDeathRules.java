@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.players;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -93,6 +94,17 @@ public final class PlayerDeathRules {
                 configured(path -> ServerConfigEditor.worldIdOf(world, path)),
                 configured(ServerConfigEditor::idOf),
                 gameKeepsItems);
+    }
+
+    String now(PlayerId id, Optional<String> world, Translator tr) {
+        String place = world.orElse("");
+        DeathRules.Outcome outcome = outcome(id, place, false);
+        return tr.t(
+                "controlcore.players.death_rule.now." + outcome.source().name().toLowerCase(Locale.ROOT),
+                "rule",
+                shown(outcome.rule(), tr),
+                "world",
+                place);
     }
 
     private DeathRule configured(Function<String, SettingId> ids) {

@@ -94,28 +94,95 @@ public final class PlayerListing {
             names.putIfAbsent(ban.target(), bans.knownName(ban.target()).orElse(""));
         }
         Instant now = clock.now();
-        String operators = access.operatorGroup();
         List<Entry> entries = new ArrayList<>();
         names.forEach((id, name) -> {
-            boolean isOnline = online.contains(id);
-            Ban ban = banned.get(id);
-            Set<String> groups = access.groupsOf(id);
-            entries.add(new Entry(
-                    id.value().toString(),
-                    name == null ? "" : name,
-                    isOnline,
-                    ban != null && ban.inEffect(now),
-                    whitelisted.contains(id),
-                    groups.contains(operators),
-                    moderation.activeMute(id).isPresent(),
-                    moderation.frozen(id),
-                    status(id, isOnline, tr) + groupsText(groups, tr),
-                    ban == null ? "" : banText(ban, now, tr)));
+            entries.add(
+                    entry(id, name, online.contains(id), Optional.ofNullable(banned.get(id)), whitelisted, now, tr));
         });
         entries.sort(Comparator.comparing((Entry entry) -> !entry.online())
                 .thenComparing(entry -> entry.name().isEmpty())
                 .thenComparing(entry -> entry.name().toLowerCase(Locale.ROOT)));
         return entries;
+    }
+
+    private Entry entry(
+            PlayerId id,
+            String name,
+            boolean online,
+            Optional<Ban> ban,
+            Set<PlayerId> whitelisted,
+            Instant now,
+            Translator tr) {
+        Set<String> groups = access.groupsOf(id);
+        return new Entry(
+                id.value().toString(),
+                name == null ? "" : name,
+                online,
+                ban.filter(found -> found.inEffect(now)).isPresent(),
+                whitelisted.contains(id),
+                groups.contains(access.operatorGroup()),
+                moderation.activeMute(id).isPresent(),
+                moderation.frozen(id),
+                status(id, online, tr) + groupsText(groups, tr),
+                ban.map(found -> banText(found, now, tr)).orElse(""));
+    }
+
+    CompletableFuture<PlayersView.Profile> profile(
+            PlayerId id, PlayerDeathRules deathRules, boolean mayChangeRule, boolean maySeeInventory, Translator tr) {
+        boolean online = directory.online(id);
+        Optional<Ban> ban = bans.find(id);
+        Entry entry = entry(id, directory.nameOf(id), online, ban, access.whitelisted(), clock.now(), tr);
+        List<String> notes = new ArrayList<>();
+        ban.ifPresent(found -> notes.add(bans.details(found, tr)));
+        moderation.activeMute(id).ifPresent(until -> notes.add(moderation.shownMute(until, tr)));
+        if (moderation.frozen(id)) {
+            notes.add(tr.t("controlcore.players.details.frozen"));
+        }
+        Optional<String> world = online ? sessions.world(id) : Optional.empty();
+        CompletableFuture<Optional<String>> mode =
+                online ? admin.gameMode(id) : CompletableFuture.completedFuture(Optional.empty());
+        CompletableFuture<Optional<List<PlayerAdmin.Section>>> sections =
+                online && maySeeInventory ? admin.sections(id) : CompletableFuture.completedFuture(Optional.empty());
+        return mode.thenCombine(
+                sections,
+                (foundMode, foundSections) -> new PlayersView.Profile(
+                        entry,
+                        facts(id, online, world, foundMode, tr),
+                        deathRules.of(id),
+                        deathRules.now(id, world, tr),
+                        mayChangeRule,
+                        maySeeInventory,
+                        foundSections,
+                        notes,
+                        chatLines(chat.of(id, RecentChat.PER_PLAYER))));
+    }
+
+    private List<PlayersView.Fact> facts(
+            PlayerId id, boolean online, Optional<String> world, Optional<String> mode, Translator tr) {
+        List<PlayersView.Fact> facts = new ArrayList<>();
+        if (online) {
+            facts.add(fact("world", world.orElse("-"), tr));
+            facts.add(fact(
+                    "mode", mode.map(found -> PlayerControl.modeName(found, tr)).orElse("-"), tr));
+            OptionalInt ping = admin.ping(id);
+            facts.add(
+                    fact("ping", ping.isPresent() ? tr.t("controlcore.players.ping", "ms", ping.getAsInt()) : "-", tr));
+        } else {
+            facts.add(fact("last_seen", when(id, SessionService.LAST_SEEN), tr));
+        }
+        facts.add(fact("played", playtime(id), tr));
+        facts.add(fact("first_join", when(id, SessionService.FIRST_JOIN), tr));
+        Set<String> groups = access.groupsOf(id);
+        facts.add(fact("groups", groups.isEmpty() ? "-" : labels(groups), tr));
+        return facts;
+    }
+
+    private static PlayersView.Fact fact(String key, String value, Translator tr) {
+        return new PlayersView.Fact(tr.t("controlcore.players.fact." + key), value);
+    }
+
+    private String when(PlayerId id, String key) {
+        return instant(id, key).map(PlainText::when).orElse("-");
     }
 
     private String banText(Ban ban, Instant now, Translator tr) {
@@ -253,7 +320,11 @@ public final class PlayerListing {
     }
 
     List<PlayersView.ChatLine> recentChat() {
-        return chat.last(RecentChat.SHOWN).stream()
+        return chatLines(chat.last(RecentChat.SHOWN));
+    }
+
+    private static List<PlayersView.ChatLine> chatLines(List<RecentChat.Line> lines) {
+        return lines.stream()
                 .map(line -> new PlayersView.ChatLine(line.at(), line.player(), line.name(), line.text()))
                 .toList();
     }

@@ -231,6 +231,24 @@ final class PlayersViewer implements PlayersView {
     }
 
     @Override
+    public CompletableFuture<Result<Profile>> profile(String id) {
+        Optional<PlayerId> found = PlayerDirectory.parse(id);
+        if (found.isEmpty()) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.unknown(PlayerDirectory.clean(id))));
+        }
+        if (!guard.mayInspect(who)) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
+        }
+        return listing.profile(
+                        found.get(),
+                        deathRules,
+                        guard.mayChangeDeathRules(who),
+                        guard.mayInspectInventoryOf(who, found.get()),
+                        tr)
+                .thenApply(Result::success);
+    }
+
+    @Override
     public Details chat() {
         return guard.mayInspect(who)
                 ? listing.chatView(tr)

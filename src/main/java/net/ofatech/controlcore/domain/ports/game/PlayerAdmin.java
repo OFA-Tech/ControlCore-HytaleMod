@@ -13,6 +13,13 @@ public interface PlayerAdmin {
 
     record Item(String section, int slot, String id, int quantity) {}
 
+    record Section(String id, int capacity, List<Item> items) {
+
+        public Section {
+            items = List.copyOf(items);
+        }
+    }
+
     record Spot(String world, double x, double y, double z) {}
 
     OptionalInt ping(PlayerId player);
@@ -25,7 +32,14 @@ public interface PlayerAdmin {
 
     CompletableFuture<Boolean> teleport(PlayerId player, PlayerId to);
 
-    CompletableFuture<Optional<List<Item>>> inventory(PlayerId player);
+    CompletableFuture<Optional<List<Section>>> sections(PlayerId player);
+
+    default CompletableFuture<Optional<List<Item>>> inventory(PlayerId player) {
+        return sections(player)
+                .thenApply(found -> found.map(sections -> sections.stream()
+                        .flatMap(section -> section.items().stream())
+                        .toList()));
+    }
 
     CompletableFuture<Optional<Spot>> spot(PlayerId player);
 
