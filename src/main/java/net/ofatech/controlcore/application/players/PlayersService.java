@@ -56,7 +56,12 @@ public final class PlayersService {
 
     public void left(PlayerId player) {
         moderation.left(player);
+        control.closeInventories(player);
         changes.fire();
+    }
+
+    void enteredWorld(PlayerId player) {
+        control.closeInventories(player);
     }
 
     public PlayersView viewedBy(PlayerId viewer) {

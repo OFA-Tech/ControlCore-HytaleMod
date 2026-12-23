@@ -51,6 +51,15 @@ public final class PlayerErrors {
                         .with("player", shown(player)));
     }
 
+    static Error otherWorld(String player) {
+        return Error.validation(
+                "Players.OtherWorld",
+                Text.key(
+                                "controlcore.errors.players.other_world",
+                                "{player} is in another world. Go there to open their inventory.")
+                        .with("player", shown(player)));
+    }
+
     static Error unknown(String player) {
         return Error.notFound(
                 "Players.Unknown",

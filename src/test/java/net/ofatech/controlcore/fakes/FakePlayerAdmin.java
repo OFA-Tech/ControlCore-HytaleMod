@@ -19,6 +19,9 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final List<String> teleports = new ArrayList<>();
     public final Map<PlayerId, List<Item>> inventories = new ConcurrentHashMap<>();
     public final List<PlayerId> inventoryReads = new ArrayList<>();
+    public final List<String> opened = new ArrayList<>();
+    public final List<PlayerId> closed = new ArrayList<>();
+    public volatile Look look = Look.OPENED;
 
     @Override
     public OptionalInt ping(PlayerId player) {
@@ -55,6 +58,19 @@ public final class FakePlayerAdmin implements PlayerAdmin {
                         .stream()
                         .map(section -> new Section(section.getKey(), 9, section.getValue()))
                         .toList()));
+    }
+
+    @Override
+    public CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner) {
+        if (look == Look.OPENED) {
+            opened.add(viewer + "->" + owner);
+        }
+        return CompletableFuture.completedFuture(look);
+    }
+
+    @Override
+    public void closeInventories(PlayerId player) {
+        closed.add(player);
     }
 
     @Override

@@ -187,6 +187,7 @@ the API acts with full rights or a player's through `actingFor`.
 | List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
 | Inventory | Players -> Details | `/cc-inventory <player>` | `players().inventory` |
+| Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
 | Ban | Players row: Ban; + Player action | `/cc-ban <player> <length> <reason>` | `players().ban` |

@@ -164,6 +164,11 @@ public final class PlayersApiService implements PlayersApi {
     }
 
     @Override
+    public CompletableFuture<Result<String>> openInventory(String player) {
+        return onPlayer(player, PlayersView::openInventory);
+    }
+
+    @Override
     public CompletableFuture<Result<String>> whitelist(String player, boolean add) {
         return apply(add ? PlayerAction.WHITELIST_ADD : PlayerAction.WHITELIST_REMOVE, player, "", "", "", "");
     }

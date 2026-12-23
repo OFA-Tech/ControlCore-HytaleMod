@@ -225,6 +225,11 @@ Group {
       LayoutMode: Left;
       Anchor: (Height: 34);
 
+      $C.@SmallTertiaryTextButton #OpenInventory {
+        @Text = %controlcore.ui.players.openInventory;
+        Anchor: (Width: 170, Height: 32, Right: 6);
+      }
+
       $C.@SmallTertiaryTextButton #GameMode {
         @Text = %controlcore.ui.players.gameMode;
         Anchor: (Width: 150, Height: 32, Right: 6);

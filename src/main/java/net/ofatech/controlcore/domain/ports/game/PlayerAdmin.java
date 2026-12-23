@@ -22,6 +22,12 @@ public interface PlayerAdmin {
 
     record Spot(String world, double x, double y, double z) {}
 
+    enum Look {
+        OPENED,
+        OTHER_WORLD,
+        FAILED
+    }
+
     OptionalInt ping(PlayerId player);
 
     boolean kick(PlayerId player, String reason);
@@ -40,6 +46,10 @@ public interface PlayerAdmin {
                         .flatMap(section -> section.items().stream())
                         .toList()));
     }
+
+    CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner);
+
+    void closeInventories(PlayerId player);
 
     CompletableFuture<Optional<Spot>> spot(PlayerId player);
 

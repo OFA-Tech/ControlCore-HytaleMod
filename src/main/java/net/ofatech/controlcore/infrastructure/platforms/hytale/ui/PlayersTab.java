@@ -36,6 +36,7 @@ final class PlayersTab {
     private static final String GAME_MODE = "PlayerGameMode";
     private static final String TELEPORT_TO = "PlayerTeleportTo";
     private static final String BRING = "PlayerBring";
+    private static final String OPEN_INVENTORY = "PlayerOpenInventory";
     private static final String FILTER = "PlayerFilter";
     private static final String SEARCH = "PlayerSearch";
     private static final String REQUIRE = "WhitelistRequire";
@@ -346,6 +347,12 @@ final class PlayersTab {
             commands.set("#PlayerDetailsTitle.Text", entry.name().isEmpty() ? nameOf(entry.id()) : entry.name());
             profile.build(commands, events);
             buildPlayer(commands, events, PlayerDetailsPage.ROOT, entry);
+            String look = PlayerDetailsPage.ROOT + " #OpenInventory";
+            commands.set(look + ".Visible", entry.online() && view.rights().inventory());
+            events.addEventBinding(
+                    CustomUIEventBindingType.Activating,
+                    look,
+                    new EventData().append(PanelAction.KEY, OPEN_INVENTORY).append(PanelAction.ID, entry.id()));
             if (heads) {
                 showPicture(PlayerDetailsPage.ROOT, PlayerHeads.Kind.FULL, entry.name(), built);
             }
@@ -449,6 +456,7 @@ final class PlayersTab {
             case GAME_MODE -> rowAction(action, () -> view.toggleGameMode(action.id));
             case TELEPORT_TO -> rowAction(action, () -> view.teleportTo(action.id));
             case BRING -> rowAction(action, () -> view.bring(action.id));
+            case OPEN_INVENTORY -> openInventory(text(action.id));
             default -> {
                 return false;
             }
@@ -553,6 +561,17 @@ final class PlayersTab {
         waiting.set("#FooterStatus.Text", tr.t("controlcore.players.details.loading", "player", nameOf(id)));
         host.send(waiting);
         loadProfile(id);
+    }
+
+    /** The game's window replaces the panel, so once it is open nothing may be sent to the panel any more. */
+    private void openInventory(String id) {
+        confirm.disarm();
+        host.send(new UICommandBuilder());
+        view.openInventory(id).whenComplete((result, failure) -> {
+            if (failure != null || result.isFailure()) {
+                host.later(() -> showError(failure == null ? result.error() : failed(failure)));
+            }
+        });
     }
 
     private void reloadProfile() {

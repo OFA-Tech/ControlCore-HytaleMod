@@ -12,6 +12,7 @@ import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 final class PlayersViewer implements PlayersView {
@@ -261,13 +262,32 @@ final class PlayersViewer implements PlayersView {
         if (found.isEmpty()) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.unknown(PlayerDirectory.clean(id))));
         }
+        Optional<Error> refused = inventoryRefusal(found.get());
+        return refused.isPresent()
+                ? PlayerDirectory.completed(Result.failure(refused.get()))
+                : listing.inventory(found.get());
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> openInventory(String id) {
+        if (who.isEmpty()) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.playersOnly()));
+        }
+        return byId(id, found -> {
+            Optional<Error> refused = inventoryRefusal(found);
+            return refused.isPresent()
+                    ? PlayerDirectory.completed(Result.failure(refused.get()))
+                    : control.openInventory(who.get(), found, tr);
+        });
+    }
+
+    private Optional<Error> inventoryRefusal(PlayerId owner) {
         if (!guard.mayInspect(who) || !guard.may(who, PlayerGuard.INVENTORY)) {
-            return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
+            return Optional.of(PlayerErrors.forbidden());
         }
-        if (!guard.mayInspectInventoryOf(who, found.get())) {
-            return PlayerDirectory.completed(Result.failure(PlayerErrors.protectedAdmin(listing.nameOf(found.get()))));
-        }
-        return listing.inventory(found.get());
+        return guard.mayInspectInventoryOf(who, owner)
+                ? Optional.empty()
+                : Optional.of(PlayerErrors.protectedAdmin(listing.nameOf(owner)));
     }
 
     @Override

@@ -34,6 +34,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
     private static final double DRIFT_ALLOWED = 1.0;
 
     private final Log log;
+    private final InventoryWindows windows = new InventoryWindows();
 
     public HytalePlayerAdmin(Log log) {
         this.log = log;
@@ -145,6 +146,23 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             done.complete(Optional.of(List.copyOf(read)));
         });
         return done;
+    }
+
+    @Override
+    public CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner) {
+        CompletableFuture<Look> done = new CompletableFuture<>();
+        onWorldThread(
+                viewer,
+                "open an inventory for",
+                done,
+                Look.FAILED,
+                (ref, store) -> done.complete(windows.open(viewer, ref, store, owner)));
+        return done;
+    }
+
+    @Override
+    public void closeInventories(PlayerId player) {
+        windows.closeFor(player);
     }
 
     @Override

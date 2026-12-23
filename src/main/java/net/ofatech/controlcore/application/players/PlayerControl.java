@@ -152,6 +152,22 @@ public final class PlayerControl {
         });
     }
 
+    CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {
+        String name = directory.nameOf(owner);
+        if (!directory.online(owner)) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.notOnline(name)));
+        }
+        return admin.openInventory(viewer, owner).thenApply(look -> switch (look) {
+            case OPENED -> Result.success(tr.t("controlcore.players.inventory_opened", "player", name));
+            case OTHER_WORLD -> Result.failure(PlayerErrors.otherWorld(name));
+            case FAILED -> Result.failure(PlayerErrors.failed());
+        });
+    }
+
+    void closeInventories(PlayerId player) {
+        admin.closeInventories(player);
+    }
+
     static String modeName(String mode, Translator tr) {
         return tr.t("controlcore.players.mode." + mode);
     }

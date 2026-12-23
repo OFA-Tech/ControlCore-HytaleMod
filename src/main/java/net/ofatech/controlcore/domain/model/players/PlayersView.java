@@ -188,6 +188,8 @@ public interface PlayersView {
 
     CompletableFuture<Result<Inventory>> inventory(String id);
 
+    CompletableFuture<Result<String>> openInventory(String id);
+
     List<ChatLine> recentChat();
 
     Subscription onChange(Runnable listener);

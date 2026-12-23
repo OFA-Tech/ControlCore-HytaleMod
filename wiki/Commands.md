@@ -66,7 +66,7 @@ World settings are `world:<world>.<key>`, for example `world:default.is-pvp-enab
 
 The same actions as the panel's **Players** tab, with the same rights: each needs its node (or admin), only an admin
 may act on an admin, and nobody can unmute, unfreeze, de-op or un-whitelist themselves. `<player>` is a name or UUID.
-The console counts as an admin; `/cc-tp` and `/cc-bring` need a player.
+The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` need a player.
 
 | Command | Who | Does |
 |---|---|---|
@@ -91,6 +91,7 @@ The console counts as an admin; `/cc-tp` and `/cc-bring` need a player.
 | `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players` or bans | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
 | `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries |
+| `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` | look at an online player's hotbar, storage and backpack in the game's own window; nothing can be taken or moved. You must be in the same world |
 | `/cc-chat` | `ofatech.controlcore.players` | the last 50 chat messages |
 
 ```
