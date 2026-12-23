@@ -730,7 +730,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         @Override
         public boolean inScope(PanelSection key, SettingId id) {
-            return scope.inScope(key, id);
+            return scope.inScope(key, id) && states.get(key).applies(id);
         }
 
         @Override

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
@@ -34,6 +35,8 @@ public final class ServerConfigEditor implements SettingsEditor {
 
     public static final String NAMESPACE = "server";
     public static final String WORLD_NAMESPACE = "world";
+    private static final Set<String> DEATH_ROWS =
+            Set.of(Worlds.DEATH_RULE, Worlds.DEATH_ITEMS_LOST, Worlds.DEATH_GEAR_WEAR);
     private static final int MAX_TEXT = 256;
     private static final int MAX_SUMMARY = 4096;
 
@@ -135,6 +138,27 @@ public final class ServerConfigEditor implements SettingsEditor {
                 entry.value(),
                 entry.defaultValue(),
                 entry.access());
+    }
+
+    public static boolean isDeathChoice(SettingId id) {
+        return owns(id) && isRow(id, Worlds.DEATH_RULE);
+    }
+
+    public static Optional<SettingId> deathChoiceOf(SettingId id) {
+        for (String path : List.of(Worlds.DEATH_ITEMS_LOST, Worlds.DEATH_GEAR_WEAR)) {
+            if (owns(id) && isRow(id, path)) {
+                String prefix = id.key()
+                        .substring(0, id.key().length() - idOf(path).key().length());
+                return Optional.of(new SettingId(
+                        id.namespace(), prefix + idOf(Worlds.DEATH_RULE).key()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isRow(SettingId id, String path) {
+        String key = idOf(path).key();
+        return isWorld(id) ? id.key().endsWith("." + key) : id.key().equals(key);
     }
 
     public static SettingId idOf(String path) {
@@ -298,7 +322,15 @@ public final class ServerConfigEditor implements SettingsEditor {
             case INTEGER, SECONDS ->
                 server(id, SettingType.integer(entry.min(), entry.max()), clamp(fallback, entry.min(), entry.max()));
         };
-        return definition
+        if (DEATH_ROWS.contains(entry.path())) {
+            String row = Text.slug(entry.path());
+            definition = definition
+                    .named(Text.key("controlcore.death.key." + row, entry.name()))
+                    .describedAs(Text.key("controlcore.death.desc." + row, entry.description()))
+                    .optionsKey("controlcore.death.choice");
+            return inSection(definition, source);
+        }
+        definition = definition
                 .named(
                         source.world().isPresent()
                                 ? Text.key("controlcore.world.key." + Text.slug(entry.path()), entry.name())
@@ -306,19 +338,22 @@ public final class ServerConfigEditor implements SettingsEditor {
                 .describedAs(
                         source.world().isPresent() && !entry.description().isBlank()
                                 ? Text.key("controlcore.world.desc." + Text.slug(entry.path()), entry.description())
-                                : describe(entry))
-                .inCategory(
-                        source.world().isPresent()
-                                ? Text.key(
-                                                "controlcore.world.section."
-                                                        + Text.slug(entry.section()
-                                                                .substring(entry.section()
-                                                                                .indexOf(" · ")
-                                                                        + 3)),
-                                                entry.section())
-                                        .with("world", source.world().get())
-                                : Text.key(
-                                        "controlcore.config.section." + Text.slug(entry.section()), entry.section()));
+                                : describe(entry));
+        return inSection(definition, source);
+    }
+
+    private static SettingDefinition<?> inSection(SettingDefinition<?> definition, Source source) {
+        ConfigEntry entry = source.entry();
+        return definition.inCategory(
+                source.world().isPresent()
+                        ? Text.key(
+                                        "controlcore.world.section."
+                                                + Text.slug(entry.section()
+                                                        .substring(
+                                                                entry.section().indexOf(" · ") + 3)),
+                                        entry.section())
+                                .with("world", source.world().get())
+                        : Text.key("controlcore.config.section." + Text.slug(entry.section()), entry.section()));
     }
 
     private static <T> SettingDefinition<T> server(SettingId id, SettingType<T> type, T defaultValue) {

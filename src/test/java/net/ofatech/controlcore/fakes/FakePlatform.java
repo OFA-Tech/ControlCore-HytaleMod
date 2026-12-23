@@ -48,6 +48,7 @@ import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.ports.system.Translations;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.i18n.BundledTranslations;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration;
 
 public final class FakePlatform implements Platform {
 
@@ -134,7 +135,7 @@ public final class FakePlatform implements Platform {
         binder.bind(CommandRegistrar.class, commands);
         binder.bind(ModLookup.class, mods);
         binder.bind(ModCatalog.class, modCatalog);
-        binder.bind(ServerConfiguration.class, serverConfig);
+        binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfig, worlds.deathRules));
         binder.bind(ControlPanelView.class, controlPanel);
         binder.bind(PlayerInput.class, input);
         binder.bind(CommandRunner.class, commandRunner);

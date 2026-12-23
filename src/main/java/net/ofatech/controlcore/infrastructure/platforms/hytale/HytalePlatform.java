@@ -51,6 +51,8 @@ import net.ofatech.controlcore.domain.ports.system.RecentProblems;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.ports.system.Translations;
 import net.ofatech.controlcore.infrastructure.i18n.BundledTranslations;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
 import net.ofatech.controlcore.infrastructure.persistence.JsonActiveProfileStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAnnouncementStore;
@@ -143,11 +145,11 @@ public final class HytalePlatform implements Platform {
                 new HytaleCommandRegistrar(plugin.getCommandRegistry(), plugin.getBasePermission(), log));
         binder.bind(ModLookup.class, new HytaleModLookup());
         HytaleServerConfiguration serverConfiguration = new HytaleServerConfiguration(log);
-        binder.bind(ServerConfiguration.class, serverConfiguration);
-        binder.bind(
-                Worlds.class,
-                new HytaleWorlds(
-                        new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log), log));
+        SettingStore worldSettings =
+                new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log);
+        DeathRuleRows deathRules = new DeathRuleRows(worldSettings, log);
+        binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfiguration, deathRules));
+        binder.bind(Worlds.class, new HytaleWorlds(worldSettings, deathRules, log));
         binder.bind(PlayerTuning.class, new HytalePlayerTuning(log));
         binder.bind(PlayerAdmin.class, new HytalePlayerAdmin(log));
         binder.bind(AccessLists.class, new HytaleAccessLists());

@@ -9,6 +9,9 @@ public interface Worlds {
 
     String SPEED = "SpeedPercent";
     String JUMP = "JumpPercent";
+    String DEATH_RULE = "DeathRule";
+    String DEATH_ITEMS_LOST = "DeathItemsLost";
+    String DEATH_GEAR_WEAR = "DeathGearWear";
 
     Worlds NONE = new Worlds() {
         @Override
