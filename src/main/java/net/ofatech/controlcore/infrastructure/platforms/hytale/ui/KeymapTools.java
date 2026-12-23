@@ -284,6 +284,7 @@ final class KeymapTools {
         commands.set("#ServerKeymaps.Visible", server);
         commands.set("#MyKeymaps.Visible", !server);
         commands.set("#NewBindToggle.Visible", server);
+        commands.set("#BindsNeedAdmin.Visible", !admin);
         commands.set("#KeymapModeServer.Style", Value.ref(LAYOUT, server ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set("#KeymapModeMine.Style", Value.ref(LAYOUT, server ? "SegmentStyle" : "SegmentOnStyle"));
         listHeights(commands);
@@ -295,6 +296,6 @@ final class KeymapTools {
                 - (probe.isPresent() ? 42 : 0)
                 - (bindForm.map(KeyBindForm::isOpen).orElse(false) ? 112 : 0);
         commands.setObject("#ServerKeymapList.Anchor", ControlPanelPage.height(server));
-        commands.setObject("#KeymapList.Anchor", ControlPanelPage.height(admin ? 538 : 580));
+        commands.setObject("#KeymapList.Anchor", ControlPanelPage.height(admin ? 538 : 540));
     }
 }

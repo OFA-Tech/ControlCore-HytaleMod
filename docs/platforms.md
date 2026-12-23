@@ -123,7 +123,7 @@ helped by:
 - `SettingRows`: the row document each kind of setting appends (`Setting*Row.ui`), its events and how a value
   is shown;
 - `ModsTab` (with `ModsSection`): the Mods tab;
-- `KeyBindForm`: the admins' Add bind form and the Edit / Remove buttons of their binds;
+- `KeyBindForm`: the admins' New bind form and the Edit / Remove buttons of their binds;
 - `PanelSection` (where each list is drawn) and `PanelAction` (the data the client sends).
 
 Tabs are text buttons: each click is an event binding handled in `handleDataEvent`, which sends an update

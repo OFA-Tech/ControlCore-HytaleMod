@@ -866,7 +866,7 @@ $C.@PageOverlay {
 
                   $C.@SmallTertiaryTextButton #NewBindDetect {
                     @Text = %controlcore.ui.keys.detect;
-                    Anchor: (Width: 120, Height: 32, Right: 6);
+                    Anchor: (Width: 146, Height: 32, Right: 6);
                   }
 
                   $C.@TextField #NewBindCommand {
@@ -959,6 +959,13 @@ $C.@PageOverlay {
               Label {
                 Text: %controlcore.ui.keymaps.mineIntro;
                 Style: @NoteStyle;
+                Anchor: (Bottom: 8);
+              }
+
+              Label #BindsNeedAdmin {
+                Text: %controlcore.ui.keymaps.needAdmin;
+                Style: @NoteStyle;
+                Visible: false;
                 Anchor: (Bottom: 8);
               }
 
