@@ -86,6 +86,8 @@ Bind keys to any command, without writing a mod. Run it as the player or as the 
 
 With [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory) installed, its inventory screen gets a **ControlCore** button: admins open the admin panel, players open their preferences.
 
+> **On Hytale 0.8, update CustomInventory to 0.1.4 or newer.** Version 0.1.0 crashes the world when someone opens the inventory, with or without ControlCore.
+
 ![The ControlCore button in CustomInventory](https://media.forgecdn.net/attachments/2092/753/inventory-button-png.png)
 
 ## Commands

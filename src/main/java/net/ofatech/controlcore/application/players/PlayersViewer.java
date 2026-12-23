@@ -198,6 +198,12 @@ final class PlayersViewer implements PlayersView {
     }
 
     @Override
+    public CompletableFuture<Result<String>> setDeathRule(
+            String player, String choice, Optional<String> items, Optional<String> wear) {
+        return deathRules.set(who, player, choice, items, wear, tr);
+    }
+
+    @Override
     public CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input) {
         if (action.needs(PlayerAction.Field.PLAYER)
                 && PlayerDirectory.clean(input.player()).isEmpty()) {
@@ -282,12 +288,13 @@ final class PlayersViewer implements PlayersView {
     }
 
     private Optional<Error> inventoryRefusal(PlayerId owner) {
+        if (guard.mayLookInto(who, owner)) {
+            return Optional.empty();
+        }
         if (!guard.mayInspect(who) || !guard.may(who, PlayerGuard.INVENTORY)) {
             return Optional.of(PlayerErrors.forbidden());
         }
-        return guard.mayInspectInventoryOf(who, owner)
-                ? Optional.empty()
-                : Optional.of(PlayerErrors.protectedAdmin(listing.nameOf(owner)));
+        return Optional.of(PlayerErrors.protectedAdmin(listing.nameOf(owner)));
     }
 
     @Override

@@ -71,7 +71,7 @@ Buttons on each row:
 - **Details** opens a page about the player (**< Back** returns): a picture of their character, badges, UUID, groups,
   first join, ban, mute and freeze, and their recent chat messages. The picture shows the skin, not worn armor, and
   comes from hyvatar.io like the heads.
-  - **When this player dies** (admins only) sets what this player loses on death; see
+  - **When this player dies** (admins only) sets what this player loses on death; press **Save** to apply it. See
     [Death rules](#death-rules).
   - **Open inventory** (needs `ofatech.controlcore.players.inventory`) shows their hotbar, storage, backpack, armor and
     utility slots, in that order, in the game's own window. It is live and look only: nothing can be taken, added or
@@ -178,6 +178,8 @@ Every mod and asset pack. See [Mods tab](Mods-Tab).
 With [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory) installed, its inventory screen
 (Adventure mode, Tab) has a **ControlCore** button. It opens the admin panel for players who may use it and
 `/prefs` for everyone else. Hytale's own inventory screen can't have extra buttons.
+
+On Hytale 0.8 use CustomInventory **0.1.4 or newer**: 0.1.0 crashes the world when someone opens the inventory.
 
 ### Permissions
 

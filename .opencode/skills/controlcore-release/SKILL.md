@@ -12,9 +12,9 @@ owner uploads the jar to CurseForge (project 1757053) and posts in the Discord t
 ## Before the release branch
 
 1. The feature branch is tested in game by the owner. Never release untested panel or HUD changes.
-2. Run the **banca-de-revisao** skill on `git diff main...<feature-branch>`, with the **security-audit** skill in
+2. Run the **code-review-team** skill on `git diff main...<feature-branch>`, with the **security-audit** skill in
    guidance mode for the hacker reviewer (permission checks on panel actions and commands, player-supplied input,
-   file paths, outbound network calls). Fix every CRÍTICO/ALTO item and run the banca again.
+   file paths, outbound network calls). Fix every CRITICAL/HIGH item and run the review again.
 3. Run the **publish-mod** pre-release lint: no Hytale game files, decompiled code, keys or dev-server data in the jar;
    README, credits and AI-use disclosure are current.
 
@@ -28,7 +28,7 @@ owner uploads the jar to CurseForge (project 1757053) and posts in the Discord t
    above it.
 4. Bump the API version in the docs only when the public API changed (additions = minor, removals = major).
 5. `./gradlew clean build -Pstrict` must pass on Windows **and on Linux** (GitHub's runner is Ubuntu: `\` is not a
-   folder separator there). Run it in WSL with `bash /mnt/c/Users/caiom/AppData/Local/Temp/opencode/cc-lab/linux-check.sh`
+   folder separator there). Run it from the repo with `wsl -d Ubuntu-24.04 -- bash .opencode/skills/controlcore-release/linux-check.sh`
    (copies the checkout to `~/cc`, uses `~/jdk/jdk25`), and never tell the owner to merge while the PR's **Build**
    check is red. Check the jar: `manifest.json` version and `ServerVersion`, and no
    `history/`, `snapshots/`, `diagnostics/`, `*Rules.json`, `SettingValues.json`, `bans.json` or other runtime files.
@@ -50,7 +50,7 @@ git branch -D release/<version> <feature-branch>
 
 1. Check `https://api.github.com/repos/OFA-Tech/ControlCore-HytaleMod/releases/tags/v<version>` (pre-release, jar
    attached) and that the `Release`, `Build` and `Wiki` workflow runs succeeded.
-2. CurseForge form: display name `ControlCore <version> (beta)`, game `0.7`, release type **Beta**, changelog in
+2. CurseForge form: display name `ControlCore <version> (beta)`, game `0.8`, release type **Beta**, changelog in
    Markdown starting with the beta line (Hytale range, tested version, no migration, back up
    `mods/OFATech_ControlCore/`), grouped by feature, ending with the API note and the full changelog link.
 3. Discord thread reply: under 2,000 characters, `**ControlCore <version> is out**: <theme>`, 4-6 bullets, one

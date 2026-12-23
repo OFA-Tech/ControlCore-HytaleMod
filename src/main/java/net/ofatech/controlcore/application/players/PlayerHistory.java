@@ -38,6 +38,9 @@ public final class PlayerHistory {
         if (change.get() == PlayerChange.KICK) {
             return Result.failure(PlayerErrors.kickUndo());
         }
+        if (change.get() == PlayerChange.INVENTORY) {
+            return Result.failure(PlayerErrors.inventoryUndo());
+        }
         if (change.get() == PlayerChange.GROUP_NODE) {
             return access.setGroupPermission(who, parts.extra(), parts.node(), wanted, tr);
         }
@@ -52,7 +55,7 @@ public final class PlayerHistory {
             case GROUP -> access.group(who, id, parts.extra(), wanted, tr);
             case GAME_MODE -> control.restoreGameMode(who, id, old, current);
             case DEATH_RULE -> deathRules.restore(who, id, old, tr);
-            case KICK, GROUP_NODE -> Result.failure(PlayerErrors.failed());
+            case KICK, INVENTORY, GROUP_NODE -> Result.failure(PlayerErrors.failed());
         };
     }
 
@@ -78,6 +81,11 @@ public final class PlayerHistory {
                 value.isEmpty() ? tr.t("controlcore.history.value.empty") : PlayerControl.modeName(value, tr);
             case MUTE -> moderation.shownMute(value, tr);
             case DEATH_RULE -> PlayerDeathRules.shown(value, tr);
+            case INVENTORY ->
+                tr.t(
+                        value.isEmpty()
+                                ? "controlcore.history.value.empty"
+                                : "controlcore.history.value.inventory_opened");
             case KICK -> value.isEmpty() ? tr.t("controlcore.history.value.empty") : value;
             case WHITELIST, GROUP, GROUP_NODE, FREEZE ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.players.value.yes" : "controlcore.players.value.no");

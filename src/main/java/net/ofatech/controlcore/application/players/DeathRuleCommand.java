@@ -25,18 +25,28 @@ public final class DeathRuleCommand implements ModCommand {
                 .description("Set what one player loses on death")
                 .arg("player", ArgType.STRING, "Player name or UUID")
                 .arg("rule", ArgType.STRING, "default, keep, drop or custom")
-                .optionalArg("items", ArgType.STRING, "With custom: items lost, 0 to 100 (50 if left out)")
-                .optionalArg("wear", ArgType.STRING, "With custom: gear wear, 0 to 100 (10 if left out)");
+                .optionalArg(
+                        "items",
+                        ArgType.STRING,
+                        "With custom: items lost, 0 to 100 (left out: as saved, or " + DeathRule.CUSTOM_START.items()
+                                + ")")
+                .optionalArg(
+                        "wear",
+                        ArgType.STRING,
+                        "With custom: gear wear, 0 to 100 (left out: as saved, or " + DeathRule.CUSTOM_START.wear()
+                                + ")");
     }
 
     @Override
     public Result<Reply> execute(CommandContext context) {
-        Result<DeathRule> rule =
-                PlayerDeathRules.rule(context.string("rule"), text(context, "items"), text(context, "wear"));
-        if (rule.isFailure()) {
-            return Result.failure(rule.error());
-        }
-        return commands.reply(context, commands.view(context).setDeathRule(context.string("player"), rule.value()));
+        return commands.reply(
+                context,
+                commands.view(context)
+                        .setDeathRule(
+                                context.string("player"),
+                                context.string("rule"),
+                                text(context, "items"),
+                                text(context, "wear")));
     }
 
     private static Optional<String> text(CommandContext context, String name) {

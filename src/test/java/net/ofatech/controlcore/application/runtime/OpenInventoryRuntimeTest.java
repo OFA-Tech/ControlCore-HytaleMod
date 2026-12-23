@@ -9,6 +9,7 @@ import net.ofatech.controlcore.api.PlayersApi;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.ports.command.Reply;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.result.Result;
@@ -96,5 +97,43 @@ class OpenInventoryRuntimeTest extends RuntimeTestBase {
         platform.connectedPublisher.publish(new PlayerLeft(admin));
 
         assertThat(platform.admin.closed).containsExactly(builder.id(), admin.id());
+    }
+
+    @Test
+    void itClosesWhenTheViewerLosesThePermission() {
+        open(moderator, "Builder");
+        platform.scheduler.runAll();
+        assertThat(platform.admin.looking).containsKey(moderator.id());
+
+        platform.deniedNodesFor.put(moderator.id(), List.of("settings", "admin", "players.inventory"));
+        platform.scheduler.runAll();
+
+        assertThat(platform.admin.looking).isEmpty();
+    }
+
+    @Test
+    void historyTellsWhoLookedAndItCannotBeUndone() {
+        open(moderator, "Builder");
+
+        ChangeRecord look = platform.changeLog.records.getLast();
+        assertThat(look.target()).startsWith("player:inventory:").endsWith(":Builder");
+        assertThat(look.actor().player()).contains(moderator.id());
+        assertThat(platform.commands
+                        .run("cc-rollback", admin, Map.of("change", (int) look.id()))
+                        .error()
+                        .code())
+                .isEqualTo("Players.InventoryUndo");
+    }
+
+    @Test
+    void lookingAtYourselfOrNotAtAllIsNotRecorded() {
+        int before = platform.changeLog.records.size();
+
+        open(admin, "Admin");
+        open(builder, "Moderator");
+        platform.admin.look = PlayerAdmin.Look.OTHER_WORLD;
+        open(moderator, "Builder");
+
+        assertThat(platform.changeLog.records).hasSize(before);
     }
 }

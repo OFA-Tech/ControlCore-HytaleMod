@@ -105,6 +105,12 @@ public final class PlayerErrors {
                 "Players.KickUndo", Text.key("controlcore.errors.players.kick_undo", "A kick can't be undone."));
     }
 
+    static Error inventoryUndo() {
+        return Error.validation(
+                "Players.InventoryUndo",
+                Text.key("controlcore.errors.players.inventory_undo", "Looking into an inventory can't be undone."));
+    }
+
     static Error playersOnly() {
         return Error.validation(
                 "Players.PlayersOnly",

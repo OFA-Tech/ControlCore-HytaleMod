@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin.Look;
@@ -66,9 +67,14 @@ final class InventoryWindows {
     void closeFor(PlayerId player) {
         open.forEach((viewer, window) -> {
             if (viewer.equals(player) || window.owner.equals(player)) {
+                open.remove(viewer, window);
                 HytalePages.onWorldThread(window.getPlayerRef(), () -> close(window));
             }
         });
+    }
+
+    Map<PlayerId, PlayerId> looks() {
+        return open.values().stream().collect(Collectors.toMap(window -> window.viewer, window -> window.owner));
     }
 
     private static void close(LookWindow window) {

@@ -7,6 +7,9 @@ import java.time.LocalTime;
  * Runs code later, repeatedly, or every day at a time of the server's clock. The work runs on a background thread:
  * hop to a world's thread before touching that world. A failing run is logged and does not stop later runs.
  *
+ * <p>Different tasks may run at the same time, so guard state they share. One task never overlaps itself: a run that
+ * is due while the last one is still going is skipped.
+ *
  * <pre>{@code
  * Task task = api.scheduler().every(Duration.ofMinutes(30), () -> api.notifications().broadcast("Vote!"));
  * task.cancel();

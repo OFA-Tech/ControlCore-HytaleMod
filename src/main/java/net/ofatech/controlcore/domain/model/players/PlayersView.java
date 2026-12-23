@@ -177,6 +177,10 @@ public interface PlayersView {
 
     CompletableFuture<Result<String>> setDeathRule(String player, DeathRule rule);
 
+    /** With the custom choice, a percentage that is left out stays as saved. */
+    CompletableFuture<Result<String>> setDeathRule(
+            String player, String choice, Optional<String> items, Optional<String> wear);
+
     CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input);
 
     CompletableFuture<Result<Details>> details(String id);

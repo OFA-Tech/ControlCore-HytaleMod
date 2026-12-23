@@ -14,6 +14,8 @@ import net.ofatech.controlcore.domain.ports.game.PlayerData;
 @AutoService(PlayerDataApi.class)
 public final class PlayerDataService implements PlayerDataApi {
 
+    private static final String MODS = "mod:";
+
     private final PlayerData data;
 
     public PlayerDataService(PlayerData data) {
@@ -33,6 +35,14 @@ public final class PlayerDataService implements PlayerDataApi {
     @Override
     public void remove(PlayerId player, String modId, String key) {
         data.remove(Guard.notNull(player, "player"), stored(modId, key));
+    }
+
+    @Override
+    public void removeAll(PlayerId player) {
+        data.all().getOrDefault(Guard.notNull(player, "player"), Map.of()).keySet().stream()
+                .filter(key -> key.startsWith(MODS))
+                .forEach(key -> data.remove(player, key));
+        data.flush();
     }
 
     @Override
@@ -56,6 +66,6 @@ public final class PlayerDataService implements PlayerDataApi {
         if (modId.contains(":")) {
             throw new DomainException("A mod id cannot contain ':' (" + modId + ")");
         }
-        return "mod:" + modId.strip() + ":";
+        return MODS + modId.strip() + ":";
     }
 }

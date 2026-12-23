@@ -19,6 +19,8 @@ public record DeathRule(Choice choice, int items, int wear) {
     public static final DeathRule DEFAULT = new DeathRule(Choice.DEFAULT, 0, 0);
     public static final DeathRule KEEP = new DeathRule(Choice.KEEP, 0, 0);
     public static final DeathRule DROP = new DeathRule(Choice.DROP, 0, 0);
+    /** What the game itself takes on death. */
+    public static final DeathRule CUSTOM_START = new DeathRule(Choice.CUSTOM, 50, 10);
 
     public DeathRule {
         if (items < 0 || items > 100 || wear < 0 || wear > 100) {

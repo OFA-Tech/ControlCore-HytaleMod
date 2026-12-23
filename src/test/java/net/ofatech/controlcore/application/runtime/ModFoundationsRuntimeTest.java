@@ -34,6 +34,27 @@ class ModFoundationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void oneCallErasesWhatEveryModStoredAboutAPlayer() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo ana = platform.players.join("Ana");
+        PlayerInfo bo = platform.players.join("Bo");
+        PlayerDataApi data = ControlCoreApi.get().playerData();
+        data.put(ana.id(), "helixcore", "genome", "a");
+        data.put(ana.id(), "othermod", "homes", "b");
+        data.put(bo.id(), "helixcore", "genome", "c");
+        platform.playerData.put(ana.id(), "players.death-rule", "keep");
+
+        data.removeAll(ana.id());
+
+        assertThat(data.keys(ana.id(), "helixcore")).isEmpty();
+        assertThat(data.keys(ana.id(), "othermod")).isEmpty();
+        assertThat(data.get(bo.id(), "helixcore", "genome")).contains("c");
+        assertThat(platform.playerData.get(ana.id(), "players.death-rule")).contains("keep");
+        assertThat(platform.playerData.flushes).isPositive();
+    }
+
+    @Test
     void aModIdCannotReachAnotherModsKeysOrControlCoresOwn() {
         runtime.setup();
         runtime.start();

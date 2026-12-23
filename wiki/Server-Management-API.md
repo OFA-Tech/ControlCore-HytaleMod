@@ -42,14 +42,15 @@ Messages (`Result<String>`) and display texts are in the acting player's languag
 |---|---|---|
 | `settings()` | mod settings (unchanged) **plus** `config.json` keys `server:<key>` and world keys `world:<world>.<key>` through `read`/`write`/`reset`; `serverConfigs()`, `worlds()` | for a player: hidden keys are unknown, see-only keys are read-only, other players' preferences are refused |
 | `keymaps()` | key actions (unchanged) **plus** `customBinds()`, `findCustom`, `addCustom`, `removeCustom`, `gameActionMode`, `setGameActionMode` | for a player: only their own bindings; server keys, custom binds and game action modes are admin-only |
-| `permissions()` | `rules()`, `set(target, view/edit/both, node)`, `reset(target)`, `check(settingId)` | admins only |
+| `permissions()` | `rules()`, `set(target, view/edit/both, node)`, `reset(target)`, `check(settingId)`; `has(player, node)` (2.6.0): whether a player has a permission node | admins only, except `has` |
 | `mods()` | `list()` with version, authors, state, dependencies, needed-by and problems; `alsoChanged` (preview) and `setEnabled` (applies to all of them); `configFiles`; `pendingRestart()` | for a player: hidden mods left out; turning on/off is admin-only |
 | `history()` | `list(kind, search, limit)`, `rollback(number)`, `clearOlderThan(days)`, `clearAll()` | `ofatech.controlcore.history` to see, `.history.rollback` to roll back, clearing is admin-only |
 | `snapshots()` | `save(name, parts, mod)`, `list`, `preview`, `restore`, `restoreSafe`, `delete`, `deleteAll` | `ofatech.controlcore.snapshots`; Keys, Permissions and Mods parts are admin-only |
 | `profiles()` | `list` (built-in presets and marked snapshots, with `active`), `status`, `preview`, `switchTo`, `mark`, `unmark` | as snapshots |
 | `health()` | `sections()` (server, worlds' TPS and chunks, mods, recent problems), `writeReport()` returns the file path | admins only |
 | `rules()` | `list`, `get` (as a `Form`), `save(editing, form)` with the panel's checks, `toggle`, `test`, `remove`; `triggers()`, `conditions()`, `actions()`, `modTriggers()`, `modActions()` | admins only |
-| `players()` | `list(filter, search)`, `details`, `inventory` (an `Inventory`: `readable` flag and one `InventoryItem(section, slot, itemId, amount)` per filled slot, section being hotbar, storage, armor, utility, tools or backpack), `recentChat` (`ChatLine(time, player, playerName, text)`), `kick`, `ban`/`unban`, `mute`/`unmute`, `freeze`/`unfreeze`, `deathRule`/`setDeathRule` (2.6.0, setting is admin-only), `toggleGameMode`, `teleportTo`/`bring`, `whitelist`, `requireWhitelist`, `operator`, `groups`, `group`, `setOnlyGroup`, `groupPermissions`, `groupPermission`; `rights()` | each action needs its `ofatech.controlcore.players.*` node, groups are admin-only, admins are protected from non-admins |
+| `players()` | `list(filter, search)`, `details`, `inventory` (an `Inventory`: `readable` flag and one `InventoryItem(section, slot, itemId, amount)` per filled slot, section being hotbar, storage, armor, utility, tools or backpack), `recentChat` (`ChatLine(time, player, playerName, text)`), `kick`, `ban`/`unban`, `mute`/`unmute`, `freeze`/`unfreeze`, `deathRule`/`setDeathRule` (2.6.0, setting is admin-only), `toggleGameMode`, `teleportTo`/`bring`, `openInventory` (2.6.0, look only, recorded in History), `whitelist`, `requireWhitelist`, `operator`, `groups`, `group`, `setOnlyGroup`, `groupPermissions`, `groupPermission`; `rights()` | each action needs its `ofatech.controlcore.players.*` node, groups are admin-only, admins are protected from non-admins |
+| `playerData()` (2.6.0) | text per player and mod: `get`, `put`, `remove`, `keys(player, modId)`, `removeAll(player)` (erases what every mod stored for a player) | for mods only; the mod id keeps values apart but does not protect them from other mods |
 | `defaults()` | `count(section, world, search)` and `restore(section, world, search)` | server-wide sections save a safety snapshot first |
 | `controlPanel()` | `openForMod(player, modId)` opens the panel on a mod's settings | |
 | `notifications()` | `toastAdmins`, `warningAdmins`, `clearWarningAdmins`: the `admins` target of `/cc-toast`, `/cc-warn` and `/cc-warn-clear` | online ControlCore admins only; admins who join later do not get the warning |
@@ -57,8 +58,8 @@ Messages (`Result<String>`) and display texts are in the acting player's languag
 | `backups()` (2.5.0) | `configured`, `setDirectory`, `create()` (a future with the `Backup`), `list`, `delete(name)`, `restoreOnNextStart(name)` (a future: the zip is copied in the background), `pendingRestore`, `cancelRestore` | admins or `ofatech.controlcore.backups` |
 | `announcements()` (2.5.0) | `list`, `add`, `remove`, `setEnabled(id, on)`, `move(id, by)`, `settings()`/`setSettings(Settings(enabled, intervalMinutes, order, channel, minPlayers))`, `sendNow()`, `send(id)` | admins or `ofatech.controlcore.announcements` |
 
-`players()` methods that may have to look a player up (offline names) return a `CompletableFuture`. `teleportTo`
-and `bring` move the acting player, so they only work with `actingFor`; as the mod they fail with
+`players()` methods that may have to look a player up (offline names) return a `CompletableFuture`. `teleportTo`,
+`bring` and `openInventory` are about the acting player, so they only work with `actingFor`; as the mod they fail with
 `Players.PlayersOnly`.
 
 Not in the API on purpose: the input probe and the "Detect key" prompt.

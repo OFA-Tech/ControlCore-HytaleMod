@@ -313,9 +313,6 @@ lists the player may not see are empty. `players().teleportTo` and `bring` move 
 
 ## Player data, permission checks and fast keys (API 2.6.0)
 
-The event `PlayerMouseButton(player, button, pressed)` reports a mouse button being pressed and let go, when the
-game reports it. It is the only input that tells a release.
-
 The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,
 permission rules, mods, maintenance, announcements, backups, settings and keys, with who made it and from where.
 `change.id()` is the number `history()` lists and rolls back.
@@ -323,8 +320,10 @@ permission rules, mods, maintenance, announcements, backups, settings and keys, 
 For mods that keep state per player and react to quick key presses:
 
 - `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
-  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`. Store one value per feature
-  (for example a JSON document). A mod id cannot contain `:`, so mods cannot read each other's keys or ControlCore's.
+  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`, and `removeAll(player)`,
+  which erases what every mod stored for a player. Store one value per feature (for example a JSON document). The mod
+  id keeps mods from overwriting each other, not from reading each other: don't store secrets. ControlCore's own values
+  are out of reach.
 - `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
 - `KeyAction.repeatCooldown(Duration)`: how long an action's keys are ignored after it ran for a player. The default
   stays 250 ms; give a shorter time (or zero) to actions pressed in quick sequences.

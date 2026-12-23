@@ -31,7 +31,6 @@ sub.close();   // stop listening, for example in your shutdown()
 |---|---|---|
 | `PlayerJoined` | a player joined | `player()` (`id()`, `name()`) |
 | `PlayerLeft` | a player left | `player()` |
-| `PlayerMouseButton` | a mouse button was pressed or let go, when the game reports it (API 2.6.0) | `player()`, `button()`, `pressed()` |
 | `SettingChanged` | any setting or key bind changed | `id()`, `scope()`, `player()` (preferences), `oldValue()`, `newValue()` |
 | `ServerConfigChanged` | a `config.json` key was changed in the panel | `id()` (e.g. `server:motd`), `oldValue()`, `newValue()` |
 | `ChangeRecorded` | anything was added to the change history: bans, mutes, groups, death rules, permission rules, mods, maintenance, announcements, backups, settings, keys (API 2.6.0) | `change()` (`id()`, `kind()`, `target()`, `oldValue()`, `newValue()`, `actor()`, `source()`) |

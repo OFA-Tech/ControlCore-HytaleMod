@@ -24,7 +24,6 @@ final class PlayerDetailsPage {
     static final String BODY = "#PlayerDetailsBody";
     static final String ROOT = BODY + "[0]";
 
-    private static final DeathRule CUSTOM_START = DeathRule.custom(50, 10);
     private static final int FACTS_PER_LINE = 3;
 
     private final Translator tr;
@@ -56,19 +55,25 @@ final class PlayerDetailsPage {
     }
 
     DeathRule rule() {
-        return draft.or(() -> profile.map(PlayersView.Profile::rule)).orElse(DeathRule.DEFAULT);
+        return draft.or(this::savedRule).orElse(DeathRule.DEFAULT);
     }
 
-    Optional<DeathRule> choose(String choice) {
-        if (DeathRule.Choice.CUSTOM.id().equals(choice)) {
-            if (rule().choice() != DeathRule.Choice.CUSTOM) {
-                draft = Optional.of(CUSTOM_START);
-            }
-            return Optional.empty();
+    boolean unsaved() {
+        return !draft.or(this::savedRule).equals(savedRule());
+    }
+
+    private Optional<DeathRule> savedRule() {
+        return profile.map(PlayersView.Profile::rule);
+    }
+
+    void choose(String choice) {
+        if (!DeathRule.Choice.CUSTOM.id().equals(choice)) {
+            draft = DeathRule.parse(choice).or(() -> draft);
+        } else if (rule().choice() != DeathRule.Choice.CUSTOM) {
+            draft = savedRule()
+                    .filter(saved -> saved.choice() == DeathRule.Choice.CUSTOM)
+                    .or(() -> Optional.of(DeathRule.CUSTOM_START));
         }
-        draft = Optional.empty();
-        DeathRule saved = rule();
-        return DeathRule.parse(choice).filter(rule -> !rule.equals(saved));
     }
 
     void slide(String slider, Double position) {
@@ -102,6 +107,7 @@ final class PlayerDetailsPage {
     void showAmounts(UICommandBuilder commands) {
         commands.set(ROOT + " #ItemsAmount.Text", rule().items() + "%");
         commands.set(ROOT + " #WearAmount.Text", rule().wear() + "%");
+        commands.set(ROOT + " #SaveRule.Visible", unsaved());
     }
 
     void build(UICommandBuilder commands, UIEventBuilder events) {

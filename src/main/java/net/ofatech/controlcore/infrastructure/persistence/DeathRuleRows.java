@@ -40,7 +40,7 @@ public final class DeathRuleRows {
                     ConfigValueKind.INTEGER,
                     List.of(),
                     100,
-                    "50"),
+                    String.valueOf(DeathRule.CUSTOM_START.items())),
             row(
                     Worlds.DEATH_GEAR_WEAR,
                     "Gear wear (%)",
@@ -48,7 +48,7 @@ public final class DeathRuleRows {
                     ConfigValueKind.INTEGER,
                     List.of(),
                     100,
-                    "10"));
+                    String.valueOf(DeathRule.CUSTOM_START.wear())));
 
     private final SettingStore store;
     private final Log log;

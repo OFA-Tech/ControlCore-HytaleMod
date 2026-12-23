@@ -24,8 +24,6 @@ import net.ofatech.controlcore.domain.result.Result;
 public final class PlayerDeathRules {
 
     static final String RULE = "players.death-rule";
-    private static final int DEFAULT_ITEMS = 50;
-    private static final int DEFAULT_WEAR = 10;
 
     private final PlayerDirectory directory;
     private final PlayerGuard guard;
@@ -53,7 +51,8 @@ public final class PlayerDeathRules {
         this.log = log;
     }
 
-    public static Result<DeathRule> rule(String choice, Optional<String> items, Optional<String> wear) {
+    private static Result<DeathRule> rule(
+            String choice, Optional<String> items, Optional<String> wear, DeathRule leftOut) {
         String wanted = PlayerDirectory.clean(choice);
         Optional<DeathRule.Choice> found = Arrays.stream(DeathRule.Choice.values())
                 .filter(candidate -> candidate.id().equalsIgnoreCase(wanted))
@@ -69,7 +68,7 @@ public final class PlayerDeathRules {
                     : Result.success(new DeathRule(found.get(), 0, 0));
         }
         try {
-            return Result.success(DeathRule.custom(percent(items, DEFAULT_ITEMS), percent(wear, DEFAULT_WEAR)));
+            return Result.success(DeathRule.custom(percent(items, leftOut.items()), percent(wear, leftOut.wear())));
         } catch (IllegalArgumentException e) {
             return Result.failure(PlayerErrors.badPercent());
         }
@@ -135,13 +134,34 @@ public final class PlayerDeathRules {
         return directory.resolve(player, id -> set(who, id, rule, tr));
     }
 
-    synchronized Result<String> set(Optional<PlayerId> who, PlayerId id, DeathRule rule, Translator tr) {
+    CompletableFuture<Result<String>> set(
+            Optional<PlayerId> who,
+            String player,
+            String choice,
+            Optional<String> items,
+            Optional<String> wear,
+            Translator tr) {
+        Result<DeathRule> valid = rule(choice, items, wear, DeathRule.CUSTOM_START);
+        if (valid.isFailure()) {
+            return PlayerDirectory.completed(Result.failure(valid.error()));
+        }
+        if (!guard.mayChangeDeathRules(who)) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.adminsOnly()));
+        }
+        return directory.resolve(player, id -> {
+            DeathRule saved = of(id);
+            DeathRule leftOut = saved.choice() == DeathRule.Choice.CUSTOM ? saved : DeathRule.CUSTOM_START;
+            return set(who, id, rule(choice, items, wear, leftOut).value(), tr);
+        });
+    }
+
+    Result<String> set(Optional<PlayerId> who, PlayerId id, DeathRule rule, Translator tr) {
         if (!guard.mayChangeDeathRules(who)) {
             return Result.failure(PlayerErrors.adminsOnly());
         }
         String name = directory.nameOf(id);
-        DeathRule before = of(id);
-        if (before.equals(rule)) {
+        Optional<DeathRule> before = store(id, rule);
+        if (before.isEmpty()) {
             return Result.failure(PlayerErrors.nothingToDo(
                     "controlcore.errors.players.death_rule_unchanged",
                     "{player} already has that death rule ({rule}).",
@@ -150,15 +170,29 @@ public final class PlayerDeathRules {
                     "rule",
                     shown(rule, tr)));
         }
+        history.record(
+                Kind.PLAYER,
+                PlayerChange.DEATH_RULE.target(id, name),
+                before.get().encode(),
+                rule.encode(),
+                false);
+        changes.fire();
+        return Result.success(tr.t("controlcore.players.death_rule.set", "player", name, "rule", shown(rule, tr)));
+    }
+
+    /** Returns the rule it replaced, or empty when nothing changed. */
+    private synchronized Optional<DeathRule> store(PlayerId id, DeathRule rule) {
+        DeathRule before = of(id);
+        if (before.equals(rule)) {
+            return Optional.empty();
+        }
         if (rule.equals(DeathRule.DEFAULT)) {
             data.remove(id, RULE);
         } else {
             data.put(id, RULE, rule.encode());
         }
         data.flush();
-        history.record(Kind.PLAYER, PlayerChange.DEATH_RULE.target(id, name), before.encode(), rule.encode(), false);
-        changes.fire();
-        return Result.success(tr.t("controlcore.players.death_rule.set", "player", name, "rule", shown(rule, tr)));
+        return Optional.of(before);
     }
 
     Result<String> restore(Optional<PlayerId> who, PlayerId id, String old, Translator tr) {

@@ -32,6 +32,17 @@ public final class HytaleScheduler implements Scheduler {
         return () -> future.cancel(false);
     }
 
+    @Override
+    public void runApart(Runnable work) {
+        Thread.ofVirtual().name("ControlCore mod task").start(() -> {
+            try {
+                work.run();
+            } catch (Throwable e) {
+                log.error("A mod's scheduled task failed", e);
+            }
+        });
+    }
+
     private Runnable safe(Runnable work) {
         return () -> {
             turn.lock();

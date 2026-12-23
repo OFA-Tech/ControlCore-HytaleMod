@@ -53,6 +53,10 @@ public final class PlayerGuard {
         return may(who, INVENTORY) && (isAdmin(who) || !policy.isAdmin(target));
     }
 
+    boolean mayLookInto(Optional<PlayerId> who, PlayerId owner) {
+        return mayInspect(who) && mayInspectInventoryOf(who, owner);
+    }
+
     Optional<Error> protects(Optional<PlayerId> who, PlayerId target, String targetName) {
         return !isAdmin(who) && policy.isAdmin(target)
                 ? Optional.of(PlayerErrors.protectedAdmin(targetName))

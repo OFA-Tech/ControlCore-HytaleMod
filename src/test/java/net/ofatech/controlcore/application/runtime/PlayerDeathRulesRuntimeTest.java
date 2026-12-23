@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.PlayersApi;
+import net.ofatech.controlcore.domain.event.ChangeRecorded;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
@@ -69,6 +70,40 @@ class PlayerDeathRulesRuntimeTest extends RuntimeTestBase {
         assertThat(command("custom", Map.of("items", "25", "wear", "0")).isSuccess())
                 .isTrue();
         assertThat(platform.playerData.get(ghost, KEY)).contains("custom:25:0");
+    }
+
+    @Test
+    void customKeepsTheSavedPercentagesThatAreLeftOut() {
+        command("custom", Map.of("items", "25", "wear", "5"));
+
+        assertThat(command("custom", Map.of("wear", "7")).isSuccess()).isTrue();
+        assertThat(platform.playerData.get(ghost, KEY)).contains("custom:25:7");
+        assertThat(command("custom", Map.of()).error().code()).isEqualTo("Players.NothingToDo");
+        assertThat(platform.playerData.get(ghost, KEY)).contains("custom:25:7");
+    }
+
+    @Test
+    void modsHearOfAChangeOnlyAfterItIsFinished() throws Exception {
+        List<Boolean> finished = new java.util.concurrent.CopyOnWriteArrayList<>();
+        PlayersApi players = ControlCoreApi.get().players();
+        ControlCoreApi.get().events().subscribe(ChangeRecorded.class, event -> {
+            if (!finished.isEmpty()) {
+                return;
+            }
+            finished.add(false);
+            // Another thread can only change a rule here when the first change no longer holds the lock.
+            var other = java.util.concurrent.CompletableFuture.supplyAsync(
+                    () -> players.setDeathRule("Admin", "keep", 0, 0).join());
+            try {
+                finished.add(other.get(5, java.util.concurrent.TimeUnit.SECONDS).isSuccess());
+            } catch (Exception e) {
+                finished.add(false);
+            }
+        });
+
+        command("keep", Map.of());
+
+        assertThat(finished).containsExactly(false, true);
     }
 
     @Test

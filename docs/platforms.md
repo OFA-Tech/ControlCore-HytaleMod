@@ -22,7 +22,7 @@ A platform contains translations only, never feature logic.
 | `CommandRegistrar` | `command/HytaleCommandRegistrar`, `SpecCommand` | `AbstractCommand`, `ArgTypes`, `requirePermission` |
 | events | `event/HytaleGameEvents` | `PlayerReadyEvent` → `PlayerJoined`, `PlayerDisconnectEvent` → `PlayerLeft` |
 | `Players`, `Messenger`, `Permissions` | `player/` | `Universe`, `PlayerRef`, `PermissionsModule` |
-| `Scheduler` | `world/HytaleScheduler` | `HytaleServer.SCHEDULED_EXECUTOR`, `TaskRegistry` |
+| `Scheduler` | `world/HytaleScheduler` | `TaskRegistry` |
 | `SettingsProvider` | `config/HytaleSettingsProvider` | `Config` + `BuilderCodec` (`Settings.json`) |
 | `ModLookup` | `mods/HytaleModLookup` | `PluginManager`, `PluginIdentifier` |
 | `Log` | `log/HytaleLog` | `HytaleLogger` |

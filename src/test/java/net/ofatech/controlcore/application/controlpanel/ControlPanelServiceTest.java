@@ -172,7 +172,14 @@ class ControlPanelServiceTest {
         var playerAccess = new net.ofatech.controlcore.application.players.PlayerAccess(
                 directory, guard, access, changes, playersChanges, serverConfig, policy);
         var control = new net.ofatech.controlcore.application.players.PlayerControl(
-                directory, guard, notices, playerAdminPort, changes, playersChanges, log);
+                directory,
+                guard,
+                notices,
+                playerAdminPort,
+                changes,
+                playersChanges,
+                new net.ofatech.controlcore.fakes.FakeScheduler(),
+                log);
         var listing = new net.ofatech.controlcore.application.players.PlayerListing(
                 players,
                 playerData,

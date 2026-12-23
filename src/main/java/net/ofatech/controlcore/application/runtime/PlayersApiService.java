@@ -8,7 +8,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.PlayersApi;
-import net.ofatech.controlcore.application.players.PlayerDeathRules;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.players.PlayersService;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -139,13 +138,11 @@ public final class PlayersApiService implements PlayersApi {
     @Override
     public CompletableFuture<Result<String>> setDeathRule(String player, String rule, int items, int wear) {
         boolean custom = "custom".equalsIgnoreCase(rule == null ? "" : rule.strip());
-        var wanted = PlayerDeathRules.rule(
-                rule,
-                custom ? Optional.of(String.valueOf(items)) : Optional.empty(),
-                custom ? Optional.of(String.valueOf(wear)) : Optional.empty());
-        return wanted.isFailure()
-                ? CompletableFuture.completedFuture(Result.failure(wanted.error()))
-                : actor.run(() -> view().setDeathRule(player, wanted.value()));
+        return actor.run(() -> view().setDeathRule(
+                        player,
+                        rule,
+                        custom ? Optional.of(String.valueOf(items)) : Optional.empty(),
+                        custom ? Optional.of(String.valueOf(wear)) : Optional.empty()));
     }
 
     @Override

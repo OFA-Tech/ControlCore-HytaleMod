@@ -90,6 +90,7 @@ filter and equals / starts with / contains / ends with (for example `mod:control
 - **Mods**: `/cc-mods` lists the server's mods and whether they run.
 - **CustomInventory**: with [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory) installed,
   its inventory screen (Adventure mode, Tab) has a **ControlCore** button that opens the panel.
+  On Hytale 0.8 use CustomInventory 0.1.4 or newer: 0.1.0 crashes the world when someone opens the inventory.
 
 **For mod authors** (`ControlCoreApi`, see [docs/api.md](docs/api.md)): register typed settings (server-wide or
 per player) and their permissions, key actions (`KeyAction.of(modId, action)`), HUD elements and translated

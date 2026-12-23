@@ -3,7 +3,8 @@
 ## Requirements
 
 - Hytale server **0.8.0 or newer 0.8.x** (tested on 0.8.3). For a 0.7 server use ControlCore 0.21.0.
-- No other mod is needed.
+- No other mod is needed. If you use [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory), update it to **0.1.4 or newer** before moving to
+  Hytale 0.8: 0.1.0 crashes the world when someone opens the inventory.
 
 ## Steps
 

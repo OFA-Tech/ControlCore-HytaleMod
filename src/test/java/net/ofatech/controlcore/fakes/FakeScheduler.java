@@ -32,6 +32,11 @@ public final class FakeScheduler implements Scheduler {
         return add(new Entry(delay, null, work));
     }
 
+    @Override
+    public void runApart(Runnable work) {
+        work.run();
+    }
+
     public void runAll() {
         entries.stream().filter(e -> !e.cancelled).forEach(e -> {
             if (e.period == null) {

@@ -410,12 +410,8 @@ final class PlayersTab {
                 host.rebuild();
             }
             case PlayerDetailsPage.CHOOSE -> {
-                Optional<DeathRule> chosen = profile.choose(text(action.value));
-                if (chosen.isPresent()) {
-                    saveRule(chosen.get());
-                } else {
-                    sendRule();
-                }
+                profile.choose(text(action.value));
+                sendRule();
             }
             case PlayerDetailsPage.ITEMS, PlayerDetailsPage.WEAR -> {
                 lastTyped = System.currentTimeMillis();

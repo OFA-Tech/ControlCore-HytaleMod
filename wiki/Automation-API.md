@@ -29,7 +29,8 @@ task.cancel();
 ```
 
 Work runs on a background thread; hop to a world's thread before touching that world. A failing run is logged and
-later runs continue.
+later runs continue. Different tasks may run at the same time, so guard state they share; one task never overlaps
+itself (a run that is due while the last one is still going is skipped).
 
 ## Sessions
 

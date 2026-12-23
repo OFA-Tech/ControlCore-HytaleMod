@@ -21,6 +21,7 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final List<PlayerId> inventoryReads = new ArrayList<>();
     public final List<String> opened = new ArrayList<>();
     public final List<PlayerId> closed = new ArrayList<>();
+    public final Map<PlayerId, PlayerId> looking = new ConcurrentHashMap<>();
     public volatile Look look = Look.OPENED;
 
     @Override
@@ -64,6 +65,7 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner) {
         if (look == Look.OPENED) {
             opened.add(viewer + "->" + owner);
+            looking.put(viewer, owner);
         }
         return CompletableFuture.completedFuture(look);
     }
@@ -71,6 +73,14 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     @Override
     public void closeInventories(PlayerId player) {
         closed.add(player);
+        looking.entrySet()
+                .removeIf(
+                        look -> look.getKey().equals(player) || look.getValue().equals(player));
+    }
+
+    @Override
+    public Map<PlayerId, PlayerId> openInventories() {
+        return Map.copyOf(looking);
     }
 
     @Override

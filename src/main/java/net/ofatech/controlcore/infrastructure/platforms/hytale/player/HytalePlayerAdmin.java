@@ -166,6 +166,11 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
+    public Map<PlayerId, PlayerId> openInventories() {
+        return windows.looks();
+    }
+
+    @Override
     public CompletableFuture<Optional<Spot>> spot(PlayerId player) {
         CompletableFuture<Optional<Spot>> done = new CompletableFuture<>();
         onWorldThread(player, "read the position of", done, Optional.empty(), (ref, store) -> {

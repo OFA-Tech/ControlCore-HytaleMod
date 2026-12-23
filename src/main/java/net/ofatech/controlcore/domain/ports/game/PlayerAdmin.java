@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.domain.ports.game;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +51,9 @@ public interface PlayerAdmin {
     CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner);
 
     void closeInventories(PlayerId player);
+
+    /** Who is looking into whose inventory right now. */
+    Map<PlayerId, PlayerId> openInventories();
 
     CompletableFuture<Optional<Spot>> spot(PlayerId player);
 

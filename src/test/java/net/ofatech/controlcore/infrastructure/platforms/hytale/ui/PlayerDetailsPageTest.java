@@ -16,30 +16,38 @@ class PlayerDetailsPageTest {
     void choosingCustomStartsAtTheGamesValuesAndSavesNothingYet() {
         page.open(profile("a", DeathRule.KEEP));
 
-        assertThat(page.choose("custom")).isEmpty();
+        page.choose("custom");
         assertThat(page.rule()).isEqualTo(DeathRule.custom(50, 10));
+        assertThat(page.unsaved()).isTrue();
     }
 
     @Test
     void choosingCustomAgainKeepsTheSavedPercentages() {
         page.open(profile("a", DeathRule.custom(20, 30)));
 
-        assertThat(page.choose("custom")).isEmpty();
+        page.choose("drop");
+        page.choose("custom");
         assertThat(page.rule()).isEqualTo(DeathRule.custom(20, 30));
+        assertThat(page.unsaved()).isFalse();
 
         page.slide(PlayerDetailsPage.ITEMS, 60.0);
-        assertThat(page.choose("custom")).isEmpty();
+        page.choose("custom");
         assertThat(page.rule()).isEqualTo(DeathRule.custom(60, 30));
     }
 
     @Test
-    void otherChoicesAreSavedAtOnceUnlessNothingChanges() {
+    void everyChoiceWaitsForSave() {
         page.open(profile("a", DeathRule.KEEP));
+        assertThat(page.unsaved()).isFalse();
 
-        assertThat(page.choose("drop")).contains(DeathRule.DROP);
-        assertThat(page.choose("keep")).isEmpty();
-        assertThat(page.choose("junk")).isEmpty();
-        assertThat(page.rule()).isEqualTo(DeathRule.KEEP);
+        page.choose("drop");
+        assertThat(page.rule()).isEqualTo(DeathRule.DROP);
+        assertThat(page.unsaved()).isTrue();
+        page.choose("junk");
+        assertThat(page.rule()).isEqualTo(DeathRule.DROP);
+
+        page.choose("keep");
+        assertThat(page.unsaved()).isFalse();
     }
 
     @Test

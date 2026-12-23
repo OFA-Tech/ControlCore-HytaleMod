@@ -193,7 +193,8 @@ public interface PlayersApi {
     /**
      * Opens another online player's hotbar, storage, backpack, armor and utility slots for the acting player, in the
      * game's own window. The slots are live and look only: nothing can be taken, added or moved. The window closes
-     * when either player leaves or changes world. Needs {@link #actingFor(PlayerId)}.
+     * when either player leaves or changes world, or the viewer loses the permission. Looking at someone else is
+     * recorded in History. Needs {@link #actingFor(PlayerId)}.
      *
      * @param player the name or UUID of the player whose inventory to show
      * @return a confirmation message, or an error such as {@code Players.PlayersOnly}, {@code Players.NotOnline},

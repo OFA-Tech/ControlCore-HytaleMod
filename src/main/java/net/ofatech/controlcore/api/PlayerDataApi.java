@@ -7,8 +7,10 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 
 /**
  * A small text store per player for other mods, kept in ControlCore's {@code players.json} and saved every few
- * minutes and at shutdown. Each mod sees only its own keys. Store one value per feature (for example a JSON
- * document), not one per field. Get it with {@link ControlCoreApi#playerData()}.
+ * minutes and at shutdown. Values are kept apart by mod id, so mods don't overwrite each other by accident. That is
+ * not a protection: any mod can pass another mod's id, so don't store secrets. ControlCore's own values are out of
+ * reach. Store one value per feature (for example a JSON document), not one per field. Get it with
+ * {@link ControlCoreApi#playerData()}.
  *
  * <pre>{@code
  * PlayerDataApi data = api.playerData();
@@ -62,4 +64,14 @@ public interface PlayerDataApi {
      * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
      */
     void remove(PlayerId player, String modId, String key);
+
+    /**
+     * Erases everything all mods stored here for a player, for example when the player asks for it, and saves at once.
+     * ControlCore's own values (mutes, playtime, death rule) stay. A mod that still holds the player's data in memory
+     * can write it again, so do this while the player is offline.
+     *
+     * @param player the player whose values to erase
+     * @throws DomainException if {@code player} is {@code null}
+     */
+    void removeAll(PlayerId player);
 }
