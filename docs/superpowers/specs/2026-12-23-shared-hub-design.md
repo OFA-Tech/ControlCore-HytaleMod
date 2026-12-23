@@ -43,10 +43,14 @@ A piece belongs in ControlCore when two or more of the mods need it, or when it 
 - Toasts, warnings and the key capture page follow the theme too.
 - A test computes the contrast of every text colour on the surface it sits on, in every look, and fails under 4.5:1.
 
-**To settle first (spike):** how a layout finds its kit. Either the build writes every layout into each look's folder,
-as HelixCore does, or ControlCore generates them when the server starts, as it already does for player head pictures.
-The second lets a mod add a look by shipping only a kit and sprites. If the game does not accept layouts generated at
-start, the build writes them and a mod's look ships the full folder, made with a tool we publish.
+**Settled by the spike on 2026-12-23** (branch `research/theme-spike`, seen in game on Hytale 0.8.3): ControlCore writes
+each look's layouts when the server starts and registers them with `CommonAssetModule.addCommonAsset` during setup.
+A mod adds a look by shipping only a kit and sprites.
+
+- The same kit name can be a flat colour in one look and a sprite in another (`Background: $K.@Panel`).
+- Hytale's own controls keep Hytale's blue unless the kit styles them, so a kit also covers text fields, number fields,
+  dropdowns, sliders, check boxes, colour pickers and scrollbars.
+- Not tried yet: a look registered after players have joined.
 
 ## Frame
 
