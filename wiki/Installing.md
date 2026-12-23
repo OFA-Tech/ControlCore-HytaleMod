@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Hytale server **0.7.2 or newer 0.7.x** (tested on 0.7.7; not 0.8).
+- Hytale server **0.8.0 or newer 0.8.x** (tested on 0.8.3). For a 0.7 server use ControlCore 0.21.0.
 - No other mod is needed.
 
 ## Steps

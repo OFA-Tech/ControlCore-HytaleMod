@@ -9,6 +9,7 @@ import com.hypixel.hytale.protocol.packets.setup.RequestCommonAssetsRebuild;
 import com.hypixel.hytale.server.core.asset.common.CommonAsset;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.io.InputStream;
+import java.lang.foreign.MemorySegment;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -57,6 +58,11 @@ final class PlayerHeads {
         @Override
         protected CompletableFuture<byte[]> getBlob0() {
             return CompletableFuture.completedFuture(png);
+        }
+
+        @Override
+        protected MemorySegment readBlobPrefix(int length) {
+            return MemorySegment.ofArray(png).asSlice(0, Math.min(length, png.length));
         }
     }
 

@@ -1,10 +1,9 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.world;
 
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.task.TaskRegistry;
 import java.time.Duration;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -12,6 +11,8 @@ public final class HytaleScheduler implements Scheduler {
 
     private final TaskRegistry tasks;
     private final Log log;
+    // Hytale runs timed tasks in parallel since 0.8; the services behind them expect one at a time.
+    private final ReentrantLock turn = new ReentrantLock(true);
 
     public HytaleScheduler(TaskRegistry tasks, Log log) {
         this.tasks = tasks;
@@ -20,27 +21,26 @@ public final class HytaleScheduler implements Scheduler {
 
     @Override
     public ScheduledTask schedule(Duration initialDelay, Duration period, Runnable work) {
-        return track(HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(
-                safe(work), initialDelay.toMillis(), period.toMillis(), TimeUnit.MILLISECONDS));
+        var future = tasks.scheduleAtFixedRate(
+                safe(work), initialDelay.toMillis(), period.toMillis(), TimeUnit.MILLISECONDS);
+        return () -> future.cancel(false);
     }
 
     @Override
     public ScheduledTask runLater(Duration delay, Runnable work) {
-        return track(HytaleServer.SCHEDULED_EXECUTOR.schedule(safe(work), delay.toMillis(), TimeUnit.MILLISECONDS));
-    }
-
-    @SuppressWarnings("unchecked")
-    private ScheduledTask track(ScheduledFuture<?> future) {
-        tasks.registerTask((ScheduledFuture<Void>) future);
+        var future = tasks.schedule(safe(work), delay.toMillis(), TimeUnit.MILLISECONDS);
         return () -> future.cancel(false);
     }
 
     private Runnable safe(Runnable work) {
         return () -> {
+            turn.lock();
             try {
                 work.run();
             } catch (RuntimeException e) {
                 log.error("A scheduled task failed", e);
+            } finally {
+                turn.unlock();
             }
         };
     }

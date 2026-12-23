@@ -50,7 +50,6 @@ import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
-import org.bson.BsonDouble;
 import org.bson.BsonInt32;
 import org.bson.BsonInt64;
 import org.bson.BsonString;
@@ -249,7 +248,7 @@ public final class HytaleServerConfiguration implements ServerConfiguration {
     }
 
     private static ConfigValueKind kindOf(Codec<?> codec) {
-        if (codec == Codec.DURATION || codec == Codec.DURATION_SECONDS) {
+        if (codec == Codec.DURATION) {
             return ConfigValueKind.SECONDS;
         }
         return switch (codec) {
@@ -468,10 +467,7 @@ public final class HytaleServerConfiguration implements ServerConfiguration {
                         yield invalid(key, text);
                     }
                     yield Result.success(
-                            key.codec() == Codec.DURATION_SECONDS
-                                    ? new BsonDouble(seconds)
-                                    : ((Codec) Codec.DURATION)
-                                            .encode(Duration.ofSeconds(seconds), ExtraInfo.THREAD_LOCAL.get()));
+                            ((Codec) Codec.DURATION).encode(Duration.ofSeconds(seconds), ExtraInfo.THREAD_LOCAL.get()));
                 }
                 case SUMMARY ->
                     Result.failure(Error.forbidden(

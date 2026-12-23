@@ -24,7 +24,7 @@ owner uploads the jar to CurseForge (project 1757053) and posts in the Discord t
 2. Bump `version` in `gradle.properties` and `"Version"` in `src/main/resources/manifest.json`, plus the Gradle
    examples in `docs/api.md` and `wiki/Mod-Author-Quick-Start.md`.
 3. In `CHANGELOG.md`, turn `## Unreleased` into `## <version> - <yyyy-mm-dd>` with a short intro (beta, Hytale range
-   `>=0.7.2 <0.8.0`, API version and whether mods keep working, migration notes), and put an empty `## Unreleased`
+   `>=0.8.0 <0.9.0`, API version and whether mods keep working, migration notes), and put an empty `## Unreleased`
    above it.
 4. Bump the API version in the docs only when the public API changed (additions = minor, removals = major).
 5. `./gradlew clean build -Pstrict` must pass on Windows **and on Linux** (GitHub's runner is Ubuntu: `\` is not a

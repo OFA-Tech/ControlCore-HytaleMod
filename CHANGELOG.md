@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-API 2.6.0: additions only. Built and tested against Hytale server 0.7.7; the manifest range stays `>=0.7.2 <0.8.0`.
+API 2.6.0: additions only. For Hytale `>=0.8.0 <0.9.0`; servers still on 0.7 stay on ControlCore 0.21.0.
+
+### Hytale
+
+- Built against Hytale server 0.8.3. Hytale 0.8 removed or changed server classes ControlCore used (timed tasks, duration settings, generated image assets), so one jar can no longer serve both 0.7 and 0.8.
+- Timed work (countdowns, scheduled restarts, announcements, automation) still runs one task at a time, although Hytale 0.8 runs timed tasks in parallel.
 
 ### Added
 - **Mouse buttons, pressed and let go**: the event `PlayerMouseButton(player, button, pressed)` is published when the game reports a mouse button, so a mod can tell how long one was held. Not yet seen in a running game.
