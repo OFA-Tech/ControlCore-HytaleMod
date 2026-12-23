@@ -962,6 +962,13 @@ $C.@PageOverlay {
                 Anchor: (Bottom: 8);
               }
 
+              Label #BindsNeedAdmin {
+                Text: %controlcore.ui.keymaps.needAdmin;
+                Style: @NoteStyle;
+                Visible: false;
+                Anchor: (Bottom: 8);
+              }
+
               Group {
                 LayoutMode: Left;
                 Anchor: (Height: 34, Bottom: 8);

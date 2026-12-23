@@ -3,6 +3,10 @@
 Mods register **key actions** (something that runs when a key combination is pressed). Admins can also create their
 own binds that run any command, without a mod. Every player can change the keys for themselves.
 
+**In singleplayer**, do this once per world: tick ControlCore in the world's **Mods** tab, then type `/op self` in chat.
+Until you are an operator, the panel shows only your own keys and no **+ New bind** button. Typing `/op self` a second
+time removes operator again.
+
 ## Which keys work
 
 Hytale clients never send raw key presses to the server, only game actions. So ControlCore can only react to keys
@@ -43,7 +47,7 @@ How Detect key works**:
 
 - **From the game** (default): the panel closes and a toast asks you to press the key within 10 seconds. The server
   takes the next game action it receives from you, that one press doesn't do its normal action, and the panel comes
-  back with the key saved (on a row) or filled in (in the form; press **Add bind** to save). Only keys the server can
+  back with the key saved (on a row) or filled in (in the form; press **Save bind** to save). Only keys the server can
   hear are detected.
 - **Capture screen**: a small "Press a key" window opens and reads any key, even ones the server can't hear during play
   yet (numpad, F-keys, ...), but only when **Show every keyboard key in key lists** is on. With it off, a key the

@@ -64,6 +64,50 @@ class KeyDetectLangTest {
     }
 
     @Nested
+    class SingleplayerConfusion {
+
+        private final BundledTranslations bundled = new BundledTranslations();
+
+        @Test
+        void detectedMessageNamesTheRealSaveButton() {
+            for (String language : List.of("en-US", "es-ES", "pt-BR")) {
+                Map<String, String> messages = bundled.messages(language);
+                assertThat(messages.get("controlcore.keys.detect.filled"))
+                        .as(language)
+                        .contains(messages.get("controlcore.ui.bind.save"));
+            }
+        }
+
+        @Test
+        void timeoutsExplainNumpadKeys() {
+            Map<String, String> numpad =
+                    Map.of("en-US", "numpad", "es-ES", "teclado numérico", "pt-BR", "teclado numérico");
+            numpad.forEach((language, word) -> {
+                Map<String, String> messages = bundled.messages(language);
+                assertThat(messages.get("controlcore.keys.detect.timed_out"))
+                        .as(language)
+                        .containsIgnoringCase(word);
+                assertThat(messages.get("controlcore.keys.detect.timed_out_here"))
+                        .as(language)
+                        .containsIgnoringCase(word);
+            });
+        }
+
+        @Test
+        void playersLearnHowToAddBindsInSingleplayer() {
+            Map<String, String> english = bundled.messages(Texts.ENGLISH);
+            String key = "controlcore.ui.keymaps.needAdmin";
+            for (String language : List.of("en-US", "es-ES", "pt-BR")) {
+                String text = bundled.messages(language).get(key);
+                assertThat(text).as(language).contains("/op self");
+                if (!language.equals(Texts.ENGLISH)) {
+                    assertThat(text).as(language).isNotEqualTo(english.get(key));
+                }
+            }
+        }
+    }
+
+    @Nested
     class NewKeysAndBusyRemoved {
 
         private static final List<String> LANGUAGES = List.of("en-US", "es-ES", "pt-BR");

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.22.1 - Unreleased
+
+Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migration needed.
+
+### Fixed
+
+- **Keymaps says why you can't add binds**: players who aren't admins now see a note instead of just a missing
+  **+ New bind** button. In your own singleplayer world, type `/op self` in chat once, then reopen the panel.
+- **Detect key explains numpad keys**: when no key is heard, the message says numpad and other extra keys need a game
+  action in Hytale's Controls first.
+- After detecting a key in the New bind form, the message now names the right button, **Save bind**.
+
 ## 0.22.0 - 2026-12-23
 
 Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3); servers still on 0.7 stay on ControlCore 0.21.0. API 2.6.0: additions only, so mods built for 2.0.0 and later keep working. No migration needed; as always, back up `mods/OFATech_ControlCore/` first.
