@@ -45,6 +45,10 @@ public final class PlayerGuard {
         return isAdmin(who);
     }
 
+    boolean mayChangeDeathRules(Optional<PlayerId> who) {
+        return isAdmin(who);
+    }
+
     boolean mayInspectInventoryOf(Optional<PlayerId> who, PlayerId target) {
         return may(who, INVENTORY) && (isAdmin(who) || !policy.isAdmin(target));
     }

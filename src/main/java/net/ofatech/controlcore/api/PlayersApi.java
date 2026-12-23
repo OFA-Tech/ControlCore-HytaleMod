@@ -141,6 +141,29 @@ public interface PlayersApi {
     CompletableFuture<Result<String>> unfreeze(String player);
 
     /**
+     * Reads a player's own death rule. It comes before the world's and the server's rule.
+     *
+     * @param player the player's name or UUID
+     * @return the rule, or an error such as {@code Players.Unknown} or {@code Players.Forbidden}
+     * @since API 2.6.0
+     */
+    CompletableFuture<Result<DeathRule>> deathRule(String player);
+
+    /**
+     * Sets a player's own death rule; they don't need to be online. For admins only.
+     *
+     * @param player the player's name or UUID
+     * @param rule {@code default} (leave it to the world and the server), {@code keep}, {@code drop} or
+     *     {@code custom}
+     * @param items with {@code custom}, the share of each stack lost, 0 to 100; ignored otherwise
+     * @param wear with {@code custom}, the durability gear loses, 0 to 100; ignored otherwise
+     * @return a confirmation message, or an error such as {@code Players.BadChoice}, {@code Players.BadPercent},
+     *     {@code Players.NothingToDo} or {@code Players.AdminsOnly}
+     * @since API 2.6.0
+     */
+    CompletableFuture<Result<String>> setDeathRule(String player, String rule, int items, int wear);
+
+    /**
      * Switches an online player between Adventure and Creative.
      *
      * @param player the player's name or UUID
@@ -360,6 +383,16 @@ public interface PlayersApi {
      * @param amount how many
      */
     record InventoryItem(String section, int slot, String itemId, int amount) {}
+
+    /**
+     * What a player loses on death.
+     *
+     * @param rule {@code default}, {@code keep}, {@code drop} or {@code custom}
+     * @param items with {@code custom}, the share of each stack lost, 0 to 100; otherwise 0
+     * @param wear with {@code custom}, the durability gear loses, 0 to 100; otherwise 0
+     * @since API 2.6.0
+     */
+    record DeathRule(String rule, int items, int wear) {}
 
     /**
      * One chat message.

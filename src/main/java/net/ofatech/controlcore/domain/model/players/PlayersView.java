@@ -154,6 +154,10 @@ public interface PlayersView {
 
     CompletableFuture<Result<String>> freeze(String player, boolean add);
 
+    CompletableFuture<Result<DeathRule>> deathRule(String player);
+
+    CompletableFuture<Result<String>> setDeathRule(String player, DeathRule rule);
+
     CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input);
 
     CompletableFuture<Result<Details>> details(String id);

@@ -15,6 +15,7 @@ public final class PlayersService {
     private final PlayerModeration moderation;
     private final PlayerAccess access;
     private final PlayerControl control;
+    private final PlayerDeathRules deathRules;
     private final BansService bans;
     private final Texts texts;
 
@@ -25,6 +26,7 @@ public final class PlayersService {
             PlayerModeration moderation,
             PlayerAccess access,
             PlayerControl control,
+            PlayerDeathRules deathRules,
             BansService bans,
             Texts texts,
             ChatGate chatGate) {
@@ -34,6 +36,7 @@ public final class PlayersService {
         this.moderation = moderation;
         this.access = access;
         this.control = control;
+        this.deathRules = deathRules;
         this.bans = bans;
         this.texts = texts;
         moderation.listenTo(chatGate);
@@ -59,6 +62,15 @@ public final class PlayersService {
 
     public PlayersView viewedBy(Optional<PlayerId> viewer) {
         return new PlayersViewer(
-                viewer, texts.forPlayer(viewer), guard, listing, moderation, access, control, bans, changes);
+                viewer,
+                texts.forPlayer(viewer),
+                guard,
+                listing,
+                moderation,
+                access,
+                control,
+                deathRules,
+                bans,
+                changes);
     }
 }

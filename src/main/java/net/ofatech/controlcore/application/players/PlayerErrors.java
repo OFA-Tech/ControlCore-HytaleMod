@@ -21,7 +21,7 @@ public final class PlayerErrors {
                 "Players.AdminsOnly",
                 Text.key(
                         "controlcore.errors.players.admins_only",
-                        "Only admins (operators) can change operators and groups."));
+                        "Only admins (operators) can change operators, groups and death rules."));
     }
 
     public static Error protectedAdmin(String player) {
@@ -100,6 +100,20 @@ public final class PlayerErrors {
         return Error.validation(
                 "Players.PlayersOnly",
                 Text.key("controlcore.errors.players.players_only", "Only players in the game can do that."));
+    }
+
+    static Error badPercent() {
+        return Error.validation(
+                "Players.BadPercent",
+                Text.key("controlcore.errors.players.bad_percent", "Items and wear are whole numbers from 0 to 100."));
+    }
+
+    static Error percentNeedsCustom() {
+        return Error.validation(
+                "Players.PercentNeedsCustom",
+                Text.key(
+                        "controlcore.errors.players.percent_needs_custom",
+                        "Items and wear only work with the custom rule."));
     }
 
     static Error badChoice(String choices) {

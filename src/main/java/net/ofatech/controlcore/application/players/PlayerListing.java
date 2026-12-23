@@ -80,7 +80,8 @@ public final class PlayerListing {
         data.all().forEach((id, values) -> {
             if (values.containsKey(SessionService.FIRST_JOIN)
                     || values.containsKey(PlayerModeration.MUTED_UNTIL)
-                    || values.containsKey(PlayerModeration.FROZEN)) {
+                    || values.containsKey(PlayerModeration.FROZEN)
+                    || values.containsKey(PlayerDeathRules.RULE)) {
                 String name = values.get(SessionService.NAME);
                 names.putIfAbsent(id, name == null ? bans.knownName(id).orElse("") : name);
             }

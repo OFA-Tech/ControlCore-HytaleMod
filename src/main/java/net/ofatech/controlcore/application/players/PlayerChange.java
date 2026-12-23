@@ -11,7 +11,8 @@ enum PlayerChange {
     GROUP("group", "controlcore.history.what.player_group"),
     GROUP_NODE("groupperm", "controlcore.history.what.group_node"),
     MUTE("mute", "controlcore.history.what.player_mute"),
-    FREEZE("freeze", "controlcore.history.what.player_freeze");
+    FREEZE("freeze", "controlcore.history.what.player_freeze"),
+    DEATH_RULE("deathrule", "controlcore.history.what.player_death_rule");
 
     static final String TARGET = "player:";
     private static final String EXTRA = "\u001f";

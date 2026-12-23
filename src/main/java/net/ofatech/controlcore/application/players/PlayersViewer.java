@@ -8,6 +8,7 @@ import java.util.function.Function;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -22,6 +23,7 @@ final class PlayersViewer implements PlayersView {
     private final PlayerModeration moderation;
     private final PlayerAccess access;
     private final PlayerControl control;
+    private final PlayerDeathRules deathRules;
     private final BansService bans;
     private final PlayersChanges changes;
 
@@ -33,6 +35,7 @@ final class PlayersViewer implements PlayersView {
             PlayerModeration moderation,
             PlayerAccess access,
             PlayerControl control,
+            PlayerDeathRules deathRules,
             BansService bans,
             PlayersChanges changes) {
         this.who = who;
@@ -42,6 +45,7 @@ final class PlayersViewer implements PlayersView {
         this.moderation = moderation;
         this.access = access;
         this.control = control;
+        this.deathRules = deathRules;
         this.bans = bans;
         this.changes = changes;
     }
@@ -180,6 +184,16 @@ final class PlayersViewer implements PlayersView {
     @Override
     public CompletableFuture<Result<String>> freeze(String player, boolean add) {
         return moderation.setFrozen(who, player, add, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<DeathRule>> deathRule(String player) {
+        return deathRules.read(who, player);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> setDeathRule(String player, DeathRule rule) {
+        return deathRules.set(who, player, rule, tr);
     }
 
     @Override

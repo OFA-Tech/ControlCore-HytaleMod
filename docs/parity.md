@@ -195,6 +195,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |
 | Unfreeze | + Player action: Unfreeze | `/cc-unfreeze <player>` | `players().unfreeze` |
+| What a player loses on death (admins) | Players -> Details: When this player dies | `/cc-death-rule <player> <default, keep, drop or custom> [--items=] [--wear=]` | `players().deathRule`, `players().setDeathRule` |
 | Switch Adventure and Creative | Players row: Game mode | `/cc-gamemode <player>` | `players().toggleGameMode` |
 | Teleport to a player | Players row: Teleport to | `/cc-tp <player>` | `players().teleportTo` |
 | Bring a player | Players row: Bring | `/cc-bring <player>` | `players().bring` |
