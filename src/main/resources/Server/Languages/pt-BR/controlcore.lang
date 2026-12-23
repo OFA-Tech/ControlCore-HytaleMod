@@ -1148,6 +1148,7 @@ players.mute_changed = O silêncio de {player} mudou de {before} para {length}.
 players.gamemode_rollback_failed = Não foi possível desfazer o modo de jogo de {player}.
 players.working = Fazendo...
 players.details.loading = Abrindo {player}...
+players.details.unsaved_rule = A regra de morte não foi salva. Clique de novo para sair sem salvar.
 errors.players.already_muted = {player} já está silenciado ({length}).
 errors.players.protected_admin = Só admins podem fazer isso com {player}.
 errors.players.no_player = Digite o nome de um jogador primeiro.

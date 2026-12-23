@@ -1148,6 +1148,7 @@ players.mute_changed = {player}'s mute changed from {before} to {length}.
 players.gamemode_rollback_failed = Rolling back the game mode of {player} didn't work.
 players.working = Working...
 players.details.loading = Opening {player}...
+players.details.unsaved_rule = The death rule is not saved. Press again to leave without saving.
 errors.players.already_muted = {player} is already muted ({length}).
 errors.players.protected_admin = Only admins can do that to {player}.
 errors.players.no_player = Type a player name first.

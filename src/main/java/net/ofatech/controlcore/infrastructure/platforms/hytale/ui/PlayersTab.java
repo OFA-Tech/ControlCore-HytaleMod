@@ -400,12 +400,19 @@ final class PlayersTab {
         switch (action.name()) {
             case DETAILS -> openDetails(action);
             case CHAT -> {
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
                 confirm.disarm();
                 closeDetails();
                 chat = Optional.of(view.chat());
                 host.rebuild();
             }
             case DETAILS_BACK -> {
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
+                confirm.disarm();
                 closeDetails();
                 host.rebuild();
             }
@@ -436,6 +443,9 @@ final class PlayersTab {
             case UNBAN -> confirmed(action, "controlcore.panel.players.confirm_unban", () -> view.unban(action.id));
             case KICK -> confirmed(action, "controlcore.players.confirm_kick", () -> view.kick(action.id, ""));
             case BAN -> {
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
                 confirm.disarm();
                 if (form.busy()) {
                     showError(PlayerErrorText.busy(tr));
@@ -454,6 +464,16 @@ final class PlayersTab {
                 return false;
             }
         }
+        return true;
+    }
+
+    private boolean asksAboutUnsavedRule(PanelAction action) {
+        if (!profile.unsaved() || confirm.confirmed(action.name())) {
+            return false;
+        }
+        UICommandBuilder update = new UICommandBuilder();
+        update.set("#FooterStatus.Text", tr.t("controlcore.players.details.unsaved_rule"));
+        host.send(update);
         return true;
     }
 
@@ -509,7 +529,7 @@ final class PlayersTab {
                 return;
             }
             if (result.isSuccess()) {
-                profile.saved();
+                profile.saved(rule);
             } else {
                 sendRule();
             }

@@ -193,7 +193,7 @@ public final class PlayerControl {
         Map<PlayerId, PlayerId> looks = admin.openInventories();
         looks.forEach((viewer, owner) -> {
             if (!guard.mayLookInto(Optional.of(viewer), owner)) {
-                admin.closeInventories(viewer);
+                admin.stopLooking(viewer);
             }
         });
         if (looks.isEmpty() && watching != null) {

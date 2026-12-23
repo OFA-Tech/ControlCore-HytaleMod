@@ -79,6 +79,11 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
+    public void stopLooking(PlayerId viewer) {
+        looking.remove(viewer);
+    }
+
+    @Override
     public Map<PlayerId, PlayerId> openInventories() {
         return Map.copyOf(looking);
     }

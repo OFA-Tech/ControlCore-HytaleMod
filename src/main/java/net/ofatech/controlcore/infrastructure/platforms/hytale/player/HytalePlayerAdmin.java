@@ -166,6 +166,11 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
+    public void stopLooking(PlayerId viewer) {
+        windows.stopLooking(viewer);
+    }
+
+    @Override
     public Map<PlayerId, PlayerId> openInventories() {
         return windows.looks();
     }

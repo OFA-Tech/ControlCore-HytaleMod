@@ -86,8 +86,9 @@ final class PlayerDetailsPage {
                 ITEMS.equals(slider) ? DeathRule.custom(percent, now.wear()) : DeathRule.custom(now.items(), percent));
     }
 
-    void saved() {
-        draft = Optional.empty();
+    /** A choice made while the save was running stays unsaved. */
+    void saved(DeathRule rule) {
+        draft = draft.filter(chosen -> !chosen.equals(rule));
     }
 
     void showRule(UICommandBuilder commands) {

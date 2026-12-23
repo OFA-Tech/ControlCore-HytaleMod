@@ -112,6 +112,17 @@ class OpenInventoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void losingThePermissionLeavesOtherLooksOpen() {
+        open(moderator, "Builder");
+        open(admin, "Moderator");
+
+        platform.deniedNodesFor.put(moderator.id(), List.of("settings", "admin", "players.inventory"));
+        platform.scheduler.runAll();
+
+        assertThat(platform.admin.looking).containsOnlyKeys(admin.id());
+    }
+
+    @Test
     void historyTellsWhoLookedAndItCannotBeUndone() {
         open(moderator, "Builder");
 

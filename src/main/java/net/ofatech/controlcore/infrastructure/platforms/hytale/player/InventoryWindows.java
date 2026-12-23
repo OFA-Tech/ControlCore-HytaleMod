@@ -65,12 +65,21 @@ final class InventoryWindows {
 
     /** Hytale only checks open windows again when the viewer moves, so whoever leaves or changes world closes them. */
     void closeFor(PlayerId player) {
-        open.forEach((viewer, window) -> {
-            if (viewer.equals(player) || window.owner.equals(player)) {
-                open.remove(viewer, window);
-                HytalePages.onWorldThread(window.getPlayerRef(), () -> close(window));
-            }
-        });
+        open.values().stream()
+                .filter(window -> window.viewer.equals(player) || window.owner.equals(player))
+                .forEach(this::drop);
+    }
+
+    void stopLooking(PlayerId viewer) {
+        LookWindow window = open.get(viewer);
+        if (window != null) {
+            drop(window);
+        }
+    }
+
+    private void drop(LookWindow window) {
+        open.remove(window.viewer, window);
+        HytalePages.onWorldThread(window.getPlayerRef(), () -> close(window));
     }
 
     Map<PlayerId, PlayerId> looks() {

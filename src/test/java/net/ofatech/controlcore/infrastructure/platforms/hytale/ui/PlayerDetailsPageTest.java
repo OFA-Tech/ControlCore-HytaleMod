@@ -63,6 +63,22 @@ class PlayerDetailsPageTest {
     }
 
     @Test
+    void aChoiceMadeWhileSavingStaysUnsaved() {
+        page.open(profile("a", DeathRule.DEFAULT));
+        page.choose("keep");
+        page.choose("drop");
+
+        page.saved(DeathRule.KEEP);
+        page.open(profile("a", DeathRule.KEEP));
+        assertThat(page.rule()).isEqualTo(DeathRule.DROP);
+        assertThat(page.unsaved()).isTrue();
+
+        page.saved(DeathRule.DROP);
+        page.open(profile("a", DeathRule.DROP));
+        assertThat(page.unsaved()).isFalse();
+    }
+
+    @Test
     void anUnsavedRuleSurvivesARefreshButNotAnotherPlayer() {
         page.open(profile("a", DeathRule.DEFAULT));
         page.choose("custom");

@@ -50,7 +50,11 @@ public interface PlayerAdmin {
 
     CompletableFuture<Look> openInventory(PlayerId viewer, PlayerId owner);
 
+    /** Closes what this player looks into and every look into this player. */
     void closeInventories(PlayerId player);
+
+    /** Closes only what this player looks into. */
+    void stopLooking(PlayerId viewer);
 
     /** Who is looking into whose inventory right now. */
     Map<PlayerId, PlayerId> openInventories();
