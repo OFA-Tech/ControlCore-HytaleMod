@@ -1,7 +1,10 @@
 package net.ofatech.controlcore.application.persistence;
 
 import com.google.auto.service.AutoService;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.PlayerDataApi;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -32,13 +35,27 @@ public final class PlayerDataService implements PlayerDataApi {
         data.remove(Guard.notNull(player, "player"), stored(modId, key));
     }
 
+    @Override
+    public Set<String> keys(PlayerId player, String modId) {
+        String prefix = prefix(modId);
+        return data.all().getOrDefault(Guard.notNull(player, "player"), Map.of()).keySet().stream()
+                .filter(key -> key.startsWith(prefix))
+                .map(key -> key.substring(prefix.length()))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     // The "mod:" prefix keeps mods out of ControlCore's own keys, and no ":" in the id keeps them out of each other's.
     private static String stored(String modId, String key) {
-        Guard.notBlank(modId, "modId");
+        String prefix = prefix(modId);
         Guard.notBlank(key, "key");
+        return prefix + key.strip();
+    }
+
+    private static String prefix(String modId) {
+        Guard.notBlank(modId, "modId");
         if (modId.contains(":")) {
             throw new DomainException("A mod id cannot contain ':' (" + modId + ")");
         }
-        return "mod:" + modId.strip() + ":" + key.strip();
+        return "mod:" + modId.strip() + ":";
     }
 }

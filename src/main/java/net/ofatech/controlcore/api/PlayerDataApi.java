@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.api;
 
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.model.PlayerId;
 
@@ -40,6 +41,17 @@ public interface PlayerDataApi {
      * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
      */
     void put(PlayerId player, String modId, String key, String value);
+
+    /**
+     * Lists the names of the values your mod stored for a player. Copies all players' data to do so, so don't call it
+     * every tick.
+     *
+     * @param player the player the values belong to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @return the keys, without the mod's id; empty if there are none
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    Set<String> keys(PlayerId player, String modId);
 
     /**
      * Removes a value; does nothing if there is none.

@@ -182,7 +182,7 @@ Its pages live in [wiki/](wiki) and are published to the GitHub wiki on every pu
 - **Hytale** by Hypixel Studios. ControlCore is a fan-made server mod and is not affiliated with Hypixel Studios.
 - **[CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory)** by SupremoSama (CC0): ControlCore adds
   a button to its inventory screen when it is installed, and learned from its transport-independent packet hooks.
-- **[hyvatar.io](https://hyvatar.io)** renders the player heads in Players (turn off with `controlcore:player-heads`).
+- **[hyvatar.io](https://hyvatar.io)** renders the player heads and the full character on Details in Players, and gets the names of the players shown (turn off with `controlcore:player-heads`).
   The idea of sending heads as runtime assets came from **HyUI**.
 
 ## AI disclosure

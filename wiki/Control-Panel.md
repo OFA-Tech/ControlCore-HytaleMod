@@ -68,10 +68,14 @@ name or UUID.
 
 Buttons on each row:
 
-- **Details** opens a page about the player (**< Back** returns): UUID, status, groups, whitelist, first join, ban,
-  mute and freeze, their recent chat messages and, while they are online, their inventory (needs
-  `ofatech.controlcore.players.inventory`).
-
+- **Details** opens a page about the player (**< Back** returns): a picture of their character, badges, UUID, groups,
+  first join, ban, mute and freeze, and their recent chat messages. The picture shows the skin, not worn armor, and
+  comes from hyvatar.io like the heads.
+  - **When this player dies** (admins only) sets what this player loses on death; see
+    [Death rules](#death-rules).
+  - **Open inventory** (needs `ofatech.controlcore.players.inventory`) shows their hotbar, storage, backpack, armor and
+    utility slots, in that order, in the game's own window. It is live and look only: nothing can be taken, added or
+    moved. Both of you must be online in the same world, and it closes when either leaves it.
 - **Game mode** switches the player between Adventure and Creative. The player gets a toast, and History keeps the
   change so it can be rolled back.
 - **Teleport to** takes you to the player, **Bring** brings them to you (also across worlds).
@@ -109,6 +113,20 @@ History and can be rolled back. Moderators can't use these actions on an admin; 
 
 World ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`, so `/cc-get`, `/cc-set`,
 permissions, History and snapshots work on them like on `config.json` keys.
+
+#### Death rules
+
+What a player loses on death can be set for the server (Server Configs), for one world (Worlds) and for one player
+(their Details page, or `/cc-death-rule`). The player's rule comes first, then the world's, then the server's.
+
+| Choice | Effect |
+|---|---|
+| **Default** | leaves it to the next level, and in the end to the game |
+| **Keep items** | nothing is lost and gear takes no wear |
+| **Drop everything** | every item that can drop is lost; gear wear stays as the game sets it |
+| **Custom** | two sliders from 0 to 100%: the share of each stack lost, and the durability gear loses |
+
+Places the game itself protects ignore the server's rule. Players in Creative never lose items. Changes are in History.
 
 #### Backups
 
