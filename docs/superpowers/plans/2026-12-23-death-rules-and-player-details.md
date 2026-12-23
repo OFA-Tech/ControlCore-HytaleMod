@@ -37,8 +37,8 @@ and the inventory window extend the existing Players view.
 ### Task 1: Rule and resolver
 
 **Files:**
-- Create: `domain/model/players/DeathRule.java`, `application/players/DeathRules.java`
-- Test: `domain/model/players/DeathRuleTest.java`, `application/players/DeathRulesTest.java`
+- Create: `domain/model/players/DeathRule.java`, `domain/model/players/DeathRules.java`
+- Test: `domain/model/players/DeathRuleTest.java`, `domain/model/players/DeathRulesTest.java`
 
 **Interfaces:**
 - Produces: `record DeathRule(Choice choice, int items, int wear)` with `enum Choice { DEFAULT, KEEP, DROP, CUSTOM }`
