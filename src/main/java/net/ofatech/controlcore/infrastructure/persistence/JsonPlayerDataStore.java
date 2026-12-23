@@ -59,7 +59,11 @@ public final class JsonPlayerDataStore implements PlayerData {
         }
         dirty = false;
         Map<UUID, Map<String, String>> snapshot = new TreeMap<>();
-        data.forEach((id, values) -> snapshot.put(id, new TreeMap<>(values)));
+        data.forEach((id, values) -> {
+            if (!values.isEmpty()) {
+                snapshot.put(id, new TreeMap<>(values));
+            }
+        });
         if (!file.write(snapshot, FILE_TYPE)) {
             dirty = true;
         }

@@ -249,7 +249,7 @@ With an empty hand the client only reports keys the hand has an interaction for.
 interaction for right click, abilities 1, 2 and 4 and dodge, so those keys can be bound too. Weapons and tools keep
 their own abilities. Turn it off if another mod changes the empty hand (`Server/Item/Unarmed/Interactions`).
 
-ControlCore registers `controlcore:open-preferences` (runs `/prefs`, default `CTRL + F`).
+ControlCore registers `controlcore:open-preferences` (default `CTRL + F`): it opens the whole panel for players who may use an admin tab, and `/prefs` for everyone else.
 
 ## HUD (API 2.0.0)
 
@@ -311,6 +311,23 @@ lists the player may not see are empty. `players().teleportTo` and `bring` move 
 `actingFor`. The input probe and "Detect key" are not part of the API. Details:
 [Server management API](https://github.com/OFA-Tech/ControlCore-HytaleMod/wiki/Server-Management-API).
 
+## Player data, permission checks and fast keys (API 2.6.0)
+
+The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,
+permission rules, mods, maintenance, announcements, backups, settings and keys, with who made it and from where.
+`change.id()` is the number `history()` lists and rolls back.
+
+For mods that keep state per player and react to quick key presses:
+
+- `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
+  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`, and `removeAll(player)`,
+  which erases what every mod stored for a player. Store one value per feature (for example a JSON document). The mod
+  id keeps mods from overwriting each other, not from reading each other: don't store secrets. ControlCore's own values
+  are out of reach.
+- `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
+- `KeyAction.repeatCooldown(Duration)`: how long an action's keys are ignored after it ran for a player. The default
+  stays 250 ms; give a shorter time (or zero) to actions pressed in quick sequences.
+
 ## Maintenance and announcements (API 2.5.0)
 
 `server()` reads and switches maintenance mode (`maintenance()`, `setMaintenance(on, MaintenanceOptions)`); turning it
@@ -345,8 +362,8 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
        }
    }
    dependencies {
-       compileOnly("net.ofatech:controlcore:0.21.0")
-       vineImplementation("net.ofatech:controlcore:0.21.0") // run it in your dev server (not vineMod: see docs/platforms.md)
+       compileOnly("net.ofatech:controlcore:0.22.0")
+       vineImplementation("net.ofatech:controlcore:0.22.0") // run it in your dev server (not vineMod: see docs/platforms.md)
    }
    ```
 2. **Manifest.** Use `manifest_dependencies = OFATech:ControlCore=>=0.10.0`, or

@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.ports.game.AccessLists;
 import net.ofatech.controlcore.domain.ports.game.Bans;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
+import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.EmptyHandInput;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
@@ -51,6 +52,8 @@ import net.ofatech.controlcore.domain.ports.system.RecentProblems;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.ports.system.Translations;
 import net.ofatech.controlcore.infrastructure.i18n.BundledTranslations;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
 import net.ofatech.controlcore.infrastructure.persistence.JsonActiveProfileStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAnnouncementStore;
@@ -68,6 +71,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleChatGate;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleDeathGate;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleGameEvents;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleJoinGate;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.i18n.HytaleTranslations;
@@ -143,15 +147,16 @@ public final class HytalePlatform implements Platform {
                 new HytaleCommandRegistrar(plugin.getCommandRegistry(), plugin.getBasePermission(), log));
         binder.bind(ModLookup.class, new HytaleModLookup());
         HytaleServerConfiguration serverConfiguration = new HytaleServerConfiguration(log);
-        binder.bind(ServerConfiguration.class, serverConfiguration);
-        binder.bind(
-                Worlds.class,
-                new HytaleWorlds(
-                        new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log), log));
+        SettingStore worldSettings =
+                new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log);
+        DeathRuleRows deathRules = new DeathRuleRows(worldSettings, log);
+        binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfiguration, deathRules));
+        binder.bind(Worlds.class, new HytaleWorlds(worldSettings, deathRules, log));
         binder.bind(PlayerTuning.class, new HytalePlayerTuning(log));
         binder.bind(PlayerAdmin.class, new HytalePlayerAdmin(log));
         binder.bind(AccessLists.class, new HytaleAccessLists());
         binder.bind(ChatGate.class, new HytaleChatGate(plugin.getEventRegistry(), log));
+        binder.bind(DeathGate.class, new HytaleDeathGate(plugin.getEntityStoreRegistry(), log));
         binder.bind(JoinGate.class, new HytaleJoinGate(plugin.getEventRegistry(), log));
         binder.bind(ServerBackups.class, new HytaleServerBackups());
         binder.bind(ServerControl.class, new HytaleServerControl(plugin.getEventRegistry(), log));

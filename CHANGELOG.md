@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-23
+
+Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3); servers still on 0.7 stay on ControlCore 0.21.0. API 2.6.0: additions only, so mods built for 2.0.0 and later keep working. No migration needed; as always, back up `mods/OFATech_ControlCore/` first.
+
+### Hytale
+
+- Built against Hytale server 0.8.3. Hytale 0.8 removed or changed server classes ControlCore used (timed tasks, duration settings, generated image assets), so one jar can no longer serve both 0.7 and 0.8.
+- Timed work (countdowns, scheduled restarts, announcements, automation) still runs one task at a time, although Hytale 0.8 runs timed tasks in parallel. Tasks of other mods (`api.scheduler()`) now run apart from it and from each other, so a stuck one cannot freeze a restart countdown; a task never overlaps itself.
+- **Using CustomInventory? Update it to 0.1.4 or newer.** 0.1.0 crashes the world on Hytale 0.8 when someone opens the inventory.
+
+### Added
+- **Death rules**: what players lose on death, for the server, one world or one player (admins only): the game's default,
+  keep items, drop everything, or custom (items lost and gear wear, 0 to 100%). The player's rule comes before the
+  world's, and the world's before the server's. In Server Configs, Worlds and a player's Details, as
+  `/cc-death-rule <player> <default|keep|drop|custom> [--items=] [--wear=]`, and `players().deathRule` / `setDeathRule`.
+- **Nicer player Details**: the full character (from hyvatar.io, which gets the player's name; the **Show player heads**
+  setting turns it off too), badges, facts, the death rule and recent messages.
+- **Open inventory**: look at an online player's live hotbar, storage, backpack, armor and utility slots in the game's
+  own window, without being able to move anything. A button on Details, `/cc-inventory-open <player>` and
+  `players().openInventory`. History records who looked into whose inventory (also with `/cc-inventory`), and the window
+  closes when the viewer loses the permission.
+- **Event for every change**: `ChangeRecorded` tells mods about anything that enters the change history (bans, mutes,
+  groups, death rules, permissions, mods, maintenance, announcements, backups, settings, keys).
+- **Input probe shows how an interaction ends**: `/cc-input-probe` now prints a line when an interaction chain changes state (for example `NotFinished -> Finished`), to see whether a held key or button is reported being let go.
+- **Player data for mods**: `api.playerData()` stores, lists and removes text per player and mod in `players.json`; `removeAll(player)` erases what every mod stored for a player.
+- **Ctrl + F opens the whole panel for admins** (players still get their preferences), so nobody needs a command to open
+  ControlCore. Keys you already changed stay as they are.
+- **Send next now** in Announcements: sends the next one in turn, like `/cc-announce-now`.
+- **Permission check for mods**: `api.permissions().has(player, node)`.
+- **Repeat cooldown per key action**: `KeyAction.repeatCooldown(Duration)`; the default stays 250 ms.
+
 ## 0.21.0 - 2026-11-06
 
 Beta for Hytale `>=0.7.2 <0.8.0` (tested on 0.7.6). API 2.5.0: additions only, so mods built for 2.0.0 and later keep working. No migration needed; as always, back up `mods/OFATech_ControlCore/` first. Restoring a backup replaces the world folder at the next start; the previous universe is always kept as `universe-before-restore-<date>`.

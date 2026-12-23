@@ -3,10 +3,12 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import org.junit.jupiter.api.Test;
 
 class WorldsRuntimeTest extends RuntimeTestBase {
@@ -54,6 +56,30 @@ class WorldsRuntimeTest extends RuntimeTestBase {
         assertThat(platform.worlds.values.get("default")).containsEntry("IsPvpEnabled", "false");
         assertThat(platform.snapshots.snapshots.get("base").config()).containsKey("world:default.is-pvp-enabled");
         assertThat(platform.snapshots.snapshots.get("base").config()).doesNotContainKey("server:max-view-radius");
+    }
+
+    @Test
+    void aDeathRuleComesBackFromASnapshotAndFromHistory() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo admin = platform.players.join("Admin");
+        for (String id : List.of("server:death-rule", "world:default.death-rule")) {
+            platform.commands.run("cc-set", admin, Map.of("id", id, "value", "keep"));
+            assertThat(platform.changeLog.records.getLast().target()).isEqualTo(id);
+        }
+        platform.commands.run("cc-snapshot-save", admin, Map.of("name", "base"));
+        platform.commands.run("cc-set", admin, Map.of("id", "server:death-rule", "value", "drop"));
+        long dropped = platform.changeLog.records.getLast().id();
+        platform.commands.run("cc-rollback", admin, Map.of("change", (int) dropped));
+        assertThat(platform.worlds.saved.values).containsEntry(SettingId.of("server:deathrule"), "keep");
+        platform.commands.run("cc-set", admin, Map.of("id", "server:death-rule", "value", "drop"));
+        platform.commands.run("cc-set", admin, Map.of("id", "world:default.death-rule", "value", "custom"));
+
+        platform.commands.run("cc-snapshot-restore", admin, Map.of("name", "base"));
+
+        assertThat(platform.worlds.saved.values)
+                .containsEntry(SettingId.of("server:deathrule"), "keep")
+                .containsEntry(SettingId.of("world:default.deathrule"), "keep");
     }
 
     @Test

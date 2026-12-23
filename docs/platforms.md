@@ -22,13 +22,14 @@ A platform contains translations only, never feature logic.
 | `CommandRegistrar` | `command/HytaleCommandRegistrar`, `SpecCommand` | `AbstractCommand`, `ArgTypes`, `requirePermission` |
 | events | `event/HytaleGameEvents` | `PlayerReadyEvent` → `PlayerJoined`, `PlayerDisconnectEvent` → `PlayerLeft` |
 | `Players`, `Messenger`, `Permissions` | `player/` | `Universe`, `PlayerRef`, `PermissionsModule` |
-| `Scheduler` | `world/HytaleScheduler` | `HytaleServer.SCHEDULED_EXECUTOR`, `TaskRegistry` |
+| `Scheduler` | `world/HytaleScheduler` | `TaskRegistry` |
 | `SettingsProvider` | `config/HytaleSettingsProvider` | `Config` + `BuilderCodec` (`Settings.json`) |
 | `ModLookup` | `mods/HytaleModLookup` | `PluginManager`, `PluginIdentifier` |
 | `Log` | `log/HytaleLog` | `HytaleLogger` |
 | `ServerConfiguration` | `server/HytaleServerConfiguration` | `HytaleServer.getConfig()`, `HytaleServerConfig.save` |
 | `ControlPanelView` | `ui/HytaleControlPanelView`, `ControlPanelPage` | `InteractiveCustomUIPage`, `PageManager`, `.ui` layout |
 | `ModCatalog` | `mods/HytaleModCatalog` | `PluginManager`, `AssetModule`, `HytaleServerConfig.getModConfig` |
+| `DeathGate` | `event/HytaleDeathGate` | `DeathSystems.OnDeathSystem`, `DeathComponent` |
 | `HudDisplay` | `player/HytaleHudDisplay` | `HudManager` |
 | `EmptyHandInput` | `input/HytaleEmptyHandInput` | `UnarmedInteractions` asset store |
 | `PlayerData`, `SettingStore`, key bind and permission stores | `infrastructure/persistence/Json*Store` | none; JSON files in the plugin data folder |

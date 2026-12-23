@@ -25,6 +25,7 @@ import net.ofatech.controlcore.domain.ports.game.Worlds;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 
 public final class HytaleWorlds implements Worlds {
 
@@ -151,11 +152,13 @@ public final class HytaleWorlds implements Worlds {
                     (world, on) -> world.getWorldConfig().setSaveNewChunks(on)));
 
     private final SettingStore extras;
+    private final DeathRuleRows deathRules;
     private final Log log;
     private final Set<String> tpsApplied = ConcurrentHashMap.newKeySet();
 
-    public HytaleWorlds(SettingStore extras, Log log) {
+    public HytaleWorlds(SettingStore extras, DeathRuleRows deathRules, Log log) {
         this.extras = extras;
+        this.deathRules = deathRules;
         this.log = log;
     }
 
@@ -219,6 +222,7 @@ public final class HytaleWorlds implements Worlds {
                 SettingAccess.EDITABLE));
         entries.add(percent(name, SPEED, "Player speed (%)", "Movement speed here; 0 uses the server-wide value."));
         entries.add(percent(name, JUMP, "Jump strength (%)", "Jump height here; 0 uses the server-wide value."));
+        entries.addAll(deathRules.entries(path -> extraId(name, path)));
         entries.add(info("Seed", ADVANCED, "Seed", "", Long.toString(config.getSeed())));
         entries.add(info(
                 "GameplayConfig",
@@ -239,6 +243,9 @@ public final class HytaleWorlds implements Worlds {
                     "Worlds.Unknown",
                     Text.key("controlcore.errors.worlds.unknown", "There is no world {world}.")
                             .with("world", name)));
+        }
+        if (DeathRuleRows.owns(path)) {
+            return deathRules.write(row -> extraId(name, row), path, value);
         }
         String text = value == null ? "" : value.strip();
         Optional<Toggle> toggle = TOGGLES.stream()

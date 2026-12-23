@@ -1,0 +1,77 @@
+package net.ofatech.controlcore.api;
+
+import java.util.Optional;
+import java.util.Set;
+import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.model.PlayerId;
+
+/**
+ * A small text store per player for other mods, kept in ControlCore's {@code players.json} and saved every few
+ * minutes and at shutdown. Values are kept apart by mod id, so mods don't overwrite each other by accident. That is
+ * not a protection: any mod can pass another mod's id, so don't store secrets. ControlCore's own values are out of
+ * reach. Store one value per feature (for example a JSON document), not one per field. Get it with
+ * {@link ControlCoreApi#playerData()}.
+ *
+ * <pre>{@code
+ * PlayerDataApi data = api.playerData();
+ * data.put(playerId, "homes", "list", json);
+ * Optional<String> saved = data.get(playerId, "homes", "list");
+ * }</pre>
+ *
+ * @since API 2.6.0
+ */
+public interface PlayerDataApi {
+
+    /**
+     * Reads a value.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @return the stored text, or empty if there is none
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    Optional<String> get(PlayerId player, String modId, String key);
+
+    /**
+     * Stores a value, replacing the one already there.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @param value the text to store
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    void put(PlayerId player, String modId, String key, String value);
+
+    /**
+     * Lists the names of the values your mod stored for a player. Copies all players' data to do so, so don't call it
+     * every tick.
+     *
+     * @param player the player the values belong to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @return the keys, without the mod's id; empty if there are none
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    Set<String> keys(PlayerId player, String modId);
+
+    /**
+     * Removes a value; does nothing if there is none.
+     *
+     * @param player the player the value belongs to
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param key the value's name within your mod; must not be blank
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     */
+    void remove(PlayerId player, String modId, String key);
+
+    /**
+     * Erases everything all mods stored here for a player, for example when the player asks for it, and saves at once.
+     * ControlCore's own values (mutes, playtime, death rule) stay. A mod that still holds the player's data in memory
+     * can write it again, so do this while the player is offline.
+     *
+     * @param player the player whose values to erase
+     * @throws DomainException if {@code player} is {@code null}
+     */
+    void removeAll(PlayerId player);
+}

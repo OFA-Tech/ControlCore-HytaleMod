@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.server.MaintenanceView;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -41,7 +42,6 @@ final class PlayersTab {
     private static final int REQUIRE_HEIGHT = 42;
     private static final String MAINTENANCE = "MaintenanceToggle";
     private static final int MAINTENANCE_HEIGHT = 88;
-    private static final String BODY = "#PlayerDetailsBody";
     private static final String ROW = "Pages/ControlCore/PlayerRow.ui";
     private static final String LIST = "#PlayersRows";
     private static final int LIST_WITH_FORM = 400;
@@ -53,7 +53,6 @@ final class PlayersTab {
     private static final long CONFIRM_MILLIS = 5_000;
     private static final long ACTION_TIMEOUT_SECONDS = 20;
     private static final List<String[]> ROW_BUTTONS = List.of(
-            new String[] {"#Details", DETAILS},
             new String[] {"#GameMode", GAME_MODE},
             new String[] {"#TeleportTo", TELEPORT_TO},
             new String[] {"#Bring", BRING},
@@ -81,7 +80,8 @@ final class PlayersTab {
     private final PlayerActionForm form;
     private PlayersView.Filter filter = PlayersView.Filter.ALL;
     private String query = "";
-    private Optional<PlayersView.Details> details = Optional.empty();
+    private final PlayerDetailsPage profile;
+    private Optional<PlayersView.Details> chat = Optional.empty();
     private int detailsRequest;
     private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
     private Optional<String> footer = Optional.empty();
@@ -98,6 +98,7 @@ final class PlayersTab {
         this.host = host;
         this.log = log;
         this.form = new PlayerActionForm(view, tr);
+        this.profile = new PlayerDetailsPage(tr);
     }
 
     PlayersView view() {
@@ -142,49 +143,29 @@ final class PlayersTab {
         resizeList(commands);
         showRequire(commands);
         showMaintenance(commands);
-        showDetails(commands);
+        showDetails(commands, events, built, heads);
         footer.ifPresent(text -> commands.set("#FooterStatus.Text", text));
         footer = Optional.empty();
     }
 
     private void buildRow(UICommandBuilder commands, UIEventBuilder events, int index, int built, boolean heads) {
         PlayersView.Entry entry = rows.get(index);
-        PlayersView.Rights rights = view.rights();
         String row = LIST + "[" + index + "]";
         commands.append(LIST, ROW);
         commands.set(
                 row + " #Name.Text",
                 entry.name().isEmpty() ? tr.t("controlcore.panel.players.unknown_name") : entry.name());
         commands.set(row + " #Uuid.Text", entry.id());
-        commands.set(row + " #Initial.Text", entry.initial());
-        int colour = entry.colour(AVATAR_COLOURS);
-        for (int shade = 0; shade < AVATAR_COLOURS; shade++) {
-            commands.set(row + " #Avatar" + shade + ".Visible", shade == colour);
-        }
-        commands.set(row + " #OnlineBadge.Visible", entry.online());
-        commands.set(row + " #OfflineBadge.Visible", !entry.online());
-        commands.set(row + " #BannedBadge.Visible", entry.banned());
-        commands.set(row + " #WhitelistBadge.Visible", entry.whitelisted());
-        commands.set(row + " #OpBadge.Visible", entry.operator());
-        commands.set(row + " #MutedBadge.Visible", entry.muted());
-        commands.set(row + " #FrozenBadge.Visible", entry.frozen());
         commands.set(row + " #Status.Text", entry.status());
         commands.set(row + " #BanInfo.Text", entry.ban());
         commands.set(row + " #BanInfo.Visible", !entry.ban().isEmpty());
-        boolean other = !entry.id().equals(view.viewer());
-        commands.set(row + " #GameMode.Visible", entry.online() && rights.gameMode());
-        commands.set(row + " #TeleportTo.Visible", entry.online() && other && rights.teleport());
-        commands.set(row + " #Bring.Visible", entry.online() && other && rights.teleport());
-        commands.set(row + " #Kick.Visible", entry.online() && other && rights.kick());
-        commands.set(row + " #Ban.Visible", !entry.banned() && other && rights.ban());
-        commands.set(row + " #Unban.Visible", !entry.ban().isEmpty() && rights.ban());
         commands.set(row + ".Visible", entry.matches(filter, query));
-        for (String[] button : ROW_BUTTONS) {
-            events.addEventBinding(
-                    CustomUIEventBindingType.Activating,
-                    row + " " + button[0],
-                    new EventData().append(PanelAction.KEY, button[1]).append(PanelAction.ID, entry.id()));
-        }
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                row + " #Details",
+                new EventData().append(PanelAction.KEY, DETAILS).append(PanelAction.ID, entry.id()));
+        showPlayer(commands, row, entry);
+        buildActions(commands, events, row, entry);
         if (entry.online()) {
             view.live(entry.id())
                     .thenAccept(text -> text.ifPresent(found -> host.later(() -> {
@@ -206,11 +187,43 @@ final class PlayersTab {
                         update.set(row + " #Initial.Text", name.substring(0, 1).toUpperCase(Locale.ROOT));
                         host.send(update);
                         if (heads) {
-                            showHead(row, name, built);
+                            showPicture(row, PlayerHeads.Kind.HEAD, name, built);
                         }
                     })));
         } else if (heads) {
-            showHead(row, entry.name(), built);
+            showPicture(row, PlayerHeads.Kind.HEAD, entry.name(), built);
+        }
+    }
+
+    private static void showPlayer(UICommandBuilder commands, String row, PlayersView.Entry entry) {
+        commands.set(row + " #Initial.Text", entry.initial());
+        int colour = entry.colour(AVATAR_COLOURS);
+        for (int shade = 0; shade < AVATAR_COLOURS; shade++) {
+            commands.set(row + " #Avatar" + shade + ".Visible", shade == colour);
+        }
+        commands.set(row + " #OnlineBadge.Visible", entry.online());
+        commands.set(row + " #OfflineBadge.Visible", !entry.online());
+        commands.set(row + " #BannedBadge.Visible", entry.banned());
+        commands.set(row + " #WhitelistBadge.Visible", entry.whitelisted());
+        commands.set(row + " #OpBadge.Visible", entry.operator());
+        commands.set(row + " #MutedBadge.Visible", entry.muted());
+        commands.set(row + " #FrozenBadge.Visible", entry.frozen());
+    }
+
+    private void buildActions(UICommandBuilder commands, UIEventBuilder events, String row, PlayersView.Entry entry) {
+        PlayersView.Rights rights = view.rights();
+        boolean other = !entry.id().equals(view.viewer());
+        commands.set(row + " #GameMode.Visible", entry.online() && rights.gameMode());
+        commands.set(row + " #TeleportTo.Visible", entry.online() && other && rights.teleport());
+        commands.set(row + " #Bring.Visible", entry.online() && other && rights.teleport());
+        commands.set(row + " #Kick.Visible", entry.online() && other && rights.kick());
+        commands.set(row + " #Ban.Visible", !entry.banned() && other && rights.ban());
+        commands.set(row + " #Unban.Visible", !entry.ban().isEmpty() && rights.ban());
+        for (String[] button : ROW_BUTTONS) {
+            events.addEventBinding(
+                    CustomUIEventBindingType.Activating,
+                    row + " " + button[0],
+                    new EventData().append(PanelAction.KEY, button[1]).append(PanelAction.ID, entry.id()));
         }
     }
 
@@ -224,7 +237,7 @@ final class PlayersTab {
 
     private boolean showsRequire() {
         return filter == PlayersView.Filter.WHITELISTED
-                && details.isEmpty()
+                && !detailsOpen()
                 && view.rights().whitelist();
     }
 
@@ -275,7 +288,7 @@ final class PlayersTab {
     }
 
     private boolean showsMaintenance() {
-        return maintenance.isPresent() && filter == PlayersView.Filter.WHITELISTED && details.isEmpty();
+        return maintenance.isPresent() && filter == PlayersView.Filter.WHITELISTED && !detailsOpen();
     }
 
     private void showMaintenance(UICommandBuilder commands) {
@@ -312,8 +325,18 @@ final class PlayersTab {
                 action.form("MaintenanceMessage"), action.form("MaintenanceMotd"), action.form("MaintenanceOffAfter")));
     }
 
-    private void showDetails(UICommandBuilder commands) {
-        boolean open = details.isPresent();
+    private boolean detailsOpen() {
+        return chat.isPresent() || profile.isOpen();
+    }
+
+    private void closeDetails() {
+        detailsRequest++;
+        chat = Optional.empty();
+        profile.close();
+    }
+
+    private void showDetails(UICommandBuilder commands, UIEventBuilder events, int built, boolean heads) {
+        boolean open = detailsOpen();
         commands.set("#PlayerDetails.Visible", open);
         commands.set("#PlayerFilterRow.Visible", !open);
         commands.set(LIST + ".Visible", !open);
@@ -322,17 +345,21 @@ final class PlayersTab {
         }
         commands.set(PlayerActionForm.FORM + ".Visible", false);
         commands.set("#PlayerListEmpty.Visible", false);
-        PlayersView.Details shown = details.get();
+        if (profile.isOpen()) {
+            PlayersView.Entry entry = profile.entry().orElseThrow();
+            commands.set("#PlayerDetailsTitle.Text", entry.name().isEmpty() ? nameOf(entry.id()) : entry.name());
+            profile.build(commands, events);
+            showPlayer(commands, PlayerDetailsPage.ROOT, entry);
+            if (heads) {
+                showPicture(PlayerDetailsPage.ROOT, PlayerHeads.Kind.FULL, entry.name(), built);
+            }
+            return;
+        }
+        PlayersView.Details shown = chat.get();
         commands.set("#PlayerDetailsTitle.Text", shown.title());
-        List<PlayersView.Line> lines = shown.lines();
-        for (int index = 0; index < lines.size(); index++) {
-            PlayersView.Line line = lines.get(index);
-            commands.append(
-                    BODY,
-                    line.heading()
-                            ? "Pages/ControlCore/PlayerDetailHeading.ui"
-                            : "Pages/ControlCore/PlayerDetailLine.ui");
-            commands.set(BODY + "[" + index + "].Text", line.text());
+        int next = 0;
+        for (PlayersView.Line line : shown.lines()) {
+            next = PlayerDetailsPage.line(commands, next, line.text(), line.heading());
         }
     }
 
@@ -343,9 +370,10 @@ final class PlayersTab {
         commands.set("#PlayerCount.Text", tr.t("controlcore.players.count", "shown", shown, "total", rows.size()));
     }
 
-    private void showHead(String row, String name, int built) {
+    private void showPicture(String row, PlayerHeads.Kind kind, String name, int built) {
         PlayerHeads.show(
                 host.viewer(),
+                kind,
                 name,
                 texture -> host.later(() -> {
                     if (built != generation) {
@@ -372,16 +400,36 @@ final class PlayersTab {
         switch (action.name()) {
             case DETAILS -> openDetails(action);
             case CHAT -> {
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
                 confirm.disarm();
-                detailsRequest++;
-                details = Optional.of(view.chat());
+                closeDetails();
+                chat = Optional.of(view.chat());
                 host.rebuild();
             }
             case DETAILS_BACK -> {
-                detailsRequest++;
-                details = Optional.empty();
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
+                confirm.disarm();
+                closeDetails();
                 host.rebuild();
             }
+            case PlayerDetailsPage.CHOOSE -> {
+                profile.choose(text(action.value));
+                sendRule();
+            }
+            case PlayerDetailsPage.ITEMS, PlayerDetailsPage.WEAR -> {
+                lastTyped = System.currentTimeMillis();
+                profile.slide(action.name(), action.number);
+                UICommandBuilder update = new UICommandBuilder();
+                if (profile.isOpen()) {
+                    profile.showAmounts(update);
+                }
+                host.send(update);
+            }
+            case PlayerDetailsPage.SAVE -> saveRule(profile.rule());
             case FILTER, SEARCH -> narrow(action);
             case MAINTENANCE -> toggleMaintenance(action);
             case REQUIRE -> {
@@ -395,11 +443,15 @@ final class PlayersTab {
             case UNBAN -> confirmed(action, "controlcore.panel.players.confirm_unban", () -> view.unban(action.id));
             case KICK -> confirmed(action, "controlcore.players.confirm_kick", () -> view.kick(action.id, ""));
             case BAN -> {
+                if (asksAboutUnsavedRule(action)) {
+                    return true;
+                }
                 confirm.disarm();
                 if (form.busy()) {
                     showError(PlayerErrorText.busy(tr));
                     return true;
                 }
+                closeDetails();
                 form.prefillBan(nameOf(text(action.id)));
                 footer = Optional.of(tr.t("controlcore.players.ban_prefilled", "player", nameOf(text(action.id))));
                 host.rebuild();
@@ -407,10 +459,21 @@ final class PlayersTab {
             case GAME_MODE -> rowAction(action, () -> view.toggleGameMode(action.id));
             case TELEPORT_TO -> rowAction(action, () -> view.teleportTo(action.id));
             case BRING -> rowAction(action, () -> view.bring(action.id));
+            case PlayerDetailsPage.OPEN_INVENTORY -> openInventory(text(action.id));
             default -> {
                 return false;
             }
         }
+        return true;
+    }
+
+    private boolean asksAboutUnsavedRule(PanelAction action) {
+        if (!profile.unsaved() || confirm.confirmed(action.name())) {
+            return false;
+        }
+        UICommandBuilder update = new UICommandBuilder();
+        update.set("#FooterStatus.Text", tr.t("controlcore.players.details.unsaved_rule"));
+        host.send(update);
         return true;
     }
 
@@ -424,12 +487,17 @@ final class PlayersTab {
 
     boolean refreshNow() {
         boolean typing = System.currentTimeMillis() - lastTyped < QUIET_MILLIS;
-        if (form.isOpen() || typing || !pendingRows.isEmpty()) {
+        boolean formShown = form.isOpen() && !profile.isOpen();
+        if (formShown || typing || !pendingRows.isEmpty()) {
             boolean first = !stale;
             stale = true;
-            if (first && typing && !form.isOpen()) {
+            if (first && typing && !formShown) {
                 retryWhenQuiet();
             }
+            return false;
+        }
+        if (profile.isOpen()) {
+            reloadProfile();
             return false;
         }
         return true;
@@ -444,11 +512,46 @@ final class PlayersTab {
                 }));
     }
 
+    private void sendRule() {
+        UICommandBuilder update = new UICommandBuilder();
+        profile.showRule(update);
+        host.send(update);
+    }
+
+    private void saveRule(DeathRule rule) {
+        if (!profile.isOpen()) {
+            host.send(new UICommandBuilder());
+            return;
+        }
+        String id = profile.entry().orElseThrow().id();
+        boolean started = rowAction(PlayerDetailsPage.SAVE + ":" + id, () -> view.setDeathRule(id, rule), result -> {
+            if (!showsProfileOf(id)) {
+                return;
+            }
+            if (result.isSuccess()) {
+                profile.saved(rule);
+            } else {
+                sendRule();
+            }
+        });
+        if (!started) {
+            sendRule();
+        }
+    }
+
+    private boolean showsProfileOf(String id) {
+        return profile.entry().map(entry -> entry.id().equals(id)).orElse(false);
+    }
+
     private void rowAction(PanelAction action, Supplier<CompletableFuture<Result<String>>> work) {
-        String key = action.name() + ":" + text(action.id);
+        rowAction(action.name() + ":" + text(action.id), work, result -> {});
+    }
+
+    private boolean rowAction(
+            String key, Supplier<CompletableFuture<Result<String>>> work, Consumer<Result<String>> done) {
         if (!pendingRows.add(key)) {
             showError(PlayerErrorText.busy(tr));
-            return;
+            return false;
         }
         CompletableFuture<Result<String>> pending;
         try {
@@ -457,24 +560,48 @@ final class PlayersTab {
             pendingRows.remove(key);
             throw e;
         }
-        finish(pending, result -> pendingRows.remove(key));
+        finish(pending, result -> {
+            pendingRows.remove(key);
+            done.accept(result);
+        });
+        return true;
     }
 
     private void openDetails(PanelAction action) {
         confirm.disarm();
-        int request = ++detailsRequest;
         String id = text(action.id);
         UICommandBuilder waiting = new UICommandBuilder();
         waiting.set("#FooterStatus.Text", tr.t("controlcore.players.details.loading", "player", nameOf(id)));
         host.send(waiting);
-        view.details(id)
+        loadProfile(id);
+    }
+
+    /** The game's window replaces the panel, so once it is open nothing may be sent to the panel any more. */
+    private void openInventory(String id) {
+        confirm.disarm();
+        host.send(new UICommandBuilder());
+        view.openInventory(id).whenComplete((result, failure) -> {
+            if (failure != null || result.isFailure()) {
+                host.later(() -> showError(failure == null ? result.error() : failed(failure)));
+            }
+        });
+    }
+
+    private void reloadProfile() {
+        loadProfile(profile.entry().orElseThrow().id());
+    }
+
+    private void loadProfile(String id) {
+        int request = ++detailsRequest;
+        view.profile(id)
                 .whenComplete((result, failure) -> host.later(() -> {
                     if (request != detailsRequest) {
                         return;
                     }
-                    Result<PlayersView.Details> found = failure == null ? result : Result.failure(failed(failure));
+                    Result<PlayersView.Profile> found = failure == null ? result : Result.failure(failed(failure));
                     if (found.isSuccess()) {
-                        details = Optional.of(found.value());
+                        chat = Optional.empty();
+                        profile.open(found.value());
                         host.rebuild();
                     } else {
                         showError(found.error());
@@ -534,7 +661,10 @@ final class PlayersTab {
     }
 
     private void show(Result<String> result) {
-        if (result.isSuccess() && form.isOpen()) {
+        if (result.isSuccess() && profile.isOpen()) {
+            footer = Optional.of(result.value());
+            reloadProfile();
+        } else if (result.isSuccess() && form.isOpen()) {
             stale = true;
             UICommandBuilder update = new UICommandBuilder();
             update.set("#FooterStatus.Text", result.value());

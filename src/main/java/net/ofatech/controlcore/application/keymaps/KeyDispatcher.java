@@ -20,8 +20,6 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class KeyDispatcher implements PlayerInput.Listener {
 
-    static final Duration COOLDOWN = Duration.ofMillis(250);
-
     private final KeymapRegistry keymaps;
     private final CommandRunner runner;
     private final Players players;
@@ -113,7 +111,7 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         Instant now = clock.now();
         String key = player + "|" + action.id();
         Instant last = lastFired.get(key);
-        if (last != null && Duration.between(last, now).compareTo(COOLDOWN) < 0) {
+        if (last != null && Duration.between(last, now).compareTo(action.repeatCooldown()) < 0) {
             return true;
         }
         lastFired.put(key, now);

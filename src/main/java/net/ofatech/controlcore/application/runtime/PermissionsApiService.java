@@ -16,6 +16,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -29,6 +30,7 @@ public final class PermissionsApiService implements PermissionsApi {
     private final Texts texts;
     private final PlayerDirectory directory;
     private final ApiActor actor;
+    private final Permissions permissions;
 
     public PermissionsApiService(
             PermissionsEditor editor,
@@ -36,8 +38,9 @@ public final class PermissionsApiService implements PermissionsApi {
             SettingsRegistry settings,
             ServerConfigEditor serverConfig,
             Texts texts,
-            PlayerDirectory directory) {
-        this(editor, policy, settings, serverConfig, texts, directory, ApiActor.MOD);
+            PlayerDirectory directory,
+            Permissions permissions) {
+        this(editor, policy, settings, serverConfig, texts, directory, ApiActor.MOD, permissions);
     }
 
     private PermissionsApiService(
@@ -47,7 +50,8 @@ public final class PermissionsApiService implements PermissionsApi {
             ServerConfigEditor serverConfig,
             Texts texts,
             PlayerDirectory directory,
-            ApiActor actor) {
+            ApiActor actor,
+            Permissions permissions) {
         this.editor = editor;
         this.policy = policy;
         this.settings = settings;
@@ -55,12 +59,18 @@ public final class PermissionsApiService implements PermissionsApi {
         this.texts = texts;
         this.directory = directory;
         this.actor = actor;
+        this.permissions = permissions;
     }
 
     @Override
     public PermissionsApi actingFor(PlayerId player) {
         return new PermissionsApiService(
-                editor, policy, settings, serverConfig, texts, directory, ApiActor.of(player, directory));
+                editor, policy, settings, serverConfig, texts, directory, ApiActor.of(player, directory), permissions);
+    }
+
+    @Override
+    public boolean has(PlayerId player, String node) {
+        return player != null && node != null && !node.isBlank() && permissions.has(player, node.strip());
     }
 
     @Override

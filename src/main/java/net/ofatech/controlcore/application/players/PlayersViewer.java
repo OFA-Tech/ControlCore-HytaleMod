@@ -8,9 +8,11 @@ import java.util.function.Function;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 final class PlayersViewer implements PlayersView {
@@ -22,6 +24,7 @@ final class PlayersViewer implements PlayersView {
     private final PlayerModeration moderation;
     private final PlayerAccess access;
     private final PlayerControl control;
+    private final PlayerDeathRules deathRules;
     private final BansService bans;
     private final PlayersChanges changes;
 
@@ -33,6 +36,7 @@ final class PlayersViewer implements PlayersView {
             PlayerModeration moderation,
             PlayerAccess access,
             PlayerControl control,
+            PlayerDeathRules deathRules,
             BansService bans,
             PlayersChanges changes) {
         this.who = who;
@@ -42,6 +46,7 @@ final class PlayersViewer implements PlayersView {
         this.moderation = moderation;
         this.access = access;
         this.control = control;
+        this.deathRules = deathRules;
         this.bans = bans;
         this.changes = changes;
     }
@@ -183,6 +188,22 @@ final class PlayersViewer implements PlayersView {
     }
 
     @Override
+    public CompletableFuture<Result<DeathRule>> deathRule(String player) {
+        return deathRules.read(who, player);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> setDeathRule(String player, DeathRule rule) {
+        return deathRules.set(who, player, rule, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> setDeathRule(
+            String player, String choice, Optional<String> items, Optional<String> wear) {
+        return deathRules.set(who, player, choice, items, wear, tr);
+    }
+
+    @Override
     public CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input) {
         if (action.needs(PlayerAction.Field.PLAYER)
                 && PlayerDirectory.clean(input.player()).isEmpty()) {
@@ -217,6 +238,24 @@ final class PlayersViewer implements PlayersView {
     }
 
     @Override
+    public CompletableFuture<Result<Profile>> profile(String id) {
+        Optional<PlayerId> found = PlayerDirectory.parse(id);
+        if (found.isEmpty()) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.unknown(PlayerDirectory.clean(id))));
+        }
+        if (!guard.mayInspect(who)) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
+        }
+        return listing.profile(
+                        found.get(),
+                        deathRules,
+                        guard.mayChangeDeathRules(who),
+                        guard.mayInspectInventoryOf(who, found.get()),
+                        tr)
+                .thenApply(Result::success);
+    }
+
+    @Override
     public Details chat() {
         return guard.mayInspect(who)
                 ? listing.chatView(tr)
@@ -229,13 +268,33 @@ final class PlayersViewer implements PlayersView {
         if (found.isEmpty()) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.unknown(PlayerDirectory.clean(id))));
         }
+        Optional<Error> refused = inventoryRefusal(found.get());
+        return refused.isPresent()
+                ? PlayerDirectory.completed(Result.failure(refused.get()))
+                : listing.inventory(found.get());
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> openInventory(String id) {
+        if (who.isEmpty()) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.playersOnly()));
+        }
+        return byId(id, found -> {
+            Optional<Error> refused = inventoryRefusal(found);
+            return refused.isPresent()
+                    ? PlayerDirectory.completed(Result.failure(refused.get()))
+                    : control.openInventory(who.get(), found, tr);
+        });
+    }
+
+    private Optional<Error> inventoryRefusal(PlayerId owner) {
+        if (guard.mayLookInto(who, owner)) {
+            return Optional.empty();
+        }
         if (!guard.mayInspect(who) || !guard.may(who, PlayerGuard.INVENTORY)) {
-            return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
+            return Optional.of(PlayerErrors.forbidden());
         }
-        if (!guard.mayInspectInventoryOf(who, found.get())) {
-            return PlayerDirectory.completed(Result.failure(PlayerErrors.protectedAdmin(listing.nameOf(found.get()))));
-        }
-        return listing.inventory(found.get());
+        return Optional.of(PlayerErrors.protectedAdmin(listing.nameOf(owner)));
     }
 
     @Override

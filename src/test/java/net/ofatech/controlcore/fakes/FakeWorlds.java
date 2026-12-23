@@ -2,21 +2,26 @@ package net.ofatech.controlcore.fakes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigEntry;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigValueKind;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.game.Worlds;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 
 public final class FakeWorlds implements Worlds {
 
     public final Map<String, Map<String, String>> values = new ConcurrentHashMap<>();
     public final Map<String, Integer> players = new ConcurrentHashMap<>();
     public final Map<String, Boolean> paused = new ConcurrentHashMap<>();
+    public final FakeSettingStore saved = new FakeSettingStore();
+    public final DeathRuleRows deathRules = new DeathRuleRows(saved, new RecordingLog());
     public int applied;
 
     public FakeWorlds add(String world) {
@@ -101,11 +106,15 @@ public final class FakeWorlds implements Worlds {
                 config.get(JUMP),
                 Optional.of("0"),
                 SettingAccess.EDITABLE));
+        entries.addAll(deathRules.entries(path -> deathId(world, path)));
         return entries;
     }
 
     @Override
     public Result<ConfigEntry> write(String world, String path, String value) {
+        if (values.containsKey(world) && DeathRuleRows.owns(path)) {
+            return deathRules.write(row -> deathId(world, row), path, value);
+        }
         Map<String, String> config = values.get(world);
         if (config == null || !config.containsKey(path)) {
             return Result.failure(Error.notFound("Worlds.Unknown", world + " " + path));
@@ -115,6 +124,10 @@ public final class FakeWorlds implements Worlds {
                 .filter(entry -> entry.path().equals(path))
                 .findFirst()
                 .get());
+    }
+
+    private static SettingId deathId(String world, String path) {
+        return new SettingId("world", world + "." + path.toLowerCase(Locale.ROOT));
     }
 
     @Override

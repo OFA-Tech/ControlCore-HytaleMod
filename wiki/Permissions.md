@@ -20,7 +20,7 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | `ofatech.controlcore.players.whitelist` | add players to or remove them from the whitelist, and turn requiring it on or off |
 | `ofatech.controlcore.players.mute` | mute and unmute players |
 | `ofatech.controlcore.players.freeze` | freeze and unfreeze players |
-| `ofatech.controlcore.players.inventory` | see a player's inventory on their Details page |
+| `ofatech.controlcore.players.inventory` | see a player's inventory (**Open inventory** on their Details page, `/cc-inventory`, `/cc-inventory-open`) |
 | `ofatech.controlcore.maintenance` | turn maintenance mode on and off (`/cc-maintenance`, the maintenance bar in Players); may also join during maintenance. Only admins and the console may set the maintenance MOTD; for others it is ignored and the reply says so |
 | `ofatech.controlcore.maintenance.join` | join, and stay online, while maintenance mode is on |
 | `ofatech.controlcore.backups` | make, list, delete and restore backups (Server Configs -> Backups, `/cc-backup*`). Changing the backup directory needs an admin or the console |

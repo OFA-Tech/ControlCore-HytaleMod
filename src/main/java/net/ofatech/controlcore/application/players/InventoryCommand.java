@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.players;
 
 import com.google.auto.service.AutoService;
 import net.ofatech.controlcore.application.component.ModCommand;
+import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.domain.model.players.PlayersView.Details;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.command.ArgType;
@@ -32,9 +33,16 @@ public final class InventoryCommand implements ModCommand {
             return Result.failure(PlayerErrors.forbidden());
         }
         Translator tr = commands.tr(context);
+        ChangeContext.Attribution attribution = ChangeContext.current();
         return commands.onPlayer(
                 context,
-                (view, id) -> view.details(id).thenApply(result -> result.flatMap(details -> items(details, tr))));
+                (view, id) -> view.details(id).thenApply(result -> {
+                    Result<String> items = result.flatMap(details -> items(details, tr));
+                    if (items.isSuccess()) {
+                        commands.readInventory(context, id, attribution);
+                    }
+                    return items;
+                }));
     }
 
     private static Result<String> items(Details details, Translator tr) {

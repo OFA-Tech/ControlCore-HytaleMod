@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
+import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingSearch;
@@ -90,6 +92,13 @@ final class SectionState {
 
     SettingSnapshot latestOr(SettingSnapshot fallback) {
         return latest.getOrDefault(fallback.id(), fallback);
+    }
+
+    boolean applies(SettingId id) {
+        return ServerConfigEditor.deathChoiceOf(id)
+                .map(latest::get)
+                .map(choice -> choice.value().equals(DeathRule.Choice.CUSTOM.id()))
+                .orElse(true);
     }
 
     String typed(SettingId id) {

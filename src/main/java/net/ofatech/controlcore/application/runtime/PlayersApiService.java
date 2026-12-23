@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.runtime;
 
 import com.google.auto.service.AutoService;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
@@ -128,6 +129,23 @@ public final class PlayersApiService implements PlayersApi {
     }
 
     @Override
+    public CompletableFuture<Result<DeathRule>> deathRule(String player) {
+        return actor.run(() -> view().deathRule(player))
+                .thenApply(
+                        result -> result.map(rule -> new DeathRule(rule.choice().id(), rule.items(), rule.wear())));
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> setDeathRule(String player, String rule, int items, int wear) {
+        boolean custom = "custom".equalsIgnoreCase(rule == null ? "" : rule.strip());
+        return actor.run(() -> view().setDeathRule(
+                        player,
+                        rule,
+                        custom ? Optional.of(String.valueOf(items)) : Optional.empty(),
+                        custom ? Optional.of(String.valueOf(wear)) : Optional.empty()));
+    }
+
+    @Override
     public CompletableFuture<Result<String>> toggleGameMode(String player) {
         return onPlayer(player, PlayersView::toggleGameMode);
     }
@@ -140,6 +158,11 @@ public final class PlayersApiService implements PlayersApi {
     @Override
     public CompletableFuture<Result<String>> bring(String player) {
         return onPlayer(player, PlayersView::bring);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> openInventory(String player) {
+        return onPlayer(player, PlayersView::openInventory);
     }
 
     @Override

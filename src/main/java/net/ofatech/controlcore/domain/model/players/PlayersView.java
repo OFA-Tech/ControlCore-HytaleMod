@@ -104,6 +104,25 @@ public interface PlayersView {
 
     record ChatLine(Instant at, PlayerId player, String name, String text) {}
 
+    record Fact(String label, String value) {}
+
+    record Profile(
+            Entry entry,
+            List<Fact> facts,
+            DeathRule rule,
+            String outcome,
+            boolean mayChangeRule,
+            boolean maySeeInventory,
+            List<String> notes,
+            List<ChatLine> chat) {
+
+        public Profile {
+            facts = List.copyOf(facts);
+            notes = List.copyOf(notes);
+            chat = List.copyOf(chat);
+        }
+    }
+
     String viewer();
 
     Rights rights();
@@ -154,13 +173,25 @@ public interface PlayersView {
 
     CompletableFuture<Result<String>> freeze(String player, boolean add);
 
+    CompletableFuture<Result<DeathRule>> deathRule(String player);
+
+    CompletableFuture<Result<String>> setDeathRule(String player, DeathRule rule);
+
+    /** With the custom choice, a percentage that is left out stays as saved. */
+    CompletableFuture<Result<String>> setDeathRule(
+            String player, String choice, Optional<String> items, Optional<String> wear);
+
     CompletableFuture<Result<String>> apply(PlayerAction action, PlayerAction.Input input);
 
     CompletableFuture<Result<Details>> details(String id);
 
+    CompletableFuture<Result<Profile>> profile(String id);
+
     Details chat();
 
     CompletableFuture<Result<Inventory>> inventory(String id);
+
+    CompletableFuture<Result<String>> openInventory(String id);
 
     List<ChatLine> recentChat();
 

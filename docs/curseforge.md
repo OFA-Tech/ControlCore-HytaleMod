@@ -7,7 +7,7 @@ Text to paste when creating the CurseForge project and uploading a file. Upload 
 - **Summary (max 255):** An in-game control panel for server owners: edit config.json, mod settings, player
   preferences, permissions and key binds for commands.
 - **Categories:** Utility, Quality of Life, Library
-- **Game version:** Hytale 0.7 (0.7.2 to 0.7.6)
+- **Game version:** Hytale 0.8 (0.8.0 or newer 0.8.x)
 - **Release type:** Beta for 0.x
 - **License:** MIT
 - **Source:** https://github.com/OFA-Tech/ControlCore-HytaleMod
@@ -18,7 +18,7 @@ Paste into the project's Description (Markdown). The images are the project's ow
 
 **ControlCore** is an in-game control panel for Hytale servers. Edit `config.json`, mod settings, player preferences, permissions and key binds without leaving the game, and give other mods one shared place for their settings.
 
-> **Beta.** Requires a Hytale server **0.7.2 or newer 0.7.x** (tested on 0.7.6). Back up `mods/OFATech_ControlCore/` before updating.
+> **Beta.** Requires a Hytale server **0.8.0 or newer 0.8.x** (tested on 0.8.3; for 0.7 use ControlCore 0.21.0). Back up `mods/OFATech_ControlCore/` before updating.
 
 ![The ControlCore panel: Server Configs with the legend](https://media.forgecdn.net/attachments/2100/29/server-configs-png.png)
 
@@ -85,6 +85,8 @@ Bind keys to any command, without writing a mod. Run it as the player or as the 
 ## Works with CustomInventory
 
 With [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory) installed, its inventory screen gets a **ControlCore** button: admins open the admin panel, players open their preferences.
+
+> **On Hytale 0.8, update CustomInventory to 0.1.4 or newer.** Version 0.1.0 crashes the world when someone opens the inventory, with or without ControlCore.
 
 ![The ControlCore button in CustomInventory](https://media.forgecdn.net/attachments/2092/753/inventory-button-png.png)
 

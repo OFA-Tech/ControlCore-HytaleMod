@@ -36,6 +36,7 @@ public final class HytaleInputProbe implements InputProbe {
     private final Map<UUID, String> lastMovement = new ConcurrentHashMap<>();
     private final Map<String, Long> lastOther = new ConcurrentHashMap<>();
     private final Set<String> seenChains = ConcurrentHashMap.newKeySet();
+    private final Map<String, String> chainStates = new ConcurrentHashMap<>();
     private volatile boolean registered;
 
     public HytaleInputProbe(Log log, InboundPacketHooks hooks) {
@@ -61,6 +62,7 @@ public final class HytaleInputProbe implements InputProbe {
         if (probing.remove(id)) {
             lastMovement.remove(id);
             seenChains.removeIf(key -> key.startsWith(id + ":"));
+            chainStates.keySet().removeIf(key -> key.startsWith(id + ":"));
             return false;
         }
         probing.add(id);
@@ -113,6 +115,13 @@ public final class HytaleInputProbe implements InputProbe {
                         if (chain.initial || seenChains.add(key)) {
                             seenChains.add(key);
                             lines.add(chain(chain));
+                        }
+                        // How a chain ends is how a held key or button is seen being let go, if it is at all.
+                        String state = String.valueOf(chain.state);
+                        String before = chainStates.put(key, state);
+                        if (before != null && !before.equals(state)) {
+                            lines.add("Interaction " + chain.interactionType + " chain " + chain.chainId + ": " + before
+                                    + " -> " + state);
                         }
                     }
                 }

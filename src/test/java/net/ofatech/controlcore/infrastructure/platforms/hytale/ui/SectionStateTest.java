@@ -22,6 +22,30 @@ class SectionStateTest {
     }
 
     @Test
+    void deathPercentagesApplyOnlyWhileTheirOwnLevelIsCustom() {
+        SettingId serverItems = SettingId.of("server:death-items-lost");
+        SettingId worldWear = SettingId.of("world:default.death-gear-wear");
+        state.remember(choice("server", "death-rule", "custom"));
+        state.remember(choice("world", "default.death-rule", "keep"));
+
+        assertThat(state.applies(serverItems)).isTrue();
+        assertThat(state.applies(worldWear)).isFalse();
+        assertThat(state.applies(SettingId.of("server:death-rule"))).isTrue();
+        assertThat(state.applies(ID)).isTrue();
+
+        state.remember(choice("world", "default.death-rule", "custom"));
+        assertThat(state.applies(worldWear)).isTrue();
+    }
+
+    private static SettingSnapshot choice(String namespace, String key, String value) {
+        return new SettingSnapshot(
+                SettingDefinition.server(namespace, key, SettingType.choice("default", "keep", "custom"), "default"),
+                value,
+                true,
+                SettingAccess.EDITABLE);
+    }
+
+    @Test
     void typingFlipsUnsavedOnlyWhenTheShownValueStartsOrStopsDiffering() {
         assertThat(state.markTyped(ID, "5", false)).isTrue();
         assertThat(state.markTyped(ID, "6", false)).isFalse();

@@ -15,6 +15,7 @@ import net.ofatech.controlcore.api.KeymapsApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
+import net.ofatech.controlcore.api.PlayerDataApi;
 import net.ofatech.controlcore.api.PlayersApi;
 import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
@@ -37,6 +38,7 @@ public final class ControlCoreApiService implements ControlCoreApi {
     private final SessionsApi sessions;
     private final ActionsApi actions;
     private final ServerApis server;
+    private final PlayerDataApi playerData;
 
     public ControlCoreApiService(
             ControlPanelApi controlPanel,
@@ -48,7 +50,8 @@ public final class ControlCoreApiService implements ControlCoreApi {
             SchedulerApi scheduler,
             SessionsApi sessions,
             ActionsApi actions,
-            ServerApis server) {
+            ServerApis server,
+            PlayerDataApi playerData) {
         this.controlPanel = controlPanel;
         this.events = events;
         this.settings = settings;
@@ -59,6 +62,7 @@ public final class ControlCoreApiService implements ControlCoreApi {
         this.sessions = sessions;
         this.actions = actions;
         this.server = server;
+        this.playerData = playerData;
     }
 
     @Override
@@ -164,5 +168,10 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public BackupsApi backups() {
         return server.backups();
+    }
+
+    @Override
+    public PlayerDataApi playerData() {
+        return playerData;
     }
 }

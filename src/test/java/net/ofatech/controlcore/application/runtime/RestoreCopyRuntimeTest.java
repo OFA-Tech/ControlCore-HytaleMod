@@ -115,6 +115,11 @@ class RestoreCopyRuntimeTest extends RuntimeTestBase {
         while (!platform.log.contains("will be restored at the next start") && System.currentTimeMillis() < until) {
             Thread.onSpinWait();
         }
+        // The History row is marked after the log line, on the copying thread, so wait for it too.
+        while (history().stream().noneMatch(change -> change.id() == cancelled.id() && change.rolledBack())
+                && System.currentTimeMillis() < until) {
+            Thread.onSpinWait();
+        }
 
         assertThat(api().pendingRestore()).map(BackupsApi.PendingRestore::name).contains(name);
         assertThat(platform.log.contains(name + " will be restored at the next start"))

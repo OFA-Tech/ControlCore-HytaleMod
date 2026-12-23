@@ -116,7 +116,7 @@ class ControlPanelServiceTest {
         var serverConfig = new ServerConfigEditor(
                 server, Worlds.NONE, bus, bus, new net.ofatech.controlcore.fakes.FakeServerBackups(), log);
         var mods = new ModsEditor(catalog, registry, keyRegistry, modNames, policy, log, ChangeRecorder.NONE);
-        var changes = new ChangeHistory(new FakeChangeLogStore(), new FakeClock());
+        var changes = new ChangeHistory(new FakeChangeLogStore(), new FakeClock(), bus);
         var bans = new BansService(
                 Bans.NONE,
                 changes,
@@ -172,7 +172,14 @@ class ControlPanelServiceTest {
         var playerAccess = new net.ofatech.controlcore.application.players.PlayerAccess(
                 directory, guard, access, changes, playersChanges, serverConfig, policy);
         var control = new net.ofatech.controlcore.application.players.PlayerControl(
-                directory, guard, notices, playerAdminPort, changes, playersChanges, log);
+                directory,
+                guard,
+                notices,
+                playerAdminPort,
+                changes,
+                playersChanges,
+                new net.ofatech.controlcore.fakes.FakeScheduler(),
+                log);
         var listing = new net.ofatech.controlcore.application.players.PlayerListing(
                 players,
                 playerData,
@@ -184,6 +191,8 @@ class ControlPanelServiceTest {
                 bans,
                 chat,
                 new FakeClock());
+        var deathRules = new net.ofatech.controlcore.application.players.PlayerDeathRules(
+                directory, guard, playerData, serverConfig, changes, playersChanges, log);
         var playerAdmin = new net.ofatech.controlcore.application.players.PlayersService(
                 playersChanges,
                 guard,
@@ -191,9 +200,11 @@ class ControlPanelServiceTest {
                 moderation,
                 playerAccess,
                 control,
+                deathRules,
                 bans,
                 texts,
-                net.ofatech.controlcore.domain.ports.game.ChatGate.NONE);
+                net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
+                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
         var maintenance = new net.ofatech.controlcore.application.maintenance.MaintenanceService(
                 new net.ofatech.controlcore.fakes.FakeMaintenanceStore(),
                 net.ofatech.controlcore.domain.ports.game.JoinGate.NONE,
@@ -254,7 +265,8 @@ class ControlPanelServiceTest {
                 (player, node) -> true,
                 TestTexts.of(registry, players),
                 bans,
-                new net.ofatech.controlcore.application.players.PlayerHistory(moderation, playerAccess, control, texts),
+                new net.ofatech.controlcore.application.players.PlayerHistory(
+                        moderation, playerAccess, control, deathRules, texts),
                 new FakeClock(),
                 maintenance,
                 announcements,

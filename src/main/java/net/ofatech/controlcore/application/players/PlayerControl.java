@@ -1,6 +1,8 @@
 package net.ofatech.controlcore.application.players;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ChangeContext;
@@ -9,11 +11,14 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
+import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 public final class PlayerControl {
+
+    private static final Duration LOOK_CHECK = Duration.ofSeconds(1);
 
     private final PlayerDirectory directory;
     private final PlayerGuard guard;
@@ -21,7 +26,9 @@ public final class PlayerControl {
     private final PlayerAdmin admin;
     private final ChangeHistory history;
     private final PlayersChanges changes;
+    private final Scheduler scheduler;
     private final Log log;
+    private Scheduler.ScheduledTask watching;
 
     public PlayerControl(
             PlayerDirectory directory,
@@ -30,6 +37,7 @@ public final class PlayerControl {
             PlayerAdmin admin,
             ChangeHistory history,
             PlayersChanges changes,
+            Scheduler scheduler,
             Log log) {
         this.directory = directory;
         this.guard = guard;
@@ -37,6 +45,7 @@ public final class PlayerControl {
         this.admin = admin;
         this.history = history;
         this.changes = changes;
+        this.scheduler = scheduler;
         this.log = log;
     }
 
@@ -150,6 +159,57 @@ public final class PlayerControl {
                     "player",
                     directory.nameOf(other)));
         });
+    }
+
+    CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {
+        String name = directory.nameOf(owner);
+        if (!directory.online(owner)) {
+            return PlayerDirectory.completed(Result.failure(PlayerErrors.notOnline(name)));
+        }
+        ChangeContext.Attribution attribution = ChangeContext.current();
+        return admin.openInventory(viewer, owner).thenApply(look -> switch (look) {
+            case OPENED -> {
+                watchInventories();
+                recordLook(Optional.of(viewer), owner, attribution);
+                yield Result.success(tr.t("controlcore.players.inventory_opened", "player", name));
+            }
+            case OTHER_WORLD -> Result.failure(PlayerErrors.otherWorld(name));
+            case FAILED -> Result.failure(PlayerErrors.failed());
+        });
+    }
+
+    void recordLook(Optional<PlayerId> viewer, PlayerId owner, ChangeContext.Attribution attribution) {
+        if (viewer.filter(owner::equals).isPresent()) {
+            return;
+        }
+        String target = PlayerChange.INVENTORY.target(owner, directory.nameOf(owner));
+        ChangeContext.as(attribution, () -> {
+            history.record(Kind.PLAYER, target, "", "opened", false);
+            return null;
+        });
+    }
+
+    private synchronized void watchInventories() {
+        if (watching == null) {
+            watching = scheduler.schedule(LOOK_CHECK, LOOK_CHECK, this::checkInventories);
+        }
+    }
+
+    private synchronized void checkInventories() {
+        Map<PlayerId, PlayerId> looks = admin.openInventories();
+        looks.forEach((viewer, owner) -> {
+            if (!guard.mayLookInto(Optional.of(viewer), owner)) {
+                admin.stopLooking(viewer);
+            }
+        });
+        if (looks.isEmpty() && watching != null) {
+            watching.cancel();
+            watching = null;
+        }
+    }
+
+    void closeInventories(PlayerId player) {
+        admin.closeInventories(player);
     }
 
     static String modeName(String mode, Translator tr) {

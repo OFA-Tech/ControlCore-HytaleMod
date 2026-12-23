@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.DefaultsView;
@@ -47,6 +48,8 @@ final class SettingRowEditor {
         boolean isOpen(Ref<EntityStore> ref, Store<EntityStore> store);
 
         void showLegend(UICommandBuilder update);
+
+        void applySearch(PanelSection key, SettingsSection section, UICommandBuilder update, boolean report);
 
         void worldChanged(SettingId changed);
 
@@ -301,6 +304,7 @@ final class SettingRowEditor {
         if (result.isSuccess()) {
             SettingSnapshot snapshot = result.value();
             state.undone(snapshot);
+            showDependentRows(key, snapshot.id(), update);
             footer(
                     update,
                     tr.t(
@@ -345,6 +349,7 @@ final class SettingRowEditor {
             UICommandBuilder update) {
         SectionState state = states.get(key);
         state.saved(before, after, keepUndo);
+        showDependentRows(key, after.id(), update);
         Integer index = state.index(after.id());
         if (index != null) {
             showState(key, index, after, update);
@@ -352,6 +357,12 @@ final class SettingRowEditor {
         host.showLegend(update);
         if (key == PanelSection.SERVER_CONFIG) {
             host.worldChanged(after.id());
+        }
+    }
+
+    private void showDependentRows(PanelSection key, SettingId changed, UICommandBuilder update) {
+        if (ServerConfigEditor.isDeathChoice(changed)) {
+            host.applySearch(key, sections.get(key), update, false);
         }
     }
 
@@ -609,6 +620,7 @@ final class SettingRowEditor {
                 }
                 state.clearUnsaved(id);
                 showState(key, index, snapshot, update);
+                showDependentRows(key, id, update);
                 footer(update, section.changedElsewhere(snapshot));
                 host.showLegend(update);
                 host.send(update);

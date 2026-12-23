@@ -33,6 +33,7 @@ sub.close();   // stop listening, for example in your shutdown()
 | `PlayerLeft` | a player left | `player()` |
 | `SettingChanged` | any setting or key bind changed | `id()`, `scope()`, `player()` (preferences), `oldValue()`, `newValue()` |
 | `ServerConfigChanged` | a `config.json` key was changed in the panel | `id()` (e.g. `server:motd`), `oldValue()`, `newValue()` |
+| `ChangeRecorded` | anything was added to the change history: bans, mutes, groups, death rules, permission rules, mods, maintenance, announcements, backups, settings, keys (API 2.6.0) | `change()` (`id()`, `kind()`, `target()`, `oldValue()`, `newValue()`, `actor()`, `source()`) |
 
 Values in events are text, as shown in `/cc-get`. Listeners run on the thread that caused the change: hop to the
 world thread before touching the world.

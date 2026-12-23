@@ -1,0 +1,16 @@
+$C = "../../Common.ui";
+
+Group {
+  LayoutMode: Top;
+  FlexWeight: 1;
+
+  Label #FactLabel {
+    Anchor: (Height: 16);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 12, TextColor: #9fb0bd, VerticalAlignment: Center);
+  }
+
+  Label #FactValue {
+    Anchor: (Height: 22);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center);
+  }
+}

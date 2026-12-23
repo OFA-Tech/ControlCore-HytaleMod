@@ -90,6 +90,7 @@ filter and equals / starts with / contains / ends with (for example `mod:control
 - **Mods**: `/cc-mods` lists the server's mods and whether they run.
 - **CustomInventory**: with [CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory) installed,
   its inventory screen (Adventure mode, Tab) has a **ControlCore** button that opens the panel.
+  On Hytale 0.8 use CustomInventory 0.1.4 or newer: 0.1.0 crashes the world when someone opens the inventory.
 
 **For mod authors** (`ControlCoreApi`, see [docs/api.md](docs/api.md)): register typed settings (server-wide or
 per player) and their permissions, key actions (`KeyAction.of(modId, action)`), HUD elements and translated
@@ -101,7 +102,7 @@ and per player `controlcore:show-welcome-message`, `controlcore:panel-start-tab`
 `Settings.json` in the mod's data folder holds `ControlPanelEnabled` (default `true`), the default of
 `controlcore:control-panel-enabled`; changed values live in `SettingValues.json`.
 
-Built on Hytale server **0.7.6** (runs on `>=0.7.2 <0.8.0`), Java 25, Gradle 9.8.1 and
+Built on Hytale server **0.8.3** (runs on `>=0.8.0 <0.9.0`), Java 25, Gradle 9.8.1 and
 [`com.azuredoom.hytale-tools`](https://github.com/AzureDoom/Hytale-Gradle-Plugin).
 
 ## Installing
@@ -182,7 +183,7 @@ Its pages live in [wiki/](wiki) and are published to the GitHub wiki on every pu
 - **Hytale** by Hypixel Studios. ControlCore is a fan-made server mod and is not affiliated with Hypixel Studios.
 - **[CustomInventory](https://github.com/SupremoSama/Hytale-CustomInventory)** by SupremoSama (CC0): ControlCore adds
   a button to its inventory screen when it is installed, and learned from its transport-independent packet hooks.
-- **[hyvatar.io](https://hyvatar.io)** renders the player heads in Players (turn off with `controlcore:player-heads`).
+- **[hyvatar.io](https://hyvatar.io)** renders the player heads and the full character on Details in Players, and gets the names of the players shown (turn off with `controlcore:player-heads`).
   The idea of sending heads as runtime assets came from **HyUI**.
 
 ## AI disclosure

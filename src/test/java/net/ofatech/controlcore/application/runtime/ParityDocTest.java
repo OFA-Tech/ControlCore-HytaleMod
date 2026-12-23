@@ -26,7 +26,8 @@ class ParityDocTest extends RuntimeTestBase {
     private static final Pattern COMMAND = Pattern.compile("`/([a-z][a-z-]*)");
     private static final Pattern API = Pattern.compile("([a-zA-Z]+)\\(\\)\\.([a-zA-Z]+)");
 
-    private static final Set<String> API_ONLY_SECTIONS = Set.of("events", "scheduler", "sessions", "actions");
+    private static final Set<String> API_ONLY_SECTIONS =
+            Set.of("events", "scheduler", "sessions", "actions", "playerData");
     private static final Set<String> API_ONLY_METHODS = Set.of("actingFor", "register", "unregister");
     private static final Set<String> API_ONLY = Set.of(
             "settings().setModName",
@@ -35,6 +36,7 @@ class ParityDocTest extends RuntimeTestBase {
             "settings().categoryPermission",
             "settings().onAnyChange",
             "players().rights",
+            "permissions().has",
             "notifications().message",
             "notifications().broadcast",
             "notifications().toAdmins",

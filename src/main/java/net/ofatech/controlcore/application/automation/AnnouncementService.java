@@ -566,6 +566,11 @@ public final class AnnouncementService {
             public Result<String> send(String id) {
                 return sendNow(Optional.of(id), who, tr);
             }
+
+            @Override
+            public Result<String> sendNext() {
+                return sendNow(Optional.empty(), who, tr);
+            }
         };
     }
 

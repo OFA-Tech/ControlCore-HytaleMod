@@ -2,10 +2,12 @@ package net.ofatech.controlcore.application.players;
 
 import java.util.Optional;
 import net.ofatech.controlcore.application.bans.BansService;
+import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
+import net.ofatech.controlcore.domain.ports.game.DeathGate;
 
 public final class PlayersService {
 
@@ -15,6 +17,7 @@ public final class PlayersService {
     private final PlayerModeration moderation;
     private final PlayerAccess access;
     private final PlayerControl control;
+    private final PlayerDeathRules deathRules;
     private final BansService bans;
     private final Texts texts;
 
@@ -25,18 +28,22 @@ public final class PlayersService {
             PlayerModeration moderation,
             PlayerAccess access,
             PlayerControl control,
+            PlayerDeathRules deathRules,
             BansService bans,
             Texts texts,
-            ChatGate chatGate) {
+            ChatGate chatGate,
+            DeathGate deathGate) {
         this.changes = changes;
         this.guard = guard;
         this.listing = listing;
         this.moderation = moderation;
         this.access = access;
         this.control = control;
+        this.deathRules = deathRules;
         this.bans = bans;
         this.texts = texts;
         moderation.listenTo(chatGate);
+        deathGate.listen(deathRules::outcome);
     }
 
     public boolean maySee(Optional<PlayerId> who) {
@@ -50,7 +57,18 @@ public final class PlayersService {
 
     public void left(PlayerId player) {
         moderation.left(player);
+        control.closeInventories(player);
         changes.fire();
+    }
+
+    void enteredWorld(PlayerId player) {
+        control.closeInventories(player);
+    }
+
+    void readInventory(Optional<PlayerId> viewer, PlayerId owner, ChangeContext.Attribution attribution) {
+        if (listing.online(owner)) {
+            control.recordLook(viewer, owner, attribution);
+        }
     }
 
     public PlayersView viewedBy(PlayerId viewer) {
@@ -59,6 +77,15 @@ public final class PlayersService {
 
     public PlayersView viewedBy(Optional<PlayerId> viewer) {
         return new PlayersViewer(
-                viewer, texts.forPlayer(viewer), guard, listing, moderation, access, control, bans, changes);
+                viewer,
+                texts.forPlayer(viewer),
+                guard,
+                listing,
+                moderation,
+                access,
+                control,
+                deathRules,
+                bans,
+                changes);
     }
 }

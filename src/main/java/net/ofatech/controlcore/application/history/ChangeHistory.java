@@ -10,9 +10,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.ofatech.controlcore.domain.event.ChangeRecorded;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
+import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 
 @AutoService(ChangeRecorder.class)
@@ -22,13 +24,15 @@ public final class ChangeHistory implements ChangeRecorder {
 
     private final ChangeLogStore store;
     private final Clock clock;
+    private final EventPublisher publisher;
     private final Deque<ChangeRecord> records = new ArrayDeque<>();
     private long lastId;
     private int keepDays = HistoryModule.DEFAULT_DAYS;
 
-    public ChangeHistory(ChangeLogStore store, Clock clock) {
+    public ChangeHistory(ChangeLogStore store, Clock clock, EventPublisher publisher) {
         this.store = store;
         this.clock = clock;
+        this.publisher = publisher;
     }
 
     public synchronized void load(int days) {
@@ -51,18 +55,23 @@ public final class ChangeHistory implements ChangeRecorder {
     }
 
     @Override
-    public synchronized void record(Kind kind, String target, String oldValue, String newValue, boolean restart) {
+    public void record(Kind kind, String target, String oldValue, String newValue, boolean restart) {
         String before = oldValue == null ? "" : oldValue;
         String after = newValue == null ? "" : newValue;
         if (before.equals(after)) {
             return;
         }
         ChangeContext.Attribution by = ChangeContext.current();
-        ChangeRecord record = new ChangeRecord(
-                ++lastId, clock.now(), by.actor(), by.source(), kind, target, before, after, restart, by.undoes());
-        records.addFirst(record);
-        trim();
-        store.append(record);
+        ChangeRecord record;
+        synchronized (this) {
+            record = new ChangeRecord(
+                    ++lastId, clock.now(), by.actor(), by.source(), kind, target, before, after, restart, by.undoes());
+            records.addFirst(record);
+            trim();
+            store.append(record);
+        }
+        // Outside the lock: listeners are other mods' code.
+        publisher.publish(new ChangeRecorded(record));
     }
 
     public synchronized int clearBefore(Instant before) {

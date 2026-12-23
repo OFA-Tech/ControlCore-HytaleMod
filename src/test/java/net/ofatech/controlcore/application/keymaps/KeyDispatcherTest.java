@@ -69,6 +69,25 @@ class KeyDispatcherTest {
     }
 
     @Test
+    void anActionChoosesHowSoonItsKeysCanFireAgain() {
+        keymaps.register(KeyAction.of("combo", "strike")
+                .command("strike")
+                .defaultKeys(Key.R)
+                .repeatCooldown(Duration.ofMillis(50)));
+
+        input.press(caio, KeySignal.ABILITY_3);
+        clock.now = clock.now.plus(Duration.ofMillis(40));
+        input.press(caio, KeySignal.ABILITY_3);
+        clock.now = clock.now.plus(Duration.ofMillis(60));
+        input.press(caio, KeySignal.ABILITY_3);
+        input.press(caio, KeySignal.USE);
+        clock.now = clock.now.plus(Duration.ofMillis(100));
+        input.press(caio, KeySignal.USE);
+
+        assertThat(commands()).containsExactly("strike", "strike", "home Caio");
+    }
+
+    @Test
     void theGameActionCanBeKeptForEveryBind() {
         dispatcher.keepGameActions(true);
 

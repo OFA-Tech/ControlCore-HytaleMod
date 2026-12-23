@@ -1713,6 +1713,11 @@ $C.@PageOverlay {
                   FlexWeight: 1;
                 }
 
+                $C.@SmallSecondaryTextButton #AnnounceSendNext {
+                  @Text = %controlcore.ui.announce.sendNext;
+                  Anchor: (Width: 190, Height: 30, Left: 6);
+                }
+
                 $C.@SmallSecondaryTextButton #AnnounceToggle {
                   @Text = %controlcore.ui.announce.turnOn;
                   Anchor: (Width: 260, Height: 30, Left: 6);

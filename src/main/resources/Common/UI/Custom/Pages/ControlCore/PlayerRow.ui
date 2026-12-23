@@ -77,7 +77,7 @@ Group {
 
     Label #Uuid {
       FlexWeight: 1;
-      Style: (...$C.@DefaultLabelStyle, FontSize: 11, TextColor: #5f7383, VerticalAlignment: Center);
+      Style: (...$C.@DefaultLabelStyle, FontSize: 11, TextColor: #8fa0ad, VerticalAlignment: Center);
     }
 
     Label #OnlineBadge {

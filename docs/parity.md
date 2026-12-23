@@ -155,7 +155,7 @@ Rotating announcements, in the Automation tab's **Announcements** view. Players 
 | Move an announcement | Announcements row: Up / Down | `/cc-announce-move <id> <up or down>` | `announcements().move` |
 | Turn announcements on or off | Announcements: Turn announcements on / off | `/cc-announce-toggle <on or off>` | `announcements().setSettings` |
 | Interval, order, channel, minimum players | Announcements: fields, Save settings | `/cc-announce-set [--interval=] [--order=] [--channel=] [--min-players=]` | `announcements().setSettings` |
-| Send the next one now | - (each row has Send now) | `/cc-announce-now` | `announcements().sendNow` |
+| Send the next one now | Announcements: Send next now | `/cc-announce-now` | `announcements().sendNow` |
 | Send one announcement now | Announcements row: Send now | `/cc-announce-now --id=<id>` | `announcements().send` |
 ## Backups & restarts
 
@@ -186,7 +186,8 @@ the API acts with full rights or a player's through `actingFor`.
 | List players (filter, search) | Server Configs -> Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
 | List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
-| Inventory | Players -> Details | `/cc-inventory <player>` | `players().inventory` |
+| Inventory as text | - | `/cc-inventory <player>` | `players().inventory` |
+| Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
 | Ban | Players row: Ban; + Player action | `/cc-ban <player> <length> <reason>` | `players().ban` |
@@ -195,6 +196,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |
 | Unfreeze | + Player action: Unfreeze | `/cc-unfreeze <player>` | `players().unfreeze` |
+| What a player loses on death (admins) | Players -> Details: When this player dies | `/cc-death-rule <player> <default, keep, drop or custom> [--items=] [--wear=]` | `players().deathRule`, `players().setDeathRule` |
 | Switch Adventure and Creative | Players row: Game mode | `/cc-gamemode <player>` | `players().toggleGameMode` |
 | Teleport to a player | Players row: Teleport to | `/cc-tp <player>` | `players().teleportTo` |
 | Bring a player | Players row: Bring | `/cc-bring <player>` | `players().bring` |
@@ -244,8 +246,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | Is the panel available | — | — | `controlPanel().isAvailable` |
-| Open the admin panel | CustomInventory: ControlCore button | `/open-admin-config` | `controlPanel().open` |
-| Open my preferences | CustomInventory: ControlCore button (players) | `/prefs` | `controlPanel().open` (preference tabs) |
+| Open the admin panel | Ctrl + F (can be changed in Keymaps); CustomInventory: ControlCore button | `/open-admin-config` | `controlPanel().open` |
+| Open my preferences | Ctrl + F (players); CustomInventory: ControlCore button (players) | `/prefs` | `controlPanel().open` (preference tabs) |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools
@@ -261,7 +263,8 @@ Exception: panel and command only. Players need `ofatech.controlcore.debug`.
 
 These describe or plumb a mod's own integration and have no panel button or command, so `ParityDocTest` allow-lists
 them: `actingFor` and `register`/`unregister` on every section, `events()`, `scheduler()`, `sessions()`, `actions()`
-(automation actions and triggers a mod adds), `settings().setModName`, `settings().modName`,
+(automation actions and triggers a mod adds), `playerData()` (a mod's own values per player), `permissions().has`
+(a mod checking its own nodes), `settings().setModName`, `settings().modName`,
 `settings().setCategoryPermission`, `settings().categoryPermission`, `settings().onAnyChange`, `players().rights`, and
 the chat/title helpers `notifications().message`, `broadcast`, `toAdmins`, `title`, `titleAll` (automation rules
 send these as actions).

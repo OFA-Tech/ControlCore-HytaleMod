@@ -66,7 +66,7 @@ World settings are `world:<world>.<key>`, for example `world:default.is-pvp-enab
 
 The same actions as the panel's **Players** tab, with the same rights: each needs its node (or admin), only an admin
 may act on an admin, and nobody can unmute, unfreeze, de-op or un-whitelist themselves. `<player>` is a name or UUID.
-The console counts as an admin; `/cc-tp` and `/cc-bring` need a player.
+The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` need a player.
 
 | Command | Who | Does |
 |---|---|---|
@@ -75,6 +75,7 @@ The console counts as an admin; `/cc-tp` and `/cc-bring` need a player.
 | `/cc-unmute <player>` | `ofatech.controlcore.players.mute` | lift a mute |
 | `/cc-freeze <player>` | `ofatech.controlcore.players.freeze` | hold a player in place (offline players are frozen when they join) |
 | `/cc-unfreeze <player>` | `ofatech.controlcore.players.freeze` | let them move again |
+| `/cc-death-rule <player> <default\|keep\|drop\|custom> [--items=] [--wear=]` | admins | what this player loses on death, before the world's and the server's rule; works offline. `--items=` (share of each stack lost) and `--wear=` (gear durability lost) go from 0 to 100 and only work with `custom`; left out, they stay as saved, or start at 50 and 10. In History |
 | `/cc-gamemode <player>` | `ofatech.controlcore.players.gamemode` | switch an online player between Adventure and Creative |
 | `/cc-tp <player>` | `ofatech.controlcore.players.teleport` | teleport yourself to an online player |
 | `/cc-bring <player>` | `ofatech.controlcore.players.teleport` | teleport an online player to you |
@@ -89,7 +90,8 @@ The console counts as an admin; `/cc-tp` and `/cc-bring` need a player.
 | `/cc-group-perm <give\|take> <group> <node>` | admins | give a group a permission node or take it away |
 | `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players` or bans | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
-| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries |
+| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries; recorded in History |
+| `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` | look at an online player's hotbar, storage, backpack, armor and utility slots (in that order) in the game's own window; nothing can be taken or moved. You must be in the same world |
 | `/cc-chat` | `ofatech.controlcore.players` | the last 50 chat messages |
 
 ```
