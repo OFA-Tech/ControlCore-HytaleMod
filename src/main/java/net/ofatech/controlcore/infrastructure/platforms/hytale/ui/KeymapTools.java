@@ -28,7 +28,6 @@ final class KeymapTools {
     private static final String CUSTOM_NAMESPACE = "custom";
     private static final String PROBE_TOGGLE = "ProbeToggle";
     private static final String KEY_TEST = "KeyTest";
-    private static final String LAYOUT = ControlPanelPage.LAYOUT;
 
     interface Host {
         void send(UICommandBuilder update);
@@ -289,10 +288,8 @@ final class KeymapTools {
         commands.set("#MyKeymaps.Visible", !server);
         commands.set("#NewBindToggle.Visible", server);
         commands.set("#BindsNeedAdmin.Visible", !admin);
-        commands.set(
-                "#KeymapModeServer.Style", Value.ref(look.layout(LAYOUT), server ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set(
-                "#KeymapModeMine.Style", Value.ref(look.layout(LAYOUT), server ? "SegmentStyle" : "SegmentOnStyle"));
+        commands.set("#KeymapModeServer.Style", Value.ref(look.kit(), server ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set("#KeymapModeMine.Style", Value.ref(look.kit(), server ? "SegmentStyle" : "SegmentOnStyle"));
         listHeights(commands);
     }
 

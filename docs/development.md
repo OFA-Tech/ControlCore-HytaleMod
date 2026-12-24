@@ -56,7 +56,8 @@ Things to know:
   see [platforms.md](platforms.md#the-control-panel)), layout:
   `src/main/resources/looks/layouts/ControlPanel.ui`. At start `LookAssets` copies every layout into each look, so it is
   loaded as `Pages/ControlCore/Looks/Slate/ControlPanel.ui`; Java asks `Look.layout("ControlPanel.ui")` for that path.
-  A new layout also needs its name in `LookFiles.LAYOUTS`. Paths inside a layout are written as if it were in
+  A new layout also needs its name in `LookFiles.LAYOUTS`. Layouts name no colour: they use `$K.@Name` from the
+  look's `Kit.ui`, and each text colour there says after `// on:` which surfaces it is read on (`KitTest` checks the contrast). Paths inside a layout are written as if it were in
   `Pages/ControlCore/`.
 - `build()` appends the layout, fills values with `commands.set("#Id.Text", ...)` and binds events
   with `events.addEventBinding(Activating, "#ButtonId", EventData.of(KEY, value))`.

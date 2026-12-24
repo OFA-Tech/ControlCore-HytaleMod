@@ -1,7 +1,8 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
-@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #878e9c, Wrap: true);
-@StatusStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #E8A93B, Wrap: true);
+@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@KeyNote, Wrap: true);
+@StatusStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Accent, Wrap: true);
 
 $C.@PageOverlay {
   LayoutMode: Middle;
@@ -41,7 +42,7 @@ $C.@PageOverlay {
 
       Group {
         Anchor: (Vertical: 14, Height: 1);
-        Background: #5e512c;
+        Background: $K.@KeyLine;
       }
 
       $C.@TextButton #CloseButton {

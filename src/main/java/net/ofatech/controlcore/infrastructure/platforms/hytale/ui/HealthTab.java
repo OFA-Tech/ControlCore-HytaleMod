@@ -22,7 +22,6 @@ final class HealthTab {
     private static final String LIST = "#HealthList";
     private static final String ROW = "HealthRow.ui";
     private static final String HEADING = "SettingCategory.ui";
-    private static final String LAYOUT = "ControlPanel.ui";
     private static final String ICONS = "Pages/ControlCore/Icons/";
 
     interface Host {
@@ -67,7 +66,7 @@ final class HealthTab {
                 commands.set(row + " #Value.Text", shorten(line.value()));
                 commands.set(row + " #State.Background", ICONS + (line.warning() ? "Error.png" : "Saved.png"));
                 if (line.warning()) {
-                    commands.set(row + " #Value.Style", Value.ref(look.layout(LAYOUT), "HealthWarnStyle"));
+                    commands.set(row + " #Value.Style", Value.ref(look.kit(), "HealthWarnStyle"));
                 }
                 if (!line.copyId().isEmpty()) {
                     commands.set(row + " #Delete.Visible", true);

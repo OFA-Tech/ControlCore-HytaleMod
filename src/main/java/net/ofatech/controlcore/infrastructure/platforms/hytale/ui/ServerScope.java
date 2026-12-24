@@ -26,7 +26,6 @@ final class ServerScope {
     private static final String SERVER_MODE_PLAYERS = "ServerMode:Players";
     private static final String SERVER_MODE_BACKUPS = "ServerMode:Backups";
     private static final String SERVER_WORLD = "ServerWorld";
-    private static final String LAYOUT = ControlPanelPage.LAYOUT;
 
     interface Host {
         PlayerRef viewer();
@@ -123,17 +122,13 @@ final class ServerScope {
 
     private void show(UICommandBuilder commands) {
         boolean config = !showingWorlds && !showingPlayers && !showingBackups;
+        commands.set("#ServerModeConfig.Style", Value.ref(look.kit(), config ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set(
-                "#ServerModeConfig.Style", Value.ref(look.layout(LAYOUT), config ? "SegmentOnStyle" : "SegmentStyle"));
+                "#ServerModeWorlds.Style", Value.ref(look.kit(), showingWorlds ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set(
-                "#ServerModeWorlds.Style",
-                Value.ref(look.layout(LAYOUT), showingWorlds ? "SegmentOnStyle" : "SegmentStyle"));
+                "#ServerModePlayers.Style", Value.ref(look.kit(), showingPlayers ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set(
-                "#ServerModePlayers.Style",
-                Value.ref(look.layout(LAYOUT), showingPlayers ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set(
-                "#ServerModeBackups.Style",
-                Value.ref(look.layout(LAYOUT), showingBackups ? "SegmentOnStyle" : "SegmentStyle"));
+                "#ServerModeBackups.Style", Value.ref(look.kit(), showingBackups ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set("#ServerWorld.Visible", showingWorlds);
         commands.set("#ServerIntro.Visible", config);
         commands.set("#WorldsIntro.Visible", showingWorlds);

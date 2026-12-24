@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Top;
@@ -15,7 +16,7 @@ Group {
 
     Label #Label {
       Anchor: (Width: 250, Right: 10);
-      Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+      Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
     }
 
     $C.@TextField #Input {
@@ -42,7 +43,7 @@ Group {
   Label #Error {
     Visible: false;
     Anchor: (Left: 28, Top: 4);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #e88a72, RenderBold: true, Wrap: true);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Warn, RenderBold: true, Wrap: true);
   }
 
   Group {
@@ -51,7 +52,7 @@ Group {
 
     Label #Description {
       FlexWeight: 1;
-      Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #9fb0bd, Wrap: true);
+      Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Muted, Wrap: true);
     }
 
     $C.@SmallTertiaryTextButton #History {
@@ -63,6 +64,6 @@ Group {
 
   Group {
     Anchor: (Height: 1, Top: 9);
-    Background: #263c4c;
+    Background: $K.@Line;
   }
 }

@@ -1,60 +1,5 @@
 $C = "../../Common.ui";
-
-@SubsectionTitleStyle = (...$C.@DefaultLabelStyle, RenderBold: true, RenderUppercase: true, FontSize: 13, TextColor: #9fb0bd);
-@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #9fb0bd, Wrap: true);
-@RowLabelStyle = (...$C.@DefaultLabelStyle, RenderBold: true, VerticalAlignment: Center);
-@RowValueStyle = (...$C.@DefaultLabelStyle, VerticalAlignment: Center, Wrap: true);
-@StatusStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #e8a93b, Wrap: true);
-@HealthValueStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #e9e4d6, VerticalAlignment: Center);
-@HealthWarnStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #e88a72, RenderBold: true, VerticalAlignment: Center);
-@CountStyle = (FontSize: 13, TextColor: #9fb0bd, VerticalAlignment: Center, HorizontalAlignment: End);
-
-@TitleStyle = (FontSize: 18, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center);
-@BrandStyle = (FontSize: 13, TextColor: #9fb0bd, VerticalAlignment: Center);
-@BannerStyle = (FontSize: 14, TextColor: #e9e4d6, VerticalAlignment: Center, Wrap: true);
-@FooterStyle = (FontSize: 13, TextColor: #9fb0bd, VerticalAlignment: Center, Wrap: true);
-
-@TabLabel = (FontSize: 13, TextColor: #9fb0bd, VerticalAlignment: Center, HorizontalAlignment: Center);
-@TabLabelOn = (FontSize: 13, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Center);
-
-@TabStyle = TextButtonStyle(
-  Default: (Background: #162733, LabelStyle: @TabLabel),
-  Hovered: (Background: #1d3140, LabelStyle: @TabLabel),
-  Pressed: (Background: #1d3140, LabelStyle: @TabLabel)
-);
-
-@LegendLabel = (FontSize: 14, TextColor: #c9c3b3, VerticalAlignment: Center, HorizontalAlignment: Start);
-@LegendLabelOn = (FontSize: 14, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Start);
-
-@LegendStyle = TextButtonStyle(
-  Default: (Background: #182a37, LabelStyle: @LegendLabel),
-  Hovered: (Background: #223a4b, LabelStyle: @LegendLabel),
-  Pressed: (Background: #223a4b, LabelStyle: @LegendLabel)
-);
-
-@LegendOnStyle = TextButtonStyle(
-  Default: (Background: #2c4252, LabelStyle: @LegendLabelOn),
-  Hovered: (Background: #2c4252, LabelStyle: @LegendLabelOn),
-  Pressed: (Background: #2c4252, LabelStyle: @LegendLabelOn)
-);
-
-@SegmentStyle = TextButtonStyle(
-  Default: (Background: #162733, LabelStyle: @TabLabel),
-  Hovered: (Background: #223a4b, LabelStyle: @TabLabel),
-  Pressed: (Background: #223a4b, LabelStyle: @TabLabel)
-);
-
-@SegmentOnStyle = TextButtonStyle(
-  Default: (Background: #2c4252, LabelStyle: @TabLabelOn),
-  Hovered: (Background: #2c4252, LabelStyle: @TabLabelOn),
-  Pressed: (Background: #2c4252, LabelStyle: @TabLabelOn)
-);
-
-@SelectedTabStyle = TextButtonStyle(
-  Default: (Background: #1d3140, LabelStyle: @TabLabelOn),
-  Hovered: (Background: #1d3140, LabelStyle: @TabLabelOn),
-  Pressed: (Background: #1d3140, LabelStyle: @TabLabelOn)
-);
+$K = "Kit.ui";
 
 $C.@PageOverlay {
   LayoutMode: Middle;
@@ -62,12 +7,12 @@ $C.@PageOverlay {
   Group {
     Anchor: (Width: 1320, Height: 842);
     LayoutMode: Top;
-    Background: #2c4252;
+    Background: $K.@Edge;
     Padding: (Full: 1);
 
     Group #Frame {
       LayoutMode: Top;
-      Background: #13202a;
+      Background: $K.@Panel;
       FlexWeight: 1;
 
       Group #TitleBar {
@@ -77,13 +22,13 @@ $C.@PageOverlay {
 
         Label {
           Text: %controlcore.ui.title;
-          Style: @TitleStyle;
+          Style: $K.@TitleStyle;
           Anchor: (Width: 132);
         }
 
         Label {
           Text: "OFA-Tech";
-          Style: @BrandStyle;
+          Style: $K.@BrandStyle;
           Anchor: (Width: 120);
         }
 
@@ -92,12 +37,12 @@ $C.@PageOverlay {
             Visible: false;
             FlexWeight: 1;
             Anchor: (Height: 36, Top: 6);
-            Background: #1b2f44;
+            Background: $K.@Banner;
             Padding: (Horizontal: 10);
 
             Group {
               Anchor: (Width: 4, Right: 10);
-              Background: #7fb2e0;
+              Background: $K.@BannerMark;
             }
 
             Group {
@@ -106,7 +51,7 @@ $C.@PageOverlay {
             }
 
             Label #RestartText {
-              Style: @BannerStyle;
+              Style: $K.@BannerStyle;
               FlexWeight: 1;
             }
 
@@ -134,13 +79,13 @@ $C.@PageOverlay {
 
             Group #ServerTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #ServerTabButton {
               Text: %controlcore.ui.tabs.serverConfigs;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -151,13 +96,13 @@ $C.@PageOverlay {
 
             Group #SettingsTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #SettingsTabButton {
               Text: %controlcore.ui.tabs.modSettings;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -168,13 +113,13 @@ $C.@PageOverlay {
 
             Group #PlayerTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #PlayerTabButton {
               Text: %controlcore.ui.tabs.playerPrefs;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -185,13 +130,13 @@ $C.@PageOverlay {
 
             Group #KeymapTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #KeymapTabButton {
               Text: %controlcore.ui.tabs.keymaps;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -202,13 +147,13 @@ $C.@PageOverlay {
 
             Group #ModsTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #ModsTabButton {
               Text: %controlcore.ui.tabs.mods;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -219,13 +164,13 @@ $C.@PageOverlay {
 
             Group #PermissionsTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #PermissionsTabButton {
               Text: %controlcore.ui.tabs.permissions;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -236,13 +181,13 @@ $C.@PageOverlay {
 
             Group #HistoryTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #HistoryTabButton {
               Text: %controlcore.ui.tabs.history;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -252,13 +197,13 @@ $C.@PageOverlay {
 
             Group #HealthTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #HealthTabButton {
               Text: %controlcore.ui.tabs.health;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -268,13 +213,13 @@ $C.@PageOverlay {
 
             Group #AutomationTabEdge {
               Anchor: (Height: 3);
-              Background: #e8a93b;
+              Background: $K.@Accent;
               Visible: false;
             }
 
             TextButton #AutomationTabButton {
               Text: %controlcore.ui.tabs.automation;
-              Style: @TabStyle;
+              Style: $K.@TabStyle;
               Anchor: (Height: 35);
             }
           }
@@ -282,7 +227,7 @@ $C.@PageOverlay {
 
       Group #Body {
         LayoutMode: Top;
-        Background: #1d3140;
+        Background: $K.@Body;
         Padding: (Full: 16);
 
         Group #Columns {
@@ -302,25 +247,25 @@ $C.@PageOverlay {
 
               TextButton #ServerModeConfig {
                 Text: %controlcore.ui.server.modeConfig;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #ServerModeWorlds {
                 Text: %controlcore.ui.server.modeWorlds;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #ServerModePlayers {
                 Text: %controlcore.ui.server.modePlayers;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #ServerModeBackups {
                 Text: %controlcore.ui.server.modeBackups;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Visible: false;
                 Anchor: (Width: 180, Right: 12);
               }
@@ -333,13 +278,13 @@ $C.@PageOverlay {
 
             Label #ServerIntro {
               Text: %controlcore.ui.server.intro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
             Label #WorldsIntro {
               Text: %controlcore.ui.server.worldsIntro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Visible: false;
               Anchor: (Bottom: 8);
             }
@@ -364,7 +309,7 @@ $C.@PageOverlay {
               }
 
               Label #ServerStatus {
-                Style: @CountStyle;
+                Style: $K.@CountStyle;
                 Anchor: (Width: 120, Left: 10);
               }
 
@@ -389,7 +334,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.players.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
@@ -397,7 +342,7 @@ $C.@PageOverlay {
                 LayoutMode: Top;
                 Visible: false;
                 Anchor: (Bottom: 10);
-                Background: #182a37;
+                Background: $K.@Inset;
                 Padding: (Full: 10);
 
                 Group {
@@ -406,7 +351,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.players.actionTitle;
-                    Style: @SubsectionTitleStyle;
+                    Style: $K.@SubsectionTitleStyle;
                     FlexWeight: 1;
                   }
 
@@ -454,7 +399,7 @@ $C.@PageOverlay {
 
                 Label #PlayerActionNote {
                   Visible: false;
-                  Style: (...@NoteStyle, Wrap: true);
+                  Style: (...$K.@NoteStyle, Wrap: true);
                   Anchor: (Top: 6);
                 }
               }
@@ -472,7 +417,7 @@ $C.@PageOverlay {
                 }
 
                 Label #PlayerCount {
-                  Style: @CountStyle;
+                  Style: $K.@CountStyle;
                   Anchor: (Width: 110, Left: 10);
                 }
 
@@ -491,11 +436,11 @@ $C.@PageOverlay {
                 LayoutMode: Left;
                 Visible: false;
                 Anchor: (Height: 34, Bottom: 8);
-                Background: #1b2f44;
+                Background: $K.@Banner;
                 Padding: (Horizontal: 10);
 
                 Label #WhitelistRequiredText {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
 
@@ -509,7 +454,7 @@ $C.@PageOverlay {
                 LayoutMode: Top;
                 Visible: false;
                 Anchor: (Height: 80, Bottom: 8);
-                Background: #1b2f44;
+                Background: $K.@Banner;
                 Padding: (Left: 10, Right: 10, Top: 4);
 
                 Group {
@@ -517,7 +462,7 @@ $C.@PageOverlay {
                   Anchor: (Height: 32, Bottom: 4);
 
                   Label #MaintenanceText {
-                    Style: @BannerStyle;
+                    Style: $K.@BannerStyle;
                     FlexWeight: 1;
                   }
 
@@ -533,7 +478,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.maintenance.kickMessage;
-                    Style: (...@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
                     Anchor: (Width: 120, Right: 6);
                   }
 
@@ -544,7 +489,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.maintenance.motd;
-                    Style: (...@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
                     Anchor: (Width: 50, Right: 6);
                   }
 
@@ -554,7 +499,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.maintenance.offAfter;
-                    Style: (...@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
                     Anchor: (Width: 100, Left: 10, Right: 6);
                   }
 
@@ -566,7 +511,7 @@ $C.@PageOverlay {
 
               Label #PlayerListEmpty {
                 Text: %controlcore.ui.players.empty;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
               }
 
@@ -591,7 +536,7 @@ $C.@PageOverlay {
                   }
 
                   Label #PlayerDetailsTitle {
-                    Style: (...@SubsectionTitleStyle, FontSize: 15, VerticalAlignment: Center);
+                    Style: (...$K.@SubsectionTitleStyle, FontSize: 15, VerticalAlignment: Center);
                     Anchor: (Left: 12);
                     FlexWeight: 1;
                   }
@@ -611,18 +556,18 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.backups.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
               Group {
                 LayoutMode: Left;
                 Anchor: (Height: 36, Bottom: 8);
-                Background: #1b2f44;
+                Background: $K.@Banner;
                 Padding: (Horizontal: 10);
 
                 Label #BackupsSetupText {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
 
@@ -631,7 +576,7 @@ $C.@PageOverlay {
                 }
 
                 Label #BackupsDirectoryNote {
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                   FlexWeight: 2;
                   Anchor: (Left: 6);
@@ -648,7 +593,7 @@ $C.@PageOverlay {
                 Anchor: (Height: 34, Bottom: 4);
 
                 Label #BackupsStatus {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
 
@@ -659,7 +604,7 @@ $C.@PageOverlay {
               }
 
               Label #BackupsSettings {
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
@@ -667,11 +612,11 @@ $C.@PageOverlay {
                 LayoutMode: Left;
                 Visible: false;
                 Anchor: (Height: 36, Bottom: 8);
-                Background: #3a2a1c;
+                Background: $K.@WarnBanner;
                 Padding: (Horizontal: 10);
 
                 Label #BackupsPendingText {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
 
@@ -683,7 +628,7 @@ $C.@PageOverlay {
 
               Label #BackupsEmpty {
                 Text: %controlcore.ui.backups.empty;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
               }
 
@@ -702,7 +647,7 @@ $C.@PageOverlay {
 
             Label {
               Text: %controlcore.ui.settings.intro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
@@ -723,7 +668,7 @@ $C.@PageOverlay {
               }
 
               Label #SettingsStatus {
-                Style: @CountStyle;
+                Style: $K.@CountStyle;
                 Anchor: (Width: 120, Left: 10);
               }
 
@@ -748,7 +693,7 @@ $C.@PageOverlay {
 
             Label {
               Text: %controlcore.ui.prefs.intro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
@@ -769,7 +714,7 @@ $C.@PageOverlay {
               }
 
               Label #PlayerStatus {
-                Style: @CountStyle;
+                Style: $K.@CountStyle;
                 Anchor: (Width: 120, Left: 10);
               }
 
@@ -799,13 +744,13 @@ $C.@PageOverlay {
 
               TextButton #KeymapModeServer {
                 Text: %controlcore.ui.keymaps.modeServer;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 200, Right: 2);
               }
 
               TextButton #KeymapModeMine {
                 Text: %controlcore.ui.keymaps.modeMine;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 160);
               }
 
@@ -821,7 +766,7 @@ $C.@PageOverlay {
 
             Label #KeymapTip {
               Text: %controlcore.ui.keymaps.tip;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
@@ -831,7 +776,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.keymaps.serverIntro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
@@ -839,12 +784,12 @@ $C.@PageOverlay {
                 LayoutMode: Top;
                 Visible: false;
                 Anchor: (Bottom: 10);
-                Background: #182a37;
+                Background: $K.@Inset;
                 Padding: (Full: 10);
 
                 Label {
                   Text: %controlcore.ui.bind.title;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Height: 20, Bottom: 6);
                 }
 
@@ -885,7 +830,7 @@ $C.@PageOverlay {
                   Label {
                     Text: %controlcore.ui.bind.asServer;
                     FlexWeight: 1;
-                    Style: @NoteStyle;
+                    Style: $K.@NoteStyle;
                   }
 
                   $C.@SmallSecondaryTextButton #NewBindAdd {
@@ -912,7 +857,7 @@ $C.@PageOverlay {
                 }
 
                 Label #ServerKeymapStatus {
-                  Style: @CountStyle;
+                  Style: $K.@CountStyle;
                   Anchor: (Width: 120, Left: 10);
                 }
 
@@ -938,7 +883,7 @@ $C.@PageOverlay {
                 Label {
                   Text: %controlcore.ui.debug.title;
                   FlexWeight: 1;
-                  Style: @FooterStyle;
+                  Style: $K.@FooterStyle;
                 }
 
                 $C.@SmallTertiaryTextButton #ProbeToggle {
@@ -958,13 +903,13 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.keymaps.mineIntro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
               Label #BindsNeedAdmin {
                 Text: %controlcore.ui.keymaps.needAdmin;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
                 Anchor: (Bottom: 8);
               }
@@ -986,7 +931,7 @@ $C.@PageOverlay {
                 }
 
                 Label #KeymapStatus {
-                  Style: @CountStyle;
+                  Style: $K.@CountStyle;
                   Anchor: (Width: 120, Left: 10);
                 }
 
@@ -1015,7 +960,7 @@ $C.@PageOverlay {
 
             Label {
               Text: %controlcore.ui.mods.intro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
@@ -1032,7 +977,7 @@ $C.@PageOverlay {
               }
 
               Label #ModsStatus {
-                Style: @CountStyle;
+                Style: $K.@CountStyle;
                 Anchor: (Width: 120, Left: 10);
               }
             }
@@ -1041,11 +986,11 @@ $C.@PageOverlay {
               LayoutMode: Top;
               Visible: false;
               Anchor: (Bottom: 8);
-              Background: #3a2a1c;
+              Background: $K.@WarnBanner;
               Padding: (Full: 10);
 
               Label #ModsConfirmText {
-                Style: (...@BannerStyle, Wrap: true);
+                Style: (...$K.@BannerStyle, Wrap: true);
                 Anchor: (Bottom: 8);
               }
 
@@ -1091,7 +1036,7 @@ $C.@PageOverlay {
               }
 
               Label #ModConfigTitle {
-                Style: (...@NoteStyle, VerticalAlignment: Center);
+                Style: (...$K.@NoteStyle, VerticalAlignment: Center);
               }
             }
 
@@ -1103,8 +1048,8 @@ $C.@PageOverlay {
 
               Label #ModConfigText {
                 Padding: (Full: 12);
-                Background: #13202a;
-                Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #c9c3b3, Wrap: true);
+                Background: $K.@Well;
+                Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
               }
             }
           }
@@ -1124,7 +1069,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.mods.detailsTitle;
-                Style: (...@NoteStyle, VerticalAlignment: Center);
+                Style: (...$K.@NoteStyle, VerticalAlignment: Center);
               }
             }
 
@@ -1140,13 +1085,13 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.mods.requires;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Top: 10, Bottom: 6);
                 }
 
                 Label #MdRequiresNone {
                   Text: %controlcore.ui.mods.noneListed;
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
@@ -1155,19 +1100,19 @@ $C.@PageOverlay {
                 }
 
                 Label #MdRequiresMore {
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
                 Label {
                   Text: %controlcore.ui.mods.canUse;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Top: 10, Bottom: 6);
                 }
 
                 Label #MdCanUseNone {
                   Text: %controlcore.ui.mods.noneListed;
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
@@ -1176,19 +1121,19 @@ $C.@PageOverlay {
                 }
 
                 Label #MdCanUseMore {
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
                 Label {
                   Text: %controlcore.ui.mods.neededBy;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Top: 10, Bottom: 6);
                 }
 
                 Label #MdNeededByNone {
                   Text: %controlcore.ui.mods.noneListed;
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
@@ -1197,13 +1142,13 @@ $C.@PageOverlay {
                 }
 
                 Label #MdNeededByMore {
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   Visible: false;
                 }
 
                 Label {
                   Text: %controlcore.ui.mods.hytale;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Top: 10, Bottom: 6);
                 }
 
@@ -1220,7 +1165,7 @@ $C.@PageOverlay {
 
             Label {
               Text: %controlcore.ui.permissions.intro;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Bottom: 8);
             }
 
@@ -1241,7 +1186,7 @@ $C.@PageOverlay {
               }
 
               Label #PermissionStatus {
-                Style: @CountStyle;
+                Style: $K.@CountStyle;
                 Anchor: (Width: 120, Left: 10);
               }
 
@@ -1271,19 +1216,19 @@ $C.@PageOverlay {
 
               TextButton #HistoryModeChanges {
                 Text: %controlcore.ui.history.modeChanges;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #HistoryModeSnapshots {
                 Text: %controlcore.ui.history.modeSnapshots;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #HistoryModeProfiles {
                 Text: %controlcore.ui.history.modeProfiles;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180);
               }
             }
@@ -1293,7 +1238,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.history.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
@@ -1310,13 +1255,13 @@ $C.@PageOverlay {
                 }
 
                 Label #HistoryStatus {
-                  Style: @CountStyle;
+                  Style: $K.@CountStyle;
                   Anchor: (Width: 200, Left: 10);
                 }
 
                 Label {
                   Text: %controlcore.ui.history.clearLabel;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Left: 14, Right: 6);
                 }
 
@@ -1332,7 +1277,7 @@ $C.@PageOverlay {
 
               Label #HistoryEmpty {
                 Text: %controlcore.ui.history.empty;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
               }
 
@@ -1354,7 +1299,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.snapshots.intro;
-                  Style: @NoteStyle;
+                  Style: $K.@NoteStyle;
                   FlexWeight: 1;
                 }
 
@@ -1367,12 +1312,12 @@ $C.@PageOverlay {
               Group #SnapshotForm {
                 LayoutMode: Top;
                 Anchor: (Bottom: 10);
-                Background: #182a37;
+                Background: $K.@Inset;
                 Padding: (Full: 10);
 
                 Label {
                   Text: %controlcore.ui.snapshots.title;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Height: 20, Bottom: 6);
                 }
 
@@ -1408,7 +1353,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partConfig;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 100, Right: 6);
                   }
                   $C.@CheckBox #SnapPartWorlds {
@@ -1417,7 +1362,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partWorlds;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 80, Right: 6);
                   }
                   $C.@CheckBox #SnapPartSettings {
@@ -1426,7 +1371,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partSettings;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 110, Right: 6);
                   }
                   $C.@CheckBox #SnapPartKeys {
@@ -1435,7 +1380,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partKeys;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 120, Right: 6);
                   }
                   $C.@CheckBox #SnapPartPermissions {
@@ -1444,7 +1389,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partPermissions;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 110, Right: 6);
                   }
                   $C.@CheckBox #SnapPartMods {
@@ -1453,7 +1398,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partMods;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 106, Right: 6);
                   }
                   $C.@CheckBox #SnapPartPlayers {
@@ -1462,7 +1407,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partPlayers;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 135, Right: 6);
                   }
                   $C.@CheckBox #SnapPartAnnouncements {
@@ -1471,7 +1416,7 @@ $C.@PageOverlay {
 
                   Label {
                     Text: %controlcore.ui.snapshots.partAnnouncements;
-                    Style: (...@NoteStyle, VerticalAlignment: Center);
+                    Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 125, Right: 6);
                   }
                 }
@@ -1481,11 +1426,11 @@ $C.@PageOverlay {
                 LayoutMode: Top;
                 Visible: false;
                 Anchor: (Bottom: 10);
-                Background: #13202a;
+                Background: $K.@Well;
                 Padding: (Full: 10);
 
                 Label #SnapshotPreviewTitle {
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Height: 20, Bottom: 6);
                 }
 
@@ -1496,7 +1441,7 @@ $C.@PageOverlay {
                   Padding: (Right: 10);
 
                   Label #SnapshotPreviewText {
-                    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #c9c3b3, Wrap: true);
+                    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
                   }
                 }
 
@@ -1527,7 +1472,7 @@ $C.@PageOverlay {
 
               Label #SnapshotsEmpty {
                 Text: %controlcore.ui.snapshots.empty;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
               }
 
@@ -1544,23 +1489,23 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.profiles.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Anchor: (Bottom: 8);
               }
 
               Group {
                 LayoutMode: Left;
                 Anchor: (Height: 36, Bottom: 10);
-                Background: #182a37;
+                Background: $K.@Inset;
                 Padding: (Horizontal: 10);
 
                 Group {
                   Anchor: (Width: 4, Right: 10);
-                  Background: #e8a93b;
+                  Background: $K.@Accent;
                 }
 
                 Label #ProfileActive {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
               }
@@ -1569,11 +1514,11 @@ $C.@PageOverlay {
                 LayoutMode: Top;
                 Visible: false;
                 Anchor: (Bottom: 10);
-                Background: #13202a;
+                Background: $K.@Well;
                 Padding: (Full: 10);
 
                 Label #ProfilePreviewTitle {
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   Anchor: (Height: 20, Bottom: 6);
                 }
 
@@ -1584,7 +1529,7 @@ $C.@PageOverlay {
                   Padding: (Right: 10);
 
                   Label #ProfilePreviewText {
-                    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #c9c3b3, Wrap: true);
+                    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
                   }
                 }
 
@@ -1626,7 +1571,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.health.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 FlexWeight: 1;
               }
 
@@ -1645,11 +1590,11 @@ $C.@PageOverlay {
               LayoutMode: Left;
               Visible: false;
               Anchor: (Height: 36, Bottom: 4);
-              Background: #1b2f44;
+              Background: $K.@Banner;
               Padding: (Horizontal: 10);
 
               Label #HealthRestartText {
-                Style: @BannerStyle;
+                Style: $K.@BannerStyle;
                 FlexWeight: 1;
               }
 
@@ -1665,7 +1610,7 @@ $C.@PageOverlay {
 
             Label #HealthRestartNote {
               Text: %controlcore.ui.restart.hostNote;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Visible: false;
               Anchor: (Bottom: 8);
             }
@@ -1688,13 +1633,13 @@ $C.@PageOverlay {
 
               TextButton #AutomationModeRules {
                 Text: %controlcore.ui.automation.modeRules;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
 
               TextButton #AutomationModeAnnouncements {
                 Text: %controlcore.ui.automation.modeAnnouncements;
-                Style: @SegmentStyle;
+                Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
             }
@@ -1705,18 +1650,18 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.announce.intro;
-                Style: (...@NoteStyle, Wrap: true);
+                Style: (...$K.@NoteStyle, Wrap: true);
                 Anchor: (Bottom: 8);
               }
 
               Group {
                 LayoutMode: Left;
                 Anchor: (Height: 34, Bottom: 6);
-                Background: #1b2f44;
+                Background: $K.@Banner;
                 Padding: (Horizontal: 10);
 
                 Label #AnnounceStatus {
-                  Style: @BannerStyle;
+                  Style: $K.@BannerStyle;
                   FlexWeight: 1;
                 }
 
@@ -1737,7 +1682,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.announce.every;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 60);
                 }
 
@@ -1747,13 +1692,13 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.announce.minutes;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 80);
                 }
 
                 Label {
                   Text: %controlcore.ui.announce.order;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 60);
                 }
 
@@ -1763,7 +1708,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.announce.sendAs;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 90);
                 }
 
@@ -1773,7 +1718,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.announce.minPlayers;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 170);
                 }
 
@@ -1807,7 +1752,7 @@ $C.@PageOverlay {
 
               Label #AnnounceEmpty {
                 Text: %controlcore.ui.announce.empty;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 Visible: false;
               }
 
@@ -1828,7 +1773,7 @@ $C.@PageOverlay {
 
               Label {
                 Text: %controlcore.ui.automation.intro;
-                Style: @NoteStyle;
+                Style: $K.@NoteStyle;
                 FlexWeight: 1;
               }
 
@@ -1847,7 +1792,7 @@ $C.@PageOverlay {
               LayoutMode: Top;
               Visible: false;
               Anchor: (Bottom: 10);
-              Background: #182a37;
+              Background: $K.@Inset;
               Padding: (Full: 10);
 
               Group {
@@ -1856,7 +1801,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.notice.title;
-                  Style: @SubsectionTitleStyle;
+                  Style: $K.@SubsectionTitleStyle;
                   FlexWeight: 1;
                 }
 
@@ -1901,11 +1846,11 @@ $C.@PageOverlay {
               LayoutMode: Left;
               Visible: false;
               Anchor: (Height: 32, Bottom: 8);
-              Background: #1b2f44;
+              Background: $K.@Banner;
               Padding: (Horizontal: 10);
 
               Label #AutomationOffText {
-                Style: @BannerStyle;
+                Style: $K.@BannerStyle;
                 FlexWeight: 1;
               }
             }
@@ -1914,11 +1859,11 @@ $C.@PageOverlay {
               LayoutMode: Top;
               Visible: false;
               Anchor: (Bottom: 10);
-              Background: #182a37;
+              Background: $K.@Inset;
               Padding: (Full: 10);
 
               Label #RuleFormTitle {
-                Style: @SubsectionTitleStyle;
+                Style: $K.@SubsectionTitleStyle;
                 Anchor: (Height: 20, Bottom: 6);
               }
 
@@ -1928,7 +1873,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.name;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 90);
                 }
 
@@ -1938,7 +1883,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.cooldown;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 150);
                 }
 
@@ -1953,7 +1898,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.when;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 90);
                 }
 
@@ -1972,7 +1917,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.if;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 90);
                 }
 
@@ -1991,13 +1936,13 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.then;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   Anchor: (Width: 90);
                 }
 
                 Label {
                   Text: %controlcore.ui.automation.order;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   FlexWeight: 1;
                 }
               }
@@ -2026,7 +1971,7 @@ $C.@PageOverlay {
 
                 Label {
                   Text: %controlcore.ui.automation.placeholders;
-                  Style: (...@NoteStyle, VerticalAlignment: Center);
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                   FlexWeight: 1;
                 }
 
@@ -2044,7 +1989,7 @@ $C.@PageOverlay {
 
             Label #RuleEmpty {
               Text: %controlcore.ui.automation.empty;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Visible: false;
             }
 
@@ -2065,13 +2010,13 @@ $C.@PageOverlay {
 
             Label {
               Text: %controlcore.ui.legend.title;
-              Style: @SubsectionTitleStyle;
+              Style: $K.@SubsectionTitleStyle;
               Anchor: (Height: 22);
             }
 
             Group {
               Anchor: (Height: 1, Top: 3, Bottom: 8);
-              Background: #4a6273;
+              Background: $K.@HeadingLine;
             }
 
             Group {
@@ -2083,7 +2028,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendAll {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2098,7 +2043,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendChanged {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2113,7 +2058,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendDefault {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2128,7 +2073,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendUnsaved {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2143,7 +2088,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendError {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2158,7 +2103,7 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendRestart {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
@@ -2173,14 +2118,14 @@ $C.@PageOverlay {
               }
 
               TextButton #LegendLocked {
-                Style: @LegendStyle;
+                Style: $K.@LegendStyle;
                 FlexWeight: 1;
               }
             }
 
             Label {
               Text: %controlcore.ui.legend.hint;
-              Style: @NoteStyle;
+              Style: $K.@NoteStyle;
               Anchor: (Top: 8);
             }
           }
@@ -2193,7 +2138,7 @@ $C.@PageOverlay {
 
       Group {
         Anchor: (Height: 1);
-        Background: #2c4252;
+        Background: $K.@Edge;
       }
 
       Group #Footer {
@@ -2202,7 +2147,7 @@ $C.@PageOverlay {
         Padding: (Horizontal: 20);
 
         Label #FooterStatus {
-          Style: @FooterStyle;
+          Style: $K.@FooterStyle;
           FlexWeight: 1;
         }
 

@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Top;
@@ -15,20 +16,20 @@ Group {
 
     Label #What {
       Anchor: (Width: 300, Right: 10);
-      Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+      Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
     }
 
     Label #Change {
       FlexWeight: 1;
-      Style: (...$C.@DefaultLabelStyle, TextColor: #c9c3b3, VerticalAlignment: Center, Wrap: true);
+      Style: (...$C.@DefaultLabelStyle, TextColor: $K.@Soft, VerticalAlignment: Center, Wrap: true);
     }
 
     Label #RolledBack {
       Visible: false;
       Anchor: (Height: 20, Top: 6, Left: 8);
       Padding: (Horizontal: 7);
-      Background: #2c4252;
-      Style: (FontSize: 11, TextColor: #e9e4d6, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
+      Background: $K.@BadgeRolledBack;
+      Style: (FontSize: 11, TextColor: $K.@Ink, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
     }
 
     $C.@SmallTertiaryTextButton #Rollback {
@@ -39,11 +40,11 @@ Group {
 
   Label #Details {
     Anchor: (Left: 28, Top: 3);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #9fb0bd, Wrap: true);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Muted, Wrap: true);
   }
 
   Group {
     Anchor: (Height: 1, Top: 9);
-    Background: #263c4c;
+    Background: $K.@Line;
   }
 }

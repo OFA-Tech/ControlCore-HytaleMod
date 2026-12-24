@@ -1,1 +1,123 @@
-@Ink = #e9e4d6;
+$C = "../../../../Common.ui";
+
+// Slate: every colour the layouts use. KitTest checks each text colour against the surfaces after "on:".
+
+@BadgeGood = #3f6e3c;
+@BadgeOff = #4a5866;
+@Line = #263c4c;
+@BadgeWarn = #8a5a1c;
+@Edge = #2c4252;
+@Panel = #13202a;
+@Banner = #1b2f44;
+@BannerMark = #7fb2e0;
+@Body = #1d3140;
+@Inset = #182a37;
+@WarnBanner = #3a2a1c;
+@Well = #13202a;
+@HeadingLine = #4a6273;
+@BadgeRolledBack = #2c4252;
+@KeyLine = #5e512c;
+@BadgeBad = #9c4434;
+@BadgeNone = #1b2c38;
+@BadgeCode = #2f5d8a;
+@BadgeRestart = #2a4f6e;
+@BadgeNeeded = #34495a;
+@BadgeBuiltIn = #6b5422;
+@Toast = #13202a;
+@BarInfo = #5b8fb9;
+@BarSuccess = #5fa35a;
+@BarWarning = #e8a93b;
+@BarError = #d0563f;
+@Warning = #2a2116;
+@Avatar0 = #2f5d8a;
+@Avatar1 = #3f6e3c;
+@Avatar2 = #6b5422;
+@Avatar3 = #7a3e5c;
+@Avatar4 = #2a6b6b;
+@Avatar5 = #5a4a8a;
+@Avatar6 = #8a5a2f;
+@Avatar7 = #4a5866;
+@BadgeBanned = #8a2f2f;
+@BadgeWhitelist = #2a6b6b;
+@BadgeOp = #8a6a22;
+@BadgeMuted = #6b4a8a;
+@BadgeFrozen = #3d6f9e;
+@Tab = #162733;
+@Hover = #223a4b;
+@Chosen = #2c4252;
+
+@Title = #e9e4d6; // on: Panel
+@Ink = #e9e4d6; // on: Body, Inset, Well, Banner, WarnBanner, Toast, Chosen, BadgeRolledBack
+@Soft = #c9c3b3; // on: Body, Inset, Well, Toast, Hover
+@Muted = #9fb0bd; // on: Panel, Body, Inset, Well, Tab, Hover
+@Faint = #8fa0ad; // on: Body
+@Accent = #e8a93b; // on: Body, HytaleWindow
+@Warn = #e88a72; // on: Body
+@ProblemInk = #e07a5f; // on: Body
+@HeadingInk = #d9b45a; // on: Body
+@DetailInk = #c8d2da; // on: Body
+@BannedInk = #d98c8c; // on: Body
+@KeyNote = #878e9c; // on: HytaleWindow
+@WarningInk = #f2d69a; // on: Warning
+@BadgeInk = #f2efe6; // on: BadgeGood, BadgeOff, BadgeBanned, BadgeWhitelist, BadgeOp, BadgeMuted, BadgeFrozen, BadgeBad, BadgeWarn, BadgeCode, Avatar0, Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6, Avatar7
+@BadgeNoneInk = #5f7383; // on: BadgeNone
+@BadgeBuiltInInk = #f2d69a; // on: BadgeBuiltIn
+@BadgeRestartInk = #a9d1f2; // on: BadgeRestart
+@BadgeNeededInk = #c9d6e0; // on: BadgeNeeded
+@CardRed = #e88a72; // on: Body, Inset
+@CardGold = #e8a93b; // on: Body, Inset
+@CardGreen = #7fbf7a; // on: Body, Inset
+@CardBlue = #7fb2e0; // on: Body, Inset
+@CardViolet = #b79ae0; // on: Body, Inset
+
+@SubsectionTitleStyle = (...$C.@DefaultLabelStyle, RenderBold: true, RenderUppercase: true, FontSize: 13, TextColor: @Muted);
+@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: @Muted, Wrap: true);
+@HealthWarnStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: @Warn, RenderBold: true, VerticalAlignment: Center);
+@CountStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: End);
+
+@TitleStyle = (FontSize: 18, TextColor: @Title, RenderBold: true, VerticalAlignment: Center);
+@BrandStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center);
+@BannerStyle = (FontSize: 14, TextColor: @Ink, VerticalAlignment: Center, Wrap: true);
+@FooterStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, Wrap: true);
+
+@TabLabel = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: Center);
+@TabLabelOn = (FontSize: 13, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Center);
+
+@TabStyle = TextButtonStyle(
+  Default: (Background: @Tab, LabelStyle: @TabLabel),
+  Hovered: (Background: @Body, LabelStyle: @TabLabel),
+  Pressed: (Background: @Body, LabelStyle: @TabLabel)
+);
+
+@LegendLabel = (FontSize: 14, TextColor: @Soft, VerticalAlignment: Center, HorizontalAlignment: Start);
+@LegendLabelOn = (FontSize: 14, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Start);
+
+@LegendStyle = TextButtonStyle(
+  Default: (Background: @Inset, LabelStyle: @LegendLabel),
+  Hovered: (Background: @Hover, LabelStyle: @LegendLabel),
+  Pressed: (Background: @Hover, LabelStyle: @LegendLabel)
+);
+
+@LegendOnStyle = TextButtonStyle(
+  Default: (Background: @Chosen, LabelStyle: @LegendLabelOn),
+  Hovered: (Background: @Chosen, LabelStyle: @LegendLabelOn),
+  Pressed: (Background: @Chosen, LabelStyle: @LegendLabelOn)
+);
+
+@SegmentStyle = TextButtonStyle(
+  Default: (Background: @Tab, LabelStyle: @TabLabel),
+  Hovered: (Background: @Hover, LabelStyle: @TabLabel),
+  Pressed: (Background: @Hover, LabelStyle: @TabLabel)
+);
+
+@SegmentOnStyle = TextButtonStyle(
+  Default: (Background: @Chosen, LabelStyle: @TabLabelOn),
+  Hovered: (Background: @Chosen, LabelStyle: @TabLabelOn),
+  Pressed: (Background: @Chosen, LabelStyle: @TabLabelOn)
+);
+
+@SelectedTabStyle = TextButtonStyle(
+  Default: (Background: @Body, LabelStyle: @TabLabelOn),
+  Hovered: (Background: @Body, LabelStyle: @TabLabelOn),
+  Pressed: (Background: @Body, LabelStyle: @TabLabelOn)
+);

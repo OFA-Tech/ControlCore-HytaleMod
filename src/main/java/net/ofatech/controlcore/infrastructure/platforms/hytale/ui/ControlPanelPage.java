@@ -354,7 +354,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private Value<String> segment(boolean on) {
-        return Value.ref(look.layout(LAYOUT), on ? "SegmentOnStyle" : "SegmentStyle");
+        return Value.ref(look.kit(), on ? "SegmentOnStyle" : "SegmentStyle");
     }
 
     private void showHistoryOf(String target) {
@@ -546,7 +546,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.set(tab.group + ".Visible", on);
             commands.set(tab.slot() + ".Visible", tabs.contains(tab));
             commands.set(tab.edge() + ".Visible", on);
-            commands.set(tab.button + ".Style", Value.ref(look.layout(LAYOUT), on ? "SelectedTabStyle" : "TabStyle"));
+            commands.set(tab.button + ".Style", Value.ref(look.kit(), on ? "SelectedTabStyle" : "TabStyle"));
         }
         search.showLegend(commands);
     }

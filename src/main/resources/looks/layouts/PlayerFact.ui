@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Top;
@@ -6,11 +7,11 @@ Group {
 
   Label #FactLabel {
     Anchor: (Height: 16);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 12, TextColor: #9fb0bd, VerticalAlignment: Center);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 12, TextColor: $K.@Muted, VerticalAlignment: Center);
   }
 
   Label #FactValue {
     Anchor: (Height: 22);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: #e9e4d6, RenderBold: true, VerticalAlignment: Center);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center);
   }
 }

@@ -118,7 +118,7 @@ final class AutomationTab {
     }
 
     private Value<String> segment(boolean on) {
-        return Value.ref(look.layout(ControlPanelPage.LAYOUT), on ? "SegmentOnStyle" : "SegmentStyle");
+        return Value.ref(look.kit(), on ? "SegmentOnStyle" : "SegmentStyle");
     }
 
     private void buildRules(UICommandBuilder commands, UIEventBuilder events) {

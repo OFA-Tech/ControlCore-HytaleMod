@@ -1,7 +1,8 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
-@Badge = (FontSize: 11, TextColor: #f2efe6, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
-@Cell = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #c9c3b3, VerticalAlignment: Center);
+@Badge = (FontSize: 11, TextColor: $K.@BadgeInk, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
+@Cell = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, VerticalAlignment: Center);
 
 Group {
   LayoutMode: Left;
@@ -20,7 +21,7 @@ Group {
     Label #Name {
       Visible: false;
       Anchor: (Width: 320);
-      Style: (...@Cell, TextColor: #e9e4d6, RenderBold: true);
+      Style: (...@Cell, TextColor: $K.@Ink, RenderBold: true);
     }
   }
 
@@ -31,14 +32,14 @@ Group {
 
   Label #Have {
     Anchor: (Width: 220, Right: 10);
-    Style: (...@Cell, TextColor: #9fb0bd);
+    Style: (...@Cell, TextColor: $K.@Muted);
   }
 
   Label #Ok {
     Visible: false;
     Anchor: (Height: 20, Top: 6, Right: 4);
     Padding: (Horizontal: 7);
-    Background: #3f6e3c;
+    Background: $K.@BadgeGood;
     Style: @Badge;
   }
 
@@ -46,7 +47,7 @@ Group {
     Visible: false;
     Anchor: (Height: 20, Top: 6, Right: 4);
     Padding: (Horizontal: 7);
-    Background: #9c4434;
+    Background: $K.@BadgeBad;
     Style: @Badge;
   }
 
@@ -54,7 +55,7 @@ Group {
     Visible: false;
     Anchor: (Height: 20, Top: 6, Right: 4);
     Padding: (Horizontal: 7);
-    Background: #4a5866;
+    Background: $K.@BadgeOff;
     Style: @Badge;
   }
 
@@ -62,7 +63,7 @@ Group {
     Visible: false;
     Anchor: (Height: 20, Top: 6, Right: 4);
     Padding: (Horizontal: 7);
-    Background: #8a5a1c;
+    Background: $K.@BadgeWarn;
     Style: @Badge;
   }
 
@@ -70,7 +71,7 @@ Group {
     Visible: false;
     Anchor: (Height: 20, Top: 6, Right: 4);
     Padding: (Horizontal: 7);
-    Background: #1b2c38;
-    Style: (...@Badge, TextColor: #5f7383);
+    Background: $K.@BadgeNone;
+    Style: (...@Badge, TextColor: $K.@BadgeNoneInk);
   }
 }

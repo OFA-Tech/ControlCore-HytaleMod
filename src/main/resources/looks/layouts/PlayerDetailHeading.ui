@@ -1,6 +1,7 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Label {
   Anchor: (Top: 10, Bottom: 4);
-  Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #d9b45a, RenderBold: true, RenderUppercase: true);
+  Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@HeadingInk, RenderBold: true, RenderUppercase: true);
 }

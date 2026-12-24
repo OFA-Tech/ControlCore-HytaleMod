@@ -1,36 +1,37 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Left;
   Anchor: (Height: 34, Bottom: 4);
-  Background: #2a2116;
+  Background: $K.@Warning;
 
     Group #BarInfo {
       Anchor: (Width: 6);
-      Background: #5b8fb9;
+      Background: $K.@BarInfo;
     }
 
     Group #BarSuccess {
       Visible: false;
       Anchor: (Width: 6);
-      Background: #5fa35a;
+      Background: $K.@BarSuccess;
     }
 
     Group #BarWarning {
       Visible: false;
       Anchor: (Width: 6);
-      Background: #e8a93b;
+      Background: $K.@BarWarning;
     }
 
     Group #BarError {
       Visible: false;
       Anchor: (Width: 6);
-      Background: #d0563f;
+      Background: $K.@BarError;
     }
 
   Label #Text {
     FlexWeight: 1;
     Padding: (Horizontal: 12);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 15, RenderBold: true, TextColor: #f2d69a, VerticalAlignment: Center, HorizontalAlignment: Center, Wrap: true);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, RenderBold: true, TextColor: $K.@WarningInk, VerticalAlignment: Center, HorizontalAlignment: Center, Wrap: true);
   }
 }

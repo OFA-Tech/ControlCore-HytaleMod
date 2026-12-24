@@ -1,0 +1,41 @@
+AnnouncementRow.ui #e9e4d6 #3f6e3c #f2efe6 #4a5866 #f2efe6 #9fb0bd #263c4c
+BackupRow.ui #e9e4d6 #8a5a1c #f2efe6 #9fb0bd #263c4c
+ControlPanel.ui #2c4252 #13202a #e9e4d6 #9fb0bd #1b2f44 #7fb2e0 #e9e4d6 #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #e8a93b #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd #1d3140 #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #182a37 #9fb0bd #9fb0bd #9fb0bd #1b2f44 #e9e4d6 #1b2f44 #e9e4d6 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #1b2f44 #e9e4d6 #9fb0bd #e9e4d6 #9fb0bd #3a2a1c #e9e4d6 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #9fb0bd #9fb0bd #182a37 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #3a2a1c #e9e4d6 #9fb0bd #13202a #c9c3b3 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #182a37 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #13202a #9fb0bd #c9c3b3 #9fb0bd #9fb0bd #182a37 #e8a93b #e9e4d6 #13202a #9fb0bd #c9c3b3 #9fb0bd #1b2f44 #e9e4d6 #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd #9fb0bd #1b2f44 #e9e4d6 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #182a37 #9fb0bd #1b2f44 #e9e4d6 #182a37 #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #9fb0bd #4a6273 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3 #9fb0bd #2c4252 #9fb0bd
+@TabStyle #162733 #9fb0bd #1d3140 #9fb0bd #1d3140 #9fb0bd
+@SelectedTabStyle #1d3140 #e9e4d6 #1d3140 #e9e4d6 #1d3140 #e9e4d6
+@SegmentStyle #162733 #9fb0bd #223a4b #9fb0bd #223a4b #9fb0bd
+@SegmentOnStyle #2c4252 #e9e4d6 #2c4252 #e9e4d6 #2c4252 #e9e4d6
+@LegendStyle #182a37 #c9c3b3 #223a4b #c9c3b3 #223a4b #c9c3b3
+@LegendOnStyle #2c4252 #e9e4d6 #2c4252 #e9e4d6 #2c4252 #e9e4d6
+@HealthWarnStyle #e88a72
+HealthRow.ui #9fb0bd #e9e4d6
+HistoryRow.ui #e9e4d6 #c9c3b3 #2c4252 #e9e4d6 #9fb0bd #263c4c
+KeyCapture.ui #878e9c
+KeyProbe.ui #878e9c #e8a93b #5e512c
+ModDepRow.ui #c9c3b3 #e9e4d6 #c9c3b3 #c9c3b3 #9fb0bd #3f6e3c #f2efe6 #9c4434 #f2efe6 #4a5866 #f2efe6 #8a5a1c #f2efe6 #1b2c38 #f2efe6 #5f7383
+ModRow.ui #e9e4d6 #9fb0bd #2f5d8a #f2efe6 #1b2c38 #5f7383 #3f6e3c #f2efe6 #1b2c38 #5f7383 #4a5866 #f2efe6 #9c4434 #f2efe6 #2a4f6e #f2efe6 #a9d1f2 #9c4434 #f2efe6 #8a5a1c #f2efe6 #34495a #f2efe6 #c9d6e0 #6b5422 #f2efe6 #f2d69a #c9c3b3 #9fb0bd #e07a5f #c9c3b3 #263c4c
+Overlay.ui 
+OverlayToast.ui #13202a #5b8fb9 #5fa35a #e8a93b #d0563f #e9e4d6 #c9c3b3
+OverlayWarning.ui #2a2116 #5b8fb9 #5fa35a #e8a93b #d0563f #f2d69a
+PermissionRow.ui #e9e4d6 #9fb0bd #9fb0bd #9fb0bd #263c4c
+PlayerDetailHeading.ui #d9b45a
+PlayerDetailLine.ui #c8d2da
+PlayerFact.ui #9fb0bd #e9e4d6
+PlayerProfile.ui #182a37 #2f5d8a #3f6e3c #6b5422 #7a3e5c #2a6b6b #5a4a8a #8a5a2f #4a5866 #f2efe6 #3f6e3c #f2efe6 #4a5866 #f2efe6 #8a2f2f #f2efe6 #2a6b6b #f2efe6 #8a6a22 #f2efe6 #6b4a8a #f2efe6 #3d6f9e #f2efe6 #8fa0ad #e9e4d6 #9fb0bd #e9e4d6 #9fb0bd #e9e4d6 #9fb0bd
+PlayerRow.ui #2f5d8a #3f6e3c #6b5422 #7a3e5c #2a6b6b #5a4a8a #8a5a2f #4a5866 #f2efe6 #e9e4d6 #8fa0ad #3f6e3c #f2efe6 #4a5866 #f2efe6 #8a2f2f #f2efe6 #2a6b6b #f2efe6 #8a6a22 #f2efe6 #6b4a8a #f2efe6 #3d6f9e #f2efe6 #9fb0bd #d98c8c #263c4c
+ProfileRow.ui #e9e4d6 #6b5422 #f2d69a #3f6e3c #f2efe6 #9fb0bd #263c4c
+RuleActionRow.ui #9fb0bd
+RuleRow.ui #e9e4d6 #3f6e3c #f2efe6 #4a5866 #f2efe6 #9fb0bd #263c4c
+SettingCategory.ui #c9c3b3 #9fb0bd #4a6273
+SettingChoiceRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingColorRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingDecimalRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingInfoRow.ui #e9e4d6 #c9c3b3 #e88a72 #9fb0bd #263c4c
+SettingIntegerRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingKeyRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingListItem.ui 
+SettingListRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingTextColorRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingTextRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SettingToggleRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
+SnapshotRow.ui #e9e4d6 #9fb0bd #263c4c

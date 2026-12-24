@@ -1,6 +1,7 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
-@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: #878e9c, Wrap: true);
+@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@KeyNote, Wrap: true);
 
 $C.@PageOverlay {
   LayoutMode: Middle;

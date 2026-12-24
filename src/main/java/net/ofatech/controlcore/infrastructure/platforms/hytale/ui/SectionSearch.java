@@ -28,7 +28,6 @@ final class SectionSearch {
     private static final String SEARCH = "Search";
     private static final String LEGEND_PREFIX = "Legend:";
     private static final String LEGEND_ALL = "#LegendAll";
-    private static final String LAYOUT = ControlPanelPage.LAYOUT;
 
     interface Host {
         void send(UICommandBuilder update);
@@ -184,9 +183,7 @@ final class SectionSearch {
         }
         SettingRows.State active = state.legend();
         update.set(LEGEND_ALL + ".Text", " " + tr.t("controlcore.panel.legend.all", "count", total));
-        update.set(
-                LEGEND_ALL + ".Style",
-                Value.ref(look.layout(LAYOUT), active == null ? "LegendOnStyle" : "LegendStyle"));
+        update.set(LEGEND_ALL + ".Style", Value.ref(look.kit(), active == null ? "LegendOnStyle" : "LegendStyle"));
         for (SettingRows.State legend : SettingRows.State.values()) {
             update.set(
                     legend.legendButton() + ".Text",
@@ -197,7 +194,7 @@ final class SectionSearch {
                                     counts.getOrDefault(legend, 0)));
             update.set(
                     legend.legendButton() + ".Style",
-                    Value.ref(look.layout(LAYOUT), legend == active ? "LegendOnStyle" : "LegendStyle"));
+                    Value.ref(look.kit(), legend == active ? "LegendOnStyle" : "LegendStyle"));
         }
     }
 

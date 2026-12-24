@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Left;
@@ -11,12 +12,12 @@ Group {
 
   Label #Label {
     Anchor: (Width: 300, Right: 10);
-    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #9fb0bd, RenderBold: true, VerticalAlignment: Center);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Muted, RenderBold: true, VerticalAlignment: Center);
   }
 
   Label #Value {
     FlexWeight: 1;
-    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #e9e4d6, VerticalAlignment: Center);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Ink, VerticalAlignment: Center);
   }
 
   $C.@SmallTertiaryTextButton #Delete {
