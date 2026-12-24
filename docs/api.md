@@ -395,8 +395,9 @@ counts:
 Two mods with the same material, kind or changed value follow [the rule for tables](#tables-other-mods-add-to-api-270).
 Closing what `add`, `addKind` or `changeValue` returned undoes it.
 
-Everyone may look. When a player asks for a change, use `actingFor(playerId)`: only admins get through
-(`Materials.Forbidden`), and History names them. Without it your mod acts with full rights. `MaterialChanged` says which
+Everyone may look. When a player asks for a change, use `setValue` or `resetValue` through `actingFor(playerId)`: only admins
+get through (`Materials.Forbidden`), and History names them. **`add`, `addKind` and `changeValue` are your mod's own entries:
+`actingFor` does not limit them, so never call them because a player asked.** Without it your mod acts with full rights. `MaterialChanged` says which
 material to read again.
 
 ## Links between mods and services (API 2.7.0)

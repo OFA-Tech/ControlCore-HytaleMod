@@ -29,6 +29,9 @@ public interface MaterialsApi {
      * The same API with one player's rights: everyone may look, only admins may set or reset, and History names the
      * player. Without it a mod acts with full rights and History says that a mod did it.
      *
+     * <p>It does not limit {@link #add}, {@link #addKind} and {@link #changeValue}. Those are the mod's own entries, as in
+     * the other tables, and must never be called because a player asked.
+     *
      * @param player the player to act for
      * @return the API limited to that player's rights
      */
@@ -36,6 +39,9 @@ public interface MaterialsApi {
 
     /**
      * Adds a material. The same mod adding the same id again replaces it.
+     *
+     * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked; use
+     * {@link #setValue} for that.
      *
      * @param modId the mod that adds it
      * @param priority the higher one wins; use 0 unless it is meant to replace another mod's
@@ -47,6 +53,9 @@ public interface MaterialsApi {
     /**
      * Adds a kind of value.
      *
+     * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked; use
+     * {@link #setValue} for that.
+     *
      * @param modId the mod that adds it
      * @param priority the higher one wins
      * @param kind the kind
@@ -56,6 +65,9 @@ public interface MaterialsApi {
 
     /**
      * Changes a value of a material, also one that another mod adds later. An admin's own number still wins.
+     *
+     * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked; use
+     * {@link #setValue} for that.
      *
      * @param modId the mod that changes it
      * @param priority the higher one wins if several mods change the same value
