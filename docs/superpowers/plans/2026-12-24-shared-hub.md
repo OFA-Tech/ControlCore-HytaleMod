@@ -442,6 +442,7 @@ With Task 12:
     `#RestartBanner`, `#RestartText`, `#RestartDelay`, `#RestartNow`, `#FooterStatus`, `#HubExtras`, `#CloseButton`) and
     leave the pages the same width, and a test must check both. Not verified: that Hytale finds `#ServerTab` and the like
     after they are appended instead of being in the first file. That needs a look in game.
+  - Decision (lead, 2026-12-24): not in 0.24.0. It waits until the owner has seen the four looks in game.
 - **B3** `TextsFitTest` measures the fixed texts of all three languages with the letter widths of Hytale's font: buttons,
   one-line labels, menu names and menu headings. Not measured: texts with a value filled in, and names that mods give.
 
