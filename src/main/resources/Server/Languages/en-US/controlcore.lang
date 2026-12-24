@@ -1293,6 +1293,7 @@ mods.already_off = {name} is already off after the next restart.
 errors.notify.empty_after = Write the message after '{prefix}'.
 maintenance.default_message = The server is under maintenance. Please come back later.
 maintenance.turned_on = Maintenance mode is on: {kicked} players were sent away, {kept} kept.
+maintenance.turned_off_meanwhile = Maintenance mode was turned off while players were being sent away. Sent away before that: {kicked}.
 maintenance.turned_off = Maintenance mode is off. Everyone can join again.
 maintenance.timer = Maintenance timer
 maintenance.status_off = Maintenance mode: off. Turning it on kicks everyone who may not join during maintenance.

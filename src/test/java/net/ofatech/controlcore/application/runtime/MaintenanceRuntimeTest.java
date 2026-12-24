@@ -95,6 +95,27 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
                 .hasSize(2);
     }
 
+    @Test
+    void whoeverTurnedItOnIsToldThatItWasTurnedOffMeanwhileAndHowManyWereKicked() {
+        secondGuest();
+        platform.admin.onKick = () -> api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        Result<String> answer = api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(answer.value()).contains("turned off").contains("1").doesNotContain("mode is on");
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("Maintenance mode is on"));
+    }
+
+    @Test
+    void turningItOffDuringTheLastKickIsToldToo() {
+        platform.admin.onKick = () -> api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        Result<String> answer = api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(answer.value()).contains("turned off").contains("1").doesNotContain("mode is on");
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("Maintenance mode is on"));
+    }
+
     private void secondGuest() {
         PlayerInfo other = platform.players.join("Other");
         platform.deniedNodesFor.put(other.id(), List.of("admin", "settings", "maintenance", "maintenance.join"));

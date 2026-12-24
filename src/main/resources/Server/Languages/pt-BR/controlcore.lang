@@ -1293,6 +1293,7 @@ mods.already_off = {name} já está desligado depois do próximo reinício.
 errors.notify.empty_after = Escreva a mensagem depois de '{prefix}'.
 maintenance.default_message = O servidor está em manutenção. Volte mais tarde.
 maintenance.turned_on = Modo manutenção ligado: {kicked} jogadores foram desconectados, {kept} ficaram.
+maintenance.turned_off_meanwhile = O modo manutenção foi desligado enquanto os jogadores eram desconectados. Desconectados antes disso: {kicked}.
 maintenance.turned_off = Modo manutenção desligado. Todos podem entrar de novo.
 maintenance.timer = Timer da manutenção
 maintenance.status_off = Modo manutenção: desligado. Ligar desconecta quem não pode entrar durante a manutenção.

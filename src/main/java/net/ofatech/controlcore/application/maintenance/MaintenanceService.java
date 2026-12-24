@@ -213,11 +213,15 @@ public final class MaintenanceService {
             if (mayJoin(player.id())) {
                 kept++;
             } else if (!state().equals(now)) {
-                log.info("Maintenance mode was changed during the kicks; stopped after " + kicked);
                 break;
             } else if (admin.kick(player.id(), messageFor(now, texts.forPlayer(Optional.of(player.id()))))) {
                 kicked++;
             }
+        }
+        if (!state().equals(now)) {
+            log.info("Maintenance mode was turned off during the kicks; " + kicked + " players kicked");
+            // Somebody may have turned it on again since, so the answer ends with how it is now.
+            return tr.t("controlcore.maintenance.turned_off_meanwhile", "kicked", kicked) + " " + status(tr);
         }
         log.info("Maintenance mode is on; " + kicked + " players kicked, " + kept + " kept");
         return tr.t("controlcore.maintenance.turned_on", "kicked", kicked, "kept", kept);
