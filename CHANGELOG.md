@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: 0.27.0
+
+### Added
+
+- Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash.
+
 ## Unreleased: 0.26.0
 
 API 2.10.0, additions only.
