@@ -511,8 +511,34 @@ Subscription extension = api.hub().extensions().register("wolves", 0, feud);
 - The higher priority comes first, then the mod id that comes first. When two mods replace the same element, that rule
   picks one and admins see the clash.
 - Admins can turn each extension off with `controlcore:hub-extension.<mod>.<key>.enabled`, or with `setEnabled`.
-## Using it from another mod
+### Asking a player something (waiting items)
 
+`hub().waiting()` keeps questions for a player until they are answered, also while the player is offline and after a
+restart.
+
+```java
+api.hub().waiting().post(player, WaitingItem.of(
+                "vampires:invite", "Someone:Vampires", Text.of("Clan invite"), Text.of("Vlad asks you to join."))
+        .withAnswer("yes", Text.of("Join"))
+        .withAnswer("no", Text.of("Refuse"))
+        .until(Instant.now().plus(Duration.ofDays(1))));   // optional
+
+api.events().subscribe(WaitingAnswered.class, answered -> {
+    if (answered.itemId().equals("vampires:invite") && answered.answer().equals("yes")) {
+        join(answered.player());
+    }
+});
+```
+
+- `modId` is your mod's full id. While that mod is not running, an answer is refused with `Hub.ModMissing` and the item
+  stays.
+- Posting the same id again replaces that player's item. `update` only changes one that is still there.
+- An item is answered once. After that, `answer` gives `Hub.UnknownItem`.
+- When an item runs out, `WaitingRanOut` is sent once: within half a minute if the player is online, otherwise after the
+  player joins again.
+- Items are a player save, so they reach the disk within 5 minutes or when the server stops. A crash can lose the newest.
+
+## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public
    packages: use a personal access token with `read:packages` (as `gpr.user`/`gpr.key` in
    `~/.gradle/gradle.properties`, or the environment variables below). For unreleased changes, run

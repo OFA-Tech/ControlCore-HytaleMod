@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.HubPagesApi;
+import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -20,8 +21,15 @@ public final class HubApiService implements HubApi {
     private final ControlPanelView view;
     private final HubSessions sessions;
     private final HubPages pages;
+    private final WaitingService waiting;
 
-    public HubApiService(ControlPanelService panel, ControlPanelView view, HubSessions sessions, HubPages pages) {
+    public HubApiService(
+            ControlPanelService panel,
+            ControlPanelView view,
+            HubSessions sessions,
+            HubPages pages,
+            WaitingService waiting) {
+        this.waiting = waiting;
         this.pages = pages;
         this.panel = panel;
         this.view = view;
@@ -64,6 +72,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubExtensionsApi extensions() {
         return pages.extensions();
+    }
+
+    @Override
+    public HubWaitingApi waiting() {
+        return waiting;
     }
 
     private static Result<Void> notOpen() {

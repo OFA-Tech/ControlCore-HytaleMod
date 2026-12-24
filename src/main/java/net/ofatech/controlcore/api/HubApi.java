@@ -64,4 +64,11 @@ public interface HubApi {
      * @return the extensions API
      */
     HubExtensionsApi extensions();
+
+    /**
+     * What waits for a player's answer.
+     *
+     * @return the waiting API
+     */
+    HubWaitingApi waiting();
 }

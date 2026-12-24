@@ -162,6 +162,9 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SaveText.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.WaitingText.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText());
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(Scheduler.class, scheduler);

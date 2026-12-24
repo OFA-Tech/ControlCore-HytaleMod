@@ -14,6 +14,8 @@ API 2.8.0, additions only.
 - **Mods can add to pages of other mods and of ControlCore** (`hub().extensions()`), and hide or replace parts of another
   mod's page. ControlCore's own pages can only be added to. Admins can turn each addition off.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
+- **Mods can ask a player something that waits for an answer**, such as an invitation. It is saved with the player and can
+  run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it.
 - **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
 
 ### Changed

@@ -263,6 +263,9 @@ the API acts with full rights or a player's through `actingFor`.
 | List the pages mods add, and what mods add to other pages | Mod Hub (pages); Mod Settings: ControlCore, Additions to hub pages | `/cc-hub-pages` | `hub().pages`, `hub().extensions` |
 | Hide, pin or move a page in one go | Mod Hub: Pin to menu; Mod Settings: ControlCore, the page's name | `/cc-hub-page <page> [--enabled=<value>] [--pinned=<value>] [--order=<number>]` | `hub().pages` |
 | Add to a page of another mod or of ControlCore, or turn such an addition off | The page itself; ControlCore's pages: From other mods; Mod Settings: ControlCore, Additions to hub pages | `/cc-set controlcore:hub-extension.<mod>.<key>.enabled <value>` | `hub().extensions` |
+| See what waits for your answer | - | `/cc-waiting` | `hub().waiting` |
+| Answer something that waits for you | - | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
+| Ask a player something, change it or take it back | - | - (mods do this) | `hub().waiting` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools

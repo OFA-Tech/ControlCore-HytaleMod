@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
+import net.ofatech.controlcore.domain.ports.config.WaitingText;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.AccessLists;
 import net.ofatech.controlcore.domain.ports.game.Bans;
@@ -62,6 +63,7 @@ import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
 import net.ofatech.controlcore.infrastructure.persistence.GsonSaveText;
+import net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText;
 import net.ofatech.controlcore.infrastructure.persistence.JsonActiveProfileStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAnnouncementStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAutomationRuleStore;
@@ -133,6 +135,7 @@ public final class HytalePlatform implements Platform {
         List<OwnFile> ownFiles = new ArrayList<>();
         binder.bind(SaveFiles.class, new DiskSaveFiles(log));
         binder.bind(SaveText.class, new GsonSaveText());
+        binder.bind(WaitingText.class, new GsonWaitingText());
         binder.bind(
                 OwnFiles.class,
                 () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());
