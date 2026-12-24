@@ -1,5 +1,7 @@
 package net.ofatech.controlcore.application.frequencies;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +26,8 @@ import net.ofatech.controlcore.domain.model.text.Names;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.FrequencyFile;
+import net.ofatech.controlcore.domain.ports.config.SaveFiles;
+import net.ofatech.controlcore.domain.ports.config.SaveFiles.Stored;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -39,9 +43,11 @@ public final class FrequencyService {
     public static final int MOST_EACH = 32;
     private static final int VERSION = 1;
     private static final int SHORT_ID = 8;
+    private static final Duration RETRY = Duration.ofSeconds(10);
 
     private final FrequencyFile file;
     private final SavesService saves;
+    private final SaveFiles files;
     private final SettingPermissionPolicy policy;
     private final PlayerDirectory directory;
     private final ChangeRecorder history;
@@ -52,10 +58,13 @@ public final class FrequencyService {
     // Never changed, only replaced, so world threads read it without a lock.
     private volatile Map<String, Frequency> state;
     private boolean broken;
+    // Set while the file could not be opened, so it is read again. A damaged file is not tried again.
+    private volatile Instant retryAt;
 
     public FrequencyService(
             FrequencyFile file,
             SavesService saves,
+            SaveFiles files,
             SettingPermissionPolicy policy,
             PlayerDirectory directory,
             ChangeRecorder history,
@@ -64,6 +73,7 @@ public final class FrequencyService {
             Log log) {
         this.file = file;
         this.saves = saves;
+        this.files = files;
         this.policy = policy;
         this.directory = directory;
         this.history = history;
@@ -258,12 +268,12 @@ public final class FrequencyService {
 
     private synchronized Result<Frequency> changeNow(Function<Map<String, Frequency>, Result<Step>> work) {
         Map<String, Frequency> now = state();
-        if (broken) {
+        if (broken || retryAt != null) {
             return Result.failure(Error.unavailable(
                     "Frequencies.Unreadable",
                     Text.key(
                                     "controlcore.errors.frequencies.unreadable",
-                                    "{file} could not be read, so frequencies can't be changed. Repair it and restart.")
+                                    "{file} could not be read, so frequencies can't be changed. Try again in a moment. If it stays, repair it and restart.")
                             .with("file", file.path().getFileName().toString())));
         }
         Result<Step> planned = work.apply(now);
@@ -292,25 +302,40 @@ public final class FrequencyService {
 
     private Map<String, Frequency> state() {
         Map<String, Frequency> now = state;
-        return now != null ? now : load();
+        return now != null && !dueAgain() ? now : HeldChanges.during(this::load);
+    }
+
+    private boolean dueAgain() {
+        Instant again = retryAt;
+        return again != null && !clock.now().isBefore(again);
     }
 
     private synchronized Map<String, Frequency> load() {
-        if (state == null) {
-            List<Frequency> read = List.of();
-            Optional<String> json = save().read();
-            if (json.isPresent()) {
-                try {
-                    read = file.read(json.get());
-                } catch (RuntimeException e) {
-                    broken = true;
-                    log.error(
-                            "Could not understand " + file.path() + ", so no frequency works until it is repaired", e);
-                }
+        if (state == null || dueAgain()) {
+            boolean again = state != null;
+            state = read();
+            if (again) {
+                state.keySet().forEach(id -> HeldChanges.send(() -> publisher.publish(new FrequencyChanged(id))));
             }
-            state = ordered(read);
         }
         return state;
+    }
+
+    private Map<String, Frequency> read() {
+        // Asked first: the save gives a file up until the next start once it could not open it.
+        if (files.read(file.path()) instanceof Stored.Unopened) {
+            retryAt = clock.now().plus(RETRY);
+            return Map.of();
+        }
+        retryAt = null;
+        Optional<String> json = save().read();
+        try {
+            return ordered(json.map(file::read).orElse(List.of()));
+        } catch (RuntimeException e) {
+            broken = true;
+            log.error("Could not understand " + file.path() + ", so no frequency works until it is repaired", e);
+            return Map.of();
+        }
     }
 
     private static Map<String, Frequency> ordered(List<Frequency> frequencies) {

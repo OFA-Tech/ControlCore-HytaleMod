@@ -315,6 +315,29 @@ class LandRuntimeTest extends RuntimeTestBase {
         assertThat(run("cc-claim-limit", friend, Map.of("player", "Nobody"))).contains("refused: Claims.OnlyAdmins");
     }
 
+    @Test
+    void theOldButtonDoesNotTakeAChunkFromTheClaimsNewOwner() {
+        run("cc-claim", admin, Map.of("name", "base"));
+        String id = claims.of(admin.id()).getFirst().id();
+        HubView hub = open(admin);
+        click(admin, hub, "unclaim-here", null);
+        assertThat(claims.transfer(id, owner.id()).isSuccess()).isTrue();
+
+        click(admin, hub, "unclaim-now:" + id + "/0/0", null);
+
+        assertThat(claims.of(owner.id())).hasSize(1);
+    }
+
+    @Test
+    void aQuestionAboutGivingUpRunsOut() {
+        run("cc-claim", owner);
+        run("cc-unclaim", owner);
+        platform.clock.now = platform.clock.now.plusSeconds(11);
+
+        assertThat(run("cc-unclaim", owner, Map.of("confirm", "confirm"))).contains("--confirm=confirm");
+        assertThat(claims.of(owner.id())).hasSize(1);
+    }
+
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(

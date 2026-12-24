@@ -164,6 +164,26 @@ class FrequenciesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aFileThatIsOnlyLockedIsReadAgain() throws IOException {
+        Frequency ores = make("Ores", false);
+        String kept = Files.readString(platform.frequencyFile);
+        platform.lockedFiles.add(platform.frequencyFile.getFileName().toString());
+        FakePlatform server = restart();
+        List<FrequencyChanged> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(FrequencyChanged.class, heard::add);
+
+        assertThat(frequencies.find(ores.id())).isEmpty();
+        assertThat(code(frequencies.create(owner.id(), "More", false))).isEqualTo("Frequencies.Unreadable");
+        assertThat(platform.frequencyFile).hasContent(kept);
+        server.lockedFiles.clear();
+        server.clock.now = server.clock.now.plusSeconds(11);
+
+        assertThat(frequencies.find(ores.id())).contains(ores);
+        assertThat(heard).containsExactly(new FrequencyChanged(ores.id()));
+        ok(frequencies.create(owner.id(), "More", false));
+    }
+
+    @Test
     void theCommandsSayNothingAboutOthersPrivateOnes() {
         run("cc-frequency-add", owner, Map.of("name", "Secret"));
         String id = frequencies.all().getFirst().id();
@@ -221,14 +241,16 @@ class FrequenciesRuntimeTest extends RuntimeTestBase {
         return made.value();
     }
 
-    private void restart() {
+    private FakePlatform restart() {
         runtime.shutdown();
         FakePlatform again = new FakePlatform();
         again.frequencyFile = platform.frequencyFile;
+        again.lockedFiles.addAll(platform.lockedFiles);
         next = new ModRuntime(again, RuntimeTestBase.class.getClassLoader());
         next.setup();
         next.start();
         frequencies = ControlCoreApi.get().frequencies();
+        return again;
     }
 
     private PlayerInfo normal(String name) {

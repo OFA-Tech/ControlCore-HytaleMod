@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.claims;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,7 @@ import net.ofatech.controlcore.domain.result.Result;
 public final class ClaimDesk {
 
     private static final Duration AWAY = Duration.ofDays(60);
+    private static final Duration ASKED_FOR = Duration.ofSeconds(10);
     private static final int SHORT_ID = 8;
 
     private final ClaimService claims;
@@ -44,7 +46,7 @@ public final class ClaimDesk {
     private final Messenger messenger;
     private final Clock clock;
     private final Log log;
-    private final Map<PlayerId, Held> asked = new ConcurrentHashMap<>();
+    private final Map<PlayerId, Asked> asked = new ConcurrentHashMap<>();
 
     public ClaimDesk(
             ClaimService claims,
@@ -139,21 +141,25 @@ public final class ClaimDesk {
                 who,
                 spot -> claims.all(actor).stream()
                         .filter(claim -> claim.chunks().contains(spot))
-                        .filter(claim ->
-                                claim.owner().equals(actor) || claim.owner().isEmpty() && claims.mayManage(actor))
+                        .filter(claim -> mayGiveUp(claim, actor))
                         .findFirst()
                         .map(claim -> Result.success(new Held(claim.id(), claim.name(), spot)))
                         .orElseGet(() -> Result.failure(Error.notFound("Claims.NoneHere", text(tr, "none_here")))));
     }
 
+    private record Asked(Held held, Instant at) {}
+
     /** Asks first. Confirming gives up only the chunk of the claim that was asked about. */
     public CompletableFuture<Result<String>> unclaimHere(PlayerId who, boolean confirmed, Translator tr) {
         return standingOn(who, tr)
                 .thenApply(found -> found.flatMap(held -> {
-                    if (confirmed && held.equals(asked.remove(who))) {
+                    Asked before = confirmed ? asked.remove(who) : null;
+                    if (before != null
+                            && before.held().equals(held)
+                            && clock.now().isBefore(before.at().plus(ASKED_FOR))) {
                         return giveUp(who, held, tr);
                     }
-                    asked.put(who, held);
+                    asked.put(who, new Asked(held, clock.now()));
                     return Result.success(tr.t(
                             "controlcore.claims.unclaim_confirm",
                             "blocks",
@@ -165,12 +171,17 @@ public final class ClaimDesk {
                 }));
     }
 
+    private boolean mayGiveUp(Claim claim, Optional<PlayerId> actor) {
+        return claim.owner().equals(actor) || claim.owner().isEmpty() && claims.mayManage(actor);
+    }
+
     /** Gives up the chunk; with its last chunk, the claim goes. */
     public Result<String> giveUp(PlayerId who, Held held, Translator tr) {
         Optional<PlayerId> actor = Optional.of(who);
         Optional<Claim> found = claims.all(actor).stream()
-                .filter(claim ->
-                        claim.id().equals(held.claimId()) && claim.chunks().contains(held.chunk()))
+                .filter(claim -> claim.id().equals(held.claimId())
+                        && claim.chunks().contains(held.chunk())
+                        && mayGiveUp(claim, actor))
                 .findFirst();
         if (found.isEmpty()) {
             return Result.failure(Error.notFound("Claims.NoneHere", text(tr, "none_here")));

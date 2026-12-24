@@ -266,7 +266,9 @@ if (api.blockChanges().current().isPresent()) {
 - API: `all()`, `visibleTo(player)`, `find(id)`, `mayUse(player, id)`, `create`, `rename`, `setPublic`, `delete`,
   `actingFor(player)`. Event: `FrequencyChanged`.
 - Only the owner or an admin changes one. Limit: 32 per player **[call]**.
-- A deleted id is never used again. A block that has it shows "no frequency".
+- A deleted id is never used for another frequency; an admin can bring the deleted one back from History. A block that
+  has it shows "no frequency" meanwhile.
+- A file that is only locked is tried again after 10 seconds. An empty answer can be temporary, so blocks keep the id.
 - Made private: others lose it at once, because `mayUse` is asked on use.
 - It says nothing about what is sent. Range, cost and content belong to the mod that uses it.
 - Page: a second part of **Land**, "My frequencies" **[call]**. Commands: `/cc-frequencies`, `/cc-frequency-add`,

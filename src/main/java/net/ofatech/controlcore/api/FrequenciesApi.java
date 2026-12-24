@@ -51,7 +51,10 @@ public interface FrequenciesApi {
      * One frequency.
      *
      * @param id its id
-     * @return the frequency, or empty if it was deleted or this API may not see it
+     * @return the frequency, or empty if it was deleted, this API may not see it, or the file of frequencies cannot be
+     *     read now. Empty can be temporary: keep the saved id in your block, show "no frequency" and ask again. Never
+     *     erase it. No {@link net.ofatech.controlcore.domain.event.FrequencyChanged} is sent when the file cannot be read,
+     *     so do not rely on it alone. When a locked file can be read again, it is sent for every frequency in it.
      */
     Optional<Frequency> find(String id);
 
@@ -60,7 +63,8 @@ public interface FrequenciesApi {
      *
      * @param player the player
      * @param id the frequency's id
-     * @return false if there is no such frequency, or it is private and the player is neither its owner nor an admin
+     * @return false if there is no such frequency, or it is private and the player is neither its owner nor an admin.
+     *     Also false while the file of frequencies cannot be read, so never erase a saved id because of it
      */
     boolean mayUse(PlayerId player, String id);
 
@@ -93,7 +97,8 @@ public interface FrequenciesApi {
     Result<Frequency> setPublic(String id, boolean isPublic);
 
     /**
-     * Deletes a frequency. Its id is not used again.
+     * Deletes a frequency. Its id is never used for another one; an admin can bring the
+     * deleted one back from History.
      *
      * @param id its id
      * @return success, or why not

@@ -309,6 +309,7 @@ class ControlPanelServiceTest {
                 new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(
                         java.nio.file.Path.of("build", "tmp", "frequencies", java.util.UUID.randomUUID() + ".json")),
                 saves,
+                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
                 policy,
                 directory,
                 changes,

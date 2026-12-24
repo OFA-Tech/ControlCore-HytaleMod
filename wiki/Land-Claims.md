@@ -44,5 +44,5 @@ have up to 32. A deleted one is gone for good, so blocks that used it need a new
   nobody, and places or breaks blocks by itself, is not stopped by claims either.
 - Claims are kept in `claims.json`, with the last readable copy beside it. If the file cannot be read, that copy goes on
   protecting the land and nobody can change claims until an admin accepts it (`/cc-claims-accept`) or repairs the file.
-- Frequencies are kept in `frequencies.json`. If it cannot be understood, frequencies cannot be changed until it is
+- Frequencies are kept in `frequencies.json`. If another program has it locked, it is tried again after 10 seconds. If it cannot be understood, frequencies cannot be changed until it is
   repaired and the server restarted.

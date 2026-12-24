@@ -7,7 +7,8 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 /**
  * A channel that teleporters, signals or storage of any mod can share. It says nothing about what is sent.
  *
- * @param id never used again after it is deleted; save this in a block, because the name can change
+ * @param id never used for another one, though an admin can bring a deleted one back; save this in a
+ *     block, because the name can change
  * @param owner the player who made it
  * @param name what the owner calls it
  * @param isPublic whether everybody sees and uses it; a private one is for its owner and admins
