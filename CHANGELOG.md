@@ -20,7 +20,8 @@ API 2.7.0, additions only.
   if the winner is removed. Admins see every clash with both mods' names on the Health tab and with `/cc-clashes`, and the
   log has one line for each.
 - **Links between mods** (`links()`): a mod registers an optional extra and the mods and versions it needs. A missing or old
-  mod only switches that extra off, and so do five failures in a row. Every link has its own switch in Mod Settings that
+  mod only switches that extra off, and so do five failures in a row in any one part of it. If a needed mod is unloaded or
+  reloaded with `/plugin`, the extra stops and starts with it. Every link has its own switch in Mod Settings that
   works at once, one line in the log at startup, and a place on the Health tab and in `/cc-links` that says why it is off.
 - **Services between mods** (`links().askFirst`, `links().askAll`): a mod asks a question, such as how much radiation a player
   gets, without knowing which mods answer it.

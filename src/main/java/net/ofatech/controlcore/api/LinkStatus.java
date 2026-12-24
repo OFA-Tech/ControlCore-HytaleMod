@@ -24,7 +24,7 @@ public record LinkStatus(Link link, State state, Text reason) {
         MISSING_MOD,
         /** A mod it needs has a version that does not fit. */
         WRONG_VERSION,
-        /** It could not start, or failed five times in a row. */
+        /** It could not start, or one part of it failed five times in a row. */
         FAILED
     }
 }

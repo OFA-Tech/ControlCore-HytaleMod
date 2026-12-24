@@ -167,6 +167,128 @@ class LinksRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void oneListenerThatAlwaysFailsSwitchesTheLinkOffWhileTheRestWorks() {
+        AtomicReference<LinkContext> context = new AtomicReference<>();
+        links.register(link(SUIT, started -> {
+            context.set(started);
+            started.offer(Radiation.class, 0, place -> 1);
+            started.subscribe(Eclipse.class, event -> {
+                throw new IllegalStateException("no");
+            });
+            started.subscribe(Eclipse.class, event -> calls.add(event.world()));
+        }));
+        serverStarted();
+
+        for (int i = 0; i < 5; i++) {
+            assertThat(state(SUIT)).isEqualTo(State.ON);
+            ControlCoreApi.get().events().publish(new Eclipse("w" + i));
+            links.askFirst(Radiation.class, radiation -> radiation.at("here"));
+            context.get().run(() -> {});
+        }
+
+        assertThat(state(SUIT)).isEqualTo(State.FAILED);
+        assertThat(errors()).as("the first failure and the switch-off").hasSize(2);
+    }
+
+    @Test
+    void oneServiceThatAlwaysFailsSwitchesTheLinkOffWhileTheRestWorks() {
+        links.register(link(SUIT, context -> {
+            context.offer(Radiation.class, 0, place -> {
+                throw new IllegalStateException("no");
+            });
+            context.offer(Comparable.class, 0, other -> 1);
+            context.subscribe(Eclipse.class, event -> calls.add(event.world()));
+        }));
+        serverStarted();
+
+        for (int i = 0; i < 5; i++) {
+            assertThat(state(SUIT)).isEqualTo(State.ON);
+            links.askFirst(Radiation.class, radiation -> radiation.at("here"));
+            links.askFirst(Comparable.class, one -> 1);
+            ControlCoreApi.get().events().publish(new Eclipse("w" + i));
+        }
+
+        assertThat(state(SUIT)).isEqualTo(State.FAILED);
+    }
+
+    @Test
+    void runFailingEveryTimeSwitchesTheLinkOffWhileAListenerWorks() {
+        AtomicReference<LinkContext> context = new AtomicReference<>();
+        links.register(link(SUIT, started -> {
+            context.set(started);
+            started.subscribe(Eclipse.class, event -> calls.add(event.world()));
+        }));
+        serverStarted();
+
+        for (int i = 0; i < 5; i++) {
+            fail(context.get(), 1);
+            ControlCoreApi.get().events().publish(new Eclipse("w" + i));
+        }
+
+        assertThat(state(SUIT)).isEqualTo(State.FAILED);
+    }
+
+    @Test
+    void aLinkStopsWhenItsModIsUnloadedAndStartsWhenItIsBack() {
+        platform.modCatalog.add(HELIX, false);
+        links.register(startStopLink());
+        serverStarted();
+        platform.scheduler.runAll();
+        assertThat(calls).containsExactly("start");
+
+        platform.modCatalog.mods.clear();
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        assertThat(calls).containsExactly("start", "stop");
+        assertThat(state(SUIT)).isEqualTo(State.MISSING_MOD);
+
+        platform.modCatalog.add(HELIX, false);
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        assertThat(calls).containsExactly("start", "stop", "start");
+        assertThat(state(SUIT)).isEqualTo(State.ON);
+        assertThat(logged()).as("one line per change").hasSize(3);
+    }
+
+    @Test
+    void aModReloadedBetweenTwoChecksRestartsTheLinkEvenAfterItFailed() {
+        platform.modCatalog.add(HELIX, false);
+        AtomicReference<LinkContext> context = new AtomicReference<>();
+        links.register(new Link(SUIT, Text.of("a"), Text.of("b"), List.of(new Link.Needs(HELIX, "")), started -> {
+            context.set(started);
+            calls.add("start");
+        }));
+        serverStarted();
+
+        reloadHelix();
+        platform.scheduler.runAll();
+        assertThat(calls).as("the old classes are of no use").containsExactly("start", "start");
+
+        fail(context.get(), 5);
+        platform.scheduler.runAll();
+        assertThat(state(SUIT)).as("the same mod gives no new try").isEqualTo(State.FAILED);
+
+        reloadHelix();
+        platform.scheduler.runAll();
+        assertThat(state(SUIT)).isEqualTo(State.ON);
+    }
+
+    @Test
+    void aModThatComesBackDoesNotTurnOnALinkAnAdminSwitchedOff() {
+        platform.modCatalog.add(HELIX, false);
+        links.register(startStopLink());
+        serverStarted();
+        set("false");
+
+        reloadHelix();
+        platform.scheduler.runAll();
+        assertThat(state(SUIT)).isEqualTo(State.OFF_BY_ADMIN);
+
+        set("true");
+        assertThat(calls).containsExactly("start", "stop", "start");
+    }
+
+    @Test
     void theAdminSwitchWorksAtOnceAndGivesAFailedLinkAnotherTry() {
         AtomicReference<LinkContext> context = new AtomicReference<>();
         links.register(link(SUIT, started -> {
@@ -321,6 +443,21 @@ class LinksRuntimeTest extends RuntimeTestBase {
 
     private static Link link(String id, Consumer<LinkContext> start, Link.Needs... needs) {
         return new Link(id, Text.of("Suits raise traits"), Text.of("Suits strengthen traits."), List.of(needs), start);
+    }
+
+    private Link startStopLink() {
+        return link(
+                SUIT,
+                context -> {
+                    calls.add("start");
+                    context.onStop(() -> calls.add("stop"));
+                },
+                new Link.Needs(HELIX, ""));
+    }
+
+    private void reloadHelix() {
+        platform.modCatalog.mods.clear();
+        platform.modCatalog.add(HELIX, false);
     }
 
     private static void fail(LinkContext context, int times) {

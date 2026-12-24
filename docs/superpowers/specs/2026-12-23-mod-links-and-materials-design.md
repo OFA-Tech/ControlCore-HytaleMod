@@ -146,7 +146,10 @@ api.links().register(new Link(
 ### Failures
 
 - If `start` fails, what it had set up is undone and the link is off.
-- Later, five failures in a row switch a link off **[call]**. One success sets the count back to zero.
+- Later, five failures in a row switch a link off **[call]**. Counted for each listener, each service and
+  `run` on its own; one success sets that count back to zero.
+- A needed mod that is unloaded stops the link, and it starts again when the mod is back. Hytale 0.8.3 has no event for it, so
+  a task looks every 5 seconds.
 - The first failure and the switch-off are logged with the cause. The ones between are not, so the log is not flooded.
 - A link that failed tries again at the next restart, or when an admin turns its switch off and on.
 - `RuntimeException` and `LinkageError` count as failures. Errors such as running out of memory are passed on.

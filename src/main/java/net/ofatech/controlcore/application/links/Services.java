@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** What the running links offer, in the order they are asked. */
 final class Services {
 
-    record Offer(RunningLink link, String modId, int priority, Object provider) {}
+    record Offer(RunningLink link, RunningLink.Part part, String modId, int priority, Object provider) {}
 
     private static final Comparator<Offer> ORDER = Comparator.comparingInt(Offer::priority)
             .reversed()

@@ -63,6 +63,16 @@ public final class FakeModCatalog implements ModCatalog {
     }
 
     @Override
+    public Optional<Object> running(String modId) {
+        for (ModInfo mod : mods) {
+            if (mod.id().equalsIgnoreCase(modId) && mod.running()) {
+                return Optional.of(mod);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
     public List<ConfigFile> configFiles(String modId) {
         return files.getOrDefault(modId, List.of());
     }

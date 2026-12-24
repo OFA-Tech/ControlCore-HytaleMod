@@ -8,7 +8,12 @@ import net.ofatech.controlcore.domain.event.DomainEvent;
  * {@link #run(Runnable)} throws {@link IllegalStateException}.
  *
  * <p>Failures ({@link RuntimeException} and {@link LinkageError}) in its listeners, its services and {@link #run(Runnable)}
- * count against the link. Five in a row switch it off until a restart, or until an admin turns its switch off and on.
+ * count against the link. Every listener and every offered service counts its own, and so does all work given to
+ * {@link #run(Runnable)} together. Five in a row in any one of them switch the link off until a restart, until an admin
+ * turns its switch off and on, or until a mod it needs is reloaded.
+ *
+ * <p>A link also stops when a mod it needs is unloaded, up to 5 seconds later, and starts again when the mod is back. So it
+ * can start and stop on any thread, and its cleanup must not count on the other mod still being there.
  *
  * @since API 2.7.0
  */

@@ -20,14 +20,58 @@ final class RunningLink implements LinkContext {
 
     static final int MAX_FAILURES = 5;
 
+    /** One listener, one offered service, or run(). Each counts its own failures, so a working part cannot hide a broken one. */
+    final class Part {
+
+        private final String name;
+        private final AtomicInteger failures = new AtomicInteger();
+        private final AtomicBoolean reported = new AtomicBoolean();
+
+        private Part(String name) {
+            this.name = name;
+        }
+
+        void run(Runnable work) {
+            if (stopped) {
+                return;
+            }
+            try {
+                work.run();
+                succeeded();
+            } catch (RuntimeException | LinkageError e) {
+                failed(e);
+            }
+        }
+
+        void succeeded() {
+            if (failures.get() != 0) {
+                failures.set(0);
+            }
+        }
+
+        void failed(Throwable cause) {
+            if (stopped) {
+                return;
+            }
+            int inARow = failures.incrementAndGet();
+            if (inARow == MAX_FAILURES) {
+                tooManyFailures.accept(cause);
+            } else if (reported.compareAndSet(false, true)) {
+                log.error(
+                        "Link " + id + " failed in " + name + "; after " + MAX_FAILURES
+                                + " failures in a row it is switched off",
+                        cause);
+            }
+        }
+    }
+
     private final String id;
     private final Set<Class<?>> offered;
     private final Services services;
     private final ControlCoreEvents events;
     private final Log log;
     private final Consumer<Throwable> tooManyFailures;
-    private final AtomicInteger failures = new AtomicInteger();
-    private final AtomicBoolean reported = new AtomicBoolean();
+    private final Part directWork = new Part("its own work");
     private final List<Runnable> handles = new ArrayList<>();
     private final List<Runnable> cleanups = new ArrayList<>();
     private volatile boolean stopped;
@@ -56,7 +100,8 @@ final class RunningLink implements LinkContext {
         Guard.notNull(type, "type");
         Guard.notNull(listener, "listener");
         whileRunning(handles, () -> {
-            Subscription subscription = events.subscribe(type, event -> run(() -> listener.accept(event)));
+            Part part = new Part("a listener for " + type.getSimpleName());
+            Subscription subscription = events.subscribe(type, event -> part.run(() -> listener.accept(event)));
             return subscription::close;
         });
     }
@@ -65,7 +110,8 @@ final class RunningLink implements LinkContext {
     public <S> void offer(Class<S> service, int priority, S provider) {
         Guard.notNull(service, "service");
         Guard.notNull(provider, "provider");
-        Services.Offer offer = new Services.Offer(this, SettingId.of(id).namespace(), priority, provider);
+        Part part = new Part("the service " + service.getSimpleName());
+        Services.Offer offer = new Services.Offer(this, part, SettingId.of(id).namespace(), priority, provider);
         whileRunning(handles, () -> {
             offered.add(service);
             services.add(service, offer);
@@ -81,33 +127,7 @@ final class RunningLink implements LinkContext {
 
     @Override
     public void run(Runnable work) {
-        if (stopped) {
-            return;
-        }
-        try {
-            work.run();
-            succeeded();
-        } catch (RuntimeException | LinkageError e) {
-            failed(e);
-        }
-    }
-
-    void succeeded() {
-        if (failures.get() != 0) {
-            failures.set(0);
-        }
-    }
-
-    void failed(Throwable cause) {
-        if (stopped) {
-            return;
-        }
-        int inARow = failures.incrementAndGet();
-        if (inARow == MAX_FAILURES) {
-            tooManyFailures.accept(cause);
-        } else if (reported.compareAndSet(false, true)) {
-            log.error("Link " + id + " failed; after " + MAX_FAILURES + " failures in a row it is switched off", cause);
-        }
+        directWork.run(work);
     }
 
     void stop() {

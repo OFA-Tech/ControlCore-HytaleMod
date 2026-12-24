@@ -366,8 +366,14 @@ A link is one optional extra. It starts when the server has started and only if 
 in your manifest, not the other mod.
 
 In `start`, set everything up through the `context`: `subscribe`, `offer`, `onStop`, and `run` for any other call into the other
-mod. It is all undone when the link stops, and five failures in a row stop it. Admins switch it with the setting
+mod. It is all undone when the link stops. Five failures in a row stop it, counted for each listener, for each offered service
+and for everything in `run` together, so a part that works does not hide one that is broken. Admins switch it with the setting
 `technicalcore:link-suit-traits`; an admin's off and on, or a restart, gives a failed link another try.
+
+A needed mod can be unloaded, loaded or reloaded with `/plugin` while the server runs. Hytale does not announce it, so
+ControlCore looks every 5 seconds: the link stops with `MISSING_MOD` and starts again when the mod is back, and a reloaded mod
+restarts it. Until then calls into the old mod can fail, which only counts as failures. In `onStop`, don't count on the other
+mod still being there. Close the `Subscription` that `register` gave you when your own mod shuts down.
 
 **Services** answer a question without the asker knowing who answers. Any interface works as the key:
 

@@ -44,6 +44,9 @@ public final class LinksService {
         private RunningLink running;
         private boolean removed;
 
+        /** The runs of the needed mods this link last started with; null while it is off. */
+        private List<Optional<Object>> modRuns;
+
         Entry(Link link, Setting<Boolean> wanted) {
             this.link = link;
             this.wanted = wanted;
@@ -162,6 +165,20 @@ public final class LinksService {
         }
     }
 
+    /** Hytale does not announce that a mod was unloaded, so this looks. A reloaded mod is a new run with new classes. */
+    void checkMods() {
+        for (Entry entry : entries.values()) {
+            List<Optional<Object>> before;
+            synchronized (entry) {
+                before = entry.modRuns;
+            }
+            if (before != null && !sameRuns(before, modRuns(entry.link))) {
+                stop(entry, State.WAITING, waiting());
+                start(entry);
+            }
+        }
+    }
+
     void settingChanged(SettingId id) {
         for (Entry entry : entries.values()) {
             if (!switchId(entry.link).equals(id)) {
@@ -203,6 +220,12 @@ public final class LinksService {
     }
 
     private void start(Entry entry, RunningLink run) {
+        List<Optional<Object>> modRuns = modRuns(entry.link);
+        synchronized (entry) {
+            if (entry.running == run) {
+                entry.modRuns = modRuns;
+            }
+        }
         try {
             Optional<LinkStatus> missing = missing(entry.link);
             if (missing.isPresent()) {
@@ -253,7 +276,7 @@ public final class LinksService {
             Optional<ModInfo> found = installed.stream()
                     .filter(mod -> mod.id().equalsIgnoreCase(need.modId()) && mod.running())
                     .findFirst();
-            if (found.isEmpty()) {
+            if (found.isEmpty() || mods.running(need.modId()).isEmpty()) {
                 return Optional.of(new LinkStatus(
                         link,
                         State.MISSING_MOD,
@@ -272,6 +295,19 @@ public final class LinksService {
         return Optional.empty();
     }
 
+    private List<Optional<Object>> modRuns(Link link) {
+        return link.needs().stream().map(need -> mods.running(need.modId())).toList();
+    }
+
+    private static boolean sameRuns(List<Optional<Object>> before, List<Optional<Object>> now) {
+        for (int i = 0; i < before.size(); i++) {
+            if (before.get(i).orElse(null) != now.get(i).orElse(null)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void finish(Entry entry, RunningLink run, State state, Text reason) {
         synchronized (entry) {
             if (entry.running == run) {
@@ -287,6 +323,7 @@ public final class LinksService {
         synchronized (entry) {
             run = entry.running;
             entry.running = null;
+            entry.modRuns = null;
             entry.set(state, reason);
         }
         if (run != null) {
@@ -305,11 +342,11 @@ public final class LinksService {
             Class<S> service, Services.Offer offer, Function<? super S, ? extends R> question, Set<String> failed) {
         try {
             R answer = question.apply(service.cast(offer.provider()));
-            offer.link().succeeded();
+            offer.part().succeeded();
             return Optional.ofNullable(answer);
         } catch (RuntimeException | LinkageError e) {
             failed.add(offer.link().id());
-            offer.link().failed(e);
+            offer.part().failed(e);
             return Optional.empty();
         }
     }
