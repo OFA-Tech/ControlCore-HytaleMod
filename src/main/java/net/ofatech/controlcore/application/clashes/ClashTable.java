@@ -32,12 +32,16 @@ final class ClashTable<T> implements AddonTable<T> {
         this.changed = changed;
     }
 
+    static String folded(String id) {
+        return id.strip().toLowerCase(Locale.ROOT);
+    }
+
     @Override
     public Subscription put(String modId, String entryId, int priority, T entry) {
-        String mod = Guard.notBlank(modId, "modId").strip().toLowerCase(Locale.ROOT);
-        Guard.notBlank(entryId, "entryId");
+        String mod = folded(Guard.notBlank(modId, "modId"));
+        String key = folded(Guard.notBlank(entryId, "entryId"));
         Claim<T> claim = new Claim<>(new Contender(mod, priority), Guard.notNull(entry, "entry"));
-        claims.compute(entryId, (key, before) -> {
+        claims.compute(key, (same, before) -> {
             List<Claim<T>> after = new ArrayList<>(before == null ? List.of() : before);
             after.removeIf(other -> other.mod().modId().equals(mod));
             after.add(claim);
@@ -46,8 +50,8 @@ final class ClashTable<T> implements AddonTable<T> {
                     .thenComparing(one -> one.mod().modId()));
             return List.copyOf(after);
         });
-        changed.accept(entryId);
-        return () -> remove(entryId, claim);
+        changed.accept(key);
+        return () -> remove(key, claim);
     }
 
     private void remove(String entryId, Claim<T> claim) {
@@ -62,7 +66,7 @@ final class ClashTable<T> implements AddonTable<T> {
 
     @Override
     public Optional<T> find(String entryId) {
-        return Optional.ofNullable(claims.get(entryId))
+        return Optional.ofNullable(claims.get(folded(entryId)))
                 .map(list -> list.getFirst().entry());
     }
 

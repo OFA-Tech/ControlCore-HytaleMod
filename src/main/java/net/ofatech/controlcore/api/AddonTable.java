@@ -6,7 +6,8 @@ import net.ofatech.controlcore.domain.event.Subscription;
 
 /**
  * Entries that several mods can add to, with one winner per id whatever the loading order: the higher priority, then the
- * mod id that comes first in the alphabet. Get it from {@link ClashesApi#table}. Safe to use from any thread.
+ * mod id that comes first in the alphabet. Upper and lower case are the same in every id, and ids are given back in lower
+ * case. Get it from {@link ClashesApi#table}. Safe to use from any thread.
  *
  * @param <T> what an entry is
  * @since API 2.7.0
@@ -16,7 +17,7 @@ public interface AddonTable<T> {
     /**
      * Adds an entry. The same mod adding the same id again replaces its own entry.
      *
-     * @param modId the mod that adds it; upper and lower case are the same
+     * @param modId the mod that adds it
      * @param entryId the entry's id, for example {@code vampires:lord}
      * @param priority the higher one wins; use 0 unless the entry is meant to replace another mod's
      * @param entry the entry, taken as a whole
@@ -36,7 +37,7 @@ public interface AddonTable<T> {
     /**
      * Every entry in use.
      *
-     * @return a copy with the winners, sorted by id
+     * @return a copy with the winners by lower case id, sorted by id
      */
     Map<String, T> all();
 }

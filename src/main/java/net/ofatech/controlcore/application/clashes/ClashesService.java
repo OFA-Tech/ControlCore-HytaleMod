@@ -45,7 +45,7 @@ public final class ClashesService {
         }
         Guard.notNull(name, "name");
         return (AddonTable<T>) tables.computeIfAbsent(
-                id, key -> new ClashTable<>(id, name, entryId -> changed(id, entryId)));
+                ClashTable.folded(id), key -> new ClashTable<>(key, name, entryId -> changed(key, entryId)));
     }
 
     public boolean maySee(Optional<PlayerId> who) {

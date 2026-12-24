@@ -24,7 +24,8 @@ public interface ClashesApi {
      * Opens a table, making it the first time. The same id always gives the same table, so everyone must use the same
      * entry type for it.
      *
-     * @param id the table's id with your mod's id in front, for example {@code helixcore:races}
+     * @param id the table's id with your mod's id in front, for example {@code helixcore:races}; upper and lower case are the
+     *     same
      * @param name its name for admins; the first one given is kept
      * @param <T> what an entry is
      * @return the table

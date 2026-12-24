@@ -171,7 +171,7 @@ The rule, for all four mods:
 
 1. An entry has an id, `modId:key`, and is taken as a whole. Two versions of it are never mixed.
 2. The same mod registering an id again replaces its own entry. That is not a clash.
-3. When two mods register the same id, the higher priority wins. The default is 0.
+3. When two mods register the same id (upper and lower case are the same), the higher priority wins. The default is 0.
 4. With equal priority, the mod whose id comes first in the alphabet wins.
 5. Loading order never matters. The loser stays on the list and takes over if the winner is removed.
 6. Admins see the entry, the winner, every loser and why.

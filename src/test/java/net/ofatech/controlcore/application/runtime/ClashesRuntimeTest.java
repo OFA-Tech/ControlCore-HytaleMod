@@ -111,6 +111,21 @@ class ClashesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void upperAndLowerCaseAreTheSameId() {
+        races.put("night-addon", "Vampires:Lord", 0, "night");
+        Subscription blood = races.put("blood-addon", " vampires:lord", 0, "blood");
+
+        assertThat(clashes.list()).extracting(Clash::entryId).containsExactly(LORD);
+        assertThat(races.find("VAMPIRES:LORD")).contains("blood");
+        assertThat(races.all()).containsOnlyKeys(LORD);
+        assertThat(clashes.<String>table("HelixCore:Races", Text.of("Races")).find(LORD))
+                .contains("blood");
+
+        blood.close();
+        assertThat(races.find(LORD)).contains("night");
+    }
+
+    @Test
     void badInputIsRefused() {
         assertThatThrownBy(() -> clashes.table("races", Text.of("Races"))).isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> races.put(" ", LORD, 0, "x")).isInstanceOf(DomainException.class);

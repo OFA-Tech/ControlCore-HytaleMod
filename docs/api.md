@@ -342,9 +342,10 @@ Subscription entry = races.put("vampires", "vampires:lord", 0, lord);   // modId
 Optional<Race> race = races.find("vampires:lord");
 ```
 
-When two mods put the same id, the higher priority wins, then the mod id that comes first in the alphabet. Loading order
-never matters, and an entry is taken as a whole. The same mod putting an id again replaces its own entry. Closing `entry`
-takes it out, and the next mod in line takes over. Look entries up when you need them instead of keeping them.
+When two mods put the same id, the higher priority wins, then the mod id that comes first in the alphabet. Upper and
+lower case are the same in ids, and `all()` and `list()` give them in lower case. Loading order never matters, and an
+entry is taken as a whole. The same mod putting an id again replaces its own entry. Closing `entry` takes it out, and the
+next mod in line takes over. Look entries up when you need them instead of keeping them.
 
 Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
 `actingFor(playerId)` for one player's rights.
