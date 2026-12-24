@@ -222,7 +222,7 @@ public sealed interface HubElement {
     record Paragraph(String id, Text text) implements HubElement {}
     record Fact(String id, Text label, Text value) implements HubElement {}
     record Progress(String id, Text label, double value, double max) implements HubElement {}
-    record Card(String id, Text title, Text corner, Text body, Mark mark, Accent accent, Optional<HubButton> button) implements HubElement {}
+    record Card(String id, Text title, Text corner, Text body, Mark mark, Text state, Accent accent, Optional<HubButton> button) implements HubElement {}
     record CardGrid(String id, List<Card> cards, OptionalInt total, Map<String, List<HubElement>> details) implements HubElement {}
     record Items(String id, List<Text> lines) implements HubElement {}
     record Buttons(String id, List<HubButton> buttons) implements HubElement {}
@@ -252,7 +252,7 @@ public interface HubPagesApi {                                 // hub().pages()
 }
 ```
 
-The accent is decoration only: state is always also said by `Mark` or in words. Every public hub record, in this task and
+The accent is decoration only. A card's `state` is its mark in words and is always drawn with it; a mark without words is refused. Every public hub record, in this task and
 later ones, has static factory methods (`Card.of(id, title, body)`, then `withAccent`, `withMark`, `withButton`). The docs
 and examples use only those, so a later field does not break addons.
 

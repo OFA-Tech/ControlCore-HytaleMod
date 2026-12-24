@@ -172,12 +172,7 @@ public final class ControlPanelService implements ControlPanelApi {
                 pages -> HubMenu.tab(pageId)
                         .filter(pages::contains)
                         .map(Result::success)
-                        .orElseGet(() -> Result.failure(Error.notFound(
-                                "Hub.UnknownPage",
-                                Text.key(
-                                                "controlcore.errors.hub.unknown_page",
-                                                "There is no page {page} that you can open.")
-                                        .with("page", pageId)))));
+                        .orElseGet(() -> HubMenu.unknownPage(pageId)));
     }
 
     private ControlPanelTab startPage(PlayerId player, List<ControlPanelTab> pages) {

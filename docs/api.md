@@ -428,6 +428,7 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
 `CompletableFuture<Result<String>>` because the zip is copied in the background, `pendingRestore`, `cancelRestore`). `server()` also restarts: `restart(delay, reason)`, `cancelRestart()`,
 `restartStatus()`. Both have `actingFor(playerId)`; the nodes are `ofatech.controlcore.backups` and
 `ofatech.controlcore.restart`. `HistoryApi.Kind.BACKUP` is new.
+
 ## The hub (API 2.8.0)
 
 `/cc-hub` opens the panel for every player, with the pages that player may see. `api.hub()` does the same from code:
@@ -443,6 +444,32 @@ api.events().subscribe(HubPageOpened.class, event -> log(event.player() + " open
 - `refresh` draws the page again. Text the player typed but did not save is lost, so call it after a change, not on a timer.
 - `refresh` and `close` answer `Hub.NotOpen` if the player does not have the hub open.
 - The page the hub opens on is the preference `controlcore:panel-start-tab`: `Home`, `Last page used` or one page.
+
+### Pages from your mod
+
+A mod says what is on its page and ControlCore draws it:
+
+```java
+HubPage clan = HubPage.of("vampires:clan", Text.of("Clan"), player -> List.of(
+                Heading.of("title", Text.of("Your clan")),
+                Card.of("lord", Text.of("Lord"), Text.of("Leads the clan."))
+                        .withMark(Mark.LOCKED, Text.of("Needs level 5"))
+                        .withAccent(Accent.RED)))
+        .onlyFor(player -> isVampire(player));
+Subscription page = api.hub().pages().register("vampires", 0, clan);
+```
+
+- Make every record with its factory (`Card.of`, then `withMark` and so on), not with `new`, so a later field does not
+  break your mod.
+- A card's colour is optional and only decoration. Its mark is always shown in words too: ControlCore's own (Active, Done,
+  Locked) or yours.
+- Each element, card and button id is used once per page, what a card opens included. A page that uses one twice gives
+  `Hub.DuplicateElement`.
+- `onlyFor` is asked every time the page is read. A page the player may not see and one that does not exist give the same
+  `Hub.UnknownPage`.
+- Two mods with the same page id follow the clash rule: the higher priority wins, then the mod id that comes first.
+- Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
+  and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.
 
 ## Using it from another mod
 

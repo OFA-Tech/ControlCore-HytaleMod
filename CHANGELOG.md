@@ -8,6 +8,8 @@ API 2.8.0, additions only.
 
 - **`/cc-hub` opens the panel for every player**, with the pages they may see, or one page with `--page=`. Mods can do the
   same (`hub()`) and hear when a player opens or leaves a page.
+- **Mods can describe their own hub pages** (`hub().pages()`) from ready-made parts such as cards, bars, buttons and
+  sliders. Admins can hide, pin and move each one. The panel does not draw them yet.
 - **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
 
 ### Changed

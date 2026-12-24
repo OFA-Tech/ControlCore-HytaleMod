@@ -9,6 +9,8 @@ import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 
 public final class HubMenu {
 
@@ -63,6 +65,14 @@ public final class HubMenu {
         return ORDER.stream()
                 .filter(tab -> id(tab).equalsIgnoreCase(id.strip()))
                 .findFirst();
+    }
+
+    /** The same answer for a page that is hidden and one that does not exist. */
+    public static <T> Result<T> unknownPage(String pageId) {
+        return Result.failure(Error.notFound(
+                "Hub.UnknownPage",
+                Text.key("controlcore.errors.hub.unknown_page", "There is no page {page} that you can open.")
+                        .with("page", pageId)));
     }
 
     public static MenuEntry entry(ControlPanelTab tab, int count) {

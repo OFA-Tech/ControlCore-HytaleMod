@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hub;
 import com.google.auto.service.AutoService;
 import java.util.Optional;
 import net.ofatech.controlcore.api.HubApi;
+import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -17,8 +18,10 @@ public final class HubApiService implements HubApi {
     private final ControlPanelService panel;
     private final ControlPanelView view;
     private final HubSessions sessions;
+    private final HubPages pages;
 
-    public HubApiService(ControlPanelService panel, ControlPanelView view, HubSessions sessions) {
+    public HubApiService(ControlPanelService panel, ControlPanelView view, HubSessions sessions, HubPages pages) {
+        this.pages = pages;
         this.panel = panel;
         this.view = view;
         this.sessions = sessions;
@@ -50,6 +53,11 @@ public final class HubApiService implements HubApi {
     @Override
     public Optional<String> openPage(PlayerId player) {
         return sessions.openPage(Guard.notNull(player, "player"));
+    }
+
+    @Override
+    public HubPagesApi pages() {
+        return pages;
     }
 
     private static Result<Void> notOpen() {

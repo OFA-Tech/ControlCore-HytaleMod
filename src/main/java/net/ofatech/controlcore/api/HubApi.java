@@ -50,4 +50,11 @@ public interface HubApi {
      * @return the page's id; empty if the hub is not open
      */
     Optional<String> openPage(PlayerId player);
+
+    /**
+     * The pages that mods add.
+     *
+     * @return the pages API
+     */
+    HubPagesApi pages();
 }
