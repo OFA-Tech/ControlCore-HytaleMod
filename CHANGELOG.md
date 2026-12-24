@@ -15,6 +15,11 @@ API 2.7.0, additions only.
   damaged one was kept. Until now only the server log said so.
 - **Mods can send their own events** (`events().publish(event)`) to every mod that listens. ControlCore's own events, such
   as `SettingChanged`, are refused, so no mod can fake a change.
+- **One rule when two mods add the same thing** (`clashes()`): a mod keeps what others can add in a table, and for each id the
+  higher priority wins, then the mod id that comes first in the alphabet, whatever the loading order. The loser takes over
+  if the winner is removed. Admins see every clash with both mods' names on the Health tab and with `/cc-clashes`, and the
+  log has one line for each.
+- **`ServerStarted` event**, sent once when the server has finished starting.
 
 ### Fixed
 

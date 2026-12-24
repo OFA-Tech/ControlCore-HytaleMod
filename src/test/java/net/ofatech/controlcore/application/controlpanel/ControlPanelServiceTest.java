@@ -349,6 +349,11 @@ class ControlPanelServiceTest {
                                 policy,
                                 changes,
                                 log),
+                        new net.ofatech.controlcore.application.clashes.ClashesService(
+                                new net.ofatech.controlcore.application.settings.ModNames(),
+                                policy,
+                                TestTexts.of(registry, players),
+                                log),
                         policy,
                         TestTexts.of(registry, players),
                         new FakeClock(),

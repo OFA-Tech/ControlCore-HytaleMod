@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.ComponentRegistryProxy;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.event.EventRegistry;
+import com.hypixel.hytale.server.core.event.events.BootEvent;
 import com.hypixel.hytale.server.core.event.events.player.AddPlayerToWorldEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
@@ -12,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
+import net.ofatech.controlcore.domain.event.ServerStarted;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Ids;
 
@@ -29,6 +31,7 @@ public final class HytaleGameEvents {
     }
 
     public void register() {
+        registry.register(BootEvent.class, (BootEvent event) -> publisher.publish(new ServerStarted()));
         registry.registerGlobal(PlayerReadyEvent.class, (PlayerReadyEvent event) -> onReady(event));
         registry.register(PlayerDisconnectEvent.class, (PlayerDisconnectEvent event) -> onDisconnect(event));
         entities.registerSystem(new GameModeChangeSystem(publisher));

@@ -225,4 +225,12 @@ public interface ControlCoreApi {
      * @since API 2.7.0
      */
     SavesApi saves();
+
+    /**
+     * Tables several mods add to, with one rule for two mods adding the same id.
+     *
+     * @return the clashes API
+     * @since API 2.7.0
+     */
+    ClashesApi clashes();
 }

@@ -37,6 +37,7 @@ class ParityDocTest extends RuntimeTestBase {
             "settings().onAnyChange",
             "players().rights",
             "permissions().has",
+            "clashes().table",
             "saves().file",
             "saves().player",
             "notifications().message",

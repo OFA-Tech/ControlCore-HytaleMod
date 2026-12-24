@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import net.ofatech.controlcore.api.Clash;
 import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
+import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -51,6 +53,7 @@ public final class DiagnosticsService {
     private final ReportWriter reports;
     private final ModsEditor mods;
     private final SaveAdmin saves;
+    private final ClashesService clashes;
     private final SettingPermissionPolicy policy;
     private final Texts texts;
     private final Clock clock;
@@ -62,6 +65,7 @@ public final class DiagnosticsService {
             ReportWriter reports,
             ModsEditor mods,
             SaveAdmin saves,
+            ClashesService clashes,
             SettingPermissionPolicy policy,
             Texts texts,
             Clock clock,
@@ -71,6 +75,7 @@ public final class DiagnosticsService {
         this.reports = reports;
         this.mods = mods;
         this.saves = saves;
+        this.clashes = clashes;
         this.policy = policy;
         this.texts = texts;
         this.clock = clock;
@@ -103,7 +108,7 @@ public final class DiagnosticsService {
     }
 
     public List<Section> sections(Translator tr) {
-        return List.of(server(tr), worlds(tr), mods(tr), saves(tr), problems(tr));
+        return List.of(server(tr), worlds(tr), mods(tr), saves(tr), clashes(tr), problems(tr));
     }
 
     public Result<String> writeReport(Optional<PlayerId> who, Translator tr) {
@@ -288,6 +293,17 @@ public final class DiagnosticsService {
             lines.add(new Line(copy.modId(), saves.describe(copy, fileName(copy.save()), tr), false, copy.id()));
         }
         return new Section(tr.t("controlcore.diagnostics.section.saves"), lines);
+    }
+
+    private Section clashes(Translator tr) {
+        List<Line> lines = new ArrayList<>();
+        for (Clash clash : clashes.list(Optional.empty())) {
+            lines.add(new Line(tr.translate(clash.tableName()), clashes.describe(clash, tr), true));
+        }
+        if (lines.isEmpty()) {
+            lines.add(line(tr, "clashes", tr.t("controlcore.clashes.none"), false));
+        }
+        return new Section(tr.t("controlcore.diagnostics.section.clashes"), lines);
     }
 
     private static String fileName(String save) {

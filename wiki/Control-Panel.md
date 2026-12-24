@@ -249,6 +249,9 @@ A damaged save is listed too, until the server restarts: it was kept under the n
 empty one. A damaged player save is kept inside `players.json`, under the key shown. A mod's file and its copies are listed
 only after the mod has opened that file since the server started.
 
+**Clashes** lists what more than one mod added under the same id, with the mod whose version is used and why: the higher
+priority, or else the mod id that comes first in the alphabet. From chat or the console: `/cc-clashes`.
+
 Admins and players with `ofatech.controlcore.restart` also get a **Restart** row at the top: pick a countdown and press
 Restart twice; while it counts down it shows "Restarting in 0:42" and **Cancel restart**. The same button is in the
 restart banner when changes wait for a restart. The server only comes back if the host starts it again automatically,

@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.runtime;
 
 import net.ofatech.controlcore.api.AnnouncementsApi;
 import net.ofatech.controlcore.api.BackupsApi;
+import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.DefaultsApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
@@ -27,4 +28,5 @@ public record ServerApis(
         ServerApi server,
         AnnouncementsApi announcements,
         BackupsApi backups,
-        SavesApi saves) {}
+        SavesApi saves,
+        ClashesApi clashes) {}

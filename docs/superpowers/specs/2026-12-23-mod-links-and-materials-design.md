@@ -180,6 +180,7 @@ The rule, for all four mods:
 public interface ClashesApi {                                  // api.clashes()
     <T> AddonTable<T> table(String id, Text name);             // "helixcore:races", "Races"
     List<Clash> list();
+    ClashesApi actingFor(PlayerId player);                     // the list: admins only
 }
 
 public interface AddonTable<T> {
@@ -188,7 +189,9 @@ public interface AddonTable<T> {
     Map<String, T> all();                                      // the winners, by id
 }
 
-public record Clash(String tableId, Text tableName, String entryId, String winner, List<String> losers, boolean byPriority) {}
+public record Clash(String tableId, Text tableName, String entryId, Contender winner, List<Contender> losers) {
+    public record Contender(String modId, int priority) {}     // so every loser has its own reason
+}
 ```
 
 Clashes found while the server starts are logged once after `BootEvent`, later ones when they happen:

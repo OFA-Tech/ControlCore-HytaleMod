@@ -334,6 +334,21 @@ A damaged save is kept under another name and starts empty; `state()` is then `D
 Admins see all of these and the copies on the Health tab. `protectedSaves()`, `damagedSaves()`, `copies()` and
 `deleteCopy(id)` give the same, with `actingFor(playerId)` for one player's rights. `HistoryApi.Kind.SAVE` is new.
 
+## Tables other mods add to (API 2.7.0)
+
+```java
+AddonTable<Race> races = api.clashes().table("mymod:races", Text.of("Races"));
+Subscription entry = races.put("vampires", "vampires:lord", 0, lord);   // modId, id, priority, entry
+Optional<Race> race = races.find("vampires:lord");
+```
+
+When two mods put the same id, the higher priority wins, then the mod id that comes first in the alphabet. Loading order
+never matters, and an entry is taken as a whole. The same mod putting an id again replaces its own entry. Closing `entry`
+takes it out, and the next mod in line takes over. Look entries up when you need them instead of keeping them.
+
+Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
+`actingFor(playerId)` for one player's rights.
+
 ## Player data, permission checks and fast keys (API 2.6.0)
 
 The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,
