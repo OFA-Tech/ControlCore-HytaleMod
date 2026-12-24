@@ -37,8 +37,9 @@
 
 ### Task 1: Format and wrapper
 
-**Files:** Create `J/api/SaveFormat.java`, `J/api/Save.java`, `J/application/saves/SaveText.java`. Test
-`T/api/SaveFormatTest.java`, `T/application/saves/SaveTextTest.java`.
+**Files:** Create `J/api/SaveFormat.java`, `J/api/Save.java`, the port `J/domain/ports/config/SaveText.java` and
+`J/infrastructure/persistence/GsonSaveText.java` (`ArchitectureTest` allows Gson only in infrastructure). Test
+`T/api/SaveFormatTest.java`, `T/infrastructure/persistence/GsonSaveTextTest.java`.
 
 **Interfaces:** `SaveFormat.version(int)`, `upgrade(int, UnaryOperator<String>)`, `current()`, `step(int)`, `check()`.
 `SaveText.wrap(int version, String json)`, `SaveText.read(String text)` returning `Found(int version, String body, boolean json)`
