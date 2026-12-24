@@ -230,6 +230,11 @@ Group {
         @Text = %controlcore.ui.players.openInventory;
         Anchor: (Width: 170, Height: 32, Right: 6);
       }
+
+      $C.@SmallSecondaryTextButton #FromMods {
+        @Text = %controlcore.ui.hub.extras;
+        Anchor: (Width: 170, Height: 32);
+      }
     }
   }
 }

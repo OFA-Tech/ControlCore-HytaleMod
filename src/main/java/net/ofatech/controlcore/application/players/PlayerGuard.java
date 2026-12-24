@@ -33,7 +33,7 @@ public final class PlayerGuard {
         return may(who, NODE) || bans.mayManage(who);
     }
 
-    boolean mayInspect(Optional<PlayerId> who) {
+    public boolean mayInspect(Optional<PlayerId> who) {
         return may(who, NODE);
     }
 

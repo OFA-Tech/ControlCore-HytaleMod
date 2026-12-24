@@ -19,6 +19,8 @@ API 2.8.0, additions only.
 - **Admins can put command buttons on Home**: `/cc-shortcuts`, `/cc-shortcut-add`, `/cc-shortcut-edit` and
   `/cc-shortcut-remove`, or `hub().shortcuts()`. A button runs its command as the admin who presses it and can ask for a
   second press. Changes are in History.
+- **Mods can show facts and buttons about a player** (`hub().profile()`), behind **From other mods** on that player's
+  Details.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
 - **Mods can ask a player something that waits for an answer**, such as an invitation. It is saved with the player and can
   run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it.

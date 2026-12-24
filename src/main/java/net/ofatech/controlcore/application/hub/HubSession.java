@@ -46,6 +46,7 @@ public final class HubSession implements HubView {
     private final PlayerId player;
     private final HubPages pages;
     private final HomePage home;
+    private final ProfileFactsService profiles;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -60,6 +61,7 @@ public final class HubSession implements HubView {
             PlayerId player,
             HubPages pages,
             HomePage home,
+            ProfileFactsService profiles,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
@@ -67,6 +69,7 @@ public final class HubSession implements HubView {
         this.player = player;
         this.pages = pages;
         this.home = home;
+        this.profiles = profiles;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -88,6 +91,7 @@ public final class HubSession implements HubView {
         cameFromModHub = false;
         show(HubMenu.tab(id)
                 .map(HubMenu::id)
+                .or(() -> HubMenu.profileOf(id).map(shown -> HubMenu.profile(shown.toString())))
                 .or(() -> pages.find(player, id).map(added -> added.page().id()))
                 .orElse(id));
         return view("");
@@ -108,6 +112,10 @@ public final class HubSession implements HubView {
 
     @Override
     public boolean hasExtras(String id) {
+        Optional<PlayerId> profile = HubMenu.profileOf(id);
+        if (profile.isPresent()) {
+            return profiles.find(player, profile.get()).isPresent();
+        }
         return HubMenu.tab(id)
                 .filter(tab -> !isDrawnHere(tab))
                 // First, because mayOpen builds the whole panel content and nearly no page has extensions.
@@ -152,6 +160,14 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, HOME, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick()));
         }
+        Optional<PlayerId> profile = HubMenu.profileOf(pageId);
+        if (profile.isPresent()) {
+            return profiles.find(player, profile.get())
+                    .map(shown -> new Page(
+                            profiles.title(profile.get()),
+                            Result.success(new HubContent(shown.elements(), Map.of())),
+                            shown.onClick()));
+        }
         if (showsExtras()) {
             return HubMenu.tab(pageId)
                     .filter(tab -> hasExtras(pageId))
@@ -168,7 +184,12 @@ public final class HubSession implements HubView {
     }
 
     private boolean showsExtras() {
-        return HubMenu.tab(pageId).filter(tab -> !isDrawnHere(tab)).isPresent();
+        return pageBelow().filter(tab -> !isDrawnHere(tab)).isPresent();
+    }
+
+    /** The built-in page that this one belongs to. */
+    private Optional<ControlPanelTab> pageBelow() {
+        return HubMenu.profileOf(pageId).isPresent() ? Optional.of(ControlPanelTab.PLAYERS) : HubMenu.tab(pageId);
     }
 
     /** Home and the Mod Hub are drawn from elements, so what mods add to them is on the page itself. */
@@ -280,7 +301,7 @@ public final class HubSession implements HubView {
 
     /** From a page that is gone; what mods add to a built-in page leads back to that page. */
     private View leave(String notice) {
-        Optional<ControlPanelTab> builtIn = HubMenu.tab(pageId).filter(mayOpen);
+        Optional<ControlPanelTab> builtIn = pageBelow().filter(mayOpen);
         return builtIn.isPresent() ? goTo(builtIn.get(), notice) : close(notice.isEmpty() ? gone() : notice);
     }
 

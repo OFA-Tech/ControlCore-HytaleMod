@@ -3,10 +3,13 @@ package net.ofatech.controlcore.application.hub;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Error;
@@ -27,6 +30,7 @@ public final class HubMenu {
             ControlPanelTab.HEALTH,
             ControlPanelTab.AUTOMATION,
             ControlPanelTab.MOD_HUB);
+    private static final String PROFILE = "controlcore:profile/";
     private static final Comparator<MenuEntry> BY_ORDER =
             Comparator.comparingInt(MenuEntry::order).thenComparing(MenuEntry::id);
 
@@ -64,6 +68,23 @@ public final class HubMenu {
         return ORDER.stream()
                 .filter(tab -> id(tab).equalsIgnoreCase(id.strip()))
                 .findFirst();
+    }
+
+    /** The page with what mods show about one player. */
+    public static String profile(String playerId) {
+        return PROFILE + playerId;
+    }
+
+    static Optional<PlayerId> profileOf(String pageId) {
+        String id = pageId.strip().toLowerCase(Locale.ROOT);
+        if (!id.startsWith(PROFILE)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(PlayerId.of(UUID.fromString(id.substring(PROFILE.length()))));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     /** The same answer for a page that is hidden and one that does not exist. */

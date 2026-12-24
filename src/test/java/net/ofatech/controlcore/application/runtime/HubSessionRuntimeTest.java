@@ -12,6 +12,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.hub.HomePage;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
+import net.ofatech.controlcore.application.hub.ProfileFactsService;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -71,6 +72,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                 player.id(),
                 pages,
                 (HomePage) ControlCoreApi.get().hub().home(),
+                (ProfileFactsService) ControlCoreApi.get().hub().profile(),
                 builtIn::contains,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

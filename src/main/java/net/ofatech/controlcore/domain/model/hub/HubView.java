@@ -45,7 +45,7 @@ public interface HubView {
 
     View back();
 
-    /** Whether mods add something to this built-in page for this player. */
+    /** Whether mods add something to this built-in page, or to this player's profile, for the player who looks. */
     boolean hasExtras(String pageId);
 
     /**

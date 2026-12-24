@@ -427,7 +427,9 @@ class ControlPanelServiceTest {
                                 new net.ofatech.controlcore.application.hub.HubExtensions(
                                         clashes, registry, modNames, log),
                                 log),
-                        home));
+                        home,
+                        new net.ofatech.controlcore.application.hub.ProfileFactsService(
+                                clashes, modNames, log, guard, directory)));
     }
 
     @Test

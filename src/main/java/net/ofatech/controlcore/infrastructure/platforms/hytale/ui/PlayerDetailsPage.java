@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -114,7 +115,7 @@ final class PlayerDetailsPage {
         commands.set(ROOT + " #SaveRule.Visible", unsaved());
     }
 
-    void build(UICommandBuilder commands, UIEventBuilder events) {
+    void build(UICommandBuilder commands, UIEventBuilder events, boolean fromMods) {
         PlayersView.Profile shown = profile.orElseThrow();
         commands.append(BODY, look.layout("PlayerProfile.ui"));
         commands.set(ROOT + " #Uuid.Text", shown.entry().id());
@@ -134,6 +135,13 @@ final class PlayerDetailsPage {
                 new EventData()
                         .append(PanelAction.KEY, OPEN_INVENTORY)
                         .append(PanelAction.ID, shown.entry().id()));
+        commands.set(ROOT + " #FromMods.Visible", fromMods);
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                ROOT + " #FromMods",
+                new EventData()
+                        .append(PanelAction.KEY, HubPageTab.OPEN)
+                        .append(PanelAction.ID, HubMenu.profile(shown.entry().id())));
         buildRule(commands, events);
         showRule(commands);
 

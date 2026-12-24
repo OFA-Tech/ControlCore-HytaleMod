@@ -178,7 +178,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 : Optional.empty();
         this.historyMode = historyTab.isPresent() ? HistoryMode.CHANGES : HistoryMode.SNAPSHOTS;
         this.playersTab = shownSections.includeServerSettings()
-                ? content.players().map(view -> new PlayersTab(look, view, content.maintenance(), tr, hooks, log))
+                ? content.players()
+                        .map(view -> new PlayersTab(look, view, content.hub(), content.maintenance(), tr, hooks, log))
                 : Optional.empty();
         this.backupsTab = shownSections.includeServerSettings()
                 ? content.backups().map(view -> new BackupsTab(look, view, tr, hooks))

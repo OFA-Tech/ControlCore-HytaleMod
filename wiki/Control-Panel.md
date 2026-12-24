@@ -105,6 +105,7 @@ Buttons on each row:
   - **Open inventory** (needs `ofatech.controlcore.players.inventory`) shows their hotbar, storage, backpack, armor and
     utility slots, in that order, in the game's own window. It is live and look only: nothing can be taken, added or
     moved. Both of you must be online in the same world, and it closes when either leaves it.
+- **From other mods** on Details opens what mods show about that player. It is only there when a mod has something.
 - **Game mode** switches the player between Adventure and Creative. The player gets a toast, and History keeps the
   change so it can be rolled back.
 - **Teleport to** takes you to the player, **Bring** brings them to you (also across worlds).

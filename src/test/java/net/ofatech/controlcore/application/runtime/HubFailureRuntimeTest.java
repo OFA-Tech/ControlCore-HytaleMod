@@ -9,6 +9,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.hub.HomePage;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
+import net.ofatech.controlcore.application.hub.ProfileFactsService;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -46,6 +47,7 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
                 player.id(),
                 pages,
                 (HomePage) ControlCoreApi.get().hub().home(),
+                (ProfileFactsService) ControlCoreApi.get().hub().profile(),
                 tab -> false,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

@@ -18,6 +18,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
+import net.ofatech.controlcore.application.hub.HubMenu;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.server.MaintenanceView;
@@ -76,6 +78,7 @@ final class PlayersTab {
 
     private final Look look;
     private final PlayersView view;
+    private final HubView hub;
     private final Optional<MaintenanceView> maintenance;
     private final Translator tr;
     private final Host host;
@@ -94,7 +97,15 @@ final class PlayersTab {
     private boolean stale;
     private long lastTyped;
 
-    PlayersTab(Look look, PlayersView view, Optional<MaintenanceView> maintenance, Translator tr, Host host, Log log) {
+    PlayersTab(
+            Look look,
+            PlayersView view,
+            HubView hub,
+            Optional<MaintenanceView> maintenance,
+            Translator tr,
+            Host host,
+            Log log) {
+        this.hub = hub;
         this.look = look;
         this.view = view;
         this.maintenance = maintenance;
@@ -352,7 +363,7 @@ final class PlayersTab {
         if (profile.isOpen()) {
             PlayersView.Entry entry = profile.entry().orElseThrow();
             commands.set("#PlayerDetailsTitle.Text", entry.name().isEmpty() ? nameOf(entry.id()) : entry.name());
-            profile.build(commands, events);
+            profile.build(commands, events, hub.hasExtras(HubMenu.profile(entry.id())));
             showPlayer(commands, PlayerDetailsPage.ROOT, entry);
             if (heads) {
                 showPicture(PlayerDetailsPage.ROOT, PlayerHeads.Kind.FULL, entry.name(), built);

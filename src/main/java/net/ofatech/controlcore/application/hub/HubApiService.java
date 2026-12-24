@@ -6,6 +6,7 @@ import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.api.HubPagesApi;
+import net.ofatech.controlcore.api.HubProfileApi;
 import net.ofatech.controlcore.api.HubShortcutsApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
@@ -26,6 +27,7 @@ public final class HubApiService implements HubApi {
     private final HubPages pages;
     private final WaitingService waiting;
     private final HomePage home;
+    private final ProfileFactsService profiles;
     private final HubShortcuts shortcuts;
 
     public HubApiService(
@@ -35,10 +37,12 @@ public final class HubApiService implements HubApi {
             HubPages pages,
             WaitingService waiting,
             HomePage home,
+            ProfileFactsService profiles,
             ShortcutService shortcuts,
             PlayerDirectory directory) {
         this.shortcuts = new HubShortcuts(shortcuts, directory, Optional.empty());
         this.home = home;
+        this.profiles = profiles;
         this.waiting = waiting;
         this.pages = pages;
         this.panel = panel;
@@ -87,6 +91,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubHomeApi home() {
         return home;
+    }
+
+    @Override
+    public HubProfileApi profile() {
+        return profiles;
     }
 
     @Override

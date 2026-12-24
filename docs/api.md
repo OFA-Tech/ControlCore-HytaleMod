@@ -534,6 +534,25 @@ api.hub().home().register("vampires", 0, HomeCard.of(
 - A card that fails shows an error of its own. The other cards stay.
 - `hub().extensions()` on `controlcore:home` adds other elements below the cards.
 
+### Facts about a player
+
+```java
+api.hub().profile().register("vampires", 0, ProfileFacts.of(
+                "vampires:blood", (viewer, shown) -> List.of(
+                        Fact.of("vampires-blood", Text.of("Blood"), Text.of(bloodOf(shown) + " / 100")),
+                        Buttons.of("vampires-row", HubButton.of("vampires-refill", Text.of("Refill")))))
+        .onClick((click, shown) -> refill(shown)));
+```
+
+- They are on a page of their own behind **From other mods** on the player's Details. The button only shows when a mod has
+  something for this viewer and this player.
+- `content` gets the player who looks and then the player shown, who may be offline. `onClick` gets the click, with the
+  player who pressed, and then the player shown.
+- Only players who may open Details see them. That is checked again on every click.
+- All mods share this page, so start element and button ids with your mod's name. Facts that fail, or that repeat an id,
+  show an error of their own; the others stay.
+- The page's id is `controlcore:profile/<uuid>`, for `hub().open` and `HubReply.opening`.
+
 ### Shortcuts on Home
 
 `hub().shortcuts()` has the command buttons that admins see on Home.

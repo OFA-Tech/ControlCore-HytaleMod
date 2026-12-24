@@ -382,7 +382,10 @@ show. A failing mod then cannot disturb pages such as Health or Players. `Contro
 
 **Interfaces:**
 - Produces: `record ProfileFacts(String id, int order, BiFunction<PlayerId, PlayerId, List<HubElement>> content,
-  Function<HubClick, HubReply> onClick)`. The first player is the viewer, the second is the one shown.
+  BiFunction<HubClick, PlayerId, HubReply> onClick)`. In `content` the first player is the viewer, the second is the one
+  shown. `onClick` gets the shown player too: a click only names who pressed, so the mod could not tell whose profile it was.
+- They are not under the existing facts but on a page of their own, `controlcore:profile/<uuid>`, behind "From other mods"
+  on Details, like what mods add to other built-in pages. It needs the right to open Details, not only the Players page.
 - Produces: `record Shortcut(String name, String command, boolean confirm)`. `hub().shortcuts()` has `list()`,
   `add(Shortcut)`, `edit(String name, Shortcut)`, `remove(String name)`, `run(PlayerId player, String name)` and
   `actingFor(PlayerId player)`.

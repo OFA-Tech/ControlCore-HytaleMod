@@ -73,6 +73,13 @@ public interface HubApi {
     HubHomeApi home();
 
     /**
+     * What mods show about a player on the Details page.
+     *
+     * @return the profile API
+     */
+    HubProfileApi profile();
+
+    /**
      * The command buttons that admins have on Home.
      *
      * @return the shortcuts API

@@ -27,9 +27,12 @@ public final class HubSessions {
     private final PlayerData data;
     private final HubPages pages;
     private final HomePage home;
+    private final ProfileFactsService profiles;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
-    public HubSessions(EventPublisher publisher, PlayerData data, HubPages pages, HomePage home) {
+    public HubSessions(
+            EventPublisher publisher, PlayerData data, HubPages pages, HomePage home, ProfileFactsService profiles) {
+        this.profiles = profiles;
         this.home = home;
         this.pages = pages;
         this.publisher = publisher;
@@ -46,7 +49,7 @@ public final class HubSessions {
 
     /** The pages of mods for one panel that is about to open. */
     public HubView start(PlayerId player, Predicate<ControlPanelTab> mayOpen, SettingsEditor settings, Translator tr) {
-        return new HubSession(player, pages, home, mayOpen, settings, tr, publisher);
+        return new HubSession(player, pages, home, profiles, mayOpen, settings, tr, publisher);
     }
 
     /**
