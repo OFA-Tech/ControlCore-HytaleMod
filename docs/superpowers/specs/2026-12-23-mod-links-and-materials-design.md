@@ -348,6 +348,8 @@ All seven were approved as recommended on 2026-12-24.
 
 ## Later stage: elements and materials
 
+Replaced by `2026-12-24-materials-design.md`.
+
 Kept from the first draft so nothing is lost. It gets its own design. It should come before TechnicalCore's item and
 liquid lines and before any recipe that two mods share.
 
