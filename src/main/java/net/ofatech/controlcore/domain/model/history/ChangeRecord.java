@@ -30,7 +30,8 @@ public record ChangeRecord(
         MAINTENANCE,
         ANNOUNCEMENT,
         BACKUP,
-        SAVE
+        SAVE,
+        SHORTCUT
     }
 
     public enum Source {

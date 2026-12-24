@@ -24,11 +24,12 @@ import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-/** The cards on Home, and what waits for the player's answer under them. */
+/** The cards on Home, and under them the admins' shortcuts and what waits for the player's answer. */
 public final class HomePage implements HubHomeApi {
 
     private record Owner(String modId, String cardId) {}
@@ -47,6 +48,7 @@ public final class HomePage implements HubHomeApi {
     private final Log log;
     private final Texts texts;
     private final WaitingService waiting;
+    private final ShortcutService shortcuts;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
     public HomePage(
@@ -55,7 +57,9 @@ public final class HomePage implements HubHomeApi {
             Log log,
             Texts texts,
             WaitingService waiting,
+            ShortcutService shortcuts,
             AdminCards adminCards) {
+        this.shortcuts = shortcuts;
         this.table = clashes.table("controlcore:hub-home", Text.key("controlcore.hub.home.cards", "Cards on Home"));
         this.modNames = modNames;
         this.log = log;
@@ -114,6 +118,13 @@ public final class HomePage implements HubHomeApi {
         if (!cards.isEmpty()) {
             elements.add(HubElement.CardGrid.of("cards", cards));
         }
+        List<HubButton> commands = shortcuts.list(Optional.of(player)).stream()
+                .map(shortcut -> draw(player, shortcut, actions))
+                .toList();
+        if (!commands.isEmpty()) {
+            elements.add(HubElement.Heading.of("shortcuts", Text.key("controlcore.hub.shortcuts", "Shortcuts")));
+            elements.add(HubElement.Buttons.of("shortcut-buttons", commands.toArray(HubButton[]::new)));
+        }
         List<WaitingItem> items = waiting.of(player);
         if (!items.isEmpty()) {
             elements.add(HubElement.Heading.of("waiting", Text.key("controlcore.hub.home.waiting", "Waiting for you")));
@@ -148,6 +159,21 @@ public final class HomePage implements HubHomeApi {
         return added.code()
                 .ask("onClick", () -> added.card().onClick().apply(click))
                 .orElseGet(() -> HubReply.of(added.code().problem()));
+    }
+
+    private HubButton draw(PlayerId player, Shortcut shortcut, Map<String, Function<HubClick, HubReply>> actions) {
+        String id = "shortcut:" + shortcut.name();
+        actions.put(
+                id,
+                click -> HubReply.of(shortcuts
+                        .run(player, shortcut.name())
+                        .fold(
+                                done -> Text.key("controlcore.hub.shortcut.ran", "Sent /{command}.")
+                                        .with("command", shortcut.command()),
+                                error -> Text.of(
+                                        texts.forPlayer(Optional.of(player)).error(error)))));
+        HubButton button = HubButton.of(id, Text.of(shortcut.name()));
+        return shortcut.confirm() ? button.dangerous() : button;
     }
 
     private List<HubElement> draw(

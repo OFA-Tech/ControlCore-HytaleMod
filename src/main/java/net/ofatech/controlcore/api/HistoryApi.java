@@ -107,7 +107,13 @@ public interface HistoryApi {
          *
          * @since API 2.7.0
          */
-        SAVE
+        SAVE,
+        /**
+         * A shortcut on Home.
+         *
+         * @since API 2.8.0
+         */
+        SHORTCUT
     }
 
     /** Where a change was made. */

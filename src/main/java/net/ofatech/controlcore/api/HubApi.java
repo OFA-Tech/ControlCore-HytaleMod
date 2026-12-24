@@ -73,6 +73,13 @@ public interface HubApi {
     HubHomeApi home();
 
     /**
+     * The command buttons that admins have on Home.
+     *
+     * @return the shortcuts API
+     */
+    HubShortcutsApi shortcuts();
+
+    /**
      * What waits for a player's answer.
      *
      * @return the waiting API

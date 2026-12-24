@@ -259,6 +259,21 @@ class ControlPanelServiceTest {
                 new FakeClock(),
                 texts,
                 log);
+        var saves = new net.ofatech.controlcore.application.saves.SavesService(
+                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
+                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
+                playerData,
+                List::of,
+                log);
+        var shortcuts = new net.ofatech.controlcore.application.hub.ShortcutService(
+                saves,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile(
+                        java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json")),
+                policy,
+                new RecordingCommandRunner(),
+                changes,
+                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                log);
         var history = new HistoryEditor(
                 changes,
                 registry,
@@ -274,7 +289,8 @@ class ControlPanelServiceTest {
                 new FakeClock(),
                 maintenance,
                 announcements,
-                backups);
+                backups,
+                shortcuts);
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,
@@ -321,12 +337,6 @@ class ControlPanelServiceTest {
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(
                 modNames, policy, TestTexts.of(registry, players), log);
-        var saves = new net.ofatech.controlcore.application.saves.SavesService(
-                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
-                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
-                playerData,
-                List::of,
-                log);
         var diagnostics = new DiagnosticsService(
                 new FakeServerHealth(),
                 List::of,
@@ -361,6 +371,7 @@ class ControlPanelServiceTest {
                         catalog,
                         new FakeClock(),
                         new net.ofatech.controlcore.application.event.DomainEventBus(log)),
+                shortcuts,
                 new net.ofatech.controlcore.application.hub.AdminCards(
                         panelSettings,
                         playerAdmin,

@@ -110,6 +110,10 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-hub [--page=<page>]` | any player | open the hub with every page you may see |
 | `/cc-hub-pages` | admins | list the pages mods add to the hub, and what mods add to other pages |
 | `/cc-hub-page <page> [--enabled=<value>] [--pinned=<value>] [--order=<number>]` | admins | show, hide, pin or move a mod's page, e.g. `/cc-hub-page vampires:clan --pinned=true`; a lower order comes first |
+| `/cc-shortcuts` | admins | list the command buttons that admins have on Home |
+| `/cc-shortcut-add <name> <command> [--confirm=<value>]` | admins | add a button that runs a command as the admin who presses it, e.g. `/cc-shortcut-add "Set day" "time set day"`; use quotes when there are spaces; `--confirm=true` asks for a second press |
+| `/cc-shortcut-edit <name> <command> [--rename=<name>] [--confirm=<value>]` | admins | change one, e.g. `/cc-shortcut-edit "Set day" "time set noon" --rename=Noon` |
+| `/cc-shortcut-remove <name>` | admins | remove one |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -529,6 +533,22 @@ api.hub().home().register("vampires", 0, HomeCard.of(
 - To replace a card, register the same id with a higher priority. Admins see that on the Health tab as a clash.
 - A card that fails shows an error of its own. The other cards stay.
 - `hub().extensions()` on `controlcore:home` adds other elements below the cards.
+
+### Shortcuts on Home
+
+`hub().shortcuts()` has the command buttons that admins see on Home.
+
+```java
+api.hub().shortcuts().add(Shortcut.of("Set day", "time set day"));
+api.hub().shortcuts().add(Shortcut.of("Stop", "stop").withConfirm());   // asks for a second press
+```
+
+- A command always runs as the player who pressed the button, with that player's own rights, never as the server.
+- Only admins see, run and change them. `actingFor(player)` gives the API with one player's rights.
+- A name is used once, whatever its case. `edit` can also change the name.
+- Every change is in History (`HistoryApi.Kind.SHORTCUT`), can be rolled back there, and sends `ShortcutsChanged`.
+- `run` does not ask for a second press; that is only for the button.
+- They are saved in `shortcuts.json` in ControlCore's folder.
 
 ### Asking a player something (waiting items)
 

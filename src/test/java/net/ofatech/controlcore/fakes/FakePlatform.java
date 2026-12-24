@@ -105,6 +105,8 @@ public final class FakePlatform implements Platform {
     public volatile Boolean emptyHandKeys;
 
     public final FakeModCatalog modCatalog = new FakeModCatalog();
+    public final java.nio.file.Path shortcutFile =
+            java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json");
     public final Map<PlayerId, Set<HudPart>> hiddenHud = new ConcurrentHashMap<>();
     public final Set<String> deniedNodes = ConcurrentHashMap.newKeySet();
     public final java.util.Map<PlayerId, java.util.List<String>> deniedNodesFor = new ConcurrentHashMap<>();
@@ -165,6 +167,9 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.WaitingText.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText());
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.ShortcutFile.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile(shortcutFile));
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(Scheduler.class, scheduler);

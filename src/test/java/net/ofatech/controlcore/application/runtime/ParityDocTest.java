@@ -16,6 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.ports.command.ArgSpec;
+import net.ofatech.controlcore.domain.ports.command.ArgType;
 import net.ofatech.controlcore.domain.ports.command.CommandSpec;
 import net.ofatech.controlcore.fakes.FakeCommandRegistrar;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,20 @@ class ParityDocTest extends RuntimeTestBase {
                 }
             }
         }
+    }
+
+    /** Hytale gives such a text everything up to the end of the line, the {@code --name=value} parts included. */
+    @Test
+    void noCommandHasOptionalArgumentsAfterATextThatTakesTheRestOfTheLine() {
+        runtime.setup();
+
+        assertThat(platform.commands.commands.values())
+                .extracting(FakeCommandRegistrar.Registered::spec)
+                .filteredOn(spec ->
+                        spec.args().stream().anyMatch(arg -> arg.required() && arg.type() == ArgType.GREEDY_STRING))
+                .filteredOn(spec -> spec.args().stream().anyMatch(arg -> !arg.required()))
+                .extracting(CommandSpec::name)
+                .isEmpty();
     }
 
     @Test

@@ -267,6 +267,9 @@ the API acts with full rights or a player's through `actingFor`.
 | Add a card to Home, replace, move or remove one | - | - (mods do this) | `hub().home` |
 | See what waits for your answer | Home: Waiting for you; the number on Home in the menu | `/cc-waiting` | `hub().waiting` |
 | Answer something that waits for you | Home: Waiting for you | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
+| See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |
+| Run a shortcut | Home: Shortcuts | - (type the command itself) | `hub().shortcuts` |
+| Add, change or remove a shortcut | - | `/cc-shortcut-add <name> <command>`, `/cc-shortcut-edit <name> <command>`, `/cc-shortcut-remove <name>` | `hub().shortcuts` |
 | Ask a player something, change it or take it back | - | - (mods do this) | `hub().waiting` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 

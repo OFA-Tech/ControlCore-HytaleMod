@@ -16,6 +16,9 @@ API 2.8.0, additions only.
 - **The hub opens on a Home page.** Admins see who is online, the last backup, warnings, changes that wait for a restart
   and maintenance, each only with the right for it. Mods can add their own cards (`hub().home()`). What waits for your
   answer is on Home too, with its number in the menu.
+- **Admins can put command buttons on Home**: `/cc-shortcuts`, `/cc-shortcut-add`, `/cc-shortcut-edit` and
+  `/cc-shortcut-remove`, or `hub().shortcuts()`. A button runs its command as the admin who presses it and can ask for a
+  second press. Changes are in History.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
 - **Mods can ask a player something that waits for an answer**, such as an invitation. It is saved with the player and can
   run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it.
