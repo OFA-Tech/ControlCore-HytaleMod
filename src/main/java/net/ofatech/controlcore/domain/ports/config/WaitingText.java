@@ -6,7 +6,15 @@ import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 /** Turns waiting items into JSON and back. */
 public interface WaitingText {
 
-    String write(List<WaitingItem> items);
+    /**
+     * What a save has in it.
+     *
+     * @param damaged the JSON of each item that cannot be read
+     */
+    record Found(List<WaitingItem> items, List<String> damaged) {}
 
-    List<WaitingItem> read(String json);
+    /** @param damaged JSON from {@link #read} to keep behind the items */
+    String write(List<WaitingItem> items, List<String> damaged);
+
+    Found read(String json);
 }

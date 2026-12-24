@@ -2,6 +2,8 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +24,11 @@ import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.system.RecentProblems;
+import net.ofatech.controlcore.fakes.FakeServerBackups;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class HubHomeRuntimeTest extends RuntimeTestBase {
 
@@ -88,6 +93,36 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
         platform.commands.run("cc-set", admin, Map.of("id", "controlcore:control-panel-enabled", "value", "false"));
 
         assertThat(cardIds(open(admin))).isEmpty();
+    }
+
+    @Test
+    void healthAndBackupsAreReadOnceForAFewSecondsForAllAdmins(@TempDir Path folder) throws IOException {
+        platform.backups.directory = Optional.of(folder);
+        PlayerInfo second = platform.players.join("Second");
+        String health = body(admin, "controlcore:server-health");
+        String backup = body(admin, "controlcore:last-backup");
+
+        platform.problems.add(new RecentProblems.Problem(platform.clock.now, true, "boom"));
+        FakeServerBackups.zip(folder.resolve("2026-01-01_10-00-00.zip"), "a", "b");
+        platform.clock.now = platform.clock.now.plusSeconds(4);
+
+        assertThat(body(second, "controlcore:server-health")).isEqualTo(health);
+        assertThat(body(second, "controlcore:last-backup")).isEqualTo(backup);
+        platform.deniedNodesFor.put(second.id(), ALL_NODES);
+        assertThat(cardIds(open(second))).isEmpty();
+
+        platform.clock.now = platform.clock.now.plusSeconds(1);
+        assertThat(body(admin, "controlcore:server-health")).isNotEqualTo(health);
+        assertThat(body(admin, "controlcore:last-backup")).isNotEqualTo(backup);
+    }
+
+    private String body(PlayerInfo player, String cardId) {
+        return cards(open(player)).stream()
+                .filter(card -> card.id().equals(cardId))
+                .findFirst()
+                .orElseThrow()
+                .body()
+                .fallbackText();
     }
 
     @Test
@@ -202,7 +237,7 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
 
     private static List<Card> cards(HubView hub) {
         return hub.current().elements().stream()
-                .filter(CardGrid.class::isInstance)
+                .filter(element -> element.id().equals("cards"))
                 .flatMap(grid -> ((CardGrid) grid).cards().stream())
                 .toList();
     }

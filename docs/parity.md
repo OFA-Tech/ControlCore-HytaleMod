@@ -269,7 +269,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Answer something that waits for you | Home: Waiting for you | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
 | See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |
 | Run a shortcut | Home: Shortcuts | - (type the command itself) | `hub().shortcuts` |
-| Add, change or remove a shortcut | - | `/cc-shortcut-add <name> <command>`, `/cc-shortcut-edit <name> <command>`, `/cc-shortcut-remove <name>` | `hub().shortcuts` |
+| Add, change or remove a shortcut | Home: Change shortcuts | `/cc-shortcut-add <name> <command>`, `/cc-shortcut-edit <name> <command>`, `/cc-shortcut-remove <name>` | `hub().shortcuts` |
 | See your favourite settings | Home: Favourites | `/cc-favourites` | `hub().favourites` |
 | Add or remove a favourite | **Favourite** / **Unfavourite** on a setting's row | `/cc-favourite-add <setting>`, `/cc-favourite-remove <setting>` | `hub().favourites` |
 | Reorder favourites | - | - | `hub().favourites` |

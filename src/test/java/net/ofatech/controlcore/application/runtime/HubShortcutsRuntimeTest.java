@@ -43,7 +43,7 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
     void aPressRunsTheCommandAsThePlayerWhoClicked() {
         shortcuts.add(DAY);
 
-        click(open(admin), "shortcut:Day");
+        press(open(admin), "Day");
 
         assertThat(platform.commandRunner.runs).containsExactly(new Run(admin.id(), "time set day"));
     }
@@ -53,10 +53,10 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
         shortcuts.add(STOP);
         HubView hub = open(admin);
 
-        click(hub, "shortcut:Stop");
+        press(hub, "Stop");
         assertThat(platform.commandRunner.runs).isEmpty();
 
-        click(hub, "shortcut:Stop");
+        press(hub, "Stop");
         assertThat(platform.commandRunner.runs).containsExactly(new Run(admin.id(), "stop"));
     }
 
@@ -64,7 +64,9 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
     void onlyAdminsSeeAndRunThem() {
         shortcuts.add(DAY);
 
-        assertThat(buttons(open(admin))).extracting(HubButton::id).containsExactly("shortcut:Day");
+        assertThat(buttons(open(admin)))
+                .extracting(button -> button.label().fallbackText())
+                .containsExactly("Day");
         assertThat(buttons(open(guest))).isEmpty();
         assertThat(shortcuts.actingFor(guest.id()).list()).isEmpty();
         assertThat(shortcuts.run(guest.id(), "Day").error().code()).isEqualTo("Hub.ShortcutsForbidden");
@@ -75,9 +77,38 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
     void anAdminWhoLosesTheRightCannotPressAButtonAlreadyOnTheScreen() {
         shortcuts.add(DAY);
         HubView hub = open(admin);
+        String drawn = button(hub, "Day");
 
         platform.deniedNodesFor.put(admin.id(), List.of("settings", "admin"));
-        click(hub, "shortcut:Day");
+        click(hub, drawn);
+
+        assertThat(platform.commandRunner.runs).isEmpty();
+    }
+
+    @Test
+    void aButtonDrawnBeforeItsCommandChangedDoesNotRunTheNewOne() {
+        shortcuts.add(DAY);
+        HubView hub = open(admin);
+        String drawn = button(hub, "Day");
+        shortcuts.edit("Day", Shortcut.of("Day", "stop"));
+
+        assertThat(click(hub, drawn).notice()).isEqualTo("That is no longer available.");
+        assertThat(platform.commandRunner.runs).isEmpty();
+
+        press(hub, "Day");
+        assertThat(platform.commandRunner.runs).containsExactly(new Run(admin.id(), "stop"));
+    }
+
+    @Test
+    void aCommandThatChangedBetweenTheTwoPressesDoesNotRun() {
+        shortcuts.add(STOP);
+        HubView hub = open(admin);
+        String drawn = button(hub, "Stop");
+        click(hub, drawn);
+        shortcuts.edit("Stop", Shortcut.of("Stop", "op add Guest").withConfirm());
+
+        click(hub, drawn);
+        press(hub, "Stop");
 
         assertThat(platform.commandRunner.runs).isEmpty();
     }
@@ -181,8 +212,20 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
         return platform.commands.run(command, player, args).isSuccess();
     }
 
-    private static void click(HubView hub, String elementId) {
-        hub.click(HOME, "", elementId, Optional.empty());
+    private static HubView.View click(HubView hub, String elementId) {
+        return hub.click(HOME, "", elementId, Optional.empty()).orElseThrow();
+    }
+
+    private static void press(HubView hub, String name) {
+        click(hub, button(hub, name));
+    }
+
+    private static String button(HubView hub, String name) {
+        return buttons(hub).stream()
+                .filter(button -> button.label().fallbackText().equals(name))
+                .findFirst()
+                .orElseThrow()
+                .id();
     }
 
     private static List<HubButton> buttons(HubView hub) {

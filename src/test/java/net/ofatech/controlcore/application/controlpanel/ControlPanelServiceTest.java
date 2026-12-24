@@ -370,7 +370,8 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText(),
                         catalog,
                         new FakeClock(),
-                        new net.ofatech.controlcore.application.event.DomainEventBus(log)),
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                        log),
                 shortcuts,
                 new net.ofatech.controlcore.application.hub.FavouriteService(
                         saves, registry, policy, new net.ofatech.controlcore.application.event.DomainEventBus(log)),
@@ -384,7 +385,8 @@ class ControlPanelServiceTest {
                         serverConfig,
                         mods,
                         new FakeServerHealth(),
-                        texts));
+                        texts,
+                        new FakeClock()));
         return new ControlPanelService(
                 panelSettings,
                 players,

@@ -1,8 +1,12 @@
 package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import java.time.Instant;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +18,8 @@ import net.ofatech.controlcore.domain.ports.config.WaitingText;
 public final class GsonWaitingText implements WaitingText {
 
     private static final Gson GSON = new Gson();
+    private static final Gson AS_IT_WAS =
+            new GsonBuilder().serializeNulls().disableHtmlEscaping().create();
 
     private record SavedText(String key, String fallback, Map<String, String> params) {
 
@@ -55,14 +61,28 @@ public final class GsonWaitingText implements WaitingText {
     }
 
     @Override
-    public String write(List<WaitingItem> items) {
-        return GSON.toJson(items.stream().map(SavedItem::of).toList());
+    public String write(List<WaitingItem> items, List<String> damaged) {
+        JsonArray all = new JsonArray();
+        items.forEach(item -> all.add(GSON.toJsonTree(SavedItem.of(item))));
+        damaged.forEach(json -> all.add(JsonParser.parseString(json)));
+        return AS_IT_WAS.toJson(all);
     }
 
     @Override
-    public List<WaitingItem> read(String json) {
-        return Arrays.stream(GSON.fromJson(json, SavedItem[].class))
-                .map(SavedItem::item)
-                .toList();
+    public Found read(String json) {
+        JsonElement saved = JsonParser.parseString(json);
+        if (!saved.isJsonArray()) {
+            return new Found(List.of(), List.of(json));
+        }
+        List<WaitingItem> items = new ArrayList<>();
+        List<String> damaged = new ArrayList<>();
+        for (JsonElement element : saved.getAsJsonArray()) {
+            try {
+                items.add(GSON.fromJson(element, SavedItem.class).item());
+            } catch (RuntimeException e) {
+                damaged.add(AS_IT_WAS.toJson(element));
+            }
+        }
+        return new Found(items, damaged);
     }
 }

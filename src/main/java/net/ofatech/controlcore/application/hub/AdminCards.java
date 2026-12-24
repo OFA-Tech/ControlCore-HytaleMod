@@ -19,8 +19,10 @@ import net.ofatech.controlcore.domain.model.hub.HomeCard;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.server.BackupFile;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 
 /** ControlCore's own cards on Home. */
@@ -36,6 +38,8 @@ public final class AdminCards {
     private final ModsEditor mods;
     private final ServerHealth health;
     private final Texts texts;
+    private final Recent<Optional<BackupFile>> newestBackup;
+    private final Recent<Long> warnings;
 
     public AdminCards(
             ControlPanelSettings panel,
@@ -47,7 +51,10 @@ public final class AdminCards {
             ServerConfigEditor serverConfig,
             ModsEditor mods,
             ServerHealth health,
-            Texts texts) {
+            Texts texts,
+            Clock clock) {
+        this.newestBackup = new Recent<>(clock, () -> backups.list().stream().findFirst());
+        this.warnings = new Recent<>(clock, this::countWarnings);
         this.panel = panel;
         this.players = players;
         this.backups = backups;
@@ -136,20 +143,24 @@ public final class AdminCards {
         if (!backups.configured() || backups.running() || backups.preparingRestore()) {
             return backups.status(tr);
         }
-        return backups.list().stream()
-                .findFirst()
+        return newestBackup
+                .get()
                 .map(file -> backups.describe(file, tr))
                 .orElseGet(() -> tr.t("controlcore.hub.home.no_backup"));
     }
 
     private String warnings(Translator tr) {
-        long warnings = diagnostics.sections(tr).stream()
+        long count = warnings.get();
+        return count == 0
+                ? tr.t("controlcore.hub.home.healthy")
+                : tr.t("controlcore.hub.home.warnings", "count", count);
+    }
+
+    private long countWarnings() {
+        return diagnostics.sections(texts.forPlayer(Optional.empty())).stream()
                 .flatMap(section -> section.lines().stream())
                 .filter(line -> line.warning())
                 .count();
-        return warnings == 0
-                ? tr.t("controlcore.hub.home.healthy")
-                : tr.t("controlcore.hub.home.warnings", "count", warnings);
     }
 
     private String pendingRestarts(Translator tr) {

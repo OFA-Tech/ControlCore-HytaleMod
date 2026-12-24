@@ -2,8 +2,10 @@ package net.ofatech.controlcore.application.hub;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
@@ -19,6 +21,7 @@ import net.ofatech.controlcore.domain.ports.config.WaitingText;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.system.Clock;
+import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -32,9 +35,12 @@ public final class WaitingService implements HubWaitingApi {
     private final ModCatalog mods;
     private final Clock clock;
     private final EventPublisher publisher;
+    private final Log log;
+    private final Set<String> told = new HashSet<>();
 
     public WaitingService(
-            SavesService saves, WaitingText text, ModCatalog mods, Clock clock, EventPublisher publisher) {
+            SavesService saves, WaitingText text, ModCatalog mods, Clock clock, EventPublisher publisher, Log log) {
+        this.log = log;
         this.saves = saves;
         this.text = text;
         this.mods = mods;
@@ -106,6 +112,15 @@ public final class WaitingService implements HubWaitingApi {
 
     @Override
     public Result<Void> answer(PlayerId player, String itemId, String answer) {
+        return answer(player, itemId, answer, Optional.empty());
+    }
+
+    /** Answers the item as it was drawn, and not another one that took its id since. */
+    Result<Void> answer(PlayerId player, WaitingItem drawn, String answer) {
+        return answer(player, drawn.id(), answer, Optional.of(drawn));
+    }
+
+    private Result<Void> answer(PlayerId player, String itemId, String answer, Optional<WaitingItem> drawn) {
         of(player);
         WaitingItem item;
         Result<Void> saved;
@@ -116,6 +131,9 @@ public final class WaitingService implements HubWaitingApi {
                 return unknownItem(itemId);
             }
             item = items.get(place);
+            if (drawn.isPresent() && !drawn.get().equals(item)) {
+                return HomePage.gone();
+            }
             if (!item.answers().containsKey(answer)) {
                 return Result.failure(Error.validation(
                         "Hub.UnknownAnswer",
@@ -141,12 +159,22 @@ public final class WaitingService implements HubWaitingApi {
     }
 
     private List<WaitingItem> read(PlayerId player) {
-        Optional<String> json = save(player).read();
-        return json.map(text::read).orElse(List.of());
+        return found(player).items();
+    }
+
+    private WaitingText.Found found(PlayerId player) {
+        WaitingText.Found found =
+                save(player).read().map(text::read).orElseGet(() -> new WaitingText.Found(List.of(), List.of()));
+        for (String damaged : found.damaged()) {
+            if (told.add(player + damaged)) {
+                log.warn("Could not read a waiting item of " + player + ". It is kept in the save but not shown.");
+            }
+        }
+        return found;
     }
 
     private Result<Void> write(PlayerId player, List<WaitingItem> items) {
-        return save(player).write(text.write(items));
+        return save(player).write(text.write(items, found(player).damaged()));
     }
 
     private static int place(List<WaitingItem> items, String itemId) {

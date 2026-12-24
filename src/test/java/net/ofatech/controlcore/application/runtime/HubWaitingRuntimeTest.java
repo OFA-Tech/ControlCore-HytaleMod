@@ -6,12 +6,15 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.event.WaitingPosted;
 import net.ofatech.controlcore.domain.event.WaitingRanOut;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HubElement;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import org.junit.jupiter.api.BeforeEach;
@@ -140,6 +143,92 @@ class HubWaitingRuntimeTest extends RuntimeTestBase {
         assertThat(platform.commands.run("cc-waiting-answer", ana, yes).isSuccess())
                 .isTrue();
         assertThat(answered).hasSize(1);
+    }
+
+    @Test
+    void aDamagedItemHidesNothingElseAndIsKeptWithTheNextWrite() {
+        waiting.post(ana.id(), invite());
+        String good = saved(ana).replaceFirst("^.*?\"data\": ?\\[", "").replaceFirst("]}$", "");
+        String noAnswers = "{\"id\":\"wolves:a\",\"modId\":\"Someone:Wolves\",\"answers\":null}";
+        String badId = good.replace(INVITE, "no mod in front");
+        String badDate = good.replace(INVITE, "wolves:b").replaceFirst("}$", ",\"until\":\"tomorrow\"}");
+        put(ana, "[" + String.join(",", noAnswers, badId, good, badDate, "7") + "]");
+
+        assertThat(waiting.of(ana.id())).containsExactly(invite());
+        assertThat(open(ana).waiting()).isEqualTo(1);
+        assertThat(waiting.answer(ana.id(), INVITE, "yes").isSuccess()).isTrue();
+
+        assertThat(waiting.of(ana.id())).isEmpty();
+        assertThat(saved(ana)).contains(noAnswers, "no mod in front", "tomorrow", "7");
+    }
+
+    @Test
+    void aSaveThatIsNoListIsKeptToo() {
+        put(ana, "{\"old\":true}");
+
+        assertThat(waiting.of(ana.id())).isEmpty();
+        assertThat(waiting.post(ana.id(), invite()).isSuccess()).isTrue();
+
+        assertThat(waiting.of(ana.id())).containsExactly(invite());
+        assertThat(saved(ana)).contains("{\"old\":true}");
+    }
+
+    @Test
+    void aDamagedItemIsLoggedOnceAndTheTaskReachesTheNextPlayers() {
+        put(ana, "[{}]");
+        waiting.post(ben.id(), invite().until(platform.clock.now.plus(Duration.ofMinutes(5))));
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(6));
+
+        platform.scheduler.runAll();
+        waiting.of(ana.id());
+
+        assertThat(ranOut).containsExactly(new WaitingRanOut(ben.id(), INVITE));
+        assertThat(platform.log.lines)
+                .filteredOn(line ->
+                        line.contains("waiting item") && line.contains(ana.id().toString()))
+                .hasSize(1);
+    }
+
+    @Test
+    void anAnswerToAnItemThatChangedSinceItWasDrawnIsRefused() {
+        waiting.post(ana.id(), invite());
+        HubView hub = open(ana);
+        String drawn = firstAnswer(hub);
+        WaitingItem other = WaitingItem.of(INVITE, MOD, Text.of("Duel"), Text.of("Fight Vlad?"))
+                .withAnswer("yes", Text.of("Fight"));
+        waiting.post(ana.id(), other);
+
+        HubView.View next =
+                hub.click("controlcore:home", "", drawn, Optional.empty()).orElseThrow();
+
+        assertThat(answered).isEmpty();
+        assertThat(next.notice()).isEqualTo("That is no longer available.");
+        assertThat(waiting.of(ana.id())).containsExactly(other);
+        hub.click("controlcore:home", "", firstAnswer(hub), Optional.empty());
+        assertThat(answered).hasSize(1);
+    }
+
+    private HubView open(PlayerInfo player) {
+        platform.commands.run("cc-hub", player, Map.of());
+        return platform.controlPanel.lastContent.hub();
+    }
+
+    private static String firstAnswer(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(HubElement.Buttons.class::isInstance)
+                .map(row -> ((HubElement.Buttons) row).buttons().getFirst().id())
+                .filter(id -> id.startsWith("waiting:"))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private String saved(PlayerInfo player) {
+        return platform.playerData.get(player.id(), "mod:controlcore:waiting").orElseThrow();
+    }
+
+    private void put(PlayerInfo player, String items) {
+        platform.playerData.put(
+                player.id(), "mod:controlcore:waiting", "{\"saveVersion\": 1, \"data\": " + items + "}");
     }
 
     private String list(PlayerInfo player) {

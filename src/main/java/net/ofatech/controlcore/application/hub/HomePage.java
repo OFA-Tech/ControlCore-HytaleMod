@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.application.hub;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -28,6 +30,8 @@ import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 
 /** The cards on Home, and under them the admins' shortcuts, what waits for an answer and the player's favourites. */
 public final class HomePage implements HubHomeApi {
@@ -49,6 +53,7 @@ public final class HomePage implements HubHomeApi {
     private final Texts texts;
     private final WaitingService waiting;
     private final ShortcutService shortcuts;
+    private final ShortcutEditor shortcutEditor;
     private final FavouriteService favourites;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
@@ -63,6 +68,7 @@ public final class HomePage implements HubHomeApi {
             AdminCards adminCards) {
         this.favourites = favourites;
         this.shortcuts = shortcuts;
+        this.shortcutEditor = new ShortcutEditor(shortcuts, texts);
         this.table = clashes.table("controlcore:hub-home", Text.key("controlcore.hub.home.cards", "Cards on Home"));
         this.modNames = modNames;
         this.log = log;
@@ -128,9 +134,12 @@ public final class HomePage implements HubHomeApi {
         List<HubButton> commands = shortcuts.list(Optional.of(player)).stream()
                 .map(shortcut -> draw(player, shortcut, actions))
                 .toList();
-        if (!commands.isEmpty()) {
+        if (shortcuts.mayManage(Optional.of(player))) {
             elements.add(HubElement.Heading.of("shortcuts", Text.key("controlcore.hub.shortcuts", "Shortcuts")));
-            elements.add(HubElement.Buttons.of("shortcut-buttons", commands.toArray(HubButton[]::new)));
+            if (!commands.isEmpty()) {
+                elements.add(HubElement.Buttons.of("shortcut-buttons", commands.toArray(HubButton[]::new)));
+            }
+            elements.add(shortcutEditor.draw(player, actions));
         }
         List<WaitingItem> items = waiting.of(player);
         if (!items.isEmpty()) {
@@ -174,28 +183,27 @@ public final class HomePage implements HubHomeApi {
     }
 
     private HubButton draw(PlayerId player, Shortcut shortcut, Map<String, Function<HubClick, HubReply>> actions) {
-        String id = "shortcut:" + shortcut.name();
+        String id = "shortcut:" + shortcut.name() + "/" + mark(shortcut);
         actions.put(
                 id,
-                click -> HubReply.of(shortcuts
-                        .run(player, shortcut.name())
-                        .fold(
-                                done -> Text.key("controlcore.hub.shortcut.ran", "Sent /{command}.")
-                                        .with("command", shortcut.command()),
-                                error -> Text.of(
-                                        texts.forPlayer(Optional.of(player)).error(error)))));
+                click -> reply(
+                        texts,
+                        player,
+                        shortcuts.run(player, shortcut),
+                        Text.key("controlcore.hub.shortcut.ran", "Sent /{command}.")
+                                .with("command", shortcut.command())));
         HubButton button = HubButton.of(id, Text.of(shortcut.name()));
         return shortcut.confirm() ? button.dangerous() : button;
     }
 
     private List<HubElement> draw(
             PlayerId player, WaitingItem item, Map<String, Function<HubClick, HubReply>> actions) {
-        String id = "waiting:" + item.id();
+        String id = "waiting:" + item.id() + "/" + mark(item);
         List<HubButton> answers = new ArrayList<>();
         item.answers().forEach((answer, label) -> {
             String onPage = id + "/" + answer;
             answers.add(HubButton.of(onPage, label));
-            actions.put(onPage, click -> answer(player, item.id(), answer));
+            actions.put(onPage, click -> reply(texts, player, waiting.answer(player, item, answer), Text.of("")));
         });
         Card card = Card.of(id, item.title(), item.body());
         return answers.isEmpty()
@@ -203,12 +211,21 @@ public final class HomePage implements HubHomeApi {
                 : List.of(card, HubElement.Buttons.of(id + "/", answers.toArray(HubButton[]::new)));
     }
 
-    private HubReply answer(PlayerId player, String itemId, String answer) {
-        return waiting.answer(player, itemId, answer)
-                .fold(
-                        done -> HubReply.none(),
-                        error -> HubReply.of(
-                                Text.of(texts.forPlayer(Optional.of(player)).error(error))));
+    /** In the id of a button, so that a press on what has changed since it was drawn finds nothing. */
+    static String mark(Object drawn) {
+        return UUID.nameUUIDFromBytes(drawn.toString().getBytes(StandardCharsets.UTF_8))
+                .toString();
+    }
+
+    static HubReply reply(Texts texts, PlayerId player, Result<Void> result, Text done) {
+        return HubReply.of(result.fold(
+                nothing -> done,
+                error -> Text.of(texts.forPlayer(Optional.of(player)).error(error))));
+    }
+
+    static Result<Void> gone() {
+        return Result.failure(
+                Error.conflict("Hub.Gone", Text.key("controlcore.hub.gone", "That is no longer available.")));
     }
 
     private static String folded(String id) {

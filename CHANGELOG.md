@@ -16,8 +16,8 @@ API 2.8.0, additions only.
 - **The hub opens on a Home page.** Admins see who is online, the last backup, warnings, changes that wait for a restart
   and maintenance, each only with the right for it. Mods can add their own cards (`hub().home()`). What waits for your
   answer is on Home too, with its number in the menu.
-- **Admins can put command buttons on Home**: `/cc-shortcuts`, `/cc-shortcut-add`, `/cc-shortcut-edit` and
-  `/cc-shortcut-remove`, or `hub().shortcuts()`. A button runs its command as the admin who presses it and can ask for a
+- **Admins can put command buttons on Home**, under **Change shortcuts** there, with `/cc-shortcuts`,
+  `/cc-shortcut-add`, `/cc-shortcut-edit` and `/cc-shortcut-remove`, or `hub().shortcuts()`. A button runs its command as the admin who presses it and can ask for a
   second press. Changes are in History.
 - **Every player can keep up to 30 favourite settings on Home**, with their real controls: press **Favourite** on a setting
   in Mod Settings or Player Prefs, or use `/cc-favourites`, `/cc-favourite-add` and `/cc-favourite-remove`. Mods can use

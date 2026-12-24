@@ -120,6 +120,19 @@ public final class ShortcutService {
         return Result.success();
     }
 
+    /** Runs the shortcut as it was drawn, and not another command that took its name since. */
+    Result<Void> run(PlayerId player, Shortcut drawn) {
+        Optional<PlayerId> who = Optional.of(player);
+        if (!mayManage(who)) {
+            return Result.failure(forbidden());
+        }
+        if (!list(who).contains(drawn)) {
+            return HomePage.gone();
+        }
+        commands.runAs(player, drawn.command());
+        return Result.success();
+    }
+
     /** Undoes one entry of History, which has the whole shortcut before and after. */
     public Result<Void> rollback(String before, String after, Optional<PlayerId> who) {
         Optional<Shortcut> old = decode(before);

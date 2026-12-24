@@ -570,6 +570,10 @@ api.hub().shortcuts().add(Shortcut.of("Stop", "stop").withConfirm());   // asks 
 - A name is used once, whatever its case. `edit` can also change the name.
 - Every change is in History (`HistoryApi.Kind.SHORTCUT`), can be rolled back there, and sends `ShortcutsChanged`.
 - `run` does not ask for a second press; that is only for the button.
+- A button only runs the command it was drawn with. If the shortcut was changed since, also between the two presses, the
+  press does nothing and Home shows the new one.
+- Admins can also change them on Home, under **Change shortcuts**. A new one there is named after its command and asks
+  for a second press until the admin switches that off.
 - They are saved in `shortcuts.json` in ControlCore's folder.
 
 ### Favourites
@@ -612,6 +616,9 @@ api.events().subscribe(WaitingAnswered.class, answered -> {
   stays.
 - Posting the same id again replaces that player's item. `update` only changes one that is still there.
 - An item is answered once. After that, `answer` gives `Hub.UnknownItem`.
+- A button on Home only answers the item it was drawn for. If you replaced or updated the item since, the press does
+  nothing and Home shows the new one. `answer` and `/cc-waiting-answer` go by the id alone.
+- An item in the save that cannot be read is left out and logged once. It stays in the save, and the others still work.
 - When an item runs out, `WaitingRanOut` is sent once: within half a minute if the player is online, otherwise after the
   player joins again.
 - The player answers on Home, under "Waiting for you", or with `/cc-waiting-answer`. Home has the number of items in the
