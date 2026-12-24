@@ -202,13 +202,19 @@ public final class MaintenanceService {
         return Result.success(next);
     }
 
-    /** Outside the lock: Hytale tells every mod that a player left before the kick returns. */
+    /**
+     * Outside the lock: Hytale tells every mod that a player left before the kick returns. So maintenance can be
+     * turned off meanwhile, and then the rest stay.
+     */
     private String kickOthers(MaintenanceState now, Translator tr) {
         int kicked = 0;
         int kept = 0;
         for (PlayerInfo player : List.copyOf(players.online())) {
             if (mayJoin(player.id())) {
                 kept++;
+            } else if (!state().equals(now)) {
+                log.info("Maintenance mode was changed during the kicks; stopped after " + kicked);
+                break;
             } else if (admin.kick(player.id(), messageFor(now, texts.forPlayer(Optional.of(player.id()))))) {
                 kicked++;
             }

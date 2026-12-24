@@ -66,6 +66,41 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void nobodyElseIsKickedOnceMaintenanceIsTurnedOffDuringTheKicks() {
+        secondGuest();
+        platform.admin.onKick = () -> api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(api().maintenance().on()).isFalse();
+        assertThat(platform.admin.kicked).hasSize(1);
+    }
+
+    @Test
+    void turningItOffAndOnAgainDuringTheKicksLeavesTheRestToTheSecondCall() {
+        secondGuest();
+        platform.admin.onKick = () -> {
+            platform.admin.onKick = () -> {};
+            api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+            api().setMaintenance(true, new ServerApi.MaintenanceOptions("Second", "", Optional.empty()));
+        };
+
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("First", "", Optional.empty()));
+
+        assertThat(platform.admin.kicked)
+                .filteredOn(kick -> kick.endsWith(":First"))
+                .hasSize(1);
+        assertThat(platform.admin.kicked)
+                .filteredOn(kick -> kick.endsWith(":Second"))
+                .hasSize(2);
+    }
+
+    private void secondGuest() {
+        PlayerInfo other = platform.players.join("Other");
+        platform.deniedNodesFor.put(other.id(), List.of("admin", "settings", "maintenance", "maintenance.join"));
+    }
+
+    @Test
     void anEmptyMessageUsesTheDefaultText() {
         platform.commands.runAsConsole("cc-maintenance", Map.of("state", "on"));
 

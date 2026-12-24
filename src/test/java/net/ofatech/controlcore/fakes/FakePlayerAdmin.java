@@ -23,7 +23,7 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final List<PlayerId> closed = new ArrayList<>();
     public final Map<PlayerId, PlayerId> looking = new ConcurrentHashMap<>();
     public volatile Look look = Look.OPENED;
-    Runnable onKick = () -> {};
+    public volatile Runnable onKick = () -> {};
 
     @Override
     public OptionalInt ping(PlayerId player) {
