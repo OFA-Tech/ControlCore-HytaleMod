@@ -88,6 +88,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonPendingRestoreStor
 import net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
+import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.blocks.HytaleWorldBlocks;
@@ -241,6 +242,12 @@ public final class HytalePlatform implements Platform {
                 own(
                         ownFiles,
                         new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationRules.json"), log)));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
+                own(ownFiles, new JsonSlowdownStore(plugin.getDataDirectory().resolve("Slowdown.json"), log)));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.game.LoadControl.class,
+                new net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleLoadControl());
         binder.bind(
                 MaintenanceStore.class,
                 own(ownFiles, new JsonMaintenanceStore(plugin.getDataDirectory().resolve("Maintenance.json"), log)));

@@ -82,6 +82,8 @@ public final class FakePlatform implements Platform {
     public final FakeActiveProfileStore activeProfile = new FakeActiveProfileStore();
     public final FakeAutomationRuleStore automationRules = new FakeAutomationRuleStore();
     public final FakeServerHealth health = new FakeServerHealth();
+    public FakeLoadControl load = new FakeLoadControl();
+    public FakeSlowdownStore slowdown = new FakeSlowdownStore();
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
@@ -157,6 +159,8 @@ public final class FakePlatform implements Platform {
         binder.bind(Log.class, log);
         binder.bind(RecentProblems.class, () -> problems);
         binder.bind(ServerHealth.class, health);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.LoadControl.class, load);
+        binder.bind(net.ofatech.controlcore.domain.ports.config.SlowdownStore.class, slowdown);
         binder.bind(ReportWriter.class, reports);
         binder.bind(Clock.class, clock);
         binder.bind(SettingsProvider.class, settings);

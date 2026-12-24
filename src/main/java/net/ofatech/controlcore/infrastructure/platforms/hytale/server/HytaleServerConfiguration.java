@@ -502,7 +502,7 @@ public final class HytaleServerConfiguration implements ServerConfiguration {
                 .orElse(message.lines().findFirst().orElse(message));
     }
 
-    private void applyViewRadius(int radius) {
+    static void applyViewRadius(int radius) {
         for (World world : Universe.get().getWorlds().values()) {
             world.execute(() -> {
                 Store<EntityStore> store = world.getEntityStore().getStore();

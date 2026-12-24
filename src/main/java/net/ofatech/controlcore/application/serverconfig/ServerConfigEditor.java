@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.application.history.ChangeContext;
@@ -41,6 +43,7 @@ public final class ServerConfigEditor implements SettingsEditor {
     private static final int MAX_TEXT = 256;
     private static final int MAX_SUMMARY = 4096;
 
+    private final List<BiConsumer<Optional<String>, String>> writes = new CopyOnWriteArrayList<>();
     private final ServerConfiguration server;
     private final Worlds worlds;
     private final EventPublisher publisher;
@@ -162,6 +165,11 @@ public final class ServerConfigEditor implements SettingsEditor {
         return isWorld(id) ? id.key().endsWith("." + key) : id.key().equals(key);
     }
 
+    /** Told the world and path of every value written here, also when it was already so. */
+    public void onWrite(BiConsumer<Optional<String>, String> listener) {
+        writes.add(listener);
+    }
+
     public static SettingId idOf(String path) {
         String key = path.replaceAll("([a-z0-9])([A-Z])", "$1-$2")
                 .replaceAll("([A-Z]+)([A-Z][a-z])", "$1-$2")
@@ -248,6 +256,7 @@ public final class ServerConfigEditor implements SettingsEditor {
                 : server.write(entry.path(), value);
         return written.map(after -> {
             lastSeen.put(source.id().toString(), after.value());
+            writes.forEach(listener -> listener.accept(source.world(), entry.path()));
             if (!after.value().equals(entry.value())) {
                 if (entry.access() == SettingAccess.APPLIES_AFTER_RESTART) {
                     Pending first = pending.computeIfAbsent(

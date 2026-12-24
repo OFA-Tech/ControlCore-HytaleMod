@@ -87,3 +87,10 @@ Rows 46 to 52 need two players: one owns a claim, the other is a stranger withou
 | 62 | A growing crop's block carries only its `FarmingBlock` and position, so a machine may break it; a ripe one gives its `Soft` drops | By machine, break a young crop, a ripe one and one that is regrowing after harvest; compare with breaking by hand | `HytaleWorldBlocks.isCropOnly` |
 | 63 | An action that is already on the world's thread runs at once, and teleport, bring and opening an inventory still work from there | From the Players tab, teleport to a player, bring a player and open a player's inventory | `HytalePlayerAdmin.onWorldThread`: always hand the work to `world.execute` again |
 | 64 | The frequencies on the Land page draw and work: the name field, the card, the public switch and delete on a second press | Make, publish, rename and delete one from the page; with 30 or more on a server, open it as an admin and search | `FrequencyPart` |
+
+## 0.27.0
+
+| # | Check in game | If it is wrong |
+|---|---|---|
+| 65 | Turn on slowdown protection, set `/world tps` high enough that the server cannot keep up: after a minute the view distance drops for players online, without a restart, and `config.json` still has your value | `HytaleLoadControl.setViewDistance` |
+| 66 | With "also stop creature spawning" on, no creatures, camps or bosses appear while lowered, and all come back after | `HytaleLoadControl.setSpawning` |

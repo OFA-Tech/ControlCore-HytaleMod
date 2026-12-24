@@ -192,6 +192,11 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:chunk-sections-per-second",
                         "controlcore:chunk-sections-per-tick",
                         "controlcore:pause-empty-worlds",
+                        "controlcore:slowdown-above",
+                        "controlcore:slowdown-below",
+                        "controlcore:slowdown-protection",
+                        "controlcore:slowdown-spawning",
+                        "controlcore:slowdown-view-minimum",
                         "controlcore:restart-backup-first",
                         "controlcore:restart-countdown",
                         "controlcore:restart-schedule");

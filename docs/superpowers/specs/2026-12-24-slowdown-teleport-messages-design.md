@@ -46,7 +46,7 @@ within 5 minutes after a step up, the next step up waits 30 minutes.
 | Also stop creature spawning | **off**. Its text says that camps and bosses stop too (Hytale's switch also stops spawn markers **[source]**) |
 
 **Exact old values, also after a crash.** Before the first change, `slowdown.json` gets the old value and the value about
-to be set, for the view distance and for each world's spawning. The file is deleted after the last value is back. At
+to be set, for the view distance and for each world's spawning. The record is emptied after the last value is back. At
 start and at a normal stop, what is recorded is restored. If the file cannot be written, nothing is changed. If it cannot
 be read, nothing is changed and admins see it on Health.
 
@@ -80,6 +80,8 @@ Each step is in History and tells the admins. No rollback for these entries `[ca
 
 **At the target**, checked when accepting and again when moving:
 
+- Refused if the chunk is not loaded or the check cannot tell. The client's own flags are only used to refuse, never to
+  allow.
 - Refused, in one line, if the other player is dead or not standing on solid ground: not `onGround`, or flying, falling,
   gliding, swimming, climbing, riding or in a fluid. Death is the server's own knowledge; the movement states are **what
   the player's own client reports** **[source]**. So the server also checks that the block under their feet is solid and
@@ -119,6 +121,9 @@ requests, accept and deny work without a name only if there is exactly one; othe
   logged." Our own code logs nothing of a message either; a test says so.
 - Text with spaces works from the command. Hytale reads the whole line before it hands over the text **[source]**, so it
   refuses an unmatched quote or bracket, a stray backslash and a word starting with `--`. The page takes any of these.
+  A `'` counts as a quote only at the start of a word, so "don't" and "I'm" pass and "'tis" does not; test this
+  against the real tokenizer class. Hytale refuses before our code runs, so our own line cannot replace its error: say
+  it in the docs and in-game checks.
 - Reply goes to the last player who wrote to you, kept in memory until you leave.
 
 **Ignore.** `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored`, and the page. Up to 100.
