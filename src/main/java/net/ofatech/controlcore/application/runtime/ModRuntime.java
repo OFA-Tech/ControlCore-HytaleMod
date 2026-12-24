@@ -17,6 +17,7 @@ import net.ofatech.controlcore.application.component.ModTask;
 import net.ofatech.controlcore.application.component.ModuleContext;
 import net.ofatech.controlcore.application.component.TaskSchedule;
 import net.ofatech.controlcore.application.event.DomainEventBus;
+import net.ofatech.controlcore.application.event.ModEvents;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.keymaps.KeyDetectionService;
 import net.ofatech.controlcore.application.text.CommandTexts;
@@ -67,7 +68,7 @@ public final class ModRuntime {
         injector.bind(Capabilities.class, capabilities);
         bus = injector.get(DomainEventBus.class);
         injector.bind(EventPublisher.class, bus);
-        injector.bind(ControlCoreEvents.class, bus);
+        injector.bind(ControlCoreEvents.class, new ModEvents(bus));
         context = new ModuleContext(
                 injector.get(SettingsProvider.class),
                 capabilities,

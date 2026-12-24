@@ -11,6 +11,12 @@ API 2.7.0, additions only.
 - **The Health tab lists the saves that are not being kept**, with the mod and the reason, ControlCore's own files
   included, and the copies made before upgrades, with a Delete button (press twice). Admins only. The same from chat or the
   console: `/cc-saves` and `/cc-save-copy-delete <id> confirm`. Deleted copies are in History.
+- **Mods can send their own events** (`events().publish(event)`) to every mod that listens. ControlCore's own events, such
+  as `SettingChanged`, are refused, so no mod can fake a change.
+
+### Fixed
+
+- An event listener built against another version of a class no longer stops the other listeners. Its error is logged.
 
 ## 0.22.2 - 2026-12-24
 

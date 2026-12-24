@@ -11,7 +11,7 @@ types, so the API survives Hytale updates.
 |---|---|
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
-| `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription` |
+| `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
 | `KeymapsApi` (1.3.0) | key actions: `register(KeyAction)`, `unregister(id)`, `find(id)`, `actions()`, `keysFor(id, player)`, `serverKeys(id)`, `bind` / `resetBind` (a player's own), `bindServer` / `resetServerBind` |

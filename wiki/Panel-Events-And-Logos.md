@@ -38,6 +38,17 @@ sub.close();   // stop listening, for example in your shutdown()
 Values in events are text, as shown in `/cc-get`. Listeners run on the thread that caused the change: hop to the
 world thread before touching the world.
 
+Your mod can send its own events (API 2.7.0). An event is a record that implements `DomainEvent`:
+
+```java
+public record HomeCreated(PlayerId player, String home) implements DomainEvent {}
+
+ControlCoreApi.get().events().publish(new HomeCreated(playerId, "base"));
+```
+
+Listeners run before `publish` returns. One that fails is logged and does not stop the others. ControlCore's own events
+are refused with an `IllegalArgumentException`.
+
 ## Mod logo
 
 The **Mods** tab shows your logo when your mod ships it as:

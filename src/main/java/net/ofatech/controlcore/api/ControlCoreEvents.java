@@ -24,4 +24,17 @@ public interface ControlCoreEvents {
      * @return the subscription; close it to stop listening
      */
     <E extends DomainEvent> Subscription subscribe(Class<E> type, Consumer<? super E> listener);
+
+    /**
+     * Sends an event of your own mod to everyone who listens to its type, on the calling thread. Make the event a record
+     * that implements {@link DomainEvent}.
+     *
+     * @param <E> the event type
+     * @param event the event to send
+     * @return {@code event}, after every listener has run
+     * @throws IllegalArgumentException if it is one of ControlCore's own events, such as {@code SettingChanged}: only
+     *     ControlCore sends those
+     * @since 2.7.0
+     */
+    <E extends DomainEvent> E publish(E event);
 }
