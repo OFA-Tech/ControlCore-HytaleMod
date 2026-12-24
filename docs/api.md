@@ -735,6 +735,36 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
   `/cc-pref controlcore:theme slate` for yourself, and `/cc-set controlcore:default-theme slate` (admins, also from the
   console) for everyone who did not choose.
 
+### Changing blocks (machines, powers, weather)
+
+`blockChanges()` (API 2.10.0) is the one way for a mod to break or place a block that no player's hand touches. Call it
+on the thread of the block's world, outside its tick systems (`world.execute` gets you there).
+
+```java
+var blocks = api.blockChanges();
+var drill = BlockActor.machine("acme", owner, drillSpot); // or player(...), nature(...)
+
+if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
+        && output.fits(ready.value().preview())
+        && ready.value().finish() instanceof Result.Success<List<BlockDrop>> drops) {
+    output.add(drops.value()); // only now are they yours
+}
+```
+
+- `prepareBreak` asks and rolls the drops; `finish` removes the block, in the same tick. A failed `finish` gives
+  nothing: never hand out the preview.
+- `place` puts a block down. Taking the item out of your machine is up to you, after it succeeded.
+- `ask` only asks, for a change you make yourself in the same tick.
+- Who is asked, in order: the admin's switches, the limit per tick, the claims, the guards of other mods, then the world
+  and the game's own block events. A machine whose owner is offline or in another world changes blocks only inside the
+  owner's claims, unless the admin chose otherwise. Without a player, the game can only be asked about breaking.
+- `Blocks.Busy`: try again in the next tick. After any other refusal wait at least a second.
+- Large blocks count as a whole: every part must be allowed. A block that holds something is left to players.
+- `guard(modId, guard)` lets a mod refuse; it cannot allow what a claim forbids. It runs on the world's thread, so it
+  must answer at once. `null` or an error refuses.
+- `current()` tells your block event listener that a change is a machine's, not the player's own work, so it should earn
+  no quest progress or experience.
+
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public
    packages: use a personal access token with `read:packages` (as `gpr.user`/`gpr.key` in

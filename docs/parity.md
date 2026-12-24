@@ -145,6 +145,8 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Move a claim to another owner, set a player's limit | - (not yet) | - (not yet) | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
 | Work in others' claims as an admin | - (not yet) | - (not yet) | `claims().setAdminMode` |
 | See that the claims file could not be read, and accept what is left | - (not yet) | - (not yet) | `claims().problem`, `claims().acceptWhatIsLeft` |
+| Break or place a block for a machine, a power or the weather | - | - (mods do this) | `blockChanges().prepareBreak`, `blockChanges().place`, `blockChanges().ask` |
+| Refuse other mods' block changes, tell a machine from a hand | - | - (mods do this) | `blockChanges().guard`, `blockChanges().current` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
 ## Automation

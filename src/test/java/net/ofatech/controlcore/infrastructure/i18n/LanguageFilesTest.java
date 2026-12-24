@@ -63,6 +63,7 @@ class LanguageFilesTest {
         used.removeIf(key -> key.endsWith(".")
                 || key.equals("controlcore.tabs")
                 || key.equals("controlcore.themes")
+                || key.equals("controlcore.claims.absent")
                 || key.equals("controlcore.hud.rules")
                 || key.equals("controlcore.death.choice")
                 || key.equals("controlcore.notifications.corners")

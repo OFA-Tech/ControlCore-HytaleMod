@@ -273,4 +273,12 @@ public interface ControlCoreApi {
      * @since API 2.10.0
      */
     ClaimsApi claims();
+
+    /**
+     * Block changes by machines, powers and weather, with the claims and other mods asked first.
+     *
+     * @return the block changes API
+     * @since API 2.10.0
+     */
+    BlockChangesApi blockChanges();
 }

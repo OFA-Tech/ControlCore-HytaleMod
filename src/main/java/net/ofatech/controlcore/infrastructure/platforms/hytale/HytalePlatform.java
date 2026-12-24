@@ -53,6 +53,7 @@ import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.game.ServerBackups;
 import net.ofatech.controlcore.domain.ports.game.ServerConfiguration;
 import net.ofatech.controlcore.domain.ports.game.ServerControl;
+import net.ofatech.controlcore.domain.ports.game.WorldBlocks;
 import net.ofatech.controlcore.domain.ports.game.Worlds;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.mods.ModLookup;
@@ -87,6 +88,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionS
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.blocks.HytaleWorldBlocks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleChatGate;
@@ -198,6 +200,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(ChatGate.class, new HytaleChatGate(plugin.getEventRegistry(), log));
         binder.bind(DeathGate.class, new HytaleDeathGate(plugin.getEntityStoreRegistry(), log));
         binder.bind(LandGate.class, new HytaleLandGate(plugin.getEntityStoreRegistry(), log));
+        binder.bind(WorldBlocks.class, new HytaleWorldBlocks());
         binder.bind(JoinGate.class, new HytaleJoinGate(plugin.getEventRegistry(), log));
         binder.bind(ServerBackups.class, new HytaleServerBackups());
         binder.bind(ServerControl.class, new HytaleServerControl(plugin.getEventRegistry(), log));

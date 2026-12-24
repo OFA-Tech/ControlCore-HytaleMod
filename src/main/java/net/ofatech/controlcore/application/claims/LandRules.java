@@ -7,11 +7,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import net.ofatech.controlcore.application.blocks.CurrentChange;
 import net.ofatech.controlcore.application.component.ModEventHandler;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.block.BlockSpot;
 import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
 import net.ofatech.controlcore.domain.model.claim.Claim;
 import net.ofatech.controlcore.domain.model.claim.Trust;
@@ -29,6 +32,7 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
     private static final Duration QUIET = Duration.ofSeconds(3);
 
     private final ClaimService claims;
+    private final CurrentChange current;
     private final PlayerDirectory directory;
     private final Texts texts;
     private final Messenger messenger;
@@ -38,11 +42,13 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
     public LandRules(
             LandGate gate,
             ClaimService claims,
+            CurrentChange current,
             PlayerDirectory directory,
             Texts texts,
             Messenger messenger,
             Clock clock) {
         this.claims = claims;
+        this.current = current;
         this.directory = directory;
         this.texts = texts;
         this.messenger = messenger;
@@ -52,7 +58,17 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
 
     @Override
     public boolean mayChange(Optional<PlayerId> player, Set<ChunkSpot> spots) {
-        return spots.stream().allMatch(spot -> may(player, spot, Trust.BUILD));
+        return alreadyAsked(spots) || spots.stream().allMatch(spot -> may(player, spot, Trust.BUILD));
+    }
+
+    // The claims allowed this machine before the game's own event went out, which may name nobody.
+    private boolean alreadyAsked(Set<ChunkSpot> spots) {
+        return current.get()
+                .filter(change -> change.cells().stream()
+                        .map(BlockSpot::chunk)
+                        .collect(Collectors.toSet())
+                        .containsAll(spots))
+                .isPresent();
     }
 
     @Override

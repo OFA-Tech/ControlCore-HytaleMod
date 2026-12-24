@@ -9,8 +9,8 @@ import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-/** The code a mod gave for one page or extension, and which parts of it failed the last time they ran. */
-final class ModCode {
+/** The code a mod gave us, such as a page or a guard, and which parts of it failed the last time they ran. */
+public final class ModCode {
 
     private final String what;
     private final String modId;
@@ -18,7 +18,7 @@ final class ModCode {
     private final Log log;
     private final Set<String> failing = ConcurrentHashMap.newKeySet();
 
-    ModCode(String what, String modId, ModNames modNames, Log log) {
+    public ModCode(String what, String modId, ModNames modNames, Log log) {
         this.what = what;
         this.modId = modId;
         this.modNames = modNames;
@@ -26,7 +26,7 @@ final class ModCode {
     }
 
     /** Runs one part. Empty if it failed or gave nothing; the log says so once, until that part works again. */
-    <T> Optional<T> ask(String part, Supplier<T> code) {
+    public <T> Optional<T> ask(String part, Supplier<T> code) {
         try {
             T answer = Guard.notNull(code.get(), part);
             failing.remove(part);

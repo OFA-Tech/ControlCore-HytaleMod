@@ -131,8 +131,18 @@ public final class ClaimService {
     }
 
     /** The claim that does not let this happen. {@code player} is empty when nobody caused it. */
-    Optional<Claim> refusing(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
+    public Optional<Claim> refusing(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
         return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed));
+    }
+
+    /** Whether this chunk is in a claim of this player that counts now. */
+    public boolean owns(PlayerId player, ChunkSpot spot) {
+        return protecting(spot).filter(claim -> isOwner(claim, player)).isPresent();
+    }
+
+    /** False while neither the file nor its copy could be read, so nobody knows whose land is whose. */
+    public boolean readable() {
+        return !state().problem().equals(Optional.of(Problem.NOTHING_READABLE));
     }
 
     private boolean lets(Claim claim, PlayerId player, Trust needed) {
