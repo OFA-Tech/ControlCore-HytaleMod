@@ -435,7 +435,15 @@ With Task 12:
 - **B1** Colours, frames and icons only from files that are Bloodlines' own, each checked before it is copied.
 - **B2** Can a look bring its own outer frame around the same page data? The answer and its cost go to the lead before
   anything is built. Task 12 does not wait for it.
-- **B3** Tests for the longest pt-BR and es-ES texts in the menu, buttons and headings.
+  - Colours and border pictures: already possible, `Panel` and `Edge` in a kit can be sprites with a border.
+  - Ornaments, another title bar or another place for the menu: possible, not built. `ControlPanel.ui` holds the frame and
+    every built-in page in one file, so it would be split into `Frame.ui` (a look may bring its own) and `Pages.ui` (shared),
+    with the second appended into `#Body`. Every frame must keep the ids the page code uses (`#Menu`, `#Body`,
+    `#RestartBanner`, `#RestartText`, `#RestartDelay`, `#RestartNow`, `#FooterStatus`, `#HubExtras`, `#CloseButton`) and
+    leave the pages the same width, and a test must check both. Not verified: that Hytale finds `#ServerTab` and the like
+    after they are appended instead of being in the first file. That needs a look in game.
+- **B3** `TextsFitTest` measures the fixed texts of all three languages with the letter widths of Hytale's font: buttons,
+  one-line labels, menu names and menu headings. Not measured: texts with a value filled in, and names that mods give.
 
 ## Stage D: looks
 

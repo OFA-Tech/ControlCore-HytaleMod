@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /** Measures the fixed texts in every language with the letter widths of Hytale 0.8.3's own font. */
 class TextsFitTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/Common/UI/Custom/Pages/ControlCore");
+    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final Path PAGES =
             Path.of("src/main/java/net/ofatech/controlcore/infrastructure/platforms/hytale/ui");
     private static final Path LANGUAGES = Path.of("src/main/resources/Server/Languages");
@@ -28,6 +28,10 @@ class TextsFitTest {
 
     private static final int BUTTON_PADDING = 32;
     private static final int LABEL_SIZE = 13;
+    /** Menu width without the edge mark, the padding, the icon and the scroll bar. */
+    private static final int MENU_NAME = 170 - 3 - 13 - 26 - 10;
+
+    private static final int MENU_HEADING = 170 - 20 - 10;
 
     private static final Pattern LEAF = Pattern.compile("([$\\w.@]+)(?:\\s+#(\\w+))?\\s*\\{([^{}]*)\\}");
     private static final Pattern TEXT = Pattern.compile("@?Text(?: =|:) %([\\w.]+);");
@@ -87,6 +91,42 @@ class TextsFitTest {
 
         assertThat(checked).isGreaterThan(10);
         assertThat(tooLong).isEmpty();
+    }
+
+    @Test
+    void everyMenuNameFitsInTwoLinesAndEveryHeadingWordInOne() {
+        List<String> tooLong = new ArrayList<>();
+        languages()
+                .forEach((language, texts) -> texts.forEach((key, text) -> {
+                    if (key.matches("controlcore\\.tabs\\.\\w+") && lines(text, LABEL_SIZE, MENU_NAME) > 2) {
+                        tooLong.add(language + " menu name " + text);
+                    }
+                    if (key.startsWith("controlcore.hub.group.")
+                            && lines(text.toUpperCase(java.util.Locale.ROOT), BUTTON_SIZE, MENU_HEADING) > 2) {
+                        tooLong.add(language + " menu heading " + text);
+                    }
+                }));
+
+        assertThat(tooLong).isEmpty();
+    }
+
+    /** Lines the text takes; far too many if one word alone is wider than the room. */
+    private int lines(String text, int size, int room) {
+        int lines = 1;
+        double used = 0;
+        for (String word : text.split(" ")) {
+            double needed = width(word, size, true);
+            if (needed > room) {
+                return Integer.MAX_VALUE;
+            }
+            double after = used == 0 ? needed : used + width(" ", size, true) + needed;
+            if (after > room) {
+                lines++;
+                after = needed;
+            }
+            used = after;
+        }
+        return lines;
     }
 
     private double width(String text, int size, boolean bold) {
