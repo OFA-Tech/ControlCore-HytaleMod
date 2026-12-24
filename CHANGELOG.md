@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: 0.25.0
+
+API 2.9.0, additions only.
+
+### Added
+
+- **One list of materials for all mods** (`materials()`): water, lava, bronze and Hytale's four fantasy metals, which mods
+  can add to. Mods and admins can change a value, such as the density. A value nobody knows is empty, never 0. Changes made
+  for this server are kept in `materials.json` and are in History.
+
 ## Unreleased: 0.24.0
 
 API 2.8.0, additions only.

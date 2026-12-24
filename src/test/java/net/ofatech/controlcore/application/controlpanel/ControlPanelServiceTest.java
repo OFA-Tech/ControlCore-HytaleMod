@@ -274,6 +274,16 @@ class ControlPanelServiceTest {
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 log);
+        var materials = new net.ofatech.controlcore.application.materials.MaterialService(
+                new net.ofatech.controlcore.application.clashes.ClashesService(
+                        new net.ofatech.controlcore.application.settings.ModNames(), policy, texts, log),
+                saves,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile(
+                        java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json")),
+                policy,
+                changes,
+                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                log);
         var history = new HistoryEditor(
                 changes,
                 registry,
@@ -290,7 +300,8 @@ class ControlPanelServiceTest {
                 maintenance,
                 announcements,
                 backups,
-                shortcuts);
+                shortcuts,
+                materials);
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,

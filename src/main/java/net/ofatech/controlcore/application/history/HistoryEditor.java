@@ -17,6 +17,7 @@ import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.hub.ShortcutService;
 import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
+import net.ofatech.controlcore.application.materials.MaterialService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.players.PlayerHistory;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
@@ -62,6 +63,7 @@ public final class HistoryEditor {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final ShortcutService shortcuts;
+    private final MaterialService materials;
 
     public HistoryEditor(
             ChangeHistory history,
@@ -78,8 +80,10 @@ public final class HistoryEditor {
             MaintenanceService maintenance,
             AnnouncementService announcements,
             BackupService backups,
-            ShortcutService shortcuts) {
+            ShortcutService shortcuts,
+            MaterialService materials) {
         this.shortcuts = shortcuts;
+        this.materials = materials;
         this.history = history;
         this.settings = settings;
         this.serverConfig = serverConfig;
@@ -325,6 +329,7 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.rollback(record.target(), old, who);
             case BACKUP -> backups.rollback(record.target(), old, record.newValue(), who);
             case SHORTCUT -> shortcuts.rollback(old, record.newValue(), who);
+            case MATERIAL -> materials.rollback(record.target(), old, who);
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -413,6 +418,7 @@ public final class HistoryEditor {
             case BACKUP -> backups.what(target, tr);
             case SAVE -> tr.t("controlcore.history.what.save_copy", "id", target);
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
+            case MATERIAL -> materials.what(target, tr);
         };
     }
 
@@ -451,6 +457,7 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.shown(target, value, tr);
             case BACKUP -> backups.shown(value, tr);
             case SHORTCUT -> shortcuts.shown(value, tr);
+            case MATERIAL -> materials.shown(target, value, tr);
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");

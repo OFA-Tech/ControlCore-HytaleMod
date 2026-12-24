@@ -132,6 +132,9 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
 | Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
+| See the materials, their values and the kinds of value | - | - | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
+| Set a material's value for this server, or take it back | - | - | `materials().setValue`, `materials().resetValue` |
+| Add a material or a kind of value, or change another mod's value | - | - (mods do this) | `materials().add`, `materials().addKind`, `materials().changeValue` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
 ## Automation

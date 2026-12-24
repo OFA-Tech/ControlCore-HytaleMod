@@ -31,7 +31,8 @@ public record ChangeRecord(
         ANNOUNCEMENT,
         BACKUP,
         SAVE,
-        SHORTCUT
+        SHORTCUT,
+        MATERIAL
     }
 
     public enum Source {

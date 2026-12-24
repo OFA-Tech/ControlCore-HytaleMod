@@ -13,6 +13,7 @@ types, so the API survives Hytale updates.
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
 | `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
+| `MaterialsApi` (2.9.0) | the materials all mods share: `find(id)`, `value(id, kind)`, `add(modId, priority, material)`, `changeValue(..)`, `setValue(..)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
@@ -366,6 +367,38 @@ next mod in line takes over. Look entries up when you need them instead of keepi
 Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
 `actingFor(playerId)` for one player's rights.
 
+## Materials (API 2.9.0)
+
+```java
+MaterialsApi materials = api.materials();
+materials.add("mymod", 0, Material.mixture("mymod:diesel", Text.of("Diesel"), List.of())
+        .withValue("controlcore:density", MaterialValue.of(density, "where the number comes from")));
+
+Optional<MaterialValue> density = materials.value("controlcore:water", "controlcore:density");
+```
+
+Ids are `modId:name` in lower case. ControlCore adds `controlcore:water`, `controlcore:lava`, `controlcore:bronze`,
+`controlcore:adamantite`, `controlcore:mithril`, `controlcore:onyxium` and `controlcore:prisma`. **None of them has a value
+yet.** Being on the list puts nothing in the world.
+
+The kinds of value are `controlcore:atomic-weight` (u), `controlcore:density` (g/cm³), `controlcore:melting-point` (K) and
+`controlcore:boiling-point` (K). Add your own with `addKind(modId, priority, new ValueKind(id, name, unit))`.
+
+An unknown value is an empty `Optional`, never 0, so decide what your mod does then. The first of these that has the value
+counts:
+
+1. what an admin set on this server (`setValue`, `resetValue`), kept in `materials.json` even while the material's mod is
+   missing;
+2. what a mod changed with `changeValue`;
+3. the material's own entry.
+
+Two mods with the same material, kind or changed value follow [the rule for tables](#tables-other-mods-add-to-api-270).
+Closing what `add`, `addKind` or `changeValue` returned undoes it.
+
+Everyone may look. When a player asks for a change, use `actingFor(playerId)`: only admins get through
+(`Materials.Forbidden`), and History names them. Without it your mod acts with full rights. `MaterialChanged` says which
+material to read again.
+
 ## Links between mods and services (API 2.7.0)
 
 ```java
@@ -675,8 +708,8 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
        }
    }
    dependencies {
-       compileOnly("net.ofatech:controlcore:0.24.0")
-       vineImplementation("net.ofatech:controlcore:0.24.0") // run it in your dev server (not vineMod: see docs/platforms.md)
+       compileOnly("net.ofatech:controlcore:0.25.0")
+       vineImplementation("net.ofatech:controlcore:0.25.0") // run it in your dev server (not vineMod: see docs/platforms.md)
    }
    ```
 2. **Manifest.** Use `manifest_dependencies = OFATech:ControlCore=>=0.10.0`, or

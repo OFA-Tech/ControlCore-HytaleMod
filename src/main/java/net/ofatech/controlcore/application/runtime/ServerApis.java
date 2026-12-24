@@ -8,6 +8,7 @@ import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.LinksApi;
+import net.ofatech.controlcore.api.MaterialsApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
 import net.ofatech.controlcore.api.PlayersApi;
@@ -35,4 +36,5 @@ public record ServerApis(
         ClashesApi clashes,
         LinksApi links,
         HubApi hub,
-        ThemesApi themes) {}
+        ThemesApi themes,
+        MaterialsApi materials) {}

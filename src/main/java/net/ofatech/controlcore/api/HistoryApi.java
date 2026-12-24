@@ -113,7 +113,13 @@ public interface HistoryApi {
          *
          * @since API 2.8.0
          */
-        SHORTCUT
+        SHORTCUT,
+        /**
+         * A value of a material, set for this server.
+         *
+         * @since API 2.9.0
+         */
+        MATERIAL
     }
 
     /** Where a change was made. */

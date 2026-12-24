@@ -14,6 +14,7 @@ import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
+import net.ofatech.controlcore.domain.ports.config.MaterialFile;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
@@ -64,6 +65,7 @@ import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration
 import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
+import net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonSaveText;
 import net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText;
@@ -144,6 +146,9 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 ShortcutFile.class,
                 new GsonShortcutFile(plugin.getDataDirectory().resolve("shortcuts.json")));
+        binder.bind(
+                MaterialFile.class,
+                new GsonMaterialFile(plugin.getDataDirectory().resolve("materials.json")));
         binder.bind(
                 OwnFiles.class,
                 () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());
