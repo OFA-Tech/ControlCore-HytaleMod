@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins {
     java
     `maven-publish`
@@ -116,6 +118,29 @@ tasks.matching { it.name == "prepareRunServer" }.configureEach {
 tasks.named<Jar>("jar") {
     archiveBaseName.set(prop("mod_name"))
     archiveVersion.set(prop("version"))
+}
+
+// The MIT license asks for its text in every copy.
+tasks.withType<Jar>().configureEach {
+    from("LICENSE") { into("META-INF") }
+}
+
+val checkJarLicense by tasks.registering {
+    val jar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    val license = layout.projectDirectory.file("LICENSE")
+    inputs.files(jar, license)
+    doLast {
+        val packed = ZipFile(jar.get().asFile).use { zip ->
+            zip.getEntry("META-INF/LICENSE")?.let { zip.getInputStream(it).readBytes() }
+        }
+        check(packed != null && packed.contentEquals(license.asFile.readBytes())) {
+            "The jar must hold the project's LICENSE as META-INF/LICENSE"
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(checkJarLicense)
 }
 
 publishing {
