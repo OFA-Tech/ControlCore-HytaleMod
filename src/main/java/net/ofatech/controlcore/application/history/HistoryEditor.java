@@ -240,6 +240,8 @@ public final class HistoryEditor {
                                     String id = record.target().substring(SettingPermissionPolicy.SETTING.length());
                                     return mayView(settings, id, viewer) || mayView(serverConfig, id, viewer);
                                 });
+                    // A claim says where somebody lives. Owners have the Land page.
+                    case CLAIM -> false;
                     default -> true;
                 })
                 .toList();

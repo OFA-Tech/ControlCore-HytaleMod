@@ -20,8 +20,8 @@ public interface HistoryApi {
     /**
      * Returns this API acting for a player, with the rights they have in the History tab: seeing it needs
      * {@code ofatech.controlcore.history} (or admin), rolling back needs {@code ofatech.controlcore.history.rollback} (or admin) and, for settings, the right to change that setting,
-     * some changes (keys, permissions, bans) only admins may roll back, and only admins may clear the history. The
-     * history records the player as the one who rolled a change back.
+     * some changes (keys, permissions, bans) only admins may roll back, and only admins may clear the history. Changes to
+     * land claims only admins see. The history records the player as the one who rolled a change back.
      *
      * @param player the player whose rights apply
      * @return the history API restricted to {@code player}'s rights

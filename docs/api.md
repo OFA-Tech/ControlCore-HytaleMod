@@ -486,7 +486,8 @@ from several threads.
 
 The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,
 permission rules, mods, maintenance, announcements, backups, settings and keys, with who made it and from where.
-`change.id()` is the number `history()` lists and rolls back.
+`change.id()` is the number `history()` lists and rolls back. A land claim's values hold its owner and its places:
+ControlCore shows them to admins only, in History too, so never show them to players.
 
 For mods that keep state per player and react to quick key presses:
 

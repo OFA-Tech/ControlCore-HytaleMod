@@ -316,6 +316,29 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void onlyAdminsSeeClaimsInHistory() {
+        Claim home = home();
+        ok(claims.setLimit(owner.id(), 40));
+        ok(claims.setAdminMode(admin.id(), true));
+        HistoryApi history = ControlCoreApi.get().history();
+        long created = history.list(Optional.of(HistoryApi.Kind.CLAIM), "", 0)
+                .getLast()
+                .id();
+
+        for (PlayerInfo viewer : List.of(stranger, owner)) {
+            HistoryApi theirs = history.actingFor(viewer.id());
+            assertThat(theirs.list(Optional.empty(), "", 0))
+                    .extracting(HistoryApi.Change::kind)
+                    .doesNotContain(HistoryApi.Kind.CLAIM);
+            assertThat(theirs.list(Optional.of(HistoryApi.Kind.CLAIM), "", 0)).isEmpty();
+            assertThat(theirs.list(Optional.empty(), home.id(), 0)).isEmpty();
+            assertThat(code(theirs.rollback(created))).isEqualTo("History.Unknown");
+        }
+        assertThat(history.actingFor(admin.id()).list(Optional.of(HistoryApi.Kind.CLAIM), "", 0))
+                .hasSize(3);
+    }
+
+    @Test
     void everythingIsThereAfterARestart() throws IOException {
         Claim home = home();
         ok(claims.trust(home.id(), friend.id(), Trust.BUILD));
