@@ -1,0 +1,9 @@
+{
+  "Group": "OFATechTest",
+  "Name": "LinkTestA",
+  "Version": "0.0.1",
+  "Description": "Throwaway mod for test 2b. Never ship it.",
+  "Dependencies": { "OFATech:ControlCore": "*" },
+  "ServerVersion": ">=0.8.0 <0.9.0",
+  "Main": "dev.linktest.a.LinkTestA"
+}
