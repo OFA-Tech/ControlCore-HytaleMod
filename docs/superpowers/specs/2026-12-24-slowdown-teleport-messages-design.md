@@ -1,6 +1,6 @@
 # Slowdown protection, teleport requests, private messages
 
-Status: **waiting for the lead's approval. No code.** `[call]` marks a choice made here. `[source]` means read in the
+Status: **approved by the lead on 2026-12-24, with changes A to I, which are in the text below.** `[call]` marks a choice made here. `[source]` means read in the
 Hytale 0.8.3 code, not seen in game.
 
 ## 1. What exists already
@@ -29,17 +29,21 @@ Off by default `[call]`.
 
 **Measure.** The worst TPS of the worlds that are ticking, not paused and have players. Every 10 seconds.
 
-**Lower.** Under the limit for 60 seconds: view distance goes down by 2, never under the minimum. Then another 60 seconds
+**Lower.** Each world is compared with its own target (`World.getTps()`, 30 unless somebody changed it **[source]**).
+
+Under 65 percent of the target for 60 seconds: view distance goes down by 2, never under the minimum. Then another 60 seconds
 before the next step. If "also stop creature spawning" is on, spawning stops with the first step.
 
-**Restore.** Above the limit plus 3 TPS `[call]` for 5 minutes: one step back up; spawning comes back with the last step.
+**Restore.** Above 75 percent for 5 minutes: one step back up; spawning comes back with the last step. If lag comes back
+within 5 minutes after a step up, the next step up waits 30 minutes.
 
 | Setting | Default |
 |---|---|
 | Slowdown protection | off |
-| Act below TPS | 20 |
+| Act below, percent of the world's target TPS | 65 |
+| Restore above, percent | 75 |
 | Lowest view distance | 6 chunks |
-| Also stop creature spawning | **off**: Hytale's switch also stops spawn markers, so camps and bosses would not appear **[source]** |
+| Also stop creature spawning | **off**. Its text says that camps and bosses stop too (Hytale's switch also stops spawn markers **[source]**) |
 
 **Exact old values, also after a crash.** Before the first change, `slowdown.json` gets the old value and the value about
 to be set, for the view distance and for each world's spawning. The file is deleted after the last value is back. At
@@ -76,6 +80,12 @@ Each step is in History and tells the admins. No rollback for these entries `[ca
 
 **At the target**, checked when accepting and again when moving:
 
+- Refused, in one line, if the other player is dead or not standing on solid ground: not `onGround`, or flying, falling,
+  gliding, swimming, climbing, riding or in a fluid. Death is the server's own knowledge; the movement states are **what
+  the player's own client reports** **[source]**. So the server also checks that the block under their feet is solid and
+  that they are not in a fluid `[call]`.
+- A server claim (spawn, market) never blocks arriving.
+- A refusal says only "You can't teleport there", never whose land it is.
 - In somebody's claim, the traveller may arrive only if the claim is **the other player's own**, or the traveller may use or
   build there, or it is open to use `[call]`. So a friend's friend cannot be brought into a claim the friend only visits.
 - A guard for other mods (no-travel areas): `teleportRequests().guard(...)`, asked outside our locks. An error is a refusal.
@@ -88,10 +98,15 @@ Each step is in History and tells the admins. No rollback for these entries `[ca
 | Worlds without teleport requests | none |
 | Wait before teleporting (0 to 30 seconds) | 3 |
 
+Teleports by request are **not** put into History: that would show where players live. `docs/api.md` says that a mod with
+its own travel rules must register a guard.
+
 **Screen.** A new hub page **People** `[call]`: online players, each with "Go to", "Bring here", "Message", "Ignore";
 open requests with "Accept" and "Deny".
-**Commands.** `/cc-tpa <player>`, `/cc-tpahere <player>`, `/cc-tpaccept`, `/cc-tpdeny`, `/cc-tpcancel`.
-**API.** `teleportRequests()`: `ask`, `accept`, `deny`, `cancel`, `open(player)`, `guard`, `actingFor(player)`. With
+**Commands.** `/cc-tpa <player>`, `/cc-tpahere <player>`, `/cc-tpaccept`, `/cc-tpdeny`, `/cc-tpcancel`. With several open
+requests, accept and deny work without a name only if there is exactly one; otherwise they list the names, to be given as
+`--player=<name>` (Hytale's optional arguments work only that way).
+**API.** `teleportRequests()`: `ask`, `accept`, `deny`, `cancel`, `open(player)`, `guard`, `actingFor(player)`, and an event for a request made, accepted and ended, with ids only. With
 `actingFor` a player acts only as themselves. Nothing is saved; a restart drops open requests.
 
 ## 5. Private messages
@@ -99,14 +114,21 @@ open requests with "Accept" and "Deny".
 - `/cc-msg <player> <text>`, `/cc-reply <text>`, and the People page. Online players only, no mail for later `[call]`.
 - Up to 256 letters, no line breaks or hidden characters (the claim name rule). At most 5 in 10 seconds `[call]`.
 - **A muted player cannot send.** Mutes must not be got around.
+- The descriptions of `/cc-msg` and `/cc-reply`, and one line after the first message sent by command in a session, say:
+  "The server's log keeps commands, so whoever runs the server can read this. Messages from the People page are not
+  logged." Our own code logs nothing of a message either; a test says so.
+- Text with spaces works from the command. Hytale reads the whole line before it hands over the text **[source]**, so it
+  refuses an unmatched quote or bracket, a stray backslash and a word starting with `--`. The page takes any of these.
 - Reply goes to the last player who wrote to you, kept in memory until you leave.
 
 **Ignore.** `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored`, and the page. Up to 100.
 
-- An ignored player's messages and teleport requests never arrive. **They are not told**: it looks sent, and a request
-  simply expires `[call]`.
+- An ignored player's messages and teleport requests never arrive. **They are not told**: it looks sent, and they get the
+  same answers, at the same times, as with a player who does not react. On the ignoring player's side the request is
+  nowhere: not on the page, not in `open(player)`, not in an event.
 - Their public chat is hidden from you too (Hytale lets us take a player out of a message's targets **[source]**) `[call]`.
-- You cannot ignore an admin `[call]`. Ignoring someone also stops you writing to them until you take them off.
+- Anybody can be ignored. The page says for everyone: "Messages and chat from admins always arrive." An admin's teleport
+  requests can be ignored. Ignoring someone also stops you writing to them until you take them off.
 
 **What admins see: nothing of the content.** No panel, no command, no History, no recent chat, and no event carries the
 text to mods. The API can send and manage an ignore list, but there is nothing to read back.
@@ -122,7 +144,8 @@ do not pass there. See decision 1.
 | Private messages | on |
 | Ignore hides public chat | on |
 
-**API.** `messages()`: `send(from, to, text)`, `ignore`, `unignore`, `ignored(player)`, `actingFor(player)`. With
+**API.** `messages()`, with no events at all. `send(from, to, text)` obeys mute, ignore, length and rate with or without
+`actingFor`. It has `send(from, to, text)`, `ignore`, `unignore`, `ignored(player)`, `actingFor(player)`. With
 `actingFor`, only as that player. Without it a mod can send in a player's name and read ignore lists; the docs say never to
 show those to others.
 
@@ -138,10 +161,9 @@ Version **0.27.0 with API 2.11.0** on its own branch above 0.26.0 `[call]`.
 change and combat; claim rules at the target; ignore blocking messages, requests and chat; muted senders; a normal player
 acting only for themselves.
 
-## 7. Decisions needed
+## 7. Decisions
 
-1. **Messages in the server log.** My advice: keep the command, and say it plainly in the docs and the wiki ("the server
-   owner can read commands in the log"). The other choices are page only, or filtering Hytale's logger, which I advise against.
-2. Spawning off by default, because the switch also stops camps and bosses. Agree?
-3. Ignore silent to the ignored player, and admins cannot be ignored. Agree?
-4. Page name "People", version 0.27.0.
+1. Messages in the server log: keep the command, do not filter Hytale's logger, say it where players write.
+2. Spawning stays off by default.
+3. Ignore is silent; anybody can be ignored, but admins' messages and chat always arrive.
+4. Page "People"; 0.27.0 with API 2.11.0 on its own branch.
