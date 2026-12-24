@@ -31,7 +31,7 @@ A platform contains translations only, never feature logic.
 | `ModCatalog` | `mods/HytaleModCatalog` | `PluginManager`, `AssetModule`, `HytaleServerConfig.getModConfig` |
 | `DeathGate` | `event/HytaleDeathGate` | `DeathSystems.OnDeathSystem`, `DeathComponent` |
 | `HudDisplay` | `player/HytaleHudDisplay` | `HudManager` |
-| `EmptyHandInput` | `input/HytaleEmptyHandInput` | `UnarmedInteractions` asset store |
+| `EmptyHandInput` | `input/HytaleEmptyHandInput` | `UnarmedInteractions` asset store, `Interactions` component |
 | `PlayerData`, `SettingStore`, key bind and permission stores | `infrastructure/persistence/Json*Store` | none; JSON files in the plugin data folder |
 | `Clock` | `infrastructure/system/SystemClock` | none |
 

@@ -172,7 +172,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks));
         binder.bind(
                 EmptyHandInput.class,
-                new HytaleEmptyHandInput(plugin.getIdentifier().toString(), log));
+                new HytaleEmptyHandInput(plugin.getIdentifier().toString(), plugin.getEntityStoreRegistry(), log));
         binder.bind(CommandRunner.class, new HytaleCommandRunner(log));
         binder.bind(
                 KeyBindStore.class,
