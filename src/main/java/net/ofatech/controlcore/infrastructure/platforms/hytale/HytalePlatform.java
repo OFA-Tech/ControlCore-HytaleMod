@@ -108,6 +108,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleServ
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleServerHealth;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleWorlds;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.HytaleControlPanelView;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.LookAssets;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.world.HytaleScheduler;
 import net.ofatech.controlcore.infrastructure.system.SystemClock;
 
@@ -127,6 +128,7 @@ public final class HytalePlatform implements Platform {
     @Override
     public void bind(PortBinder binder) {
         HytaleLog log = new HytaleLog(plugin.getLogger());
+        LookAssets.registerAll();
         HytalePlayers players = new HytalePlayers();
         List<OwnFile> ownFiles = new ArrayList<>();
         binder.bind(SaveFiles.class, new DiskSaveFiles(log));

@@ -59,7 +59,7 @@ class LanguageFilesTest {
         Set<String> english = bundled.messages(Texts.ENGLISH).keySet();
         Set<String> used = new TreeSet<>();
         collect(Path.of("src/main/java"), ".java", KEY_IN_CODE, used);
-        collect(Path.of("src/main/resources/Common/UI/Custom/Pages/ControlCore"), ".ui", UI_KEY, used);
+        collect(Path.of("src/main/resources/looks/layouts"), ".ui", UI_KEY, used);
         used.removeIf(key -> key.endsWith(".")
                 || key.equals("controlcore.tabs")
                 || key.equals("controlcore.hud.rules")
@@ -74,11 +74,7 @@ class LanguageFilesTest {
     @Test
     void layoutKeysUseOnlyCharactersTheClientParses() throws IOException {
         Set<String> keys = new TreeSet<>();
-        collect(
-                Path.of("src/main/resources/Common/UI/Custom/Pages/ControlCore"),
-                ".ui",
-                Pattern.compile("%([^;\\s]*);"),
-                keys);
+        collect(Path.of("src/main/resources/looks/layouts"), ".ui", Pattern.compile("%([^;\\s]*);"), keys);
         assertThat(keys).isNotEmpty().allMatch(key -> key.matches("[A-Za-z0-9.]+"), "letters, digits and dots");
     }
 

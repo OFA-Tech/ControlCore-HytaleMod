@@ -8,6 +8,7 @@ import java.util.List;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.TestTexts;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 import org.junit.jupiter.api.Test;
 
 class HealthTabTest {
@@ -16,6 +17,7 @@ class HealthTabTest {
     private int rebuilds;
 
     private final HealthTab tab = new HealthTab(
+            Look.SLATE,
             new DiagnosticsView() {
                 @Override
                 public List<Section> sections() {

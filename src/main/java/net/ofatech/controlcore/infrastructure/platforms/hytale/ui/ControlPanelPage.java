@@ -44,10 +44,11 @@ import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
-    static final String LAYOUT = "Pages/ControlCore/ControlPanel.ui";
+    static final String LAYOUT = "ControlPanel.ui";
 
     private static final String CLOSE = "Close";
     private static final String TAB_PREFIX = "Tab:";
@@ -110,6 +111,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         PROFILES
     }
 
+    private final Look look;
     private final Log log;
     private final Translator tr;
     private final Set<Tab> tabs = EnumSet.noneOf(Tab.class);
@@ -140,43 +142,44 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private Tab selected;
     private boolean replied;
 
-    ControlPanelPage(PlayerRef player, ControlPanelRequest request, ControlPanelContent content, Log log) {
+    ControlPanelPage(Look look, PlayerRef player, ControlPanelRequest request, ControlPanelContent content, Log log) {
         super(player, CustomPageLifetime.CanDismiss, PanelAction.CODEC);
+        this.look = look;
         this.log = log;
         this.tr = content.translator();
         Hooks hooks = new Hooks();
-        this.modsTab = new ModsTab(content.mods(), tr, hooks);
+        this.modsTab = new ModsTab(look, content.mods(), tr, hooks);
         ControlPanelRequest shownSections = request.isEmpty() ? ControlPanelRequest.PLAYER_PREFERENCES : request;
         boolean manageKeys = content.manageKeys() && shownSections.includeRegisteredActions();
         this.bindForm = manageKeys
                 ? Optional.of(new KeyBindForm(content.customKeyBinds(), tr, hooks, content.keyDetection()::allKeys))
                 : Optional.empty();
         this.permissionsTab = shownSections.includeServerSettings()
-                ? content.permissions().map(view -> new PermissionsTab(view, tr, hooks))
+                ? content.permissions().map(view -> new PermissionsTab(look, view, tr, hooks))
                 : Optional.empty();
         this.historyTab = shownSections.includeServerSettings()
-                ? content.history().map(view -> new HistoryTab(view, tr, hooks))
+                ? content.history().map(view -> new HistoryTab(look, view, tr, hooks))
                 : Optional.empty();
         this.snapshotsTab = shownSections.includeServerSettings()
-                ? content.snapshots().map(view -> new SnapshotsTab(view, tr, hooks))
+                ? content.snapshots().map(view -> new SnapshotsTab(look, view, tr, hooks))
                 : Optional.empty();
         this.profilesTab = shownSections.includeServerSettings()
-                ? content.profiles().map(view -> new ProfilesTab(view, tr, hooks))
+                ? content.profiles().map(view -> new ProfilesTab(look, view, tr, hooks))
                 : Optional.empty();
         this.healthTab = shownSections.includeServerSettings()
-                ? content.diagnostics().map(view -> new HealthTab(view, tr, hooks))
+                ? content.diagnostics().map(view -> new HealthTab(look, view, tr, hooks))
                 : Optional.empty();
         this.automationTab = shownSections.includeServerSettings()
                 ? (content.automation().isPresent() || content.announcements().isPresent()
-                        ? Optional.of(new AutomationTab(content.automation(), content.announcements(), tr, hooks))
+                        ? Optional.of(new AutomationTab(look, content.automation(), content.announcements(), tr, hooks))
                         : Optional.empty())
                 : Optional.empty();
         this.historyMode = historyTab.isPresent() ? HistoryMode.CHANGES : HistoryMode.SNAPSHOTS;
         this.playersTab = shownSections.includeServerSettings()
-                ? content.players().map(view -> new PlayersTab(view, content.maintenance(), tr, hooks, log))
+                ? content.players().map(view -> new PlayersTab(look, view, content.maintenance(), tr, hooks, log))
                 : Optional.empty();
         this.backupsTab = shownSections.includeServerSettings()
-                ? content.backups().map(view -> new BackupsTab(view, tr, hooks))
+                ? content.backups().map(view -> new BackupsTab(look, view, tr, hooks))
                 : Optional.empty();
         this.restart = new RestartControls(
                 shownSections.includeServerSettings() ? content.restart() : Optional.empty(), tr, hooks);
@@ -187,10 +190,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         for (PanelSection key : PanelSection.values()) {
             states.put(key, new SectionState());
         }
-        this.rows =
-                new SettingRowEditor(sections, states, content.pendingRestart(), content.defaults(), tr, hooks, log);
-        this.search = new SectionSearch(sections, states, tr, hooks);
+        this.rows = new SettingRowEditor(
+                look, sections, states, content.pendingRestart(), content.defaults(), tr, hooks, log);
+        this.search = new SectionSearch(look, sections, states, tr, hooks);
         this.keys = new KeymapTools(
+                look,
                 states,
                 content.customKeyBinds(),
                 bindForm,
@@ -199,7 +203,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 viewerId,
                 tr,
                 hooks);
-        this.scope = new ServerScope(sections, content.worlds(), playersTab.isPresent(), backupsTab.isPresent(), hooks);
+        this.scope = new ServerScope(
+                look, sections, content.worlds(), playersTab.isPresent(), backupsTab.isPresent(), hooks);
         for (Tab tab : Tab.values()) {
             if (tab.shownFor(shownSections)
                     && (tab != Tab.PERMISSIONS || permissionsTab.isPresent())
@@ -271,7 +276,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
-        commands.append(LAYOUT);
+        commands.append(look.layout(LAYOUT));
         rows.showRestartNotice(commands);
         sections.forEach((key, section) -> {
             rows.build(key, section, commands, events);
@@ -348,8 +353,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         commands.setObject("#HistoryList.Anchor", height(several ? 538 : 580));
     }
 
-    private static Value<String> segment(boolean on) {
-        return Value.ref(LAYOUT, on ? "SegmentOnStyle" : "SegmentStyle");
+    private Value<String> segment(boolean on) {
+        return Value.ref(look.layout(LAYOUT), on ? "SegmentOnStyle" : "SegmentStyle");
     }
 
     private void showHistoryOf(String target) {
@@ -541,7 +546,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.set(tab.group + ".Visible", on);
             commands.set(tab.slot() + ".Visible", tabs.contains(tab));
             commands.set(tab.edge() + ".Visible", on);
-            commands.set(tab.button + ".Style", Value.ref(LAYOUT, on ? "SelectedTabStyle" : "TabStyle"));
+            commands.set(tab.button + ".Style", Value.ref(look.layout(LAYOUT), on ? "SelectedTabStyle" : "TabStyle"));
         }
         search.showLegend(commands);
     }

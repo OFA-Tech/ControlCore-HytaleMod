@@ -21,10 +21,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nonnull;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class KeyCapturePage extends InteractiveCustomUIPage<KeyCapturePage.Event> {
 
-    static final String LAYOUT = "Pages/ControlCore/KeyCapture.ui";
+    static final String LAYOUT = "KeyCapture.ui";
     private static final Pattern KEYCODE = Pattern.compile("\"Keycode\"\\s*:\\s*(\\d{1,10})");
     private static final Pattern CANCEL = Pattern.compile("\"Source\"\\s*:\\s*\"cancel\"");
     private static final Pattern REPEAT = Pattern.compile("\"Repeat\"\\s*:\\s*true");
@@ -49,7 +50,7 @@ final class KeyCapturePage extends InteractiveCustomUIPage<KeyCapturePage.Event>
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
-        commands.append(LAYOUT);
+        commands.append(Look.SLATE.layout(LAYOUT));
         if (!anyKey.getAsBoolean()) {
             commands.set("#CaptureHint.Text", tr.t("controlcore.ui.keyCapture.hintHeard"));
         }

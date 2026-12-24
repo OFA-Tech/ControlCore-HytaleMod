@@ -115,7 +115,7 @@ Current integrations:
 ### The control panel
 
 `platforms/hytale/ui/HytaleControlPanelView` (bound by `HytalePlatform`) opens `ControlPanelPage`, an
-`InteractiveCustomUIPage` with the layout `src/main/resources/Common/UI/Custom/Pages/ControlCore/ControlPanel.ui`
+`InteractiveCustomUIPage` with the layout `src/main/resources/looks/layouts/ControlPanel.ui`
 (Hytale's `.ui` syntax, styles from `Common.ui`). The page owns the tabs, the searches and live updates; it is
 helped by:
 

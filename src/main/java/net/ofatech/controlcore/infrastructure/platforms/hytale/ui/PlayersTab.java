@@ -24,6 +24,7 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class PlayersTab {
 
@@ -42,7 +43,7 @@ final class PlayersTab {
     private static final int REQUIRE_HEIGHT = 42;
     private static final String MAINTENANCE = "MaintenanceToggle";
     private static final int MAINTENANCE_HEIGHT = 88;
-    private static final String ROW = "Pages/ControlCore/PlayerRow.ui";
+    private static final String ROW = "PlayerRow.ui";
     private static final String LIST = "#PlayersRows";
     private static final int LIST_WITH_FORM = 400;
     private static final int NOTE_HEIGHT = 30;
@@ -72,6 +73,7 @@ final class PlayersTab {
         void resize(String element, int pixels, UICommandBuilder update);
     }
 
+    private final Look look;
     private final PlayersView view;
     private final Optional<MaintenanceView> maintenance;
     private final Translator tr;
@@ -91,14 +93,15 @@ final class PlayersTab {
     private boolean stale;
     private long lastTyped;
 
-    PlayersTab(PlayersView view, Optional<MaintenanceView> maintenance, Translator tr, Host host, Log log) {
+    PlayersTab(Look look, PlayersView view, Optional<MaintenanceView> maintenance, Translator tr, Host host, Log log) {
+        this.look = look;
         this.view = view;
         this.maintenance = maintenance;
         this.tr = tr;
         this.host = host;
         this.log = log;
         this.form = new PlayerActionForm(view, tr);
-        this.profile = new PlayerDetailsPage(tr);
+        this.profile = new PlayerDetailsPage(look, tr);
     }
 
     PlayersView view() {
@@ -151,7 +154,7 @@ final class PlayersTab {
     private void buildRow(UICommandBuilder commands, UIEventBuilder events, int index, int built, boolean heads) {
         PlayersView.Entry entry = rows.get(index);
         String row = LIST + "[" + index + "]";
-        commands.append(LIST, ROW);
+        commands.append(LIST, look.layout(ROW));
         commands.set(
                 row + " #Name.Text",
                 entry.name().isEmpty() ? tr.t("controlcore.panel.players.unknown_name") : entry.name());
@@ -359,7 +362,7 @@ final class PlayersTab {
         commands.set("#PlayerDetailsTitle.Text", shown.title());
         int next = 0;
         for (PlayersView.Line line : shown.lines()) {
-            next = PlayerDetailsPage.line(commands, next, line.text(), line.heading());
+            next = profile.line(commands, next, line.text(), line.heading());
         }
     }
 

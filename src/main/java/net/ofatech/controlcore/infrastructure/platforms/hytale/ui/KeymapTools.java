@@ -19,6 +19,7 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class KeymapTools {
 
@@ -47,6 +48,7 @@ final class KeymapTools {
                 UICommandBuilder update);
     }
 
+    private final Look look;
     private final Map<PanelSection, SectionState> states;
     private final CustomKeyBindEditor customKeyBinds;
     private final Optional<KeyBindForm> bindForm;
@@ -58,6 +60,7 @@ final class KeymapTools {
     private boolean editingServerKeys = true;
 
     KeymapTools(
+            Look look,
             Map<PanelSection, SectionState> states,
             CustomKeyBindEditor customKeyBinds,
             Optional<KeyBindForm> bindForm,
@@ -66,6 +69,7 @@ final class KeymapTools {
             PlayerId viewerId,
             Translator tr,
             Host host) {
+        this.look = look;
         this.states = states;
         this.customKeyBinds = customKeyBinds;
         this.bindForm = bindForm;
@@ -285,8 +289,10 @@ final class KeymapTools {
         commands.set("#MyKeymaps.Visible", !server);
         commands.set("#NewBindToggle.Visible", server);
         commands.set("#BindsNeedAdmin.Visible", !admin);
-        commands.set("#KeymapModeServer.Style", Value.ref(LAYOUT, server ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set("#KeymapModeMine.Style", Value.ref(LAYOUT, server ? "SegmentStyle" : "SegmentOnStyle"));
+        commands.set(
+                "#KeymapModeServer.Style", Value.ref(look.layout(LAYOUT), server ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set(
+                "#KeymapModeMine.Style", Value.ref(look.layout(LAYOUT), server ? "SegmentStyle" : "SegmentOnStyle"));
         listHeights(commands);
     }
 

@@ -27,6 +27,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class SettingRowEditor {
 
@@ -66,6 +67,7 @@ final class SettingRowEditor {
         Optional<Set<String>> permissionTargets();
     }
 
+    private final Look look;
     private final Map<PanelSection, SettingsSection> sections;
     private final Map<PanelSection, SectionState> states;
     private final Supplier<List<Text>> pendingRestart;
@@ -77,6 +79,7 @@ final class SettingRowEditor {
     private Optional<PanelSection> armedDefaults = Optional.empty();
 
     SettingRowEditor(
+            Look look,
             Map<PanelSection, SettingsSection> sections,
             Map<PanelSection, SectionState> states,
             Supplier<List<Text>> pendingRestart,
@@ -84,6 +87,7 @@ final class SettingRowEditor {
             Translator tr,
             Host host,
             Log log) {
+        this.look = look;
         this.sections = sections;
         this.states = states;
         this.pendingRestart = pendingRestart;
@@ -111,7 +115,7 @@ final class SettingRowEditor {
             String element = key.row(index);
             switch (entries.get(index)) {
                 case SettingsSection.Heading heading ->
-                    SettingRows.heading(key, element, heading.text(), headingCount(entries, index), commands);
+                    SettingRows.heading(look, key, element, heading.text(), headingCount(entries, index), commands);
                 case SettingsSection.Row row -> {
                     state.index(row.id(), index);
                     state.remember(row.snapshot());
@@ -123,7 +127,7 @@ final class SettingRowEditor {
                     });
                     boolean customBind = host.customBind(key, row.id());
                     Optional<GameActionMode> gameAction = host.gameAction(key, row.id());
-                    SettingRows.build(key, section, row, element, customBind, gameAction, commands, events);
+                    SettingRows.build(look, key, section, row, element, customBind, gameAction, commands, events);
                     String typed = state.typed(row.id());
                     if (typed != null && SettingRows.tracksTyping(row.kind()) && !sliderCanFollow(row.kind(), typed)) {
                         commands.set(element + " #Input.Value", typed);

@@ -14,6 +14,7 @@ import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class SettingRows {
 
@@ -31,18 +32,18 @@ final class SettingRows {
     static final String ADD_ITEM = "AddItem";
     static final String REMOVE_ITEM = "RemoveItem";
 
-    private static final String HEADING = "Pages/ControlCore/SettingCategory.ui";
-    private static final String TEXT_ROW = "Pages/ControlCore/SettingTextRow.ui";
-    private static final String TOGGLE_ROW = "Pages/ControlCore/SettingToggleRow.ui";
-    private static final String INTEGER_ROW = "Pages/ControlCore/SettingIntegerRow.ui";
-    private static final String DECIMAL_ROW = "Pages/ControlCore/SettingDecimalRow.ui";
-    private static final String COLOR_ROW = "Pages/ControlCore/SettingColorRow.ui";
-    private static final String TEXT_COLOR_ROW = "Pages/ControlCore/SettingTextColorRow.ui";
-    private static final String LIST_ROW = "Pages/ControlCore/SettingListRow.ui";
-    private static final String LIST_ITEM = "Pages/ControlCore/SettingListItem.ui";
-    private static final String CHOICE_ROW = "Pages/ControlCore/SettingChoiceRow.ui";
-    private static final String INFO_ROW = "Pages/ControlCore/SettingInfoRow.ui";
-    private static final String KEY_ROW = "Pages/ControlCore/SettingKeyRow.ui";
+    private static final String HEADING = "SettingCategory.ui";
+    private static final String TEXT_ROW = "SettingTextRow.ui";
+    private static final String TOGGLE_ROW = "SettingToggleRow.ui";
+    private static final String INTEGER_ROW = "SettingIntegerRow.ui";
+    private static final String DECIMAL_ROW = "SettingDecimalRow.ui";
+    private static final String COLOR_ROW = "SettingColorRow.ui";
+    private static final String TEXT_COLOR_ROW = "SettingTextColorRow.ui";
+    private static final String LIST_ROW = "SettingListRow.ui";
+    private static final String LIST_ITEM = "SettingListItem.ui";
+    private static final String CHOICE_ROW = "SettingChoiceRow.ui";
+    private static final String INFO_ROW = "SettingInfoRow.ui";
+    private static final String KEY_ROW = "SettingKeyRow.ui";
     static final String PICK_KEYS = "PickKeys";
     static final String PICK_GAME_ACTION = "PickGameAction";
     static final String DETECT = "DetectKey";
@@ -77,8 +78,9 @@ final class SettingRows {
         }
     }
 
-    static void heading(PanelSection key, String element, String text, String count, UICommandBuilder commands) {
-        commands.append(key.list, HEADING);
+    static void heading(
+            Look look, PanelSection key, String element, String text, String count, UICommandBuilder commands) {
+        commands.append(key.list, look.layout(HEADING));
         commands.set(element + " #Text.Text", text);
         commands.set(element + " #Count.Text", count);
     }
@@ -110,6 +112,7 @@ final class SettingRows {
     }
 
     static void build(
+            Look look,
             PanelSection key,
             SettingsSection section,
             SettingsSection.Row row,
@@ -123,7 +126,7 @@ final class SettingRows {
         String id = snapshot.id().toString();
         switch (row.kind()) {
             case KEYS -> {
-                commands.append(key.list, KEY_ROW);
+                commands.append(key.list, look.layout(KEY_ROW));
                 commands.set(element + " #BindButtons.Visible", customBind);
                 if (customBind) {
                     events.addEventBinding(
@@ -165,7 +168,7 @@ final class SettingRows {
             }
             case TEXT -> {
                 if (row.color().isPresent()) {
-                    commands.append(key.list, TEXT_COLOR_ROW);
+                    commands.append(key.list, look.layout(TEXT_COLOR_ROW));
                     events.addEventBinding(
                             CustomUIEventBindingType.Activating,
                             element + " #Save",
@@ -181,13 +184,17 @@ final class SettingRows {
                             event(PICK_INLINE, key, id).append(PanelAction.VALUE, element + " #Picker.Color"),
                             false);
                 } else {
-                    commands.append(key.list, TEXT_ROW);
+                    commands.append(key.list, look.layout(TEXT_ROW));
                     bindSave(key, element, id, events);
                 }
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
             }
             case INTEGER, DECIMAL -> {
-                commands.append(key.list, row.kind() == SettingsSection.Kind.INTEGER ? INTEGER_ROW : DECIMAL_ROW);
+                commands.append(
+                        key.list,
+                        row.kind() == SettingsSection.Kind.INTEGER
+                                ? look.layout(INTEGER_ROW)
+                                : look.layout(DECIMAL_ROW));
                 SettingsSection.Slider slider = SettingsSection.Slider.of(snapshot);
                 String bar = element + " #Slider";
                 setSliderNumber(commands, bar + ".Min", row.kind(), slider.min());
@@ -206,7 +213,7 @@ final class SettingRows {
                         event(SLID, key, id).append(PanelAction.NUMBER, bar + ".Value"));
             }
             case COLOR -> {
-                commands.append(key.list, COLOR_ROW);
+                commands.append(key.list, look.layout(COLOR_ROW));
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
                 bindSave(key, element, id, events);
                 events.addEventBinding(
@@ -216,7 +223,7 @@ final class SettingRows {
                         false);
             }
             case LIST -> {
-                commands.append(key.list, LIST_ROW);
+                commands.append(key.list, look.layout(LIST_ROW));
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
                 events.addEventBinding(
                         CustomUIEventBindingType.Activating,
@@ -224,7 +231,7 @@ final class SettingRows {
                         event(ADD_ITEM, key, id).append(PanelAction.VALUE, input + ".Value"));
                 List<String> items = SettingsSection.items(snapshot);
                 for (int item = 0; item < items.size(); item++) {
-                    commands.append(element + " #Items", LIST_ITEM);
+                    commands.append(element + " #Items", look.layout(LIST_ITEM));
                     String itemElement = element + " #Items[" + item + "]";
                     commands.set(itemElement + " #Text.Text", items.get(item));
                     events.addEventBinding(
@@ -234,14 +241,14 @@ final class SettingRows {
                 }
             }
             case TOGGLE -> {
-                commands.append(key.list, TOGGLE_ROW);
+                commands.append(key.list, look.layout(TOGGLE_ROW));
                 events.addEventBinding(
                         CustomUIEventBindingType.ValueChanged,
                         input,
                         event(CHECK, key, id).append(PanelAction.CHECKED, input + ".Value"));
             }
             case CHOICE -> {
-                commands.append(key.list, CHOICE_ROW);
+                commands.append(key.list, look.layout(CHOICE_ROW));
                 commands.set(
                         input + ".Entries",
                         SettingsSection.options(snapshot).stream()
@@ -253,7 +260,7 @@ final class SettingRows {
                         input,
                         event(CHOOSE, key, id).append(PanelAction.VALUE, input + ".Value"));
             }
-            case INFO -> commands.append(key.list, INFO_ROW);
+            case INFO -> commands.append(key.list, look.layout(INFO_ROW));
         }
         commands.set(element + " #Label.Text", section.name(snapshot));
         commands.set(element + " #Description.Text", section.description(snapshot));

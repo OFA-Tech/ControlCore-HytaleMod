@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class UiSelectorsExistTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/Common/UI/Custom/Pages/ControlCore");
+    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final Path SOURCES =
             Path.of("src/main/java/net/ofatech/controlcore/infrastructure/platforms/hytale");
     private static final Pattern ELEMENT = Pattern.compile("[$\\w.@]+\\s+#(\\w+)\\s*\\{");

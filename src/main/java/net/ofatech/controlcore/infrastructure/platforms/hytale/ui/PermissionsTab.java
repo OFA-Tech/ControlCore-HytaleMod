@@ -11,6 +11,7 @@ import net.ofatech.controlcore.domain.model.settings.PermissionsView;
 import net.ofatech.controlcore.domain.model.settings.SettingSearch;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class PermissionsTab {
 
@@ -18,7 +19,7 @@ final class PermissionsTab {
 
     private static final String SAVE = "PermissionSave";
     private static final String RESET = "PermissionReset";
-    private static final String ROW = "Pages/ControlCore/PermissionRow.ui";
+    private static final String ROW = "PermissionRow.ui";
 
     interface Host {
         void rebuild();
@@ -26,6 +27,7 @@ final class PermissionsTab {
         void send(UICommandBuilder update);
     }
 
+    private final Look look;
     private final PermissionsView view;
     private final Translator tr;
     private final Host host;
@@ -35,7 +37,8 @@ final class PermissionsTab {
     private int elementCount;
     private SettingSearch search = SettingSearch.ALL;
 
-    PermissionsTab(PermissionsView view, Translator tr, Host host) {
+    PermissionsTab(Look look, PermissionsView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -52,13 +55,13 @@ final class PermissionsTab {
         for (PermissionsView.Entry entry : entries) {
             if (!entry.heading().equals(heading)) {
                 heading = entry.heading();
-                SettingRows.heading(SECTION, SECTION.row(element), heading, "", commands);
+                SettingRows.heading(look, SECTION, SECTION.row(element), heading, "", commands);
                 element++;
             }
             headingElements.add(element - 1);
             rowElements.add(element);
             String row = SECTION.row(element);
-            commands.append(SECTION.list, ROW);
+            commands.append(SECTION.list, look.layout(ROW));
             commands.set(row + " #View.PlaceholderText", tr.t("controlcore.panel.permissions.inherit"));
             commands.set(row + " #Edit.PlaceholderText", tr.t("controlcore.panel.permissions.inherit"));
             events.addEventBinding(

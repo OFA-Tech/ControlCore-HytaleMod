@@ -19,10 +19,11 @@ import java.util.Deque;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class KeyProbePage extends InteractiveCustomUIPage<KeyProbePage.Event> {
 
-    static final String LAYOUT = "Pages/ControlCore/KeyProbe.ui";
+    static final String LAYOUT = "KeyProbe.ui";
     private static final int SHOWN = 8;
 
     enum Target {
@@ -51,7 +52,7 @@ final class KeyProbePage extends InteractiveCustomUIPage<KeyProbePage.Event> {
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
-        commands.append(LAYOUT);
+        commands.append(Look.SLATE.layout(LAYOUT));
         commands.set(
                 "#Status.Text",
                 "KeyDown bound to " + target.name().toLowerCase(Locale.ROOT)

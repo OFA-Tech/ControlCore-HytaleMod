@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.domain.model.server.BackupsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class BackupsTab {
 
@@ -19,7 +20,7 @@ final class BackupsTab {
     private static final String RESTORE = "BackupRestore";
     private static final String DELETE = "BackupDelete";
     private static final String LIST = "#BackupsList";
-    private static final String ROW = "Pages/ControlCore/BackupRow.ui";
+    private static final String ROW = "BackupRow.ui";
     private static final long CONFIRM_MILLIS = 10_000;
 
     interface Host {
@@ -32,12 +33,14 @@ final class BackupsTab {
         void whileOpenOrTell(Runnable work, String closedText);
     }
 
+    private final Look look;
     private final BackupsView view;
     private final Translator tr;
     private final Host host;
     private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
 
-    BackupsTab(BackupsView view, Translator tr, Host host) {
+    BackupsTab(Look look, BackupsView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -78,7 +81,7 @@ final class BackupsTab {
         for (int index = 0; index < rows.size(); index++) {
             BackupsView.Row backup = rows.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #Name.Text", backup.name());
             commands.set(row + " #Info.Text", backup.info());
             commands.set(row + " #PendingBadge.Visible", backup.pending());

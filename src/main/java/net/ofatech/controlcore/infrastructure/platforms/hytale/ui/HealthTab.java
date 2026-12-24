@@ -9,6 +9,7 @@ import java.util.List;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class HealthTab {
 
@@ -19,9 +20,9 @@ final class HealthTab {
     private static final String DELETE_COPY = "HealthDeleteCopy";
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String LIST = "#HealthList";
-    private static final String ROW = "Pages/ControlCore/HealthRow.ui";
-    private static final String HEADING = "Pages/ControlCore/SettingCategory.ui";
-    private static final String LAYOUT = "Pages/ControlCore/ControlPanel.ui";
+    private static final String ROW = "HealthRow.ui";
+    private static final String HEADING = "SettingCategory.ui";
+    private static final String LAYOUT = "ControlPanel.ui";
     private static final String ICONS = "Pages/ControlCore/Icons/";
 
     interface Host {
@@ -30,12 +31,14 @@ final class HealthTab {
         void send(UICommandBuilder update);
     }
 
+    private final Look look;
     private final DiagnosticsView view;
     private final Translator tr;
     private final Host host;
     private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
 
-    HealthTab(DiagnosticsView view, Translator tr, Host host) {
+    HealthTab(Look look, DiagnosticsView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -49,7 +52,7 @@ final class HealthTab {
         int index = 0;
         for (DiagnosticsView.Section section : view.sections()) {
             String heading = LIST + "[" + index++ + "]";
-            commands.append(LIST, HEADING);
+            commands.append(LIST, look.layout(HEADING));
             commands.set(heading + " #Text.Text", section.title());
             long warnings = section.lines().stream()
                     .filter(DiagnosticsView.Line::warning)
@@ -59,12 +62,12 @@ final class HealthTab {
                     warnings == 0 ? "" : tr.t("controlcore.panel.health.warnings", "count", warnings));
             for (DiagnosticsView.Line line : section.lines()) {
                 String row = LIST + "[" + index++ + "]";
-                commands.append(LIST, ROW);
+                commands.append(LIST, look.layout(ROW));
                 commands.set(row + " #Label.Text", line.label());
                 commands.set(row + " #Value.Text", shorten(line.value()));
                 commands.set(row + " #State.Background", ICONS + (line.warning() ? "Error.png" : "Saved.png"));
                 if (line.warning()) {
-                    commands.set(row + " #Value.Style", Value.ref(LAYOUT, "HealthWarnStyle"));
+                    commands.set(row + " #Value.Style", Value.ref(look.layout(LAYOUT), "HealthWarnStyle"));
                 }
                 if (!line.copyId().isEmpty()) {
                     commands.set(row + " #Delete.Visible", true);

@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingSearch;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class SectionSearch {
 
@@ -51,16 +52,19 @@ final class SectionSearch {
         PanelSection keymapSection();
     }
 
+    private final Look look;
     private final Map<PanelSection, SettingsSection> sections;
     private final Map<PanelSection, SectionState> states;
     private final Translator tr;
     private final Host host;
 
     SectionSearch(
+            Look look,
             Map<PanelSection, SettingsSection> sections,
             Map<PanelSection, SectionState> states,
             Translator tr,
             Host host) {
+        this.look = look;
         this.sections = sections;
         this.states = states;
         this.tr = tr;
@@ -180,7 +184,9 @@ final class SectionSearch {
         }
         SettingRows.State active = state.legend();
         update.set(LEGEND_ALL + ".Text", " " + tr.t("controlcore.panel.legend.all", "count", total));
-        update.set(LEGEND_ALL + ".Style", Value.ref(LAYOUT, active == null ? "LegendOnStyle" : "LegendStyle"));
+        update.set(
+                LEGEND_ALL + ".Style",
+                Value.ref(look.layout(LAYOUT), active == null ? "LegendOnStyle" : "LegendStyle"));
         for (SettingRows.State legend : SettingRows.State.values()) {
             update.set(
                     legend.legendButton() + ".Text",
@@ -191,7 +197,7 @@ final class SectionSearch {
                                     counts.getOrDefault(legend, 0)));
             update.set(
                     legend.legendButton() + ".Style",
-                    Value.ref(LAYOUT, legend == active ? "LegendOnStyle" : "LegendStyle"));
+                    Value.ref(look.layout(LAYOUT), legend == active ? "LegendOnStyle" : "LegendStyle"));
         }
     }
 

@@ -13,6 +13,7 @@ import net.ofatech.controlcore.domain.model.mods.ModDependency;
 import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class ModsTab {
 
@@ -28,10 +29,10 @@ final class ModsTab {
     private static final String CONFIG_BACK = "ModConfigBack";
     private static final String OPEN = "ModInfoOpen";
     private static final String HEADER = "#ModDetailsHeader[0]";
-    private static final String DEP_ROW = "Pages/ControlCore/ModDepRow.ui";
+    private static final String DEP_ROW = "ModDepRow.ui";
     private static final int SLOTS = 10;
     private static final String DETAILS_ITEM = "details";
-    private static final String ROW = "Pages/ControlCore/ModRow.ui";
+    private static final String ROW = "ModRow.ui";
     private static final String LIST = "#ModsList";
     private static final String STATUS = "#ModsStatus.Text";
 
@@ -45,6 +46,7 @@ final class ModsTab {
         void showRestartNotice(UICommandBuilder update);
     }
 
+    private final Look look;
     private final ModsSection mods;
     private final Translator tr;
     private final Host host;
@@ -58,7 +60,8 @@ final class ModsTab {
 
     private record Pending(String modId, boolean enabled, int row) {}
 
-    ModsTab(ModsView view, Translator tr, Host host) {
+    ModsTab(Look look, ModsView view, Translator tr, Host host) {
+        this.look = look;
         this.mods = new ModsSection(view, tr);
         this.tr = tr;
         this.host = host;
@@ -95,7 +98,7 @@ final class ModsTab {
             ModsView.Entry entry = entries.get(index);
             ModInfo mod = entry.mod();
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             fillRow(row, entry, commands);
             if (entry.manageable()) {
                 events.addEventBinding(
@@ -139,7 +142,7 @@ final class ModsTab {
     }
 
     private void buildDetails(UICommandBuilder commands, UIEventBuilder events) {
-        commands.append("#ModDetailsHeader", ROW);
+        commands.append("#ModDetailsHeader", look.layout(ROW));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#ModDetailsBack", EventData.of(PanelAction.KEY, BACK));
         for (String[] button : List.of(
@@ -174,7 +177,7 @@ final class ModsTab {
     }
 
     private void addSlot(UICommandBuilder commands, UIEventBuilder events, String container, String key, int slot) {
-        commands.append(container, DEP_ROW);
+        commands.append(container, look.layout(DEP_ROW));
         String row = container + "[" + slot + "]";
         events.addEventBinding(
                 CustomUIEventBindingType.Activating,

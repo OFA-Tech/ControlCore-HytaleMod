@@ -6,11 +6,12 @@ import java.util.List;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.fakes.TestTexts;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 import org.junit.jupiter.api.Test;
 
 class PlayerDetailsPageTest {
 
-    private final PlayerDetailsPage page = new PlayerDetailsPage(TestTexts.english());
+    private final PlayerDetailsPage page = new PlayerDetailsPage(Look.SLATE, TestTexts.english());
 
     @Test
     void choosingCustomStartsAtTheGamesValuesAndSavesNothingYet() {

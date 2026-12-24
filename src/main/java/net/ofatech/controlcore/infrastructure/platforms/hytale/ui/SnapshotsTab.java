@@ -15,6 +15,7 @@ import net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part;
 import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class SnapshotsTab {
 
@@ -31,7 +32,7 @@ final class SnapshotsTab {
     private static final String PROFILE = "SnapshotProfile";
     private static final String DELETE_ALL = "SnapshotDeleteAll";
     private static final String ALL_MODS = "*";
-    private static final String ROW = "Pages/ControlCore/SnapshotRow.ui";
+    private static final String ROW = "SnapshotRow.ui";
     private static final String LIST = "#SnapshotList";
 
     interface Host {
@@ -44,6 +45,7 @@ final class SnapshotsTab {
         void resize(String element, int height, UICommandBuilder update);
     }
 
+    private final Look look;
     private final SnapshotsView view;
     private final Translator tr;
     private final Host host;
@@ -55,7 +57,8 @@ final class SnapshotsTab {
     private Optional<String> armedDelete = Optional.empty();
     private boolean armedDeleteAll;
 
-    SnapshotsTab(SnapshotsView view, Translator tr, Host host) {
+    SnapshotsTab(Look look, SnapshotsView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -110,7 +113,7 @@ final class SnapshotsTab {
         for (int index = 0; index < entries.size(); index++) {
             SnapshotsView.Entry entry = entries.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #Name.Text", entry.name());
             commands.set(
                     row + " #Details.Text",

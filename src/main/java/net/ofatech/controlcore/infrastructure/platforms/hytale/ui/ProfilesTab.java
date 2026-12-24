@@ -10,6 +10,7 @@ import net.ofatech.controlcore.domain.model.snapshot.ProfilesView;
 import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class ProfilesTab {
 
@@ -20,7 +21,7 @@ final class ProfilesTab {
     private static final String SWITCH = "ProfileSwitch";
     private static final String CLOSE_PREVIEW = "ProfilePreviewClose";
     private static final String UNMARK = "ProfileUnmark";
-    private static final String ROW = "Pages/ControlCore/ProfileRow.ui";
+    private static final String ROW = "ProfileRow.ui";
     private static final String LIST = "#ProfileList";
     private static final String ICONS = "Pages/ControlCore/Icons/";
 
@@ -34,12 +35,14 @@ final class ProfilesTab {
         void resize(String element, int height, UICommandBuilder update);
     }
 
+    private final Look look;
     private final ProfilesView view;
     private final Translator tr;
     private final Host host;
     private Optional<String> previewing = Optional.empty();
 
-    ProfilesTab(ProfilesView view, Translator tr, Host host) {
+    ProfilesTab(Look look, ProfilesView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -57,7 +60,7 @@ final class ProfilesTab {
         for (int index = 0; index < entries.size(); index++) {
             ProfilesView.Entry entry = entries.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #Name.Text", entry.name());
             commands.set(row + " #Details.Text", entry.details());
             commands.set(

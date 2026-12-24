@@ -17,6 +17,7 @@ import net.ofatech.controlcore.domain.model.history.HistoryView;
 import net.ofatech.controlcore.domain.model.history.HistoryView.Filter;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class HistoryTab {
 
@@ -26,7 +27,7 @@ final class HistoryTab {
     private static final String ROLLBACK = "HistoryRollback";
     private static final String CLEAR = "HistoryClear";
     private static final List<String> AGES = List.of("7", "30", "90", "all");
-    private static final String ROW = "Pages/ControlCore/HistoryRow.ui";
+    private static final String ROW = "HistoryRow.ui";
     private static final String LIST = "#HistoryList";
     private static final String ICONS = "Pages/ControlCore/Icons/";
 
@@ -38,6 +39,7 @@ final class HistoryTab {
         void showRestartNotice(UICommandBuilder update);
     }
 
+    private final Look look;
     private final HistoryView view;
     private final Translator tr;
     private final Host host;
@@ -50,7 +52,8 @@ final class HistoryTab {
     private String clearAge = "90";
     private String armedClear;
 
-    HistoryTab(HistoryView view, Translator tr, Host host) {
+    HistoryTab(Look look, HistoryView view, Translator tr, Host host) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -98,7 +101,7 @@ final class HistoryTab {
         for (int index = 0; index < entries.size(); index++) {
             HistoryView.Entry entry = entries.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #State.Background", ICONS + icon(entry));
             commands.set(row + " #What.Text", entry.what());
             commands.set(

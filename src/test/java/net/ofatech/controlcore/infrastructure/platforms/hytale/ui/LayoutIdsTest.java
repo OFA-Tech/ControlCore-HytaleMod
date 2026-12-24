@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class LayoutIdsTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/Common/UI/Custom/Pages/ControlCore");
+    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final Pattern ELEMENT = Pattern.compile("(?m)^\\s*[$\\w.@]+\\s+#(\\w+)\\s*\\{");
 
     @Test

@@ -12,6 +12,7 @@ import net.ofatech.controlcore.domain.model.automation.Announcements;
 import net.ofatech.controlcore.domain.model.automation.AnnouncementsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class AnnouncementsSection {
 
@@ -27,17 +28,19 @@ final class AnnouncementsSection {
     private static final String SEND = "AnnounceSend";
     private static final String REMOVE = "AnnounceRemove";
     private static final String LIST = "#AnnounceList";
-    private static final String ROW = "Pages/ControlCore/AnnouncementRow.ui";
+    private static final String ROW = "AnnouncementRow.ui";
     private static final List<String> SETTINGS = List.of("Interval", "Order", "Channel", "Min");
     private static final long CONFIRM_MILLIS = 10_000;
 
+    private final Look look;
     private final AnnouncementsView view;
     private final Translator tr;
     private final AutomationTab.Host host;
     private final boolean withModes;
     private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
 
-    AnnouncementsSection(AnnouncementsView view, Translator tr, AutomationTab.Host host, boolean withModes) {
+    AnnouncementsSection(Look look, AnnouncementsView view, Translator tr, AutomationTab.Host host, boolean withModes) {
+        this.look = look;
         this.view = view;
         this.tr = tr;
         this.host = host;
@@ -85,7 +88,7 @@ final class AnnouncementsSection {
         for (int index = 0; index < items.size(); index++) {
             Announcements.Item item = items.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #Number.Text", "#" + item.id());
             commands.set(row + " #Text.Text", item.text());
             commands.set(row + " #OnBadge.Visible", item.enabled());

@@ -13,6 +13,7 @@ import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class PlayerDetailsPage {
 
@@ -26,11 +27,13 @@ final class PlayerDetailsPage {
 
     private static final int FACTS_PER_LINE = 3;
 
+    private final Look look;
     private final Translator tr;
     private Optional<PlayersView.Profile> profile = Optional.empty();
     private Optional<DeathRule> draft = Optional.empty();
 
-    PlayerDetailsPage(Translator tr) {
+    PlayerDetailsPage(Look look, Translator tr) {
+        this.look = look;
         this.tr = tr;
     }
 
@@ -113,13 +116,13 @@ final class PlayerDetailsPage {
 
     void build(UICommandBuilder commands, UIEventBuilder events) {
         PlayersView.Profile shown = profile.orElseThrow();
-        commands.append(BODY, "Pages/ControlCore/PlayerProfile.ui");
+        commands.append(BODY, look.layout("PlayerProfile.ui"));
         commands.set(ROOT + " #Uuid.Text", shown.entry().id());
         for (int index = 0; index < shown.facts().size(); index++) {
             boolean top = index < FACTS_PER_LINE;
             String line = ROOT + (top ? " #FactsTop" : " #FactsBottom");
             String fact = line + "[" + (top ? index : index - FACTS_PER_LINE) + "]";
-            commands.append(line, "Pages/ControlCore/PlayerFact.ui");
+            commands.append(line, look.layout("PlayerFact.ui"));
             commands.set(fact + " #FactLabel.Text", shown.facts().get(index).label());
             commands.set(fact + " #FactValue.Text", shown.facts().get(index).value());
         }
@@ -176,9 +179,8 @@ final class PlayerDetailsPage {
                 false);
     }
 
-    static int line(UICommandBuilder commands, int index, String text, boolean heading) {
-        commands.append(
-                BODY, heading ? "Pages/ControlCore/PlayerDetailHeading.ui" : "Pages/ControlCore/PlayerDetailLine.ui");
+    int line(UICommandBuilder commands, int index, String text, boolean heading) {
+        commands.append(BODY, look.layout(heading ? "PlayerDetailHeading.ui" : "PlayerDetailLine.ui"));
         commands.set(BODY + "[" + index + "].Text", text);
         return index + 1;
     }

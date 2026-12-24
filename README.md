@@ -145,7 +145,7 @@ src/main/java/net/ofatech/controlcore/
     ├── persistence/     JSON files (settings, player data, key binds, permissions)
     └── platforms/
         └── hytale/      Hytale → our ports, incl. the control panel (ui/)
-src/main/resources/Common/UI/Custom/Pages/ControlCore/   ControlPanel.ui and its row documents
+src/main/resources/looks/layouts/   ControlPanel.ui and its row documents, copied into each look at start
 src/main/resources/Server/Languages/<locale>/controlcore.lang   translations
 ```
 

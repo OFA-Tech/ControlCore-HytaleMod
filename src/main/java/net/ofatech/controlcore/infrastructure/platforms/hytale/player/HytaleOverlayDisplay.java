@@ -22,13 +22,14 @@ import net.ofatech.controlcore.domain.model.hud.Overlay;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 public final class HytaleOverlayDisplay implements OverlayDisplay {
 
     static final String KEY = "ControlCore_Overlay";
-    private static final String LAYOUT = "Pages/ControlCore/Overlay.ui";
-    private static final String TOAST = "Pages/ControlCore/OverlayToast.ui";
-    private static final String WARNING = "Pages/ControlCore/OverlayWarning.ui";
+    private static final String LAYOUT = "Overlay.ui";
+    private static final String TOAST = "OverlayToast.ui";
+    private static final String WARNING = "OverlayWarning.ui";
     private static final Map<String, String> CORNERS = Map.of(
             Overlay.TOP_RIGHT, "#ToastsTopRight",
             Overlay.TOP_LEFT, "#ToastsTopLeft",
@@ -112,7 +113,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
         for (int index = 0; index < overlay.toasts().size(); index++) {
             Overlay.Line toast = overlay.toasts().get(index);
             String row = corner + "[" + index + "]";
-            commands.append(corner, TOAST);
+            commands.append(corner, Look.SLATE.layout(TOAST));
             levels(commands, row, toast.level());
             commands.set(row + " #Title.Visible", !toast.title().isBlank());
             commands.set(row + " #Title.Text", toast.title());
@@ -128,7 +129,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
         for (int index = 0; index < overlay.warnings().size(); index++) {
             Overlay.Line warning = overlay.warnings().get(index);
             String row = place + "[" + index + "]";
-            commands.append(place, WARNING);
+            commands.append(place, Look.SLATE.layout(WARNING));
             levels(commands, row, warning.level());
             commands.set(row + " #Text.Text", warning.text());
             commands.setObject(row + ".Anchor", warningAnchor(warning.text()));
@@ -181,7 +182,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
 
         @Override
         protected void build(UICommandBuilder commands) {
-            commands.append(LAYOUT);
+            commands.append(Look.SLATE.layout(LAYOUT));
             fill(commands, content);
         }
     }

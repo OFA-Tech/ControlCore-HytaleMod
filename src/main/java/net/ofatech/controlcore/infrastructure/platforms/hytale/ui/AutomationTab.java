@@ -19,6 +19,7 @@ import net.ofatech.controlcore.domain.model.automation.ConditionKind;
 import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class AutomationTab {
 
@@ -51,8 +52,8 @@ final class AutomationTab {
     private static final List<String> NOTICE_FIELDS = List.of("Target", "Kind", "Style", "Seconds", "Text");
     private static final String LIST = "#RuleList";
     private static final String STEPS = "#RuleActions";
-    private static final String ROW = "Pages/ControlCore/RuleRow.ui";
-    private static final String STEP_ROW = "Pages/ControlCore/RuleActionRow.ui";
+    private static final String ROW = "RuleRow.ui";
+    private static final String STEP_ROW = "RuleActionRow.ui";
     private static final String ICONS = "Pages/ControlCore/Icons/";
     private static final String[] FIELDS = {"Name", "Trigger", "TriggerValue", "Condition", "ConditionValue", "Cooldown"
     };
@@ -67,6 +68,7 @@ final class AutomationTab {
         void resize(String element, int height, UICommandBuilder update);
     }
 
+    private final Look look;
     private final Optional<AutomationView> rules;
     private final Optional<AnnouncementsSection> announcements;
     private boolean showingRules;
@@ -79,9 +81,16 @@ final class AutomationTab {
     private boolean noticeOpen;
     private AutomationView.Notice notice = new AutomationView.Notice("everyone", "toast", "info", "", "");
 
-    AutomationTab(Optional<AutomationView> rules, Optional<AnnouncementsView> announcements, Translator tr, Host host) {
+    AutomationTab(
+            Look look,
+            Optional<AutomationView> rules,
+            Optional<AnnouncementsView> announcements,
+            Translator tr,
+            Host host) {
+        this.look = look;
         this.rules = rules;
-        this.announcements = announcements.map(view -> new AnnouncementsSection(view, tr, host, rules.isPresent()));
+        this.announcements =
+                announcements.map(view -> new AnnouncementsSection(look, view, tr, host, rules.isPresent()));
         this.showingRules = rules.isPresent();
         this.tr = tr;
         this.host = host;
@@ -108,8 +117,8 @@ final class AutomationTab {
         commands.set("#AutomationModeAnnouncements.Style", segment(!showingRules));
     }
 
-    private static Value<String> segment(boolean on) {
-        return Value.ref(ControlPanelPage.LAYOUT, on ? "SegmentOnStyle" : "SegmentStyle");
+    private Value<String> segment(boolean on) {
+        return Value.ref(look.layout(ControlPanelPage.LAYOUT), on ? "SegmentOnStyle" : "SegmentStyle");
     }
 
     private void buildRules(UICommandBuilder commands, UIEventBuilder events) {
@@ -138,7 +147,7 @@ final class AutomationTab {
         for (int index = 0; index < entries.size(); index++) {
             AutomationView.Entry entry = entries.get(index);
             String row = LIST + "[" + index + "]";
-            commands.append(LIST, ROW);
+            commands.append(LIST, look.layout(ROW));
             commands.set(row + " #Name.Text", entry.name());
             commands.set(row + " #Details.Text", entry.summary() + " · " + entry.lastRun());
             commands.set(row + " #OnBadge.Visible", entry.enabled());
@@ -171,7 +180,7 @@ final class AutomationTab {
         for (int index = 0; index < steps.size(); index++) {
             AutomationView.Step step = steps.get(index);
             String row = STEPS + "[" + index + "]";
-            commands.append(STEPS, STEP_ROW);
+            commands.append(STEPS, look.layout(STEP_ROW));
             commands.set(
                     row + " #Number.Text",
                     index == 0

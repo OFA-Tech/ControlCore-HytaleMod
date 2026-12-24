@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class ServerScope {
 
@@ -44,6 +45,7 @@ final class ServerScope {
                 SettingId id);
     }
 
+    private final Look look;
     private final Map<PanelSection, SettingsSection> sections;
     private final List<String> worlds;
     private final boolean hasPlayers;
@@ -55,11 +57,13 @@ final class ServerScope {
     private boolean showingBackups;
 
     ServerScope(
+            Look look,
             Map<PanelSection, SettingsSection> sections,
             List<String> worlds,
             boolean hasPlayers,
             boolean hasBackups,
             Host host) {
+        this.look = look;
         this.sections = sections;
         this.worlds = worlds;
         this.hasPlayers = hasPlayers;
@@ -119,10 +123,17 @@ final class ServerScope {
 
     private void show(UICommandBuilder commands) {
         boolean config = !showingWorlds && !showingPlayers && !showingBackups;
-        commands.set("#ServerModeConfig.Style", Value.ref(LAYOUT, config ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set("#ServerModeWorlds.Style", Value.ref(LAYOUT, showingWorlds ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set("#ServerModePlayers.Style", Value.ref(LAYOUT, showingPlayers ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set("#ServerModeBackups.Style", Value.ref(LAYOUT, showingBackups ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set(
+                "#ServerModeConfig.Style", Value.ref(look.layout(LAYOUT), config ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set(
+                "#ServerModeWorlds.Style",
+                Value.ref(look.layout(LAYOUT), showingWorlds ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set(
+                "#ServerModePlayers.Style",
+                Value.ref(look.layout(LAYOUT), showingPlayers ? "SegmentOnStyle" : "SegmentStyle"));
+        commands.set(
+                "#ServerModeBackups.Style",
+                Value.ref(look.layout(LAYOUT), showingBackups ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set("#ServerWorld.Visible", showingWorlds);
         commands.set("#ServerIntro.Visible", config);
         commands.set("#WorldsIntro.Visible", showingWorlds);
