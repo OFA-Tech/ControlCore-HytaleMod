@@ -31,7 +31,8 @@ API 2.8.0, additions only.
 
 ### Changed
 
-- **The panel has a menu on the left** instead of tabs along the top, with an icon for each page.
+- **The panel has a menu on the left** instead of tabs along the top, with an icon for each page, in
+  three groups: You, Mods and, for admins, Server.
 - **Players is a page of its own**; it was a view inside Server Configs.
 
 ### Fixed

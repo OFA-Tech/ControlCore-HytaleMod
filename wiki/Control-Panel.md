@@ -30,7 +30,8 @@ under the name ends with the default value.
 
 ## Tabs
 
-The menu on the left lists the pages you may see. Click one to open it.
+The menu on the left lists the pages you may see. Click one to open it. It has three groups: **You** (Home, Player Prefs,
+Keymaps), **Mods** (Mods, Mod Hub and pinned pages) and, for admins, **Server**.
 
 ### Home
 

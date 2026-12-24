@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hub;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -11,26 +12,59 @@ import org.junit.jupiter.api.Test;
 class HubMenuTest {
 
     @Test
-    void homeComesFirstThenAdminPagesThenTheModHubThenPinnedPages() {
+    void yourPagesComeFirstThenTheModsWithPinnedPagesThenTheServer() {
         List<MenuEntry> builtIn = List.of(
                 HubMenu.entry(ControlPanelTab.SERVER_CONFIGS, 0),
                 HubMenu.entry(ControlPanelTab.MODS, 0),
+                HubMenu.entry(ControlPanelTab.KEYMAPS, 0),
                 HubMenu.entry(ControlPanelTab.HOME, 0),
                 HubMenu.entry(ControlPanelTab.PLAYERS, 0),
                 HubMenu.entry(ControlPanelTab.MOD_HUB, 0));
-        List<MenuEntry> pinned = List.of(pinned("tech:power", 5), pinned("helix:b", 1), pinned("helix:a", 1));
+        List<MenuEntry> menu =
+                HubMenu.entries(builtIn, List.of(pinned("tech:power", 5), pinned("helix:b", 1), pinned("helix:a", 1)));
 
-        assertThat(HubMenu.entries(builtIn, pinned))
+        assertThat(menu)
                 .extracting(MenuEntry::id)
                 .containsExactly(
                         "controlcore:home",
-                        "controlcore:server-configs",
-                        "controlcore:players",
+                        "controlcore:keymaps",
                         "controlcore:mods",
                         "controlcore:mod-hub",
                         "helix:a",
                         "helix:b",
-                        "tech:power");
+                        "tech:power",
+                        "controlcore:server-configs",
+                        "controlcore:players");
+        assertThat(headings(menu)).containsExactly("You", "", "Mods", "", "", "", "", "Server", "");
+    }
+
+    @Test
+    void aGroupWithNothingToSeeHasNoHeading() {
+        List<MenuEntry> menu = HubMenu.entries(
+                List.of(HubMenu.entry(ControlPanelTab.HOME, 0), HubMenu.entry(ControlPanelTab.MOD_HUB, 0)), List.of());
+
+        assertThat(headings(menu)).containsExactly("You", "Mods");
+    }
+
+    @Test
+    void everyAdminPageIsInTheServerGroup() {
+        assertThat(List.of(
+                        ControlPanelTab.SERVER_CONFIGS,
+                        ControlPanelTab.PLAYERS,
+                        ControlPanelTab.MOD_SETTINGS,
+                        ControlPanelTab.PERMISSIONS,
+                        ControlPanelTab.HISTORY,
+                        ControlPanelTab.HEALTH,
+                        ControlPanelTab.AUTOMATION))
+                .allSatisfy(tab ->
+                        assertThat(headings(List.of(HubMenu.entry(tab, 0)))).containsExactly("Server"));
+    }
+
+    private static List<String> headings(List<MenuEntry> menu) {
+        return IntStream.range(0, menu.size())
+                .mapToObj(index ->
+                        HubMenu.heading(menu, index).map(Text::fallbackText).orElse(""))
+                .toList();
     }
 
     @Test

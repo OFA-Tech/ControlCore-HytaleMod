@@ -199,7 +199,10 @@ public final class ControlPanelService implements ControlPanelApi {
         List<ControlPanelTab> own =
                 pages.stream().filter(page -> page != ControlPanelTab.HOME).toList();
         ControlPanelTab saved = settings.startTab(player);
-        return own.contains(saved) ? saved : own.getFirst();
+        if (own.contains(saved)) {
+            return saved;
+        }
+        return own.contains(ControlPanelTab.SERVER_CONFIGS) ? ControlPanelTab.SERVER_CONFIGS : own.getFirst();
     }
 
     private ControlPanelRequest bestRequest(PlayerId player) {

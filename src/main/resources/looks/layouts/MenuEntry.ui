@@ -2,40 +2,60 @@ $C = "../../Common.ui";
 $K = "Kit.ui";
 
 Group {
-  LayoutMode: Left;
-  Anchor: (Height: 38, Bottom: 2);
+  LayoutMode: Top;
 
-  Group {
-    Anchor: (Width: 3);
+  Group #Heading {
+    LayoutMode: Top;
+    Visible: false;
+    Anchor: (Top: 8, Bottom: 4);
+    Padding: (Left: 12, Right: 8);
 
-    Group #Edge {
-      Anchor: (Full: 0);
-      Background: $K.@Accent;
-      Visible: false;
+    Label #HeadingText {
+      Style: (...$C.@DefaultLabelStyle, FontSize: 12, TextColor: $K.@Muted, RenderBold: true, RenderUppercase: true, Wrap: true);
+    }
+
+    Group {
+      Anchor: (Height: 1, Top: 3);
+      Background: $K.@HeadingLine;
     }
   }
 
-  Button #Open {
+  Group {
     LayoutMode: Left;
-    FlexWeight: 1;
-    Padding: (Left: 9, Right: 4);
-    Style: $K.@MenuStyle;
+    Anchor: (Height: 38, Bottom: 2);
 
-    Group #Icon {
-      Anchor: (Width: 18, Height: 18, Top: 10, Right: 8);
+    Group {
+      Anchor: (Width: 3);
+
+      Group #Edge {
+        Anchor: (Full: 0);
+        Background: $K.@Accent;
+        Visible: false;
+      }
     }
 
-    Label #Name {
+    Button #Open {
+      LayoutMode: Left;
       FlexWeight: 1;
-      Style: $K.@MenuLabel;
-    }
+      Padding: (Left: 9, Right: 4);
+      Style: $K.@MenuStyle;
 
-    Label #Badge {
-      Visible: false;
-      Anchor: (Height: 18, Top: 10, Left: 4);
-      Padding: (Horizontal: 5);
-      Background: $K.@BadgeRestart;
-      Style: (...$C.@DefaultLabelStyle, FontSize: 11, TextColor: $K.@BadgeRestartInk, RenderBold: true, VerticalAlignment: Center);
+      Group #Icon {
+        Anchor: (Width: 18, Height: 18, Top: 10, Right: 8);
+      }
+
+      Label #Name {
+        FlexWeight: 1;
+        Style: $K.@MenuLabel;
+      }
+
+      Label #Badge {
+        Visible: false;
+        Anchor: (Height: 18, Top: 10, Left: 4);
+        Padding: (Horizontal: 5);
+        Background: $K.@BadgeRestart;
+        Style: (...$C.@DefaultLabelStyle, FontSize: 11, TextColor: $K.@BadgeRestartInk, RenderBold: true, VerticalAlignment: Center);
+      }
     }
   }
 }

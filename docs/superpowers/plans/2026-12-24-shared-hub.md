@@ -418,6 +418,23 @@ show. A failing mod then cannot disturb pages such as Health or Players. `Contro
 
 ---
 
+## Additions before Stage D (lead, 2026-12-24)
+
+Ideas from the hub of SupernaturalBloodlines. New API stays inside 2.8.0 and gets its parity rows.
+
+- **A1 Menu groups.** You, Mods, Server, with headings in three languages. Page ids, rights and saved start pages stay.
+- **A2 Time left** on waiting items, in words and as a bar if `Progress` fits. A refresh keeps scroll and typed text.
+- **A3 Sender.** A waiting item can name the player it came from, shown with that head through `PlayerHeads` and its
+  privacy setting. Items saved without a sender still load.
+- **A4 Scroll.** Another page or card starts at the top; the same page drawn again keeps its place.
+
+With Task 12:
+
+- **B1** Colours, frames and icons only from files that are Bloodlines' own, each checked before it is copied.
+- **B2** Can a look bring its own outer frame around the same page data? The answer and its cost go to the lead before
+  anything is built. Task 12 does not wait for it.
+- **B3** Tests for the longest pt-BR and es-ES texts in the menu, buttons and headings.
+
 ## Stage D: looks
 
 ### Task 12: Choosing a look

@@ -341,6 +341,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             MenuEntry entry = menu.get(index);
             String row = menuRow(index);
             commands.append("#Menu", look.layout(MENU_ENTRY));
+            HubMenu.heading(menu, index).ifPresent(heading -> {
+                commands.set(row + " #Heading.Visible", true);
+                commands.set(row + " #HeadingText.Text", tr.translate(heading));
+            });
             if (!entry.icon().isBlank()) {
                 commands.set(row + " #Icon.Background", entry.icon());
             }

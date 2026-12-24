@@ -19,17 +19,30 @@ public final class HubMenu {
 
     private static final List<ControlPanelTab> ORDER = List.of(
             ControlPanelTab.HOME,
-            ControlPanelTab.SERVER_CONFIGS,
-            ControlPanelTab.PLAYERS,
-            ControlPanelTab.MOD_SETTINGS,
             ControlPanelTab.PLAYER_PREFS,
             ControlPanelTab.KEYMAPS,
             ControlPanelTab.MODS,
+            ControlPanelTab.MOD_HUB,
+            ControlPanelTab.SERVER_CONFIGS,
+            ControlPanelTab.PLAYERS,
+            ControlPanelTab.MOD_SETTINGS,
             ControlPanelTab.PERMISSIONS,
             ControlPanelTab.HISTORY,
             ControlPanelTab.HEALTH,
-            ControlPanelTab.AUTOMATION,
-            ControlPanelTab.MOD_HUB);
+            ControlPanelTab.AUTOMATION);
+
+    private enum Group {
+        YOU("You"),
+        MODS("Mods"),
+        SERVER("Server");
+
+        private final Text heading;
+
+        Group(String heading) {
+            this.heading = Text.key("controlcore.hub.group." + Text.slug(heading), heading);
+        }
+    }
+
     private static final String PROFILE = "controlcore:profile/";
     private static final Comparator<MenuEntry> BY_ORDER =
             Comparator.comparingInt(MenuEntry::order).thenComparing(MenuEntry::id);
@@ -107,6 +120,24 @@ public final class HubMenu {
     public static List<MenuEntry> entries(List<MenuEntry> builtIn, List<MenuEntry> pinned) {
         List<MenuEntry> all = new ArrayList<>(builtIn.stream().sorted(BY_ORDER).toList());
         all.addAll(pinned.stream().sorted(BY_ORDER).toList());
-        return List.copyOf(all);
+        // The sort keeps the order inside a group, so pinned pages come after the Mod Hub.
+        return all.stream().sorted(Comparator.comparing(HubMenu::groupOf)).toList();
+    }
+
+    /** The heading above this entry; empty if the entry before it is in the same group. */
+    public static Optional<Text> heading(List<MenuEntry> menu, int index) {
+        Group group = groupOf(menu.get(index));
+        return index > 0 && groupOf(menu.get(index - 1)) == group ? Optional.empty() : Optional.of(group.heading);
+    }
+
+    private static Group groupOf(MenuEntry entry) {
+        return tab(entry.id())
+                .map(tab -> switch (tab) {
+                    case HOME, PLAYER_PREFS, KEYMAPS -> Group.YOU;
+                    case MODS, MOD_HUB -> Group.MODS;
+                    case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION ->
+                        Group.SERVER;
+                })
+                .orElse(Group.MODS);
     }
 }

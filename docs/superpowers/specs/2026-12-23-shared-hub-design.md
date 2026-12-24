@@ -74,6 +74,8 @@ A mod adds a look by shipping only a kit and sprites.
 - Players leaves Server Configs and becomes its own entry.
 - Entries: Home, then the admin pages the viewer may see, then Mod Hub, then pages that mods pinned.
 - The menu scrolls, so the number of pages has no limit.
+- The menu has three groups with a short heading: You, Mods (with pinned pages) and Server (the admin pages). A group
+  without a page the viewer may see is not drawn.
 - The hub opens on Home or on the page used last: the existing player preference `controlcore:panel-start-tab` gets
   these two choices, and the choices players already saved keep working.
 - `/cc-hub` opens it for every player. `/open-admin-config` and `/prefs` keep working and open their page.
