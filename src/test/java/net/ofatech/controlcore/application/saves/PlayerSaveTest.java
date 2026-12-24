@@ -171,6 +171,6 @@ class PlayerSaveTest {
     }
 
     private SavesService saves(PlayerData store) {
-        return new SavesService(new DiskSaveFiles(log), new GsonSaveText(), store, log);
+        return new SavesService(new DiskSaveFiles(log), new GsonSaveText(), store, java.util.List::of, log);
     }
 }

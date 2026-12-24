@@ -8,12 +8,17 @@ import net.ofatech.controlcore.domain.model.server.MaintenanceState;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonMaintenanceStore implements MaintenanceStore {
+public final class JsonMaintenanceStore implements MaintenanceStore, OwnFile {
 
     private final JsonFile file;
 
     public JsonMaintenanceStore(Path file, Log log) {
         this.file = new JsonFile(file, log, "maintenance mode");
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

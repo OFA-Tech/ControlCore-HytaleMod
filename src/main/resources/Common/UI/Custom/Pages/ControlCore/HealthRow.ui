@@ -18,4 +18,10 @@ Group {
     FlexWeight: 1;
     Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: #e9e4d6, VerticalAlignment: Center);
   }
+
+  $C.@SmallTertiaryTextButton #Delete {
+    @Text = %controlcore.ui.health.deleteCopy;
+    Visible: false;
+    Anchor: (Width: 120, Height: 28, Left: 6);
+  }
 }

@@ -11,7 +11,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonSettingStore implements SettingStore {
+public final class JsonSettingStore implements SettingStore, OwnFile {
 
     private static final Type FILE_TYPE = new TypeToken<Map<String, String>>() {}.getType();
 
@@ -24,6 +24,11 @@ public final class JsonSettingStore implements SettingStore {
         this.file = new JsonFile(file, log, "settings");
         this.log = log;
         load();
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

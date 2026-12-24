@@ -5,12 +5,13 @@ import java.lang.reflect.Type;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonSettingPermissionStore implements SettingPermissionStore {
+public final class JsonSettingPermissionStore implements SettingPermissionStore, OwnFile {
 
     private static final Type FILE_TYPE = new TypeToken<Map<String, Entry>>() {}.getType();
 
@@ -22,6 +23,11 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore 
         this.file = new JsonFile(file, log, "setting permissions");
         this.log = log;
         load();
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

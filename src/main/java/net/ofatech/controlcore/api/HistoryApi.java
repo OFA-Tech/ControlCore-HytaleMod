@@ -101,7 +101,13 @@ public interface HistoryApi {
          *
          * @since API 2.5.0
          */
-        BACKUP
+        BACKUP,
+        /**
+         * A copy of a save, made before its upgrade, was deleted.
+         *
+         * @since API 2.7.0
+         */
+        SAVE
     }
 
     /** Where a change was made. */

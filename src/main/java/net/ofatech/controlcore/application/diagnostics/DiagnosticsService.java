@@ -9,7 +9,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import net.ofatech.controlcore.api.ProtectedSave;
+import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -46,6 +49,7 @@ public final class DiagnosticsService {
     private final RecentProblems problems;
     private final ReportWriter reports;
     private final ModsEditor mods;
+    private final SaveAdmin saves;
     private final SettingPermissionPolicy policy;
     private final Texts texts;
     private final Clock clock;
@@ -56,6 +60,7 @@ public final class DiagnosticsService {
             RecentProblems problems,
             ReportWriter reports,
             ModsEditor mods,
+            SaveAdmin saves,
             SettingPermissionPolicy policy,
             Texts texts,
             Clock clock,
@@ -64,6 +69,7 @@ public final class DiagnosticsService {
         this.problems = problems;
         this.reports = reports;
         this.mods = mods;
+        this.saves = saves;
         this.policy = policy;
         this.texts = texts;
         this.clock = clock;
@@ -87,11 +93,16 @@ public final class DiagnosticsService {
             public Result<String> writeReport() {
                 return DiagnosticsService.this.writeReport(who, tr);
             }
+
+            @Override
+            public Result<String> deleteCopy(String id) {
+                return saves.deleteCopy(id, who, tr);
+            }
         };
     }
 
     public List<Section> sections(Translator tr) {
-        return List.of(server(tr), worlds(tr), mods(tr), problems(tr));
+        return List.of(server(tr), worlds(tr), mods(tr), saves(tr), problems(tr));
     }
 
     public Result<String> writeReport(Optional<PlayerId> who, Translator tr) {
@@ -257,6 +268,25 @@ public final class DiagnosticsService {
             lines.add(line(tr, "failed", tr.t("controlcore.diagnostics.value.no_failed"), false));
         }
         return new Section(tr.t("controlcore.diagnostics.section.mods"), lines);
+    }
+
+    // File names only: the report hides long paths as if they were tokens. /cc-saves shows the whole path.
+    private Section saves(Translator tr) {
+        List<Line> lines = new ArrayList<>();
+        for (ProtectedSave save : saves.protectedSaves(Optional.empty())) {
+            lines.add(new Line(save.modId(), saves.describe(save, fileName(save.save()), tr), true));
+        }
+        if (lines.isEmpty()) {
+            lines.add(line(tr, "saves", tr.t("controlcore.saves.all_kept"), false));
+        }
+        for (SaveCopy copy : saves.copies(Optional.empty())) {
+            lines.add(new Line(copy.modId(), saves.describe(copy, fileName(copy.save()), tr), false, copy.id()));
+        }
+        return new Section(tr.t("controlcore.diagnostics.section.saves"), lines);
+    }
+
+    private static String fileName(String save) {
+        return save.substring(save.lastIndexOf('/') + 1);
     }
 
     private Section problems(Translator tr) {

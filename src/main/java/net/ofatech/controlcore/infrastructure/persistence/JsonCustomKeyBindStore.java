@@ -5,12 +5,13 @@ import java.lang.reflect.Type;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonCustomKeyBindStore implements CustomKeyBindStore {
+public final class JsonCustomKeyBindStore implements CustomKeyBindStore, OwnFile {
 
     private static final Type FILE_TYPE = new TypeToken<Map<String, Entry>>() {}.getType();
 
@@ -22,6 +23,11 @@ public final class JsonCustomKeyBindStore implements CustomKeyBindStore {
         this.file = new JsonFile(file, log, "custom key binds");
         this.log = log;
         load();
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

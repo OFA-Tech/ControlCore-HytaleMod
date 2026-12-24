@@ -11,7 +11,7 @@ import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonAutomationRuleStore implements AutomationRuleStore {
+public final class JsonAutomationRuleStore implements AutomationRuleStore, OwnFile {
 
     private final JsonFile file;
     private final Log log;
@@ -20,6 +20,11 @@ public final class JsonAutomationRuleStore implements AutomationRuleStore {
     public JsonAutomationRuleStore(Path file, Log log) {
         this.file = new JsonFile(file, log, "automation rules");
         this.log = log;
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

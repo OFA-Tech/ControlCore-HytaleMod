@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.domain.ports.config;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 
 /** The files mods save to. Failures are logged here; callers only learn that something did not work. */
@@ -16,6 +17,13 @@ public interface SaveFiles {
 
     /** Renames the file and returns where it went, or empty if it is still in place. */
     Optional<String> moveAside(Path file);
+
+    /** The copies {@link #copy} made of the file. */
+    List<Copy> copies(Path file);
+
+    boolean delete(Path copy);
+
+    record Copy(Path path, int version) {}
 
     sealed interface Stored {
 

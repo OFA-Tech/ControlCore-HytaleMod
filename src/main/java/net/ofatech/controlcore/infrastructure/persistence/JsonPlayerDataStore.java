@@ -13,7 +13,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonPlayerDataStore implements PlayerData {
+public final class JsonPlayerDataStore implements PlayerData, OwnFile {
 
     private static final Type FILE_TYPE = new TypeToken<Map<UUID, Map<String, String>>>() {}.getType();
 
@@ -24,6 +24,11 @@ public final class JsonPlayerDataStore implements PlayerData {
     public JsonPlayerDataStore(Path file, Log log) {
         this.file = new JsonFile(file, log, "player data");
         load();
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

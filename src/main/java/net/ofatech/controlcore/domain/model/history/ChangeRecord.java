@@ -29,7 +29,8 @@ public record ChangeRecord(
         GAME_ACTION,
         MAINTENANCE,
         ANNOUNCEMENT,
-        BACKUP
+        BACKUP,
+        SAVE
     }
 
     public enum Source {

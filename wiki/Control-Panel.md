@@ -242,6 +242,9 @@ to load; and ControlCore's latest warnings and errors. **Refresh** reads it agai
 in `mods/OFATech_ControlCore/diagnostics/` with passwords, tokens and IP addresses removed, ready to attach to a bug
 report. `/cc-diagnostics` does the same from chat or the console.
 
+**Saves** lists every save that is protected and not being kept, with the mod and the reason, and the copies made before a
+mod upgraded its saves. **Delete** (press twice) removes a copy for good. From chat or the console: `/cc-saves`.
+
 Admins and players with `ofatech.controlcore.restart` also get a **Restart** row at the top: pick a countdown and press
 Restart twice; while it counts down it shows "Restarting in 0:42" and **Cancel restart**. The same button is in the
 restart banner when changes wait for a restart. The server only comes back if the host starts it again automatically,

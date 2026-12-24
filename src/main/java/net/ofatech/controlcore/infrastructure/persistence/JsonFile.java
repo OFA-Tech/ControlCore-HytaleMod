@@ -36,6 +36,10 @@ final class JsonFile {
         return !readOnly;
     }
 
+    Optional<Path> unwritable() {
+        return readOnly ? Optional.of(file) : Optional.empty();
+    }
+
     <T> Optional<T> read(Type type) {
         if (!Files.exists(file)) {
             return Optional.empty();

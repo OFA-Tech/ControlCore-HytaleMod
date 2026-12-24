@@ -10,7 +10,7 @@ import net.ofatech.controlcore.domain.model.server.PendingRestore;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonPendingRestoreStore implements PendingRestoreStore {
+public final class JsonPendingRestoreStore implements PendingRestoreStore, OwnFile {
 
     private final JsonFile file;
     private final Path copies;
@@ -20,6 +20,11 @@ public final class JsonPendingRestoreStore implements PendingRestoreStore {
         this.file = new JsonFile(file, log, "planned backup restore");
         this.copies = copies;
         this.log = log;
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

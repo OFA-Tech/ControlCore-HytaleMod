@@ -7,12 +7,17 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonKeyGameActionStore implements KeyGameActionStore {
+public final class JsonKeyGameActionStore implements KeyGameActionStore, OwnFile {
 
     private final JsonSettingStore file;
 
     public JsonKeyGameActionStore(Path file, Log log) {
         this.file = new JsonSettingStore(file, log);
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

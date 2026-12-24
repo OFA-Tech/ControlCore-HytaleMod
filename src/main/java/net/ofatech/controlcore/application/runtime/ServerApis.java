@@ -10,6 +10,7 @@ import net.ofatech.controlcore.api.PermissionsApi;
 import net.ofatech.controlcore.api.PlayersApi;
 import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
+import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
 
@@ -25,4 +26,5 @@ public record ServerApis(
         DefaultsApi defaults,
         ServerApi server,
         AnnouncementsApi announcements,
-        BackupsApi backups) {}
+        BackupsApi backups,
+        SavesApi saves) {}

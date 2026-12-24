@@ -19,6 +19,7 @@ import net.ofatech.controlcore.api.PlayerDataApi;
 import net.ofatech.controlcore.api.PlayersApi;
 import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
+import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.SchedulerApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SessionsApi;
@@ -168,6 +169,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public BackupsApi backups() {
         return server.backups();
+    }
+
+    @Override
+    public SavesApi saves() {
+        return server.saves();
     }
 
     @Override

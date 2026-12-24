@@ -14,6 +14,9 @@ import net.ofatech.controlcore.domain.result.Result;
 
 final class StoredSave implements Save {
 
+    static final Text UNREADABLE_REASON = Text.key(
+            "controlcore.saves.reason.unreadable", "It could not be opened. Fix the file and restart the server.");
+
     private final String label;
     private final SaveSlot slot;
     private final SaveFormat format;
@@ -90,9 +93,11 @@ final class StoredSave implements Save {
         return state;
     }
 
-    synchronized Text reason() {
-        return reason;
+    synchronized Optional<Problem> problem() {
+        return isProtected() ? Optional.of(new Problem(state, reason)) : Optional.empty();
     }
+
+    record Problem(State state, Text reason) {}
 
     /** Whether writes are refused. A newer or failed save that somebody took away protects nothing any more. */
     synchronized boolean isProtected() {
@@ -210,12 +215,7 @@ final class StoredSave implements Save {
 
     private Optional<String> unreadable() {
         warn("could not be opened. It is left untouched and nothing is saved until the server restarts");
-        return protect(
-                State.UNREADABLE,
-                null,
-                Text.key(
-                        "controlcore.saves.reason.unreadable",
-                        "It could not be opened. Fix the file and restart the server."));
+        return protect(State.UNREADABLE, null, UNREADABLE_REASON);
     }
 
     private Optional<String> protect(State why, String text, Text because) {

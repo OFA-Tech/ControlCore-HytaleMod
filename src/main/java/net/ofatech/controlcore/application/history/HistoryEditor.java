@@ -18,6 +18,7 @@ import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.players.PlayerHistory;
+import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
@@ -319,6 +320,12 @@ public final class HistoryEditor {
             case MAINTENANCE -> maintenance.rollback(old, who);
             case ANNOUNCEMENT -> announcements.rollback(record.target(), old, who);
             case BACKUP -> backups.rollback(record.target(), old, record.newValue(), who);
+            case SAVE ->
+                Result.failure(Error.conflict(
+                        "Saves.NoRollback",
+                        Text.key(
+                                "controlcore.errors.saves.no_rollback",
+                                "Deleting a copy of a save can't be rolled back.")));
         };
     }
 
@@ -399,6 +406,7 @@ public final class HistoryEditor {
             case MAINTENANCE -> tr.t("controlcore.history.what.maintenance");
             case ANNOUNCEMENT -> announcements.what(target, tr);
             case BACKUP -> backups.what(target, tr);
+            case SAVE -> tr.t("controlcore.history.what.save_copy", "id", target);
         };
     }
 
@@ -436,6 +444,7 @@ public final class HistoryEditor {
                 tr.t("on".equals(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case ANNOUNCEMENT -> announcements.shown(target, value, tr);
             case BACKUP -> backups.shown(value, tr);
+            case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case BAN -> bans.shown(value, tr);

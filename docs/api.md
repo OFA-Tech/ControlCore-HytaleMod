@@ -314,6 +314,24 @@ lists the player may not see are empty. `players().teleportTo` and `bring` move 
 `actingFor`. The input probe and "Detect key" are not part of the API. Details:
 [Server management API](https://github.com/OFA-Tech/ControlCore-HytaleMod/wiki/Server-Management-API).
 
+## Saves with a version number (API 2.7.0)
+
+```java
+SaveFormat format = SaveFormat.version(2)
+        .upgrade(0, old -> old)              // saves from before you used this API
+        .upgrade(1, GroupUpgrades::addJoinTimes);
+Save groups = api.saves().file("mymod", dataFolder.resolve("groups.json"), format);
+Optional<String> json = groups.read();
+Result<Void> saved = groups.write(newJson);
+```
+
+`saves().player(player, modId, key, format)` does the same for a value of `playerData()`. Before an upgrade a copy is kept
+(`groups.json.v1`). A save that is newer than your mod, can't be opened or fails to upgrade is left untouched: `write`
+fails with `Saves.Protected`, so tell the player that nothing is being kept.
+
+Admins see those saves and the copies on the Health tab. `protectedSaves()`, `copies()` and `deleteCopy(id)` give the
+same, with `actingFor(playerId)` for one player's rights. `HistoryApi.Kind.SAVE` is new.
+
 ## Player data, permission checks and fast keys (API 2.6.0)
 
 The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,

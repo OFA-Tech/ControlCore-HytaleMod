@@ -16,6 +16,8 @@ final class HealthTab {
 
     private static final String REFRESH = "HealthRefresh";
     private static final String REPORT = "HealthReport";
+    private static final String DELETE_COPY = "HealthDeleteCopy";
+    private static final long CONFIRM_MILLIS = 10_000;
     private static final String LIST = "#HealthList";
     private static final String ROW = "Pages/ControlCore/HealthRow.ui";
     private static final String HEADING = "Pages/ControlCore/SettingCategory.ui";
@@ -31,6 +33,7 @@ final class HealthTab {
     private final DiagnosticsView view;
     private final Translator tr;
     private final Host host;
+    private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
 
     HealthTab(DiagnosticsView view, Translator tr, Host host) {
         this.view = view;
@@ -63,6 +66,13 @@ final class HealthTab {
                 if (line.warning()) {
                     commands.set(row + " #Value.Style", Value.ref(LAYOUT, "HealthWarnStyle"));
                 }
+                if (!line.copyId().isEmpty()) {
+                    commands.set(row + " #Delete.Visible", true);
+                    events.addEventBinding(
+                            CustomUIEventBindingType.Activating,
+                            row + " #Delete",
+                            new EventData().append(PanelAction.KEY, DELETE_COPY).append(PanelAction.ID, line.copyId()));
+                }
             }
         }
     }
@@ -74,11 +84,22 @@ final class HealthTab {
                 footer(Result.success(tr.t("controlcore.panel.health.refreshed")));
             }
             case REPORT -> footer(view.writeReport());
+            case DELETE_COPY -> deleteCopy(action.id);
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    private void deleteCopy(String id) {
+        if (!confirm.confirmed(id)) {
+            footer(Result.success(tr.t("controlcore.panel.health.confirm_delete_copy")));
+            return;
+        }
+        Result<String> deleted = view.deleteCopy(id);
+        host.rebuild();
+        footer(deleted);
     }
 
     private void footer(Result<String> result) {

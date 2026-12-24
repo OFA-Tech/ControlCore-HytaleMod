@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+API 2.7.0, additions only.
+
+### Added
+
+- **Saves with a version number** (`saves()`): a mod says which version it writes and how to upgrade older ones. A copy is
+  kept before every upgrade, and a save that is newer, unreadable or fails to upgrade is never written over.
+- **The Health tab lists the saves that are not being kept**, with the mod and the reason, ControlCore's own files
+  included, and the copies made before upgrades, with a Delete button (press twice). Admins only. The same from chat or the
+  console: `/cc-saves` and `/cc-save-copy-delete <id> confirm`. Deleted copies are in History.
+
 ## 0.22.2 - 2026-12-24
 
 Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migration needed.

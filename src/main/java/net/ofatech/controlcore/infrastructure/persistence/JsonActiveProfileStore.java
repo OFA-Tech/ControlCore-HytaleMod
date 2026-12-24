@@ -6,7 +6,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.config.ActiveProfileStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonActiveProfileStore implements ActiveProfileStore {
+public final class JsonActiveProfileStore implements ActiveProfileStore, OwnFile {
 
     private static final SettingId ACTIVE = new SettingId("controlcore", "active-profile");
 
@@ -14,6 +14,11 @@ public final class JsonActiveProfileStore implements ActiveProfileStore {
 
     public JsonActiveProfileStore(Path file, Log log) {
         this.file = new JsonSettingStore(file, log);
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

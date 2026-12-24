@@ -1,0 +1,239 @@
+package net.ofatech.controlcore.application.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.HealthApi;
+import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.api.ProtectedSave;
+import net.ofatech.controlcore.api.Save;
+import net.ofatech.controlcore.api.SaveCopy;
+import net.ofatech.controlcore.api.SaveFormat;
+import net.ofatech.controlcore.api.SavesApi;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.ports.command.Reply;
+import net.ofatech.controlcore.domain.result.Result;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SavesRuntimeTest extends RuntimeTestBase {
+
+    private static final SaveFormat V1 = SaveFormat.version(1);
+    private static final SaveFormat V2 =
+            SaveFormat.version(2).upgrade(0, old -> "[1]").upgrade(1, old -> old);
+    private static final String NEWER = "{\"saveVersion\":9,\"data\":{}}";
+    private static final String OLD = "{\"saveVersion\":1,\"data\":{}}";
+
+    @TempDir
+    Path folder;
+
+    private PlayerInfo admin;
+    private SavesApi saves;
+
+    @BeforeEach
+    void startUp() {
+        runtime.setup();
+        runtime.start();
+        admin = platform.players.join("Admin");
+        saves = ControlCoreApi.get().saves();
+    }
+
+    @Test
+    void everyProtectedSaveIsListedWithItsModAndReason() throws IOException {
+        file("newer.json", NEWER, V1);
+        file("failed.json", "{}", V1);
+        saves.file("helixcore", Files.createDirectory(folder.resolve("locked.json")), V1)
+                .read();
+        file("fine.json", OLD, V1);
+
+        assertThat(saves.protectedSaves())
+                .extracting(ProtectedSave::state)
+                .containsExactlyInAnyOrder(Save.State.NEWER, Save.State.UPGRADE_FAILED, Save.State.UNREADABLE);
+        assertThat(saves.protectedSaves()).allSatisfy(save -> {
+            assertThat(save.modId()).isEqualTo("helixcore");
+            assertThat(save.save()).endsWith(".json").doesNotContain("\\");
+            assertThat(save.reason().fallbackText()).isNotBlank();
+            assertThat(save.players()).isEmpty();
+        });
+        assertThat(saves.protectedSaves())
+                .filteredOn(save -> save.state() == Save.State.NEWER)
+                .singleElement()
+                .satisfies(save ->
+                        assertThat(save.reason().fallbackText()).contains("9").contains("1"));
+    }
+
+    @Test
+    void controlCoresOwnUnreadableFilesAreListed() {
+        platform.unwritableFiles.add(folder.resolve("SettingValues.json"));
+
+        assertThat(saves.protectedSaves()).singleElement().satisfies(save -> {
+            assertThat(save.modId()).isEqualTo("controlcore");
+            assertThat(save.save()).endsWith("SettingValues.json");
+            assertThat(save.state()).isEqualTo(Save.State.UNREADABLE);
+        });
+    }
+
+    @Test
+    void aSaveThatWasTakenAwayLeavesTheList() throws IOException {
+        file("newer.json", NEWER, V1);
+
+        Files.delete(folder.resolve("newer.json"));
+
+        assertThat(saves.protectedSaves()).isEmpty();
+    }
+
+    @Test
+    void manyPlayersWithTheSameSaveShareOneLineAndOneDelete() {
+        for (int i = 0; i < 300; i++) {
+            player("newer", NEWER);
+            player("old", OLD);
+        }
+
+        assertThat(saves.protectedSaves())
+                .singleElement()
+                .satisfies(save -> assertThat(save.players()).hasSize(300));
+        assertThat(saves.copies()).singleElement().satisfies(copy -> {
+            assertThat(copy.modId()).isEqualTo("helixcore");
+            assertThat(copy.save()).isEqualTo("old");
+            assertThat(copy.version()).isEqualTo(1);
+            assertThat(copy.players()).hasSize(300);
+        });
+
+        assertThat(saves.deleteCopy(saves.copies().getFirst().id()).isSuccess()).isTrue();
+
+        assertThat(saves.copies()).isEmpty();
+        assertThat(platform.playerData.all().values())
+                .allSatisfy(values -> assertThat(values.keySet()).noneMatch(key -> key.startsWith("save-copy:")));
+    }
+
+    @Test
+    void aFileCopyIsDeletedAndRecorded() throws IOException {
+        file("groups.json", OLD, V2);
+        SaveCopy copy = saves.copies().getFirst();
+        assertThat(copy.version()).isEqualTo(1);
+        assertThat(copy.save()).endsWith("groups.json");
+
+        assertThat(run("cc-save-copy-delete", Map.of("copy", copy.id(), "confirm", "no"))
+                        .error()
+                        .code())
+                .isEqualTo("Saves.Confirm");
+        assertThat(folder.resolve("groups.json.v1")).exists();
+
+        assertThat(reply("cc-save-copy-delete", Map.of("copy", copy.id(), "confirm", "confirm")))
+                .contains(copy.id());
+
+        assertThat(folder.resolve("groups.json.v1")).doesNotExist();
+        assertThat(folder.resolve("groups.json")).exists();
+        HistoryApi history = ControlCoreApi.get().history();
+        var recorded = history.list(Optional.of(HistoryApi.Kind.SAVE), "", 20);
+        assertThat(recorded)
+                .singleElement()
+                .satisfies(change -> assertThat(change.target()).isEqualTo(copy.id()));
+        assertThat(history.rollback(recorded.getFirst().id()).isFailure()).isTrue();
+    }
+
+    @Test
+    void onlyAListedCopyCanBeDeleted() throws IOException {
+        file("groups.json", OLD, V2);
+        Path other = Files.writeString(folder.resolve("other.json.v1"), "keep");
+
+        for (String id :
+                List.of("nope", other.toString(), "helixcore:" + other, folder.resolve("groups.json") + "", "")) {
+            assertThat(saves.deleteCopy(id).error().code()).isEqualTo("Saves.UnknownCopy");
+        }
+
+        assertThat(other).exists();
+        assertThat(folder.resolve("groups.json")).exists();
+        assertThat(saves.copies()).hasSize(1);
+    }
+
+    @Test
+    void playersWhoAreNotAdminsSeeAndDeleteNothing() throws IOException {
+        file("newer.json", NEWER, V1);
+        file("groups.json", OLD, V2);
+        String id = saves.copies().getFirst().id();
+        platform.deniedNodes.add("settings");
+        platform.deniedNodes.add("admin");
+
+        SavesApi theirs = saves.actingFor(admin.id());
+
+        assertThat(theirs.protectedSaves()).isEmpty();
+        assertThat(theirs.copies()).isEmpty();
+        assertThat(theirs.deleteCopy(id).error().code()).isEqualTo("Saves.Forbidden");
+        assertThat(run("cc-saves", Map.of()).error().code()).isEqualTo("Saves.Forbidden");
+        assertThat(run("cc-save-copy-delete", Map.of("copy", id, "confirm", "confirm"))
+                        .error()
+                        .code())
+                .isEqualTo("Saves.Forbidden");
+        assertThat(folder.resolve("groups.json.v1")).exists();
+    }
+
+    @Test
+    void theCommandListsBothAndSaysWhenThereIsNothing() throws IOException {
+        assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
+
+        file("newer.json", NEWER, V1);
+        file("groups.json", OLD, V2);
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("helixcore")
+                .contains("newer.json")
+                .contains("newer version of the mod")
+                .contains(saves.copies().getFirst().id());
+    }
+
+    @Test
+    void theHealthPageAndTheReportShowBothLists() throws IOException {
+        file("newer.json", NEWER, V1);
+        file("groups.json", OLD, V2);
+
+        HealthApi.Section section = ControlCoreApi.get().health().sections().stream()
+                .filter(one -> one.title().equals("Saves"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(section.lines()).anySatisfy(line -> {
+            assertThat(line.value()).contains("newer.json").contains("newer version of the mod");
+            assertThat(line.warning()).isTrue();
+        });
+        assertThat(section.lines()).anySatisfy(line -> {
+            assertThat(line.value()).contains("groups.json");
+            assertThat(line.warning()).isFalse();
+        });
+        reply("cc-diagnostics", Map.of());
+        assertThat(platform.reports.files.values().iterator().next())
+                .contains("== Saves ==")
+                .contains("newer.json")
+                .contains("groups.json");
+    }
+
+    private void file(String name, String text, SaveFormat format) throws IOException {
+        saves.file("helixcore", Files.writeString(folder.resolve(name), text), format)
+                .read();
+    }
+
+    private void player(String key, String text) {
+        PlayerId player = PlayerId.of(UUID.randomUUID());
+        ControlCoreApi.get().playerData().put(player, "helixcore", key, text);
+        saves.player(player, "helixcore", key, V2).read();
+    }
+
+    private Result<Reply> run(String command, Map<String, Object> args) {
+        return platform.commands.run(command, admin, args);
+    }
+
+    private String reply(String command, Map<String, Object> args) {
+        var result = run(command, args);
+        assertThat(result.isSuccess()).as(command + " " + args + ": " + result).isTrue();
+        return result.value().text().orElse("");
+    }
+}

@@ -4,16 +4,22 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import net.ofatech.controlcore.domain.model.automation.Announcements;
 import net.ofatech.controlcore.domain.ports.config.AnnouncementStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-public final class JsonAnnouncementStore implements AnnouncementStore {
+public final class JsonAnnouncementStore implements AnnouncementStore, OwnFile {
 
     private final JsonFile file;
 
     public JsonAnnouncementStore(Path file, Log log) {
         this.file = new JsonFile(file, log, "announcements");
+    }
+
+    @Override
+    public Optional<Path> unwritable() {
+        return file.unwritable();
     }
 
     @Override

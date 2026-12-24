@@ -1,6 +1,8 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale;
 
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import java.util.ArrayList;
+import java.util.List;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.ActiveProfileStore;
@@ -13,10 +15,13 @@ import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
+import net.ofatech.controlcore.domain.ports.config.SaveFiles;
+import net.ofatech.controlcore.domain.ports.config.SaveText;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
+import net.ofatech.controlcore.domain.ports.config.UnwritableFiles;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.AccessLists;
 import net.ofatech.controlcore.domain.ports.game.Bans;
@@ -54,7 +59,9 @@ import net.ofatech.controlcore.domain.ports.system.Translations;
 import net.ofatech.controlcore.infrastructure.i18n.BundledTranslations;
 import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration;
 import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
+import net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
+import net.ofatech.controlcore.infrastructure.persistence.GsonSaveText;
 import net.ofatech.controlcore.infrastructure.persistence.JsonActiveProfileStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAnnouncementStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonAutomationRuleStore;
@@ -68,6 +75,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
+import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleChatGate;
@@ -120,6 +128,14 @@ public final class HytalePlatform implements Platform {
     public void bind(PortBinder binder) {
         HytaleLog log = new HytaleLog(plugin.getLogger());
         HytalePlayers players = new HytalePlayers();
+        List<OwnFile> ownFiles = new ArrayList<>();
+        binder.bind(SaveFiles.class, new DiskSaveFiles(log));
+        binder.bind(SaveText.class, new GsonSaveText());
+        binder.bind(
+                UnwritableFiles.class,
+                () -> ownFiles.stream()
+                        .flatMap(file -> file.unwritable().stream())
+                        .toList());
         binder.bind(Log.class, log);
         binder.bind(RecentProblems.class, log);
         binder.bind(ServerHealth.class, new HytaleServerHealth());
@@ -138,17 +154,17 @@ public final class HytalePlatform implements Platform {
         binder.bind(Scheduler.class, new HytaleScheduler(plugin.getTaskRegistry(), log));
         binder.bind(
                 PlayerData.class,
-                new JsonPlayerDataStore(plugin.getDataDirectory().resolve("players.json"), log));
+                own(ownFiles, new JsonPlayerDataStore(plugin.getDataDirectory().resolve("players.json"), log)));
         binder.bind(
                 SettingStore.class,
-                new JsonSettingStore(plugin.getDataDirectory().resolve("SettingValues.json"), log));
+                own(ownFiles, new JsonSettingStore(plugin.getDataDirectory().resolve("SettingValues.json"), log)));
         binder.bind(
                 CommandRegistrar.class,
                 new HytaleCommandRegistrar(plugin.getCommandRegistry(), plugin.getBasePermission(), log));
         binder.bind(ModLookup.class, new HytaleModLookup());
         HytaleServerConfiguration serverConfiguration = new HytaleServerConfiguration(log);
         SettingStore worldSettings =
-                new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log);
+                own(ownFiles, new JsonSettingStore(plugin.getDataDirectory().resolve("WorldSettings.json"), log));
         DeathRuleRows deathRules = new DeathRuleRows(worldSettings, log);
         binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfiguration, deathRules));
         binder.bind(Worlds.class, new HytaleWorlds(worldSettings, deathRules, log));
@@ -176,31 +192,43 @@ public final class HytalePlatform implements Platform {
         binder.bind(CommandRunner.class, new HytaleCommandRunner(log));
         binder.bind(
                 KeyBindStore.class,
-                new JsonKeyBindStore(plugin.getDataDirectory().resolve("KeyBinds.json"), log));
+                own(ownFiles, new JsonKeyBindStore(plugin.getDataDirectory().resolve("KeyBinds.json"), log)));
         binder.bind(
                 CustomKeyBindStore.class,
-                new JsonCustomKeyBindStore(plugin.getDataDirectory().resolve("CustomKeyBinds.json"), log));
+                own(
+                        ownFiles,
+                        new JsonCustomKeyBindStore(plugin.getDataDirectory().resolve("CustomKeyBinds.json"), log)));
         binder.bind(
                 KeyGameActionStore.class,
-                new JsonKeyGameActionStore(plugin.getDataDirectory().resolve("KeyGameActions.json"), log));
+                own(
+                        ownFiles,
+                        new JsonKeyGameActionStore(plugin.getDataDirectory().resolve("KeyGameActions.json"), log)));
         binder.bind(
                 AutomationRuleStore.class,
-                new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationRules.json"), log));
+                own(
+                        ownFiles,
+                        new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationRules.json"), log)));
         binder.bind(
                 MaintenanceStore.class,
-                new JsonMaintenanceStore(plugin.getDataDirectory().resolve("Maintenance.json"), log));
+                own(ownFiles, new JsonMaintenanceStore(plugin.getDataDirectory().resolve("Maintenance.json"), log)));
         binder.bind(
                 PendingRestoreStore.class,
-                new JsonPendingRestoreStore(
-                        plugin.getDataDirectory().resolve("PendingRestore.json"),
-                        plugin.getDataDirectory().resolve("pending-restore"),
-                        log));
+                own(
+                        ownFiles,
+                        new JsonPendingRestoreStore(
+                                plugin.getDataDirectory().resolve("PendingRestore.json"),
+                                plugin.getDataDirectory().resolve("pending-restore"),
+                                log)));
         binder.bind(
                 AnnouncementStore.class,
-                new JsonAnnouncementStore(plugin.getDataDirectory().resolve("Announcements.json"), log));
+                own(
+                        ownFiles,
+                        new JsonAnnouncementStore(plugin.getDataDirectory().resolve("Announcements.json"), log)));
         binder.bind(
                 ActiveProfileStore.class,
-                new JsonActiveProfileStore(plugin.getDataDirectory().resolve("ActiveProfile.json"), log));
+                own(
+                        ownFiles,
+                        new JsonActiveProfileStore(plugin.getDataDirectory().resolve("ActiveProfile.json"), log)));
         binder.bind(
                 SnapshotStore.class,
                 new JsonSnapshotStore(plugin.getDataDirectory().resolve("snapshots"), log));
@@ -209,7 +237,15 @@ public final class HytalePlatform implements Platform {
                 new JsonLinesChangeLog(plugin.getDataDirectory().resolve("history"), log));
         binder.bind(
                 SettingPermissionStore.class,
-                new JsonSettingPermissionStore(plugin.getDataDirectory().resolve("SettingPermissions.json"), log));
+                own(
+                        ownFiles,
+                        new JsonSettingPermissionStore(
+                                plugin.getDataDirectory().resolve("SettingPermissions.json"), log)));
+    }
+
+    private static <T extends OwnFile> T own(List<OwnFile> files, T store) {
+        files.add(store);
+        return store;
     }
 
     @Override

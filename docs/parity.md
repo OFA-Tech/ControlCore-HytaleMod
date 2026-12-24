@@ -126,6 +126,9 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | Show the server's health | Health tab (Refresh) | `/cc-diagnostics` | `health().sections` |
 | Write a shareable report | Health: Write report | `/cc-diagnostics` | `health().writeReport` |
+| List the saves that are not being kept | Health: Saves | `/cc-saves` | `saves().protectedSaves` |
+| List the copies made before upgrades | Health: Saves | `/cc-saves` | `saves().copies` |
+| Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 
 ## Automation
 
@@ -263,7 +266,8 @@ Exception: panel and command only. Players need `ofatech.controlcore.debug`.
 
 These describe or plumb a mod's own integration and have no panel button or command, so `ParityDocTest` allow-lists
 them: `actingFor` and `register`/`unregister` on every section, `events()`, `scheduler()`, `sessions()`, `actions()`
-(automation actions and triggers a mod adds), `playerData()` (a mod's own values per player), `permissions().has`
+(automation actions and triggers a mod adds), `playerData()` (a mod's own values per player),
+`saves().file` and `saves().player` (a mod's own saves), `permissions().has`
 (a mod checking its own nodes), `settings().setModName`, `settings().modName`,
 `settings().setCategoryPermission`, `settings().categoryPermission`, `settings().onAnyChange`, `players().rights`, and
 the chat/title helpers `notifications().message`, `broadcast`, `toAdmins`, `title`, `titleAll` (automation rules

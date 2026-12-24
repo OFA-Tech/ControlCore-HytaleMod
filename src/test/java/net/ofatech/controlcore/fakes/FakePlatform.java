@@ -56,6 +56,7 @@ public final class FakePlatform implements Platform {
     public final FakeClock clock = new FakeClock();
     public final FakeSettings settings = new FakeSettings();
     public final FakePlayers players = new FakePlayers();
+    public final List<java.nio.file.Path> unwritableFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
     public final BundledTranslations translations = new BundledTranslations();
     public final FakeMessenger messenger = new FakeMessenger();
     public final FakePlayerData playerData = new FakePlayerData();
@@ -131,6 +132,14 @@ public final class FakePlatform implements Platform {
                     && !deniedNodesFor.getOrDefault(player, java.util.List.of()).contains(node);
         });
         binder.bind(PlayerData.class, playerData);
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SaveFiles.class,
+                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SaveText.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.UnwritableFiles.class, () -> List.copyOf(unwritableFiles));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(Scheduler.class, scheduler);
         binder.bind(CommandRegistrar.class, commands);

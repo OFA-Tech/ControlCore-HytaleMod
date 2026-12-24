@@ -35,7 +35,7 @@ class FileSaveTest {
 
     private final RecordingLog log = new RecordingLog();
     private final FailingFiles files = new FailingFiles(new DiskSaveFiles(log));
-    private final SavesService saves = new SavesService(files, new GsonSaveText(), new FakePlayerData(), log);
+    private final SavesService saves = new SavesService(files, new GsonSaveText(), new FakePlayerData(), List::of, log);
     private Path file;
 
     @BeforeEach
@@ -268,7 +268,8 @@ class FileSaveTest {
     }
 
     private Save reopened(SaveFormat format) {
-        return new SavesService(files, new GsonSaveText(), new FakePlayerData(), log).file("helixcore", file, format);
+        return new SavesService(files, new GsonSaveText(), new FakePlayerData(), List::of, log)
+                .file("helixcore", file, format);
     }
 
     private List<String> names() {
@@ -308,6 +309,16 @@ class FileSaveTest {
         @Override
         public Optional<String> moveAside(Path path) {
             return failMove ? Optional.empty() : real.moveAside(path);
+        }
+
+        @Override
+        public List<Copy> copies(Path path) {
+            return real.copies(path);
+        }
+
+        @Override
+        public boolean delete(Path copy) {
+            return real.delete(copy);
         }
     }
 }

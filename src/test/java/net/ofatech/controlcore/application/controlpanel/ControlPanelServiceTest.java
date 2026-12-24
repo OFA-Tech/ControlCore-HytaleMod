@@ -339,6 +339,16 @@ class ControlPanelServiceTest {
                         List::of,
                         new FakeReportWriter(),
                         mods,
+                        new net.ofatech.controlcore.application.saves.SaveAdmin(
+                                new net.ofatech.controlcore.application.saves.SavesService(
+                                        new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
+                                        new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
+                                        playerData,
+                                        List::of,
+                                        log),
+                                policy,
+                                changes,
+                                log),
                         policy,
                         TestTexts.of(registry, players),
                         new FakeClock(),
