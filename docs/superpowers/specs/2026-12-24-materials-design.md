@@ -143,11 +143,11 @@ stopped **[owner, 17]**. Changes for a material whose mod is missing are kept.
 
 | Page | Command | API |
 |---|---|---|
-| Search the list, filter by kind | `/cc-materials [text]` | `all()`, `find(id)` |
+| Search the list, filter by sort | `/cc-materials [--search=<text>]` | `all()`, `find(id)` |
 | One material: values, sources, items | `/cc-material <id>` | `value(id, kind)`, `items(id, form)` |
 | Change a value | `/cc-material-set <id> <value> <number>` | `setValue` |
 | Back to the default | `/cc-material-reset <id> <value>` | `resetValue` |
-| Choose the item machines make | `/cc-material-item <id> <form> <item>` | `setPreferredItem` |
+| Choose the item machines make, or take the choice back | `/cc-material-item <id> <form> <item>`, `/cc-material-item-reset <id> <form>` | `setPreferredItem`, `resetPreferredItem` |
 
 - Everyone may look. Only admins may change, and each change is in History, where it can be undone.
 - **Through the API too [lead]:** `actingFor(player)` gives the same API with that player's rights, as in the other APIs. A
