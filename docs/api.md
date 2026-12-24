@@ -329,6 +329,10 @@ Result<Void> saved = groups.write(newJson);
 (`groups.json.v1`). A save that is newer than your mod, can't be opened or fails to upgrade is left untouched: `write`
 fails with `Saves.Protected`, so tell the player that nothing is being kept.
 
+A file is on disk when `write` returns. A player save is in memory first and reaches the disk within 5 minutes or at a
+normal stop, so a crash can lose it. When it must survive one, such as a return point before a journey, call `flush()`
+and check its result. It writes the data of all players at once, so keep it for rare moments.
+
 A damaged save is kept under another name and starts empty; `state()` is then `DAMAGED`.
 
 Admins see all of these and the copies on the Health tab. `protectedSaves()`, `damagedSaves()`, `copies()` and

@@ -30,6 +30,7 @@ final class StoredSave implements Save {
     private State state;
     private Text reason = Text.of("");
     private String protectedText;
+    private boolean lastWriteFailed;
 
     StoredSave(String label, SaveSlot slot, SaveFormat format, SaveText saveText, Log log, Set<String> told) {
         this.label = label;
@@ -72,20 +73,40 @@ final class StoredSave implements Save {
             read();
         }
         if (isProtected()) {
-            return Result.failure(Error.unavailable(
-                    "Saves.Protected",
-                    Text.key(
-                            "controlcore.errors.saves.protected",
-                            "This save is protected, so nothing new is being kept. An admin can see why on the Health"
-                                    + " page.")));
+            return refused();
         }
-        if (!slot.write(wrapped)) {
-            return Result.failure(Error.failure(
-                    "Saves.Failed",
-                    Text.key("controlcore.errors.saves.failed", "Could not save. The server log says why.")));
+        lastWriteFailed = !slot.write(wrapped);
+        if (lastWriteFailed) {
+            return failed();
         }
         state = state == State.UPGRADED ? State.UPGRADED : State.CURRENT;
         return Result.success();
+    }
+
+    @Override
+    public synchronized Result<Void> flush() {
+        if (state == null) {
+            read();
+        }
+        if (isProtected()) {
+            return refused();
+        }
+        return lastWriteFailed || !slot.flush() ? failed() : Result.success();
+    }
+
+    private static Result<Void> refused() {
+        return Result.failure(Error.unavailable(
+                "Saves.Protected",
+                Text.key(
+                        "controlcore.errors.saves.protected",
+                        "This save is protected, so nothing new is being kept. An admin can see why on the Health"
+                                + " page.")));
+    }
+
+    private static Result<Void> failed() {
+        return Result.failure(Error.failure(
+                "Saves.Failed",
+                Text.key("controlcore.errors.saves.failed", "Could not save. The server log says why.")));
     }
 
     @Override

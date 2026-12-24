@@ -16,6 +16,9 @@ interface SaveSlot {
 
     boolean write(String text);
 
+    /** Puts what was written on disk, if {@link #write} did not do that yet. */
+    boolean flush();
+
     boolean copy(int version);
 
     /** Where the damaged save is now, a file or a player data key, or empty if it could not be moved. */
@@ -31,6 +34,11 @@ interface SaveSlot {
         @Override
         public boolean write(String text) {
             return files.write(file, text);
+        }
+
+        @Override
+        public boolean flush() {
+            return true;
         }
 
         @Override
@@ -58,6 +66,11 @@ interface SaveSlot {
         public boolean write(String text) {
             data.put(player, key, text);
             return true;
+        }
+
+        @Override
+        public boolean flush() {
+            return data.flush();
         }
 
         @Override

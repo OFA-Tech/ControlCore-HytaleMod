@@ -2,6 +2,7 @@ package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -95,7 +96,7 @@ final class JsonFile {
         try {
             SafeFile.write(file, writer -> GSON.toJson(value, type, writer));
             return true;
-        } catch (IOException e) {
+        } catch (IOException | JsonIOException e) {
             log.error("Could not save " + contents + " to " + file, e);
             return false;
         }

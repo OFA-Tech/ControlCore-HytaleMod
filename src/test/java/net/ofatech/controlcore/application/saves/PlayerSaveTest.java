@@ -132,6 +132,49 @@ class PlayerSaveTest {
     }
 
     @Test
+    void aFlushedValueIsThereWhenTheServerStartsAgain() {
+        Path file = folder.resolve("players.json");
+        Save save = saves(new JsonPlayerDataStore(file, log)).player(player, "helixcore", "traits", V2);
+
+        save.write("{\"moon\":true}");
+        assertThat(file).doesNotExist();
+        assertThat(save.flush().isSuccess()).isTrue();
+
+        assertThat(saves(new JsonPlayerDataStore(file, log))
+                        .player(player, "helixcore", "traits", V2)
+                        .read())
+                .contains("{\"moon\":true}");
+    }
+
+    @Test
+    void aFlushThatCannotReachTheDiskSaysSoUntilOneDoes() throws Exception {
+        Path file = folder.resolve("players.json");
+        Path blocked = Files.createDirectory(folder.resolve("players.json.tmp"));
+        Save save = saves(new JsonPlayerDataStore(file, log)).player(player, "helixcore", "traits", V2);
+        save.write("{\"moon\":true}");
+
+        assertThat(save.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(save.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(save.read()).contains("{\"moon\":true}");
+
+        Files.delete(blocked);
+        assertThat(save.flush().isSuccess()).isTrue();
+        assertThat(file).content().contains("moon");
+    }
+
+    @Test
+    void aProtectedValueIsNotFlushedAlsoWhenNothingWasReadYet() {
+        values.put(player, "helixcore", "traits", "{\"saveVersion\":9,\"data\":{}}");
+
+        assertThat(saves(data)
+                        .player(player, "helixcore", "traits", V2)
+                        .flush()
+                        .error()
+                        .code())
+                .isEqualTo("Saves.Protected");
+    }
+
+    @Test
     void threeHundredPlayersWithOneProblemLogItOnce() {
         SavesService saves = saves(data);
         for (int i = 0; i < 300; i++) {

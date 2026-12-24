@@ -48,7 +48,7 @@ Messages (`Result<String>`) and display texts are in the acting player's languag
 | `snapshots()` | `save(name, parts, mod)`, `list`, `preview`, `restore`, `restoreSafe`, `delete`, `deleteAll` | `ofatech.controlcore.snapshots`; Keys, Permissions and Mods parts are admin-only |
 | `profiles()` | `list` (built-in presets and marked snapshots, with `active`), `status`, `preview`, `switchTo`, `mark`, `unmark` | as snapshots |
 | `health()` | `sections()` (server, worlds' TPS and chunks, mods, links, saves, clashes, recent problems), `writeReport()` returns the file path | admins only |
-| `saves()` (2.7.0) | `file`/`player` open a mod's own save with a version number; `protectedSaves()`, `damagedSaves()`, `copies()`, `deleteCopy(id)` | the lists and deleting: admins only |
+| `saves()` (2.7.0) | `file`/`player` open a mod's own save with a version number, and its `flush()` puts a player save on disk at once; `protectedSaves()`, `damagedSaves()`, `copies()`, `deleteCopy(id)` | the lists and deleting: admins only |
 | `links()` (2.7.0) | `register(link)` adds an optional extra between mods, `list()` gives every link and why it is off, `askFirst` and `askAll` ask the services other mods offer | the list: admins only |
 | `clashes()` (2.7.0) | `table(id, name)` is a table other mods can add to, with one winner per id; `list()` gives what more than one mod added, and whose is used | the list: admins only |
 | `rules()` | `list`, `get` (as a `Form`), `save(editing, form)` with the panel's checks, `toggle`, `test`, `remove`; `triggers()`, `conditions()`, `actions()`, `modTriggers()`, `modActions()` | admins only |

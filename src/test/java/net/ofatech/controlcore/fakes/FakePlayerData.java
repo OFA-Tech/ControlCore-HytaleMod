@@ -36,8 +36,9 @@ public final class FakePlayerData implements PlayerData {
     }
 
     @Override
-    public void flush() {
+    public boolean flush() {
         flushes++;
+        return true;
     }
 
     @Override

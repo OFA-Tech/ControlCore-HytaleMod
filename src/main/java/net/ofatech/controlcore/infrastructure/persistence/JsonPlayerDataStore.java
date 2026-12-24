@@ -64,9 +64,9 @@ public final class JsonPlayerDataStore implements PlayerData, OwnFile {
     }
 
     @Override
-    public synchronized void flush() {
+    public synchronized boolean flush() {
         if (!dirty) {
-            return;
+            return true;
         }
         dirty = false;
         Map<UUID, Map<String, String>> snapshot = new TreeMap<>();
@@ -77,7 +77,9 @@ public final class JsonPlayerDataStore implements PlayerData, OwnFile {
         });
         if (!file.write(snapshot, FILE_TYPE)) {
             dirty = true;
+            return false;
         }
+        return true;
     }
 
     private void load() {

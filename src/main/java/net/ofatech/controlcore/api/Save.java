@@ -17,11 +17,30 @@ public interface Save {
     /**
      * Writes the save in the current version.
      *
+     * <p>A file is on disk when this returns. A player save is only in memory then: it reaches the disk with all other
+     * player data, at the latest 5 minutes later or when the server stops normally. A crash before that loses it, so
+     * call {@link #flush()} after a change that must survive one.
+     *
      * @param json the whole new content, as JSON
      * @return a failure with the code {@code Saves.Protected} if the save must not be written over, so tell the player
-     *     that nothing is being kept
+     *     that nothing is being kept; {@code Saves.NotJson} if it is not JSON; or {@code Saves.Failed} if the file could
+     *     not be written
      */
     Result<Void> write(String json);
+
+    /**
+     * Puts what was written on disk now, so that a crash of the server does not lose it. A power cut still can.
+     *
+     * <p>For a player save this writes the whole {@code players.json}, with every player's data. Use it for rare and
+     * important moments, such as before a player travels to another world, never every tick. It may be called from any
+     * thread, a world thread included, but that thread waits until the file is written. For a file, which
+     * {@link #write} already puts on disk, it only tells whether the last write worked.
+     *
+     * @return success if everything written so far is on disk; a failure with the code {@code Saves.Protected} if the
+     *     save must not be written over, or {@code Saves.Failed} if the disk refused. After a failure a player save stays
+     *     in memory and is tried again later; a file must be written again
+     */
+    Result<Void> flush();
 
     /**
      * How the save was found. Reads it first if nothing was read yet.

@@ -32,6 +32,14 @@ class JsonPlayerDataStoreTest {
     }
 
     @Test
+    void anErrorThatGsonWrapsIsAFailedWrite() {
+        JsonFile file = new JsonFile(folder.resolve("players.json"), new RecordingLog(), "player data");
+
+        // Gson may not look inside JDK classes and says so with the exception it also wraps disk errors in.
+        assertThat(file.write(new java.util.Random(), java.util.Random.class)).isFalse();
+    }
+
+    @Test
     void startsEmptyWhenTheFileIsCorrupt() throws Exception {
         Path file = folder.resolve("players.json");
         Files.writeString(file, "{ not json");

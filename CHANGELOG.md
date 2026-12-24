@@ -8,6 +8,8 @@ API 2.7.0, additions only.
 
 - **Saves with a version number** (`saves()`): a mod says which version it writes and how to upgrade older ones. A copy is
   kept before every upgrade, and a save that is newer, unreadable or fails to upgrade is never written over.
+- **A mod can put a player save on disk at once** (`flush()` on a save) and learn whether that worked. Without it, player
+  data is written every 5 minutes and at shutdown, so a crash could lose the last changes.
 - **The Health tab lists the saves that are not being kept**, with the mod and the reason, ControlCore's own files
   included, and the copies made before upgrades, with a Delete button (press twice). Admins only. The same from chat or the
   console: `/cc-saves` and `/cc-save-copy-delete <id> confirm`. Deleted copies are in History.

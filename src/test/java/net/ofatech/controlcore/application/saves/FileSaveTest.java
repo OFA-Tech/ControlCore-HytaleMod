@@ -241,6 +241,31 @@ class FileSaveTest {
     }
 
     @Test
+    void flushingAFileSaysWhetherTheLastWriteReachedTheDisk() throws IOException {
+        Save save = saves.file("helixcore", file, V1);
+        assertThat(save.flush().isSuccess()).isTrue();
+
+        save.write("{\"a\":1}");
+        assertThat(file).content().contains("\"a\":1");
+        assertThat(save.flush().isSuccess()).isTrue();
+
+        files.failWrite = true;
+        save.write("{\"a\":2}");
+        assertThat(save.flush().error().code()).isEqualTo("Saves.Failed");
+
+        files.failWrite = false;
+        save.write("{\"a\":3}");
+        assertThat(save.flush().isSuccess()).isTrue();
+    }
+
+    @Test
+    void aProtectedFileIsNotFlushed() throws IOException {
+        Files.writeString(file, "{\"saveVersion\":9,\"data\":{}}");
+
+        assertThat(saves.file("helixcore", file, V1).flush().error().code()).isEqualTo("Saves.Protected");
+    }
+
+    @Test
     void theSamePathGivesTheSameSave() {
         Save first = saves.file("helixcore", file, V1);
 

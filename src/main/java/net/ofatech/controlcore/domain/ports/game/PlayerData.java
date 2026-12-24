@@ -15,7 +15,8 @@ public interface PlayerData {
     /** False when the stored data could not be opened, so changes are not kept. */
     boolean writable();
 
-    void flush();
+    /** Writes every change to disk now. False when that failed; the changes stay in memory for the next try. */
+    boolean flush();
 
     Map<PlayerId, Map<String, String>> all();
 }
