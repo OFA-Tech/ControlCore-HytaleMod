@@ -564,6 +564,12 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
     }
 
+    void showTimesLeft() {
+        if (selected == Tab.HOME) {
+            hubTab.showTimesLeft();
+        }
+    }
+
     private void selectTab(String tabName) {
         if (Tab.MOD_HUB.name().equals(tabName)) {
             hubTab.openModHub();

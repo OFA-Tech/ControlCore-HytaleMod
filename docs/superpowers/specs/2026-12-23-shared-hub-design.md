@@ -87,7 +87,7 @@ HelixCore's `HubSession` model, made general. A page is data; ControlCore draws 
 
 - A page has an id (`modId:key`), a name, an icon, an order, who may see it, its content for a player, and what its
   buttons do.
-- Elements: heading, text, fact, progress bar, card, card grid with a detail page and an "x / y found" count, list,
+- Elements: heading, text, fact, player with their head, progress bar, card, card grid with a detail page and an "x / y found" count, list,
   button row, switch, slider, dropdown, text field, a row for an existing setting, and an empty state with an
   optional button.
 - An unavailable button is grey and says why.
@@ -138,7 +138,8 @@ Shortcuts run the command as the player who clicked, with that player's own righ
 ## Home
 
 Cards the viewer may see: players online, last backup, health, pending restarts, maintenance, then mods' cards. Under
-them "Waiting for you", then favourites with their real controls.
+them "Waiting for you", then favourites with their real controls. An item that runs out says the time left, and one with a
+sender shows that player.
 
 ## Moving HelixCore
 

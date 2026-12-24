@@ -12,10 +12,12 @@ import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.event.WaitingPosted;
 import net.ofatech.controlcore.domain.event.WaitingRanOut;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -206,6 +208,89 @@ class HubWaitingRuntimeTest extends RuntimeTestBase {
         assertThat(waiting.of(ana.id())).containsExactly(other);
         hub.click("controlcore:home", "", firstAnswer(hub), Optional.empty());
         assertThat(answered).hasSize(1);
+    }
+
+    @Test
+    void theSenderIsSavedWithTheItemAndShownUnderIt() {
+        WaitingItem item = invite().from(ben);
+        waiting.post(ana.id(), item);
+
+        assertThat(waiting.of(ana.id())).containsExactly(item);
+        assertThat(people(open(ana))).containsExactly(ben);
+        assertThat(list(ana)).contains("Ben sent you this");
+    }
+
+    @Test
+    void theHubFollowsTheSettingForPlayerHeads() {
+        HubView hub = open(ana);
+        assertThat(hub.showsHeads()).isTrue();
+
+        ControlCoreApi.get().settings().write(SettingId.of("controlcore:player-heads"), Optional.empty(), "false");
+
+        assertThat(hub.showsHeads()).isFalse();
+    }
+
+    @Test
+    void anItemSavedBeforeThereWereSendersStillLoads() {
+        waiting.post(ana.id(), invite());
+
+        assertThat(saved(ana)).doesNotContain("from");
+        assertThat(waiting.of(ana.id())).containsExactly(invite());
+        assertThat(people(open(ana))).isEmpty();
+    }
+
+    @Test
+    void homeSaysHowMuchTimeIsLeft() {
+        assertThat(timeLeft(Duration.ofHours(52))).isEqualTo("2 d 4 h left");
+        assertThat(timeLeft(Duration.ofMinutes(125))).isEqualTo("2 h 5 min left");
+        assertThat(timeLeft(Duration.ofSeconds(119))).isEqualTo("1 min left");
+        assertThat(timeLeft(Duration.ofSeconds(59))).isEqualTo("Less than a minute left");
+        assertThat(list(ana)).contains("Less than a minute left");
+
+        waiting.post(ana.id(), invite());
+        assertThat(card(open(ana)).state().fallbackText()).isEmpty();
+    }
+
+    @Test
+    void onlyAnOpenHomeGetsTheNewTimes() {
+        waiting.post(ana.id(), invite().until(platform.clock.now.plus(Duration.ofMinutes(5))));
+        platform.scheduler.runAll();
+        assertThat(platform.controlPanel.timesShown).isEmpty();
+
+        HubView hub = open(ana);
+        platform.scheduler.runAll();
+        assertThat(platform.controlPanel.timesShown).containsOnly(ana.id());
+        assertThat(hub.timesLeft()).containsOnlyKeys(card(hub).id());
+
+        platform.controlPanel.timesShown.clear();
+        platform.controlPanel.choose(ana.id(), ControlPanelTab.PLAYER_PREFS);
+        platform.scheduler.runAll();
+        assertThat(platform.controlPanel.timesShown).isEmpty();
+    }
+
+    private String timeLeft(Duration left) {
+        waiting.post(ana.id(), invite().until(platform.clock.now.plus(left)));
+        return englishOf(card(open(ana)).state());
+    }
+
+    private String englishOf(Text text) {
+        return platform.controlPanel.lastContent.translator().translate(text);
+    }
+
+    private static HubElement.Card card(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(HubElement.Card.class::isInstance)
+                .map(HubElement.Card.class::cast)
+                .filter(card -> card.id().startsWith("waiting:"))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static List<PlayerInfo> people(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(HubElement.Person.class::isInstance)
+                .map(person -> ((HubElement.Person) person).player())
+                .toList();
     }
 
     private HubView open(PlayerInfo player) {

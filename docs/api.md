@@ -490,6 +490,8 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
 - If your code throws, does not link or gives `null`, only your page is affected: `content` shows an error with your mod's
   name (`Hub.PageFailed` from the API), `onClick` tells the player, and `onlyFor` hides the page. The server log has the
   error once, until that part works again.
+- `Person` shows a player's head with a line of text. Without player heads on the server it shows their initial, so put the
+  name in the text.
 - `SettingRow` shows a registered setting with its real control. The player's rights on that setting apply, and a setting
   they may not see gives a line that says so.
 - Two mods with the same page id follow the clash rule: the higher priority wins, then the mod id that comes first.
@@ -615,6 +617,10 @@ api.events().subscribe(WaitingAnswered.class, answered -> {
 - `modId` is your mod's full id. While that mod is not running, an answer is refused with `Hub.ModMissing` and the item
   stays.
 - Posting the same id again replaces that player's item. `update` only changes one that is still there.
+- `from(player)` names the player an item comes from. Home and `/cc-waiting` show the name, and Home shows their head too if
+  the server shows player heads (`controlcore:player-heads`), because the picture comes from a website that gets the name.
+- An item with `until` says how much time is left, in days, hours and minutes. An open Home brings that up to date every
+  30 seconds and changes nothing else on the page. The server checks the time again when an answer is pressed.
 - An item is answered once. After that, `answer` gives `Hub.UnknownItem`.
 - A button on Home only answers the item it was drawn for. If you replaced or updated the item since, the press does
   nothing and Home shows the new one. `answer` and `/cc-waiting-answer` go by the id alone.

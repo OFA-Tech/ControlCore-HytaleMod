@@ -14,6 +14,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubHomeApi;
+import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.text.Texts;
@@ -51,6 +52,7 @@ public final class HomePage implements HubHomeApi {
     private final ModNames modNames;
     private final Log log;
     private final Texts texts;
+    private final BansService bans;
     private final WaitingService waiting;
     private final ShortcutService shortcuts;
     private final ShortcutEditor shortcutEditor;
@@ -62,10 +64,12 @@ public final class HomePage implements HubHomeApi {
             ModNames modNames,
             Log log,
             Texts texts,
+            BansService bans,
             WaitingService waiting,
             ShortcutService shortcuts,
             FavouriteService favourites,
             AdminCards adminCards) {
+        this.bans = bans;
         this.favourites = favourites;
         this.shortcuts = shortcuts;
         this.shortcutEditor = new ShortcutEditor(shortcuts, texts);
@@ -116,6 +120,16 @@ public final class HomePage implements HubHomeApi {
 
     FavouriteService favourites() {
         return favourites;
+    }
+
+    boolean showsHeads() {
+        return bans.showHeads();
+    }
+
+    Map<String, Text> timesLeft(PlayerId player) {
+        Map<String, Text> times = new HashMap<>();
+        waiting.of(player).forEach(item -> waiting.timeLeft(item).ifPresent(left -> times.put(idOnPage(item), left)));
+        return times;
     }
 
     int waitingFor(PlayerId player) {
@@ -198,17 +212,27 @@ public final class HomePage implements HubHomeApi {
 
     private List<HubElement> draw(
             PlayerId player, WaitingItem item, Map<String, Function<HubClick, HubReply>> actions) {
-        String id = "waiting:" + item.id() + "/" + mark(item);
+        String id = idOnPage(item);
         List<HubButton> answers = new ArrayList<>();
         item.answers().forEach((answer, label) -> {
             String onPage = id + "/" + answer;
             answers.add(HubButton.of(onPage, label));
             actions.put(onPage, click -> reply(texts, player, waiting.answer(player, item, answer), Text.of("")));
         });
-        Card card = Card.of(id, item.title(), item.body());
-        return answers.isEmpty()
-                ? List.of(card)
-                : List.of(card, HubElement.Buttons.of(id + "/", answers.toArray(HubButton[]::new)));
+        List<HubElement> elements = new ArrayList<>();
+        elements.add(Card.of(id, item.title(), item.body())
+                .withMark(HubElement.Mark.PLAIN, waiting.timeLeft(item).orElse(Text.of(""))));
+        item.from()
+                .ifPresent(sender ->
+                        elements.add(HubElement.Person.of(id + "//from", sender, WaitingService.sentBy(sender))));
+        if (!answers.isEmpty()) {
+            elements.add(HubElement.Buttons.of(id + "/", answers.toArray(HubButton[]::new)));
+        }
+        return elements;
+    }
+
+    private static String idOnPage(WaitingItem item) {
+        return "waiting:" + item.id() + "/" + mark(item);
     }
 
     /** In the id of a button, so that a press on what has changed since it was drawn finds nothing. */

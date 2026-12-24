@@ -365,6 +365,7 @@ class ControlPanelServiceTest {
                 modNames,
                 log,
                 texts,
+                bans,
                 new net.ofatech.controlcore.application.hub.WaitingService(
                         saves,
                         new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText(),

@@ -423,9 +423,11 @@ show. A failing mod then cannot disturb pages such as Health or Players. `Contro
 Ideas from the hub of SupernaturalBloodlines. New API stays inside 2.8.0 and gets its parity rows.
 
 - **A1 Menu groups.** You, Mods, Server, with headings in three languages. Page ids, rights and saved start pages stay.
-- **A2 Time left** on waiting items, in words and as a bar if `Progress` fits. A refresh keeps scroll and typed text.
+- **A2 Time left** on waiting items, in words. No bar: `Progress` needs a full length, and an item only has an end. An
+  open Home is brought up to date every 30 seconds by the task that already lets items run out, and only those texts
+  change, so scroll and typed text stay.
 - **A3 Sender.** A waiting item can name the player it came from, shown with that head through `PlayerHeads` and its
-  privacy setting. Items saved without a sender still load.
+  privacy setting. Items saved without a sender still load. New element for every page: `HubElement.Person`.
 - **A4 Scroll.** Another page or card starts at the top; the same page drawn again keeps its place.
 
 With Task 12:

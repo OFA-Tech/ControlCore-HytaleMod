@@ -8,6 +8,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Accent;
@@ -21,6 +24,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Field;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Heading;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Items;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Paragraph;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Person;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Progress;
 import net.ofatech.controlcore.domain.model.hub.HubElement.SettingRow;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Slider;
@@ -47,6 +51,7 @@ class HubPageTabTest {
             Dropdown.of("dropdown", TEXT, "a", Map.of("a", TEXT)),
             Field.of("field", TEXT, "", 10),
             SettingRow.of("setting", "homes:max-homes"),
+            Person.of("person", new PlayerInfo(PlayerId.of(new UUID(0, 1)), "Vlad"), TEXT),
             Empty.of("empty", TEXT));
 
     @Test

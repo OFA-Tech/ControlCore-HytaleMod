@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.domain.model.hub;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -58,6 +59,12 @@ public interface HubView {
 
     /** How many things wait for this player's answer. */
     int waiting();
+
+    /** The time each waiting item on Home has left, by the id of its card; empty on any other page. */
+    Map<String, Text> timesLeft();
+
+    /** Whether the server shows player heads. Their pictures come from a website that gets the player's name. */
+    boolean showsHeads();
 
     /** Whether this player keeps the setting on Home. */
     boolean isFavourite(SettingId setting);

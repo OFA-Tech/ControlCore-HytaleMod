@@ -18,6 +18,7 @@ public final class RecordingControlPanelView implements ControlPanelView {
 
     public final List<Opened> opened = new CopyOnWriteArrayList<>();
     public final List<PlayerId> refreshed = new CopyOnWriteArrayList<>();
+    public final List<PlayerId> timesShown = new CopyOnWriteArrayList<>();
     public volatile ControlPanelContent lastContent;
     public volatile ControlPanelRequest lastRequest;
     public volatile ControlPanelTab lastTab;
@@ -42,6 +43,11 @@ public final class RecordingControlPanelView implements ControlPanelView {
     @Override
     public void refresh(PlayerId player) {
         refreshed.add(player);
+    }
+
+    @Override
+    public void showTimesLeft(PlayerId player) {
+        timesShown.add(player);
     }
 
     @Override

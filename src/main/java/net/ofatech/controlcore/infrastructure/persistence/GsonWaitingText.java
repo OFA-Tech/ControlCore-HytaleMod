@@ -11,6 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.WaitingText;
@@ -32,8 +35,22 @@ public final class GsonWaitingText implements WaitingText {
         }
     }
 
+    private record SavedPlayer(String id, String name) {
+
+        PlayerInfo player() {
+            return new PlayerInfo(PlayerId.of(UUID.fromString(id)), name);
+        }
+    }
+
+    /** @param from null in items saved without a sender */
     private record SavedItem(
-            String id, String modId, SavedText title, SavedText body, Map<String, SavedText> answers, String until) {
+            String id,
+            String modId,
+            SavedText title,
+            SavedText body,
+            Map<String, SavedText> answers,
+            String until,
+            SavedPlayer from) {
 
         static SavedItem of(WaitingItem item) {
             Map<String, SavedText> answers = new LinkedHashMap<>();
@@ -44,7 +61,10 @@ public final class GsonWaitingText implements WaitingText {
                     SavedText.of(item.title()),
                     SavedText.of(item.body()),
                     answers,
-                    item.until().map(Instant::toString).orElse(null));
+                    item.until().map(Instant::toString).orElse(null),
+                    item.from()
+                            .map(player -> new SavedPlayer(player.id().toString(), player.name()))
+                            .orElse(null));
         }
 
         WaitingItem item() {
@@ -56,7 +76,8 @@ public final class GsonWaitingText implements WaitingText {
                     title.text(),
                     body.text(),
                     labels,
-                    Optional.ofNullable(until).map(Instant::parse));
+                    Optional.ofNullable(until).map(Instant::parse),
+                    Optional.ofNullable(from).map(SavedPlayer::player));
         }
     }
 

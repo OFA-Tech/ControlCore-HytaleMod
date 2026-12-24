@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
+import java.util.function.Consumer;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -45,13 +46,22 @@ public final class HytaleControlPanelView implements ControlPanelView {
 
     @Override
     public void refresh(PlayerId player) {
+        onPanel(player, ControlPanelPage::rebuild);
+    }
+
+    @Override
+    public void showTimesLeft(PlayerId player) {
+        onPanel(player, ControlPanelPage::showTimesLeft);
+    }
+
+    private static void onPanel(PlayerId player, Consumer<ControlPanelPage> work) {
         HytalePages.inWorld(player.value())
                 .ifPresent(ref -> HytalePages.onWorldThread(
                         ref,
                         () -> HytalePages.current(ref)
                                 .filter(ControlPanelPage.class::isInstance)
                                 .map(ControlPanelPage.class::cast)
-                                .ifPresent(ControlPanelPage::rebuild)));
+                                .ifPresent(work)));
     }
 
     @Override

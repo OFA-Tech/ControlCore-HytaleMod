@@ -27,6 +27,7 @@ final class LookFiles {
             "HubField.ui",
             "HubGrid.ui",
             "HubHeading.ui",
+            "HubPerson.ui",
             "HubProgress.ui",
             "HubSlider.ui",
             "HubText.ui",

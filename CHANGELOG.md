@@ -26,7 +26,8 @@ API 2.8.0, additions only.
   Details.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
 - **Mods can ask a player something that waits for an answer**, such as an invitation. It is saved with the player and can
-  run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it.
+  run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it. It says how much time is left and,
+  if the mod names one, which player it came from, with their head if the server shows player heads.
 - **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
 
 ### Changed

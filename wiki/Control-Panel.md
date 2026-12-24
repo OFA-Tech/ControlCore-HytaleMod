@@ -45,7 +45,8 @@ to change the name, the command or the second press, or to remove it. The same w
 `/cc-shortcut-add "Set day" "time set day"`; see [Commands](Commands).
 
 Under **Waiting for you** are questions from mods, such as an invitation, with a button for each answer. The number next
-to Home in the menu says how many there are.
+to Home in the menu says how many there are. A question that runs out says how much time is left, and one that comes from
+another player shows who sent it.
 
 **Favourites** are the settings you use most, with their real controls. Press **Favourite** on a setting in Mod Settings or
 Player Prefs to put it there, and **Unfavourite** to take it off. You can have 30. Keys of Server Configs and key binds

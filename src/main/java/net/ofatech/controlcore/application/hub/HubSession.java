@@ -132,6 +132,16 @@ public final class HubSession implements HubView {
     }
 
     @Override
+    public Map<String, Text> timesLeft() {
+        return pageId.equals(HOME) ? home.timesLeft(player) : Map.of();
+    }
+
+    @Override
+    public boolean showsHeads() {
+        return home.showsHeads();
+    }
+
+    @Override
     public boolean isFavourite(SettingId setting) {
         return home.favourites().has(player, setting);
     }

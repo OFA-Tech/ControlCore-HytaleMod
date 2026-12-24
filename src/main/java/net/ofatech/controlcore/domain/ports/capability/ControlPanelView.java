@@ -26,5 +26,8 @@ public interface ControlPanelView {
 
     void refresh(PlayerId player);
 
+    /** Brings the times on an open Home up to date and leaves the rest alone, so nothing typed there is lost. */
+    void showTimesLeft(PlayerId player);
+
     void close(PlayerId player);
 }

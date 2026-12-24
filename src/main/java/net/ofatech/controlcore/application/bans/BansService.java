@@ -75,7 +75,7 @@ public final class BansService {
                         .named(Text.key("controlcore.settings.player_heads.name", "Show player heads"))
                         .describedAs(Text.key(
                                 "controlcore.settings.player_heads.desc",
-                                "Shows player heads in the Players list and the full character on the Details page. The"
+                                "Shows player heads in the Players list and the hub, and the full character on the Details page. The"
                                         + " pictures come from hyvatar.io, which gets the name of every player shown"
                                         + " there; turn off to show only initials."))
                         .inCategory(Text.key("controlcore.settings.category.bans", "Bans")))

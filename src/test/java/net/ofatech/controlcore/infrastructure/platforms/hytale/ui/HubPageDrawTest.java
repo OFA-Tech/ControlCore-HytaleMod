@@ -1,0 +1,146 @@
+package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
+import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
+import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
+import java.lang.reflect.Proxy;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.runtime.ModRuntime;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
+import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
+import net.ofatech.controlcore.domain.model.hub.HubPage;
+import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.fakes.FakePlatform;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HubPageDrawTest {
+
+    private static final String CLAN = "vampires:clan";
+    private static final String SCROLL = "#HubList.ScrollChildIndexIntoView";
+
+    interface Host extends HubPageTab.Host, SettingRowEditor.Host {}
+
+    private final FakePlatform platform = new FakePlatform();
+    private final ModRuntime runtime = new ModRuntime(platform, HubPageDrawTest.class.getClassLoader());
+    private final List<UICommandBuilder> sent = new ArrayList<>();
+    private PlayerInfo ana;
+
+    @BeforeEach
+    void start() {
+        platform.modCatalog.add("Someone:Vampires", false);
+        runtime.setup();
+        runtime.start();
+        ana = platform.players.join("Ana");
+        Card card = Card.of("coven", Text.of("Coven"), Text.of(""));
+        ControlCoreApi.get()
+                .hub()
+                .pages()
+                .register(
+                        "vampires",
+                        0,
+                        HubPage.of(
+                                CLAN,
+                                Text.of("Clan"),
+                                who -> List.of(CardGrid.of("grid", List.of(card))
+                                        .withDetails(Map.of(
+                                                "coven", List.of(Card.of("inside", Text.of("In"), Text.of(""))))))));
+    }
+
+    @AfterEach
+    void shutDown() {
+        runtime.shutdown();
+    }
+
+    @Test
+    void anotherPageOrCardStartsAtTheTopAndTheSamePageKeepsItsPlace() {
+        HubPageTab tab = tab(CLAN);
+
+        tab.redraw("");
+        assertThat(lastSent()).doesNotContainKey(SCROLL);
+        tab.handle(click("coven", ""));
+        assertThat(lastSent()).containsKey(SCROLL);
+        tab.redraw("");
+        assertThat(lastSent()).doesNotContainKey(SCROLL);
+        tab.openModHub();
+        assertThat(lastSent()).containsKey(SCROLL);
+    }
+
+    @Test
+    void newTimesChangeOnlyTheTextOfTheItem() {
+        post(Duration.ofMinutes(5));
+        HubPageTab tab = tab("controlcore:home");
+
+        tab.showTimesLeft();
+        assertThat(sent).isEmpty();
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(2));
+        tab.showTimesLeft();
+        assertThat(lastSent()).hasSize(1).allSatisfy((selector, data) -> {
+            assertThat(selector).startsWith("#HubList[").endsWith(" #State.Text");
+            assertThat(data).contains("3 min left");
+        });
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(3));
+        tab.showTimesLeft();
+        assertThat(lastSent().values())
+                .singleElement()
+                .satisfies(data -> assertThat(data).contains("That is no longer available."));
+    }
+
+    private void post(Duration left) {
+        ControlCoreApi.get()
+                .hub()
+                .waiting()
+                .post(
+                        ana.id(),
+                        WaitingItem.of("vampires:invite", "Someone:Vampires", Text.of("Invite"), Text.of(""))
+                                .until(platform.clock.now.plus(left)));
+    }
+
+    private HubPageTab tab(String page) {
+        platform.commands.run("cc-hub", ana, Map.of("page", page));
+        HubPageTab tab = new HubPageTab(Look.SLATE, platform.controlPanel.lastContent, ana.id(), host(), platform.log);
+        tab.build(new UICommandBuilder(), new UIEventBuilder());
+        return tab;
+    }
+
+    private static PanelAction click(String element, String card) {
+        PanelAction action = new PanelAction();
+        action.name = "HubClick";
+        action.section = CLAN;
+        action.item = card;
+        action.id = element;
+        return action;
+    }
+
+    private Map<String, String> lastSent() {
+        Map<String, String> set = new HashMap<>();
+        Arrays.stream(sent.getLast().getCommands())
+                .filter(command -> command.data != null)
+                .forEach((CustomUICommand command) -> set.put(command.selector, command.data));
+        return set;
+    }
+
+    private Host host() {
+        return (Host) Proxy.newProxyInstance(
+                HubPageDrawTest.class.getClassLoader(), new Class<?>[] {Host.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("send") || method.getName().equals("showHub")) {
+                        sent.add((UICommandBuilder) args[0]);
+                    }
+                    return method.getReturnType() == boolean.class ? false : null;
+                });
+    }
+}

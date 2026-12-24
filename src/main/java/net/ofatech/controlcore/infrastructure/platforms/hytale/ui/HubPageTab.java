@@ -8,8 +8,10 @@ import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.math.BigDecimal;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +27,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
@@ -39,6 +42,7 @@ final class HubPageTab {
     private static final String BACK = "HubBack";
     private static final String LIST = "#HubList";
     private static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
+    private static final Text GONE = Text.key("controlcore.hub.gone", "That is no longer available.");
     private static final int BAR_WIDTH = 400;
     private static final int BAR_HEIGHT = 14;
 
@@ -48,7 +52,15 @@ final class HubPageTab {
 
         /** @return false if this panel does not have the page */
         boolean showBuiltIn(ControlPanelTab tab, String notice);
+
+        void send(UICommandBuilder update);
+
+        void later(Runnable work);
+
+        PlayerRef viewer();
     }
+
+    private record TimeLeft(String row, Text words) {}
 
     private final Look look;
     private final HubView hub;
@@ -57,6 +69,9 @@ final class HubPageTab {
     private final Map<PanelSection, SettingsSection> sections = new EnumMap<>(PanelSection.class);
     private final Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
     private final SettingRowEditor rows;
+    private final Map<String, TimeLeft> times = new HashMap<>();
+    private String drawnPlace = "";
+    private int generation;
 
     <H extends Host & SettingRowEditor.Host> HubPageTab(
             Look look, ControlPanelContent content, PlayerId viewer, H host, Log log) {
@@ -113,6 +128,28 @@ final class HubPageTab {
         show(hub.current(), notice);
     }
 
+    /** Changes only the texts that say how long an item still waits. */
+    void showTimesLeft() {
+        if (times.isEmpty()) {
+            return;
+        }
+        Map<String, Text> now = hub.timesLeft();
+        UICommandBuilder update = new UICommandBuilder();
+        boolean changed = false;
+        for (Map.Entry<String, TimeLeft> shown : times.entrySet()) {
+            Text words = now.getOrDefault(shown.getKey(), GONE);
+            String row = shown.getValue().row();
+            if (!words.equals(shown.getValue().words())) {
+                update.set(row + " #State.Text", tr.translate(words));
+                shown.setValue(new TimeLeft(row, words));
+                changed = true;
+            }
+        }
+        if (changed) {
+            host.send(update);
+        }
+    }
+
     void openModHub() {
         open(MOD_HUB);
     }
@@ -152,9 +189,47 @@ final class HubPageTab {
         commands.set("#HubTitle.Text", tr.translate(view.title()));
         commands.set("#HubBack.Visible", view.canGoBack());
         commands.clear(LIST);
+        generation++;
+        times.clear();
+        Map<String, Text> left = hub.timesLeft();
         for (int index = 0; index < view.elements().size(); index++) {
-            draw(view, view.elements().get(index), index, commands, events);
+            HubElement element = view.elements().get(index);
+            draw(view, element, index, commands, events);
+            if (left.containsKey(element.id())) {
+                times.put(element.id(), new TimeLeft(LIST + "[" + index + "]", left.get(element.id())));
+            }
         }
+        String place = view.pageId() + "\n" + view.cardId();
+        if (!drawnPlace.isEmpty()
+                && !drawnPlace.equals(place)
+                && !view.elements().isEmpty()) {
+            commands.set(LIST + ".ScrollChildIndexIntoView", 0);
+        }
+        drawnPlace = place;
+    }
+
+    private void drawPerson(HubElement.Person person, String row, UICommandBuilder commands) {
+        String name = person.player().name();
+        commands.set(row + " #Text.Text", tr.translate(person.text()));
+        commands.set(row + " #Initial.Text", name.substring(0, 1).toUpperCase(Locale.ROOT));
+        if (!hub.showsHeads()) {
+            return;
+        }
+        int drawn = generation;
+        PlayerHeads.show(
+                host.viewer(),
+                PlayerHeads.Kind.HEAD,
+                name,
+                texture -> host.later(() -> {
+                    if (drawn != generation) {
+                        return;
+                    }
+                    UICommandBuilder update = new UICommandBuilder();
+                    update.set(row + " #Head.Background", texture);
+                    update.set(row + " #Head.Visible", true);
+                    update.set(row + " #Initial.Visible", false);
+                    host.send(update);
+                }));
     }
 
     private void draw(
@@ -184,6 +259,7 @@ final class HubPageTab {
                 commands.set(row + " #Value.Text", number(progress.value()) + " / " + number(progress.max()));
                 commands.setObject(row + " #Fill.Anchor", bar(barWidth(progress, BAR_WIDTH)));
             }
+            case HubElement.Person person -> drawPerson(person, row, commands);
             case HubElement.Card card -> drawCard(view, card, false, row, commands, events);
             case HubElement.CardGrid grid -> {
                 commands.set(row + " #Total.Visible", grid.total().isPresent());
@@ -321,6 +397,7 @@ final class HubPageTab {
             // Only for a setting that cannot be shown; the others get the row of their type.
             case HubElement.SettingRow setting -> "HubText.ui";
             case HubElement.Fact fact -> "HubFact.ui";
+            case HubElement.Person person -> "HubPerson.ui";
             case HubElement.Progress progress -> "HubProgress.ui";
             case HubElement.Card card -> "HubCard.ui";
             case HubElement.CardGrid grid -> "HubGrid.ui";

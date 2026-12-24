@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 
@@ -346,6 +347,35 @@ public sealed interface HubElement {
          */
         public CardGrid withDetails(Map<String, List<HubElement>> byCard) {
             return new CardGrid(id, cards, total, byCard);
+        }
+    }
+
+    /**
+     * A player with a line of text, and their head if the server shows player heads.
+     *
+     * @param id the element's id
+     * @param player the player
+     * @param text the line, which should have the player's name in it
+     */
+    record Person(String id, PlayerInfo player, Text text) implements HubElement {
+
+        /** Checks the values. */
+        public Person {
+            Guard.notBlank(id, "id");
+            Guard.notNull(player, "player");
+            Guard.notNull(text, "text");
+        }
+
+        /**
+         * Makes a line about a player.
+         *
+         * @param id the element's id
+         * @param player the player
+         * @param text the line, which should have the player's name in it
+         * @return the element
+         */
+        public static Person of(String id, PlayerInfo player, Text text) {
+            return new Person(id, player, text);
         }
     }
 

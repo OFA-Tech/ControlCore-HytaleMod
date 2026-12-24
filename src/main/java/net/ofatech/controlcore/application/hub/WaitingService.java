@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.application.hub;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ import net.ofatech.controlcore.domain.event.WaitingPosted;
 import net.ofatech.controlcore.domain.event.WaitingRanOut;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.WaitingText;
@@ -108,6 +110,30 @@ public final class WaitingService implements HubWaitingApi {
         }
         ranOut.forEach(item -> publisher.publish(new WaitingRanOut(player, item.id())));
         return List.copyOf(left);
+    }
+
+    /** In words, rounded down; empty for an item that never runs out. */
+    Optional<Text> timeLeft(WaitingItem item) {
+        return item.until().map(end -> {
+            Duration left = Duration.between(clock.now(), end);
+            if (left.toDays() > 0) {
+                return Text.key("controlcore.hub.waiting.left_days", "{days} d {hours} h left")
+                        .with("days", left.toDays(), "hours", left.toHoursPart());
+            }
+            if (left.toHours() > 0) {
+                return Text.key("controlcore.hub.waiting.left_hours", "{hours} h {minutes} min left")
+                        .with("hours", left.toHours(), "minutes", left.toMinutesPart());
+            }
+            return left.toMinutes() > 0
+                    ? Text.key("controlcore.hub.waiting.left_minutes", "{minutes} min left")
+                            .with("minutes", left.toMinutes())
+                    : Text.key("controlcore.hub.waiting.left_soon", "Less than a minute left");
+        });
+    }
+
+    static Text sentBy(PlayerInfo player) {
+        return Text.key("controlcore.hub.waiting.from", "{player} sent you this")
+                .with("player", player.name());
     }
 
     @Override
