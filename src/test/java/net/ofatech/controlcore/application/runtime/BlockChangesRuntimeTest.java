@@ -356,6 +356,21 @@ class BlockChangesRuntimeTest extends RuntimeTestBase {
         }
     }
 
+    @Test
+    void aWorldThatIsGoneIsForgotten() {
+        set("block-changes-per-owner", "1");
+        BlockSpot dungeon = new BlockSpot("dungeon", OUT.x(), OUT.y(), OUT.z());
+        platform.blocks.put(dungeon, "Test_Stone");
+        assertThat(refusal(machine(owner), dungeon)).isEmpty();
+        assertThat(refusal(machine(owner), dungeon)).isEqualTo("Blocks.Busy");
+
+        platform.blocks.gone.add("dungeon");
+        assertThat(refusal(machine(owner), OUT)).isEmpty();
+        platform.blocks.gone.clear();
+
+        assertThat(refusal(machine(owner), dungeon)).isEmpty();
+    }
+
     private static BlockActor machine(PlayerInfo player) {
         return BlockActor.machine("mymod", Optional.of(player.id()), new BlockSpot("default", 1, 60, 1));
     }

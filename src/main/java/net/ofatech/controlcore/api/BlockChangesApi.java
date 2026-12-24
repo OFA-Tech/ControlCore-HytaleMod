@@ -41,6 +41,9 @@ public interface BlockChangesApi {
     /**
      * Only asks. For a mod that makes the change itself, in the same tick. It counts for the limit too.
      *
+     * <p>For {@link BlockChange.Kind#PLACE} only the spot you name is checked. To place a large block yourself, ask for
+     * every cell it takes, or use {@link #place} which does.
+     *
      * @param actor who wants to change the block
      * @param at the block
      * @param kind what will happen to it

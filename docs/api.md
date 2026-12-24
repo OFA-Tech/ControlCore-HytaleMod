@@ -754,7 +754,8 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 - `prepareBreak` asks and rolls the drops; `finish` removes the block, in the same tick. A failed `finish` gives
   nothing: never hand out the preview.
 - `place` puts a block down. Taking the item out of your machine is up to you, after it succeeded.
-- `ask` only asks, for a change you make yourself in the same tick.
+- `ask` only asks, for a change you make yourself in the same tick. For placing it checks only the spot you name: for a
+  large block ask for every cell, or use `place`.
 - Who is asked, in order: the admin's switches, the limit per tick, the claims, the guards of other mods, then the world
   and the game's own block events. A machine whose owner is offline or in another world changes blocks only inside the
   owner's claims, unless the admin chose otherwise. Without a player, the game can only be asked about breaking.

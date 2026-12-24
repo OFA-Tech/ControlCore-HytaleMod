@@ -14,6 +14,9 @@ public interface WorldBlocks {
     /** {@code origin} is the cell a large block is counted from. */
     record Standing(String id, int rotation, BlockSpot origin, Set<BlockSpot> cells, boolean hasContent) {}
 
+    /** Whether the server still has this world. Any thread may ask. */
+    boolean exists(String world);
+
     /** False also for a world that does not exist. */
     boolean isOnThread(String world);
 

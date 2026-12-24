@@ -48,6 +48,11 @@ public final class HytaleWorldBlocks implements WorldBlocks {
     }
 
     @Override
+    public boolean exists(String world) {
+        return Universe.get().getWorld(world) != null;
+    }
+
+    @Override
     public long tick(String world) {
         return world(world).getTick();
     }

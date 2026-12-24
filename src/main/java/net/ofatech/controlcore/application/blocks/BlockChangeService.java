@@ -200,6 +200,10 @@ public final class BlockChangeService {
 
     private boolean countIn(BlockChange change) {
         String world = change.at().world();
+        if (!used.containsKey(world)) {
+            // Worlds such as dungeon copies come and go. A new one is the moment to drop those that left.
+            used.keySet().removeIf(name -> !blocks.exists(name));
+        }
         Used now = used.computeIfAbsent(world, name -> new Used());
         long tick = blocks.tick(world);
         if (now.tick != tick) {

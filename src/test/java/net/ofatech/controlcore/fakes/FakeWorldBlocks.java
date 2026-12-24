@@ -22,6 +22,7 @@ public final class FakeWorldBlocks implements WorldBlocks {
     public final Set<PlayerId> elsewhere = new HashSet<>();
     public final List<Optional<PlayerId>> askedAs = new ArrayList<>();
     public BiPredicate<BlockChange, Optional<PlayerId>> listener = (change, as) -> true;
+    public final Set<String> gone = new HashSet<>();
     public boolean onThread = true;
     public boolean loaded = true;
     public boolean works = true;
@@ -44,6 +45,11 @@ public final class FakeWorldBlocks implements WorldBlocks {
     @Override
     public boolean isOnThread(String world) {
         return onThread;
+    }
+
+    @Override
+    public boolean exists(String world) {
+        return !gone.contains(world);
     }
 
     @Override
