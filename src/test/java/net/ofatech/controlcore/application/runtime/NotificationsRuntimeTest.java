@@ -99,6 +99,16 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void modsCanAskWhetherAPlayerIsInCombat() {
+        var sessions = ControlCoreApi.get().sessions();
+        assertThat(sessions.inCombat(admin.id())).isFalse();
+
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+
+        assertThat(sessions.inCombat(admin.id())).isTrue();
+    }
+
+    @Test
     void rulesShowToastsWarningsAndReactToCombat() {
         save(form("Fight", "combat-enter", "", "none", "", "toast-player", "error: Combat | You are in combat", ""));
         platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));

@@ -179,7 +179,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(ControlPanelView.class, new HytaleControlPanelView(log));
         binder.bind(HudDisplay.class, new HytaleHudDisplay(log));
         binder.bind(OverlayDisplay.class, new HytaleOverlayDisplay(log));
-        binder.bind(PlayerContext.class, new HytalePlayerContext());
+        binder.bind(PlayerContext.class, new HytalePlayerContext(plugin.getEntityStoreRegistry()));
         InboundPacketHooks inboundHooks = new InboundPacketHooks(log);
         binder.bind(InputProbe.class, new HytaleInputProbe(log, inboundHooks));
         binder.bind(KeyCapture.class, new HytaleKeyCapture(log));

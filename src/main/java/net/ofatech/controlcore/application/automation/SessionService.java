@@ -14,6 +14,7 @@ import net.ofatech.controlcore.api.PlayerSession;
 import net.ofatech.controlcore.api.SessionsApi;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
 import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Clock;
@@ -29,13 +30,15 @@ public final class SessionService implements SessionsApi {
     private final PlayerData data;
     private final Players players;
     private final Clock clock;
+    private final PlayerContext context;
     private final Map<PlayerId, Instant> onlineSince = new ConcurrentHashMap<>();
     private final Map<PlayerId, String> worlds = new ConcurrentHashMap<>();
 
-    public SessionService(PlayerData data, Players players, Clock clock) {
+    public SessionService(PlayerData data, Players players, Clock clock, PlayerContext context) {
         this.data = data;
         this.players = players;
         this.clock = clock;
+        this.context = context;
     }
 
     public synchronized boolean joined(PlayerInfo player) {
@@ -102,6 +105,11 @@ public final class SessionService implements SessionsApi {
     @Override
     public Optional<String> world(PlayerId player) {
         return Optional.ofNullable(worlds.get(player));
+    }
+
+    @Override
+    public boolean inCombat(PlayerId player) {
+        return context.current(player).inCombat();
     }
 
     private long storedPlaytime(PlayerId player) {

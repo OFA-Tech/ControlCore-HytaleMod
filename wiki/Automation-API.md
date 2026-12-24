@@ -41,6 +41,7 @@ api.sessions().find(player).ifPresent(session -> {
     boolean online = session.online();
 });
 api.sessions().world(player);                 // the world the player is in
+api.sessions().inCombat(player);              // hit, or was hit by, something moments ago; falling does not count
 ```
 
 ## Actions and triggers for rules

@@ -125,7 +125,11 @@ class ControlPanelServiceTest {
                 TestTexts.of(registry, players),
                 new FakeClock(),
                 registry);
-        var sessions = new SessionService(new FakePlayerData(), players, new FakeClock());
+        var sessions = new SessionService(
+                new FakePlayerData(),
+                players,
+                new FakeClock(),
+                player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
         var hud = new net.ofatech.controlcore.application.hud.HudService(
                 registry,
                 (player, hide, show) -> {},

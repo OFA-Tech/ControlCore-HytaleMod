@@ -37,4 +37,15 @@ public interface SessionsApi {
      * @return the world's name, or empty if unknown or offline
      */
     Optional<String> world(PlayerId player);
+
+    /**
+     * Whether a player is in combat: they hit, or were hit by, another creature or player within the world's combat
+     * delay (Hytale's {@code OutOfCombatDelaySeconds}). Falling, choking and other damage without an attacker do not
+     * count.
+     *
+     * @param player the player
+     * @return {@code true} while in combat; it runs on for the rest of the delay if the player leaves
+     * @since API 2.7.0
+     */
+    boolean inCombat(PlayerId player);
 }

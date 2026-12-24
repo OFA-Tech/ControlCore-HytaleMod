@@ -20,6 +20,12 @@ API 2.7.0, additions only.
   if the winner is removed. Admins see every clash with both mods' names on the Health tab and with `/cc-clashes`, and the
   log has one line for each.
 - **`ServerStarted` event**, sent once when the server has finished starting.
+- **Mods can ask whether a player is in combat** (`sessions().inCombat(player)`).
+
+### Changed
+
+- **Only a hit given or taken counts as combat.** Falling, choking and other damage without an attacker no longer set off
+  the combat triggers in Automation or the `combat` rules of HUD by situation.
 
 ### Fixed
 
