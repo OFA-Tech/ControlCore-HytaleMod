@@ -1,12 +1,13 @@
 package net.ofatech.controlcore.application.materials;
 
 import java.util.List;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.domain.model.material.Material;
 import net.ofatech.controlcore.domain.model.material.Material.Part;
 import net.ofatech.controlcore.domain.model.material.ValueKind;
 import net.ofatech.controlcore.domain.model.text.Text;
 
-/** What Hytale itself has. A value stays unknown until a source we may use gives it. */
+/** The elements and what Hytale itself has. A value stays unknown until a source we may use gives it. */
 final class BuiltInMaterials {
 
     private BuiltInMaterials() {}
@@ -30,6 +31,10 @@ final class BuiltInMaterials {
     }
 
     static List<Material> materials() {
+        return Stream.concat(ElementTable.read().stream(), others().stream()).toList();
+    }
+
+    private static List<Material> others() {
         return List.of(
                 Material.compound("controlcore:water", Text.key("controlcore.material.water", "Water")),
                 Material.mixture("controlcore:lava", Text.key("controlcore.material.lava", "Lava"), List.of()),

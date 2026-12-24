@@ -6,9 +6,11 @@ API 2.9.0, additions only.
 
 ### Added
 
-- **One list of materials for all mods** (`materials()`): water, lava, bronze and Hytale's four fantasy metals, which mods
-  can add to. Mods and admins can change a value, such as the density. A value nobody knows is empty, never 0. Changes made
-  for this server are kept in `materials.json` and are in History.
+- **One list of materials for all mods** (`materials()`): the 118 elements, water, lava, bronze and Hytale's four fantasy
+  metals, which mods can add to. Mods and admins can change a value, such as the density. A value nobody knows is empty,
+  never 0. Changes made for this server are kept in `materials.json` and are in History.
+- The elements come with atomic weight, density, melting point and boiling point from Los Alamos National Laboratory, as
+  far as it gives them. `NOTICE`, now in the jar, has its terms.
 
 ## Unreleased: 0.24.0
 

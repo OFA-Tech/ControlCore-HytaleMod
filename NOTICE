@@ -1,0 +1,31 @@
+ControlCore
+===========
+
+ControlCore is under the MIT license, see LICENSE. It also ships facts from the source below.
+
+Los Alamos National Laboratory: values of the chemical elements
+---------------------------------------------------------------
+
+The atomic weights, densities, melting points and boiling points of the 118 elements come from the Periodic Table of
+Elements of Los Alamos National Laboratory, https://www.lanl.gov/science-engineering/periodic-table, read on 2026-12-24.
+
+ControlCore changed nine of them: the densities of nitrogen, oxygen, fluorine, neon, chlorine, argon, krypton, xenon and
+radon are given there in g/cm3, but the numbers are in g/L. ControlCore divides them by 1,000 and keeps the original
+beside them. Los Alamos National Laboratory does not endorse ControlCore.
+
+The notice of the laboratory (https://www.lanl.gov/lanl-resources/web-policies):
+
+    Copyright Notice
+
+    For Scientific and Technical Information Only
+
+    © Copyright Triad National Security, LLC. All Rights Reserved.
+
+    For All Information
+
+    Unless otherwise indicated, this information has been authored by an employee or employees of the Triad National
+    Security, LLC, operator of the Los Alamos National Laboratory with the U.S. Department of Energy. The U.S. Government
+    has rights to use, reproduce, and distribute this information. The public may copy and use this information without
+    charge, provided that this Notice and any statement of authorship are reproduced on all copies. Neither the Government
+    nor Triad makes any warranty, express or implied, or assumes any liability or responsibility for the use of this
+    information.

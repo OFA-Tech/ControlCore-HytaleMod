@@ -377,9 +377,15 @@ materials.add("mymod", 0, Material.mixture("mymod:diesel", Text.of("Diesel"), Li
 Optional<MaterialValue> density = materials.value("controlcore:water", "controlcore:density");
 ```
 
-Ids are `modId:name` in lower case. ControlCore adds `controlcore:water`, `controlcore:lava`, `controlcore:bronze`,
-`controlcore:adamantite`, `controlcore:mithril`, `controlcore:onyxium` and `controlcore:prisma`. **None of them has a value
-yet.** Being on the list puts nothing in the world.
+Ids are `modId:name` in lower case. ControlCore adds the 118 elements by their American English name, such as
+`controlcore:iron`, `controlcore:aluminum` and `controlcore:sulfur`. It also adds `controlcore:water`, `controlcore:lava`,
+`controlcore:bronze`, `controlcore:adamantite`, `controlcore:mithril`, `controlcore:onyxium` and `controlcore:prisma`;
+**none of these seven has a value yet.** Being on the list puts nothing in the world.
+
+The numbers of the elements come from Los Alamos National Laboratory and are not rounded. Every element has an atomic weight
+and a density; 110 have a melting point and 106 a boiling point. A value can be a range (`low()` and `high()`), and
+`basis()` says when it is only predicted. The densities of nine gases are given there 1,000 times too high; ControlCore
+corrects them, and `original()` has what the source wrote.
 
 The kinds of value are `controlcore:atomic-weight` (u), `controlcore:density` (g/cm³), `controlcore:melting-point` (K) and
 `controlcore:boiling-point` (K). Add your own with `addKind(modId, priority, new ValueKind(id, name, unit))`.
@@ -397,7 +403,7 @@ Closing what `add`, `addKind` or `changeValue` returned undoes it.
 
 Everyone may look. When a player asks for a change, use `setValue` or `resetValue` through `actingFor(playerId)`: only admins
 get through (`Materials.Forbidden`), and History names them. **`add`, `addKind` and `changeValue` are your mod's own entries:
-`actingFor` does not limit them, so never call them because a player asked.** Without it your mod acts with full rights. `MaterialChanged` says which
+`actingFor` does not limit them, so never call them because a player asked.** Without `actingFor` your mod acts with full rights. `MaterialChanged` says which
 material to read again.
 
 ## Links between mods and services (API 2.7.0)

@@ -120,27 +120,29 @@ tasks.named<Jar>("jar") {
     archiveVersion.set(prop("version"))
 }
 
-// The MIT license asks for its text in every copy.
+// The MIT license asks for its text in every copy, and so do the sources in NOTICE.
 tasks.withType<Jar>().configureEach {
-    from("LICENSE") { into("META-INF") }
+    from(listOf("LICENSE", "NOTICE")) { into("META-INF") }
 }
 
-val checkJarLicense by tasks.registering {
+val checkJarNotices by tasks.registering {
     val jar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
-    val license = layout.projectDirectory.file("LICENSE")
-    inputs.files(jar, license)
+    val notices = listOf("LICENSE", "NOTICE").map { layout.projectDirectory.file(it).asFile }
+    inputs.files(jar, notices)
     doLast {
-        val packed = ZipFile(jar.get().asFile).use { zip ->
-            zip.getEntry("META-INF/LICENSE")?.let { zip.getInputStream(it).readBytes() }
-        }
-        check(packed != null && packed.contentEquals(license.asFile.readBytes())) {
-            "The jar must hold the project's LICENSE as META-INF/LICENSE"
+        ZipFile(jar.get().asFile).use { zip ->
+            notices.forEach { notice ->
+                val packed = zip.getEntry("META-INF/${notice.name}")?.let { zip.getInputStream(it).readBytes() }
+                check(packed != null && packed.contentEquals(notice.readBytes())) {
+                    "The jar must hold the project's ${notice.name} as META-INF/${notice.name}"
+                }
+            }
         }
     }
 }
 
 tasks.check {
-    dependsOn(checkJarLicense)
+    dependsOn(checkJarNotices)
 }
 
 publishing {
