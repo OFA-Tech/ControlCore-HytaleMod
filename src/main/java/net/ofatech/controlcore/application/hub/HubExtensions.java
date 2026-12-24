@@ -125,6 +125,10 @@ public final class HubExtensions implements HubExtensionsApi {
         return added().filter(added -> added.extension().pageId().equals(page)).sorted(IN_ORDER);
     }
 
+    boolean anyActiveOn(String pageId) {
+        return on(pageId).anyMatch(this::isOn);
+    }
+
     @Override
     public boolean isEnabled(String extensionId) {
         return table.find(extensionId).filter(this::isOn).isPresent();

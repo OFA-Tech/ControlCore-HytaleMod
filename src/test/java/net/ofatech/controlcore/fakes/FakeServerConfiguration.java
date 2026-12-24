@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.ofatech.controlcore.domain.model.ServerSettings;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigEntry;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigValueKind;
@@ -17,6 +18,7 @@ public final class FakeServerConfiguration implements ServerConfiguration {
     public final ServerSettings settings;
     public final List<ConfigEntry> entries = new CopyOnWriteArrayList<>();
     public final List<String> writes = new CopyOnWriteArrayList<>();
+    public final AtomicInteger reads = new AtomicInteger();
     public volatile boolean failWrites;
 
     public FakeServerConfiguration(ServerSettings settings) {
@@ -99,6 +101,7 @@ public final class FakeServerConfiguration implements ServerConfiguration {
 
     @Override
     public ServerSettings read() {
+        reads.incrementAndGet();
         return settings;
     }
 

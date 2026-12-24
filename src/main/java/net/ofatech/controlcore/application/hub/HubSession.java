@@ -106,6 +106,8 @@ public final class HubSession implements HubView {
     public boolean hasExtras(String id) {
         return HubMenu.tab(id)
                 .filter(tab -> tab != ControlPanelTab.MOD_HUB)
+                // First, because mayOpen builds the whole panel content and nearly no page has extensions.
+                .filter(tab -> pages.extensions().anyActiveOn(HubMenu.id(tab)))
                 .filter(mayOpen)
                 .map(tab -> !extras(HubMenu.id(tab)).elements().isEmpty())
                 .orElse(false);

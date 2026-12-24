@@ -327,6 +327,10 @@ and examples use only those, so a later field does not break addons.
   HubExtension extension)`, `void unregister(String modId, String extensionId)`, `List<HubExtension> of(String pageId)`,
   `Result<Void> setEnabled(String extensionId, boolean enabled)`.
 
+**Built differently (approved by the lead, 2026-12-24):** what mods add to a built-in page is not drawn inside that page.
+It is a page of its own, behind the "From other mods" button in the footer, which only shows when there is something to
+show. A failing mod then cannot disturb pages such as Health or Players. `ControlPanel.ui` has no `#Extensions` groups.
+
 - [ ] **Step 1:** Write failing tests: added elements come after the page's own, ordered by priority and mod id; hide and
   replace work on an element page; on a built-in page they are refused with `Hub.FixedPage` and `add` still works; an
   extension's click reaches the extension and not the page; two mods replacing one element are listed as a clash; an

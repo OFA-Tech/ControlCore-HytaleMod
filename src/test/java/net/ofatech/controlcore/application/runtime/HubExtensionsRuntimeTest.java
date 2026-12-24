@@ -137,6 +137,19 @@ class HubExtensionsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aBuiltInPageWithoutActiveExtensionsIsNotCheckedForRights() {
+        extensions.register("wolves", 0, adding("wolves:more", HEALTH, "w"));
+        extensions.setEnabled("wolves:more", false);
+        HubView hub = hubOf(admin);
+        int reads = platform.serverConfig.reads.get();
+
+        assertThat(hub.hasExtras(MODS)).isFalse();
+        assertThat(hub.hasExtras(HEALTH)).isFalse();
+
+        assertThat(platform.serverConfig.reads.get()).isEqualTo(reads);
+    }
+
+    @Test
     void anExtensionNeverShowsOnAPageThePlayerMayNotSee() {
         extensions.register("wolves", 0, adding("wolves:more", HEALTH, "w"));
         extensions.register("wolves", 0, adding("wolves:clan", CLAN, "w"));
