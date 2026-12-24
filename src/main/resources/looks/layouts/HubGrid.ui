@@ -1,0 +1,16 @@
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 8);
+
+  Label #Total {
+    Visible: false;
+    Anchor: (Height: 22);
+    Style: $K.@CountStyle;
+  }
+
+  Group #Cards {
+    LayoutMode: LeftCenterWrap;
+  }
+}

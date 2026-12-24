@@ -1,0 +1,16 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Top: 10, Bottom: 6);
+
+  Label #Text {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 17, TextColor: $K.@HeadingInk, RenderBold: true, Wrap: true);
+  }
+
+  Group {
+    Anchor: (Height: 1, Top: 4);
+    Background: $K.@HeadingLine;
+  }
+}

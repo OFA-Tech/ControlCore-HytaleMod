@@ -1,0 +1,21 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 38, Bottom: 6);
+
+  Label #Label {
+    Anchor: (Width: 250, Right: 10);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+  }
+
+  $C.@TextField #Input {
+    FlexWeight: 1;
+  }
+
+  $C.@SmallSecondaryTextButton #Save {
+    @Text = %controlcore.ui.save;
+    Anchor: (Width: 98, Height: 32, Left: 6);
+  }
+}

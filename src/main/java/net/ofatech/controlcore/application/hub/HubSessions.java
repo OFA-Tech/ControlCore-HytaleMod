@@ -3,10 +3,15 @@ package net.ofatech.controlcore.application.hub;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubView;
+import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
@@ -20,9 +25,11 @@ public final class HubSessions {
 
     private final EventPublisher publisher;
     private final PlayerData data;
+    private final HubPages pages;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
-    public HubSessions(EventPublisher publisher, PlayerData data) {
+    public HubSessions(EventPublisher publisher, PlayerData data, HubPages pages) {
+        this.pages = pages;
         this.publisher = publisher;
         this.data = data;
     }
@@ -31,16 +38,26 @@ public final class HubSessions {
         return Optional.ofNullable(open.get(player)).map(Shown::page);
     }
 
-    public Optional<ControlPanelTab> lastPage(PlayerId player) {
-        return data.get(player, LAST_PAGE).flatMap(HubMenu::tab);
+    public Optional<String> lastPage(PlayerId player) {
+        return data.get(player, LAST_PAGE);
     }
 
-    /** Follows one panel. It may close and be shown again, as key detection does. */
-    public ControlPanelView.Listener follow(PlayerId player) {
+    /** The pages of mods for one panel that is about to open. */
+    public HubView start(PlayerId player, Predicate<ControlPanelTab> mayOpen, SettingsEditor settings, Translator tr) {
+        return new HubSession(player, pages, mayOpen, settings, tr, publisher);
+    }
+
+    /**
+     * Follows one panel. It may close and be shown again, as key detection does.
+     *
+     * @param modPage the page that is open inside the Mod Hub
+     */
+    public ControlPanelView.Listener follow(PlayerId player, Supplier<String> modPage) {
         return new ControlPanelView.Listener() {
             @Override
             public void shown(ControlPanelTab tab) {
-                show(player, new Shown(this, HubMenu.id(tab)));
+                String inside = tab == ControlPanelTab.MOD_HUB ? modPage.get() : "";
+                show(player, new Shown(this, inside.isEmpty() ? HubMenu.id(tab) : inside));
             }
 
             @Override

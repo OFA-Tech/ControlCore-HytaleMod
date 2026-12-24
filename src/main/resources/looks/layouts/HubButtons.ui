@@ -1,0 +1,11 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 8);
+
+  Group #Buttons {
+    LayoutMode: LeftCenterWrap;
+  }
+}

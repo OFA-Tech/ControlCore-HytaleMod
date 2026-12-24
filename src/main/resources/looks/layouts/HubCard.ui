@@ -1,0 +1,61 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  Anchor: (Width: 360, Height: 176);
+  Padding: (Full: 4);
+
+  Group {
+    Anchor: (Full: 0);
+    LayoutMode: Top;
+    Background: $K.@Inset;
+    Padding: (Horizontal: 14, Vertical: 10);
+
+    Group {
+      LayoutMode: Left;
+      Anchor: (Height: 34);
+
+      Label #Title {
+        FlexWeight: 1;
+        Style: $K.@CardTitle;
+      }
+
+      Label #Corner {
+        Anchor: (Width: 90, Left: 8);
+        Style: $K.@CountStyle;
+      }
+    }
+
+    Label #Body {
+      FlexWeight: 1;
+      Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
+    }
+
+    Label #Why {
+      Visible: false;
+      Style: $K.@NoteStyle;
+    }
+
+    Group {
+      LayoutMode: Left;
+      Anchor: (Height: 34, Top: 4);
+
+      Label #State {
+        FlexWeight: 1;
+        Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center);
+      }
+
+      $C.@SmallTertiaryTextButton #Open {
+        @Text = %controlcore.ui.hub.open;
+        Visible: false;
+        Anchor: (Width: 90, Height: 32, Left: 6);
+      }
+
+      $C.@SmallSecondaryTextButton #Act {
+        @Text = "";
+        Visible: false;
+        Anchor: (Width: 130, Height: 32, Left: 6);
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ import net.ofatech.controlcore.domain.model.automation.AnnouncementsView;
 import net.ofatech.controlcore.domain.model.automation.AutomationView;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBindEditor;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -52,7 +53,8 @@ public record ControlPanelContent(
         Optional<MaintenanceView> maintenance,
         Optional<AnnouncementsView> announcements,
         Optional<BackupsView> backups,
-        Optional<RestartView> restart) {
+        Optional<RestartView> restart,
+        HubView hub) {
 
     public ControlPanelContent {
         Guard.notNull(server, "server");
@@ -81,5 +83,6 @@ public record ControlPanelContent(
         Guard.notNull(announcements, "announcements");
         Guard.notNull(backups, "backups");
         Guard.notNull(restart, "restart");
+        Guard.notNull(hub, "hub");
     }
 }

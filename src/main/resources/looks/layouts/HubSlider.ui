@@ -1,0 +1,27 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 38, Bottom: 6);
+
+  Label #Label {
+    Anchor: (Width: 250, Right: 10);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+  }
+
+  Group {
+    FlexWeight: 1;
+    LayoutMode: Middle;
+    Anchor: (Height: 38, Right: 10);
+
+    $C.@FloatSlider #Input {
+      @Anchor = (Height: 5);
+    }
+  }
+
+  Label #Value {
+    Anchor: (Width: 110);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Soft, VerticalAlignment: Center);
+  }
+}

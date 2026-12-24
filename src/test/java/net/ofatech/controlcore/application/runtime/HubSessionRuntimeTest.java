@@ -11,7 +11,6 @@ import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
-import net.ofatech.controlcore.application.hub.HubSession.View;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -28,6 +27,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Slider;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Toggle;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.hub.HubView.View;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.fakes.TestTexts;
@@ -66,13 +66,19 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                     clicks.add(click);
                     return reply;
                 }));
-        session = new HubSession(player.id(), pages, builtIn::contains, TestTexts.english(), new EventPublisher() {
-            @Override
-            public <E extends DomainEvent> E publish(E event) {
-                events.add(event);
-                return event;
-            }
-        });
+        session = new HubSession(
+                player.id(),
+                pages,
+                builtIn::contains,
+                ControlCoreApi.get().settings(),
+                TestTexts.english(),
+                new EventPublisher() {
+                    @Override
+                    public <E extends DomainEvent> E publish(E event) {
+                        events.add(event);
+                        return event;
+                    }
+                });
         view = session.open(CLAN);
     }
 

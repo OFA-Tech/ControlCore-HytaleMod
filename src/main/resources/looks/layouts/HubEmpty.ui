@@ -1,0 +1,28 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Top: 12, Bottom: 12);
+
+  Label #Text {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Muted, Wrap: true);
+  }
+
+  Label #Why {
+    Visible: false;
+    Anchor: (Top: 6);
+    Style: $K.@NoteStyle;
+  }
+
+  Group {
+    LayoutMode: Left;
+    Anchor: (Top: 8);
+
+    $C.@SmallSecondaryTextButton #Act {
+      @Text = "";
+      Visible: false;
+      Anchor: (Width: 230, Height: 32);
+    }
+  }
+}

@@ -43,7 +43,11 @@ class HubRuntimeTest extends RuntimeTestBase {
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(HubMenu.tabs(platform.controlPanel.lastRequest, platform.controlPanel.lastContent))
-                .containsExactly(ControlPanelTab.PLAYER_PREFS, ControlPanelTab.KEYMAPS, ControlPanelTab.MODS);
+                .containsExactly(
+                        ControlPanelTab.PLAYER_PREFS,
+                        ControlPanelTab.KEYMAPS,
+                        ControlPanelTab.MODS,
+                        ControlPanelTab.MOD_HUB);
     }
 
     @Test

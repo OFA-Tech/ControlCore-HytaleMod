@@ -27,6 +27,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -34,6 +35,8 @@ import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 public final class HubPages implements HubPagesApi {
+
+    private static final String PINNED = "pinned";
 
     private record Owner(String modId, String pageId) {}
 
@@ -97,7 +100,27 @@ public final class HubPages implements HubPagesApi {
     @Override
     public List<HubPage> visibleTo(PlayerId player) {
         Guard.notNull(player, "player");
-        return sorted().filter(added -> maySee(player, added)).map(Added::page).toList();
+        return seenBy(player).map(Added::page).toList();
+    }
+
+    Stream<Added> seenBy(PlayerId player) {
+        return sorted().filter(added -> maySee(player, added));
+    }
+
+    int orderOf(Added added) {
+        return switches.get(added.page().id()).order().get();
+    }
+
+    Text nameOf(String modId) {
+        return modNames.of(modId);
+    }
+
+    static SettingId pinSetting(String pageId) {
+        return SettingId.of("controlcore:" + settingKey(pageId, PINNED));
+    }
+
+    private static String settingKey(String pageId, String key) {
+        return "hub-page." + pageId.replace(':', '.') + "." + key;
     }
 
     @Override
@@ -259,7 +282,7 @@ public final class HubPages implements HubPagesApi {
                                         "Off hides the page {page} from everyone.")),
                         setting(
                                 page,
-                                "pinned",
+                                PINNED,
                                 SettingType.bool(),
                                 false,
                                 Text.key("controlcore.hub.page.pinned.name", "Pin to the menu"),
@@ -279,11 +302,11 @@ public final class HubPages implements HubPagesApi {
 
     private <T> Setting<T> setting(
             HubPage page, String key, SettingType<T> type, T defaultValue, Text name, Text description) {
-        Result<Setting<T>> result = settings.register(SettingDefinition.server(
-                        "controlcore", "hub-page." + page.id().replace(':', '.') + "." + key, type, defaultValue)
-                .named(name)
-                .describedAs(description.with("page", page.id()))
-                .inCategory(page.name()));
+        Result<Setting<T>> result = settings.register(
+                SettingDefinition.server("controlcore", settingKey(page.id(), key), type, defaultValue)
+                        .named(name)
+                        .describedAs(description.with("page", page.id()))
+                        .inCategory(page.name()));
         if (result.isFailure()) {
             throw new DomainException(result.error().description());
         }

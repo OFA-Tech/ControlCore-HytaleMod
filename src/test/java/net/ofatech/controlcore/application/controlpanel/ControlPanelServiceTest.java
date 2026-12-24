@@ -384,7 +384,17 @@ class ControlPanelServiceTest {
                 backups,
                 restart,
                 new net.ofatech.controlcore.application.hub.HubSessions(
-                        new net.ofatech.controlcore.application.event.DomainEventBus(log), playerData));
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                        playerData,
+                        new net.ofatech.controlcore.application.hub.HubPages(
+                                new net.ofatech.controlcore.application.clashes.ClashesService(
+                                        new net.ofatech.controlcore.application.settings.ModNames(),
+                                        policy,
+                                        TestTexts.of(registry, players),
+                                        log),
+                                registry,
+                                new net.ofatech.controlcore.application.settings.ModNames(),
+                                log)));
     }
 
     @Test

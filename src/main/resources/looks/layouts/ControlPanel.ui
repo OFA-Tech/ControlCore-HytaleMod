@@ -1478,6 +1478,33 @@ $C.@PageOverlay {
               Padding: (Right: 10);
             }
           }
+          Group #HubPage {
+            LayoutMode: Top;
+            Visible: false;
+
+            Group {
+              LayoutMode: Left;
+              Anchor: (Height: 34, Bottom: 8);
+
+              $C.@SmallTertiaryTextButton #HubBack {
+                @Text = %controlcore.ui.hub.back;
+                Visible: false;
+                Anchor: (Width: 120, Height: 32, Right: 12);
+              }
+
+              Label #HubTitle {
+                Style: $K.@TitleStyle;
+                FlexWeight: 1;
+              }
+            }
+
+            Group #HubList {
+              LayoutMode: TopScrolling;
+              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              Anchor: (Height: 640);
+              Padding: (Right: 10);
+            }
+          }
           Group #AutomationTab {
             LayoutMode: Top;
             Visible: false;

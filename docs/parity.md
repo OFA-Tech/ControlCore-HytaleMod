@@ -259,7 +259,7 @@ the API acts with full rights or a player's through `actingFor`.
 | See which page a player has open | - | - | `hub().openPage` |
 | Draw a player's page again | - | - | `hub().refresh` |
 | Close the hub | Close | - | `hub().close` |
-| Add a page, see all of them, hide, pin or move one | Mod Settings: ControlCore, the page's name (hide, pin, place) | `/cc-set controlcore:hub-page.<mod>.<key>.enabled <value>` (also `.pinned`, `.order`) | `hub().pages` |
+| Add a page, see all of them, hide, pin or move one | Mod Hub: Open, Pin to menu; Mod Settings: ControlCore, the page's name (hide, pin, place) | `/cc-set controlcore:hub-page.<mod>.<key>.enabled <value>` (also `.pinned`, `.order`) | `hub().pages` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools

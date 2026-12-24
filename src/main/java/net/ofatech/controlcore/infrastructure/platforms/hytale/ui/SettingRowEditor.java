@@ -116,44 +116,55 @@ final class SettingRowEditor {
             switch (entries.get(index)) {
                 case SettingsSection.Heading heading ->
                     SettingRows.heading(look, key, element, heading.text(), headingCount(entries, index), commands);
-                case SettingsSection.Row row -> {
-                    state.index(row.id(), index);
-                    state.remember(row.snapshot());
-                    int rowIndex = index;
-                    row.color().ifPresent(color -> {
-                        state.index(color.id(), rowIndex);
-                        state.remember(color);
-                        state.inlineColor(color.id());
-                    });
-                    boolean customBind = host.customBind(key, row.id());
-                    Optional<GameActionMode> gameAction = host.gameAction(key, row.id());
-                    SettingRows.build(look, key, section, row, element, customBind, gameAction, commands, events);
-                    String typed = state.typed(row.id());
-                    if (typed != null && SettingRows.tracksTyping(row.kind()) && !sliderCanFollow(row.kind(), typed)) {
-                        commands.set(element + " #Input.Value", typed);
-                    } else if (typed != null && SettingRows.tracksTyping(row.kind())) {
-                        SettingSnapshot shown = row.snapshot();
-                        SettingRows.showValue(
-                                section,
-                                row.kind(),
-                                element,
-                                new SettingSnapshot(shown.definition(), typed, shown.overridden(), shown.access()),
-                                commands);
-                    }
-                    showHistoryLink(key, element, row.id(), commands, events);
-                    if (SettingRows.canUndo(row)) {
-                        state.allowUndo(row.id());
-                    }
-                    showState(key, index, state.latestOr(row.snapshot()), commands);
-                }
+                case SettingsSection.Row row -> buildRow(key, section, row, index, commands, events);
             }
         }
     }
 
+    void buildRow(
+            PanelSection key,
+            SettingsSection section,
+            SettingsSection.Row row,
+            int index,
+            UICommandBuilder commands,
+            UIEventBuilder events) {
+        SectionState state = states.get(key);
+        String element = key.row(index);
+        state.index(row.id(), index);
+        state.remember(row.snapshot());
+        row.color().ifPresent(color -> {
+            state.index(color.id(), index);
+            state.remember(color);
+            state.inlineColor(color.id());
+        });
+        boolean customBind = host.customBind(key, row.id());
+        Optional<GameActionMode> gameAction = host.gameAction(key, row.id());
+        SettingRows.build(look, key, section, row, element, customBind, gameAction, commands, events);
+        String typed = state.typed(row.id());
+        if (typed != null && SettingRows.tracksTyping(row.kind()) && !sliderCanFollow(row.kind(), typed)) {
+            commands.set(element + " #Input.Value", typed);
+        } else if (typed != null && SettingRows.tracksTyping(row.kind())) {
+            SettingSnapshot shown = row.snapshot();
+            SettingRows.showValue(
+                    section,
+                    row.kind(),
+                    element,
+                    new SettingSnapshot(shown.definition(), typed, shown.overridden(), shown.access()),
+                    commands);
+        }
+        showHistoryLink(key, element, row.id(), commands, events);
+        if (SettingRows.canUndo(row)) {
+            state.allowUndo(row.id());
+        }
+        showState(key, index, state.latestOr(row.snapshot()), commands);
+    }
+
     private void showHistoryLink(
             PanelSection key, String element, SettingId id, UICommandBuilder commands, UIEventBuilder events) {
-        boolean serverWide =
-                key == PanelSection.SERVER_CONFIG || key == PanelSection.SETTINGS || key == PanelSection.SERVER_KEYMAPS;
+        boolean serverWide = key == PanelSection.SERVER_CONFIG
+                || key == PanelSection.SETTINGS
+                || key == PanelSection.SERVER_KEYMAPS
+                || key == PanelSection.HUB_SERVER;
         if (!serverWide || !host.hasHistory(id)) {
             return;
         }
@@ -727,8 +738,8 @@ final class SettingRowEditor {
     private static DefaultsView.Section defaultsSection(PanelSection key) {
         return switch (key) {
             case SERVER_CONFIG -> DefaultsView.Section.SERVER_CONFIGS;
-            case SETTINGS -> DefaultsView.Section.MOD_SETTINGS;
-            case PREFS -> DefaultsView.Section.PREFS;
+            case SETTINGS, HUB_SERVER -> DefaultsView.Section.MOD_SETTINGS;
+            case PREFS, HUB_PLAYER -> DefaultsView.Section.PREFS;
             case KEYMAPS -> DefaultsView.Section.KEYMAPS_MINE;
             case SERVER_KEYMAPS -> DefaultsView.Section.KEYMAPS_SERVER;
             case PERMISSIONS -> DefaultsView.Section.PERMISSIONS;

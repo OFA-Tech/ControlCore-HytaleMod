@@ -75,6 +75,13 @@ $C = "../../../../Common.ui";
 @HealthWarnStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: @Warn, RenderBold: true, VerticalAlignment: Center);
 @CountStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: End);
 
+@CardTitle = (FontSize: 16, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleRed = (FontSize: 16, TextColor: @CardRed, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleGold = (FontSize: 16, TextColor: @CardGold, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleGreen = (FontSize: 16, TextColor: @CardGreen, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleBlue = (FontSize: 16, TextColor: @CardBlue, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleViolet = (FontSize: 16, TextColor: @CardViolet, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+
 @TitleStyle = (FontSize: 18, TextColor: @Title, RenderBold: true, VerticalAlignment: Center);
 @BrandStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center);
 @BannerStyle = (FontSize: 14, TextColor: @Ink, VerticalAlignment: Center, Wrap: true);

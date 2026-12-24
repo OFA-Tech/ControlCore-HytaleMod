@@ -4,7 +4,7 @@ import com.google.auto.service.AutoService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import net.ofatech.controlcore.api.ControlPanelApi;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.automation.AutomationService;
@@ -34,6 +34,7 @@ import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PanelRights;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -155,12 +156,16 @@ public final class ControlPanelService implements ControlPanelApi {
 
     @Override
     public Result<Void> open(PlayerId player, ControlPanelRequest request) {
-        return open(player, request, Optional.empty(), pages -> Result.success(ownPage(player, pages)));
+        return open(player, request, Optional.empty(), (pages, hub) -> Result.success(ownPage(player, pages)));
     }
 
     /** Opens the hub on the player's start page. */
     public Result<Void> openBestFor(PlayerId player) {
-        return open(player, bestRequest(player), Optional.empty(), pages -> Result.success(startPage(player, pages)));
+        return open(
+                player,
+                bestRequest(player),
+                Optional.empty(),
+                (pages, hub) -> Result.success(startPage(player, pages, hub)));
     }
 
     /** Opens the hub on one page. A page the player may not see answers like one that does not exist. */
@@ -169,16 +174,24 @@ public final class ControlPanelService implements ControlPanelApi {
                 player,
                 bestRequest(player),
                 Optional.empty(),
-                pages -> HubMenu.tab(pageId)
-                        .filter(pages::contains)
-                        .map(Result::success)
-                        .orElseGet(() -> HubMenu.unknownPage(pageId)));
+                (pages, hub) ->
+                        tabFor(pageId, pages, hub).map(Result::success).orElseGet(() -> HubMenu.unknownPage(pageId)));
     }
 
-    private ControlPanelTab startPage(PlayerId player, List<ControlPanelTab> pages) {
-        Optional<ControlPanelTab> wanted =
-                settings.startsOnLastPage(player) ? sessions.lastPage(player) : Optional.of(settings.startTab(player));
-        return wanted.filter(pages::contains).orElse(pages.getFirst());
+    private ControlPanelTab startPage(PlayerId player, List<ControlPanelTab> pages, HubView hub) {
+        Optional<String> wanted = settings.startsOnLastPage(player)
+                ? sessions.lastPage(player)
+                : Optional.of(HubMenu.id(settings.startTab(player)));
+        return wanted.flatMap(page -> tabFor(page, pages, hub)).orElse(pages.getFirst());
+    }
+
+    /** The tab that shows a page. A mod's page is opened in the Mod Hub. */
+    private static Optional<ControlPanelTab> tabFor(String pageId, List<ControlPanelTab> pages, HubView hub) {
+        Optional<ControlPanelTab> builtIn = HubMenu.tab(pageId);
+        if (builtIn.isPresent()) {
+            return builtIn.filter(pages::contains);
+        }
+        return hub.open(pageId).closed() ? Optional.empty() : Optional.of(ControlPanelTab.MOD_HUB);
     }
 
     // Home and "last page used" are about the hub. A command for one part of it opens that part.
@@ -210,14 +223,14 @@ public final class ControlPanelService implements ControlPanelApi {
                                 player,
                                 bestRequest(player),
                                 entry.namespace(),
-                                pages -> Result.success(ownPage(player, pages))));
+                                (pages, hub) -> Result.success(ownPage(player, pages))));
     }
 
     private Result<Void> open(
             PlayerId player,
             ControlPanelRequest request,
             Optional<String> focus,
-            Function<List<ControlPanelTab>, Result<ControlPanelTab>> start) {
+            BiFunction<List<ControlPanelTab>, HubView, Result<ControlPanelTab>> start) {
         if (request.isEmpty()) {
             return Result.failure(Error.validation(
                     "ControlPanel.NothingToShow",
@@ -238,8 +251,22 @@ public final class ControlPanelService implements ControlPanelApi {
                     "ControlPanel.PlayerNotFound",
                     Text.key("controlcore.errors.controlpanel.player_offline", "That player is not online.")));
         }
+        ControlPanelContent content = content(player, focus);
+        Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
+                .flatMap(page ->
+                        view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId)));
+        opened.onSuccess(nothing -> keyDetection.cancel(player));
+        return opened;
+    }
+
+    private boolean maySee(PlayerId player, ControlPanelTab tab) {
+        return HubMenu.tabs(bestRequest(player), content(player, Optional.empty()))
+                .contains(tab);
+    }
+
+    private ControlPanelContent content(PlayerId player, Optional<String> focus) {
         KeymapsEditor keys = keymaps.viewedBy(player, permissions);
-        ControlPanelContent content = new ControlPanelContent(
+        return new ControlPanelContent(
                 server.read(),
                 permitted(serverConfig, player),
                 hudPrefs.around(permitted(registry, player)),
@@ -285,11 +312,12 @@ public final class ControlPanelService implements ControlPanelApi {
                         ? Optional.of(announcements.viewedBy(player))
                         : Optional.empty(),
                 backups.mayManage(Optional.of(player)) ? Optional.of(backups.viewedBy(player)) : Optional.empty(),
-                restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty());
-        Result<Void> opened = start.apply(HubMenu.tabs(request, content))
-                .flatMap(page -> view.open(player, request, content, page, sessions.follow(player)));
-        opened.onSuccess(nothing -> keyDetection.cancel(player));
-        return opened;
+                restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty(),
+                sessions.start(
+                        player,
+                        tab -> maySee(player, tab),
+                        permitted(registry, player),
+                        texts.forPlayer(Optional.of(player))));
     }
 
     private PanelRights rights(PlayerId player) {

@@ -1,0 +1,16 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 38, Bottom: 6);
+
+  Label #Label {
+    Anchor: (Width: 250, Right: 10);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+  }
+
+  $C.@CheckBox #Input {
+    Anchor: (Width: 26, Height: 26);
+  }
+}

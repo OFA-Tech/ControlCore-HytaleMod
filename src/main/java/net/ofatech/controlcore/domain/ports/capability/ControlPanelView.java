@@ -11,6 +11,7 @@ public interface ControlPanelView {
     /** Hears what happens to one opened panel. */
     interface Listener {
 
+        /** Also called when another page opens inside the Mod Hub. */
         void shown(ControlPanelTab tab);
 
         void closed();

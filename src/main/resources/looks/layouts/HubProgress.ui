@@ -1,0 +1,28 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 34, Bottom: 4);
+
+  Label #Label {
+    Anchor: (Width: 250, Right: 10);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+  }
+
+  Group {
+    Anchor: (Width: 400, Height: 14, Top: 10);
+    Background: $K.@Well;
+
+    Group #Fill {
+      Anchor: (Left: 0, Top: 0, Width: 0, Height: 14);
+      Background: $K.@BarInfo;
+    }
+  }
+
+  Label #Value {
+    FlexWeight: 1;
+    Anchor: (Left: 12);
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Soft, VerticalAlignment: Center);
+  }
+}

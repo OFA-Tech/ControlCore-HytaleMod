@@ -34,6 +34,7 @@ import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
@@ -70,7 +71,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         PERMISSIONS(ControlPanelTab.PERMISSIONS, "#PermissionsTab"),
         HISTORY(ControlPanelTab.HISTORY, "#HistoryTab"),
         HEALTH(ControlPanelTab.HEALTH, "#HealthTab"),
-        AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab");
+        AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab"),
+        MOD_HUB(ControlPanelTab.MOD_HUB, "#HubPage");
 
         private final ControlPanelTab tab;
         private final String group;
@@ -115,6 +117,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final Optional<PlayersTab> playersTab;
     private final Optional<BackupsTab> backupsTab;
     private final RestartControls restart;
+    private final HubView hub;
+    private final HubPageTab hubTab;
     private final SettingRowEditor rows;
     private final SectionSearch search;
     private final KeymapTools keys;
@@ -126,6 +130,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final AtomicBoolean playersRefreshPending = new AtomicBoolean();
     private HistoryMode historyMode;
     private Tab selected;
+    private List<MenuEntry> menu = List.of();
     private boolean replied;
     private boolean playersStale;
 
@@ -181,6 +186,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         this.viewerId = PlayerId.of(player.getUuid());
         this.viewerName = player.getUsername();
         this.stillAdmin = content.stillAdmin();
+        this.hub = content.hub();
+        this.hubTab = new HubPageTab(look, content, viewerId, hooks, log);
         this.keyDetect = new PanelKeyDetect(content.keyDetection(), content.rights(), tr, hooks, log);
         for (PanelSection key : PanelSection.values()) {
             states.put(key, new SectionState());
@@ -283,6 +290,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         automationTab.ifPresent(tab -> tab.build(commands, events));
         playersTab.ifPresent(tab -> tab.build(commands, events));
         backupsTab.ifPresent(tab -> tab.build(commands, events));
+        hubTab.build(commands, events);
         restart.build(commands, events, healthTab.isPresent());
         rows.disarmDefaults();
         events.addEventBinding(
@@ -313,24 +321,33 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                     subscriptions.add(section.listen(change -> rows.onSettingChanged(key, section, change))));
             playersTab.ifPresent(tab -> subscriptions.add(tab.view().onChange(this::refreshPlayers)));
             restart.listen().ifPresent(subscriptions::add);
+            subscriptions.addAll(hubTab.listen());
         }
     }
 
     private void buildMenu(UICommandBuilder commands, UIEventBuilder events) {
-        commands.set("#Menu.Visible", tabs.size() > 1);
-        for (int index = 0; index < tabs.size(); index++) {
-            Tab tab = tabs.get(index);
-            MenuEntry entry = HubMenu.entry(tab.tab, 0);
+        menu = HubMenu.entries(
+                tabs.stream().map(tab -> HubMenu.entry(tab.tab, 0)).toList(), hub.pinned());
+        commands.set("#Menu.Visible", menu.size() > 1);
+        for (int index = 0; index < menu.size(); index++) {
+            MenuEntry entry = menu.get(index);
             String row = menuRow(index);
             commands.append("#Menu", look.layout(MENU_ENTRY));
-            commands.set(row + " #Icon.Background", entry.icon());
+            if (!entry.icon().isBlank()) {
+                commands.set(row + " #Icon.Background", entry.icon());
+            }
             commands.set(row + " #Name.Text", tr.translate(entry.name()));
             commands.set(row + " #Badge.Visible", !entry.badge().isEmpty());
             commands.set(row + " #Badge.Text", entry.badge());
             events.addEventBinding(
                     CustomUIEventBindingType.Activating,
                     row + " #Open",
-                    EventData.of(PanelAction.KEY, TAB_PREFIX + tab.name()));
+                    HubMenu.tab(entry.id())
+                            .map(tab -> EventData.of(
+                                    PanelAction.KEY, TAB_PREFIX + Tab.of(tab).name()))
+                            .orElseGet(() -> new EventData()
+                                    .append(PanelAction.KEY, HubPageTab.OPEN)
+                                    .append(PanelAction.ID, entry.id())));
         }
     }
 
@@ -383,7 +400,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             case SETTINGS -> PanelSection.SETTINGS;
             case PLAYER -> PanelSection.PREFS;
             case KEYMAP -> keys.keymapSection();
-            case PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION -> null;
+            case PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB -> null;
         };
         return key != null && sections.containsKey(key) ? Optional.of(key) : Optional.empty();
     }
@@ -451,6 +468,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 || automationTab.map(tab -> tab.handle(action)).orElse(false)
                 || playersTab.map(tab -> tab.handle(action)).orElse(false)
                 || backupsTab.map(tab -> tab.handle(action)).orElse(false)
+                || hubTab.handle(action)
                 || restart.handle(action)) {
             return;
         }
@@ -530,6 +548,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private void selectTab(String tabName) {
+        if (Tab.MOD_HUB.name().equals(tabName)) {
+            hubTab.openModHub();
+            return;
+        }
         for (Tab tab : tabs) {
             if (tab.name().equals(tabName) && tab != selected) {
                 selected = tab;
@@ -555,8 +577,12 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             boolean on = tab == selected;
             commands.set(tab.group + ".Visible", on);
         }
-        for (int index = 0; index < tabs.size(); index++) {
-            boolean on = tabs.get(index) == selected;
+        String current = selected == Tab.MOD_HUB
+                        && menu.stream().anyMatch(entry -> entry.id().equals(hub.pageId()))
+                ? hub.pageId()
+                : HubMenu.id(selected.tab);
+        for (int index = 0; index < menu.size(); index++) {
+            boolean on = menu.get(index).id().equals(current);
             String row = menuRow(index);
             commands.set(row + " #Edge.Visible", on);
             commands.set(row + " #Open.Style", Value.ref(look.kit(), on ? "MenuOnStyle" : "MenuStyle"));
@@ -583,6 +609,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                     AutomationTab.Host,
                     PlayersTab.Host,
                     BackupsTab.Host,
+                    HubPageTab.Host,
                     RestartControls.Host,
                     PanelKeyDetect.Host,
                     SettingRowEditor.Host,
@@ -593,6 +620,28 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         @Override
         public PlayerRef viewer() {
             return playerRef;
+        }
+
+        @Override
+        public void showHub(UICommandBuilder commands, UIEventBuilder events) {
+            selected = Tab.MOD_HUB;
+            commands.clear("#Menu");
+            buildMenu(commands, events);
+            showTab(commands);
+            sendUpdate(commands, events, false);
+        }
+
+        @Override
+        public boolean showBuiltIn(ControlPanelTab wanted, String notice) {
+            Tab tab = Tab.of(wanted);
+            if (!tabs.contains(tab)) {
+                return false;
+            }
+            selectTab(tab.name());
+            UICommandBuilder update = new UICommandBuilder();
+            SettingRowEditor.footer(update, notice);
+            sendUpdate(update, false);
+            return true;
         }
 
         @Override

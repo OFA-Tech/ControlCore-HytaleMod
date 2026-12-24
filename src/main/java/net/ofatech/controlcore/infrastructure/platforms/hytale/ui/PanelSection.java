@@ -6,7 +6,10 @@ enum PanelSection {
     PREFS("#PlayerList", "#PlayerStatus", "#PlayerSearch"),
     KEYMAPS("#KeymapList", "#KeymapStatus", "#KeymapSearch"),
     SERVER_KEYMAPS("#ServerKeymapList", "#ServerKeymapStatus", "#ServerKeymapSearch"),
-    PERMISSIONS("#PermissionList", "#PermissionStatus", "#PermissionSearch");
+    PERMISSIONS("#PermissionList", "#PermissionStatus", "#PermissionSearch"),
+    // The setting rows on a mod's page. They share its list, and have no search or status of their own.
+    HUB_SERVER("#HubList", "", ""),
+    HUB_PLAYER("#HubList", "", "");
 
     final String list;
     final String status;

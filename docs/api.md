@@ -447,9 +447,8 @@ api.events().subscribe(HubPageOpened.class, event -> log(event.player() + " open
 
 ### Pages from your mod
 
-**Not ready for use yet:** the panel does not draw these pages, so a player cannot open one.
-
-A mod says what is on its page and ControlCore draws it:
+A mod says what is on its page and ControlCore draws it. Players find it in the Mod Hub, on a card under your mod's name,
+or with `/cc-hub --page=vampires:clan`:
 
 ```java
 HubPage clan = HubPage.of("vampires:clan", Text.of("Clan"), player -> List.of(
@@ -482,6 +481,8 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
 - If your code throws, does not link or gives `null`, only your page is affected: `content` shows an error with your mod's
   name (`Hub.PageFailed` from the API), `onClick` tells the player, and `onlyFor` hides the page. The server log has the
   error once, until that part works again.
+- `SettingRow` shows a registered setting with its real control. The player's rights on that setting apply, and a setting
+  they may not see gives a line that says so.
 - Two mods with the same page id follow the clash rule: the higher priority wins, then the mod id that comes first.
 - Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
   and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.

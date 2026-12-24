@@ -156,6 +156,14 @@ final class SettingsSection {
         return entries;
     }
 
+    /** One setting on its own; empty if this section does not have it or the viewer may not see it. */
+    Optional<Row> row(SettingId id) {
+        return settings.read(id, player)
+                .fold(Optional::of, error -> Optional.<SettingSnapshot>empty())
+                .filter(snapshot -> snapshot.definition().scope() == scope)
+                .map(snapshot -> new Row(kind(snapshot), snapshot));
+    }
+
     private static Optional<SettingSnapshot> inlineColor(
             SettingSnapshot snapshot, Map<SettingId, SettingSnapshot> byId) {
         if (kindOf(snapshot) != Kind.TEXT) {

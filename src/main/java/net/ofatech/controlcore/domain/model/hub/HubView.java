@@ -1,0 +1,55 @@
+package net.ofatech.controlcore.domain.model.hub;
+
+import java.util.List;
+import java.util.Optional;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.text.Text;
+
+/** The Mod Hub and the pages of mods, as one player sees them in one opened panel. */
+public interface HubView {
+
+    /**
+     * What to draw.
+     *
+     * @param pageId the page; empty if none is open any more
+     * @param cardId the card whose details these are; empty for the page itself
+     * @param title the name of the page
+     * @param notice the answer to the last click; may be empty
+     * @param builtIn the built-in page to go to instead
+     * @param canGoBack whether {@link HubView#back()} leads somewhere
+     */
+    record View(
+            String pageId,
+            String cardId,
+            Text title,
+            List<HubElement> elements,
+            String notice,
+            Optional<ControlPanelTab> builtIn,
+            boolean canGoBack) {
+
+        public boolean closed() {
+            return pageId.isEmpty();
+        }
+    }
+
+    /** The id of the page that is open; empty if none is. */
+    String pageId();
+
+    /** What is open now, read again. */
+    View current();
+
+    /** Opens a mod's page or the Mod Hub itself. Closed if the player may not see it. */
+    View open(String pageId);
+
+    View back();
+
+    /**
+     * A click on something that was drawn on a page, or on a card's details.
+     *
+     * @return what to draw; empty if the player is somewhere else by now, as after a double click
+     */
+    Optional<View> click(String drawnPage, String drawnCard, String elementId, Optional<String> value);
+
+    /** The pages an admin pinned to the menu and this player may see. */
+    List<MenuEntry> pinned();
+}

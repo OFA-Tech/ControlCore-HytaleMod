@@ -8,7 +8,6 @@ import java.util.function.Function;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
-import net.ofatech.controlcore.application.hub.HubSession.View;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -19,6 +18,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Buttons;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Empty;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.hub.HubView.View;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.fakes.TestTexts;
@@ -41,12 +41,18 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
         runtime.start();
         pages = (HubPages) ControlCoreApi.get().hub().pages();
         player = platform.players.join("Guest");
-        session = new HubSession(player.id(), pages, tab -> false, TestTexts.english(), new EventPublisher() {
-            @Override
-            public <E extends DomainEvent> E publish(E event) {
-                return event;
-            }
-        });
+        session = new HubSession(
+                player.id(),
+                pages,
+                tab -> false,
+                ControlCoreApi.get().settings(),
+                TestTexts.english(),
+                new EventPublisher() {
+                    @Override
+                    public <E extends DomainEvent> E publish(E event) {
+                        return event;
+                    }
+                });
         pages.register("wolves", 0, HubPage.of("wolves:pack", TEXT, who -> BUTTON));
     }
 

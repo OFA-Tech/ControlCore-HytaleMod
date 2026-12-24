@@ -1,0 +1,19 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Width: 236);
+  Padding: (Full: 3);
+
+  $C.@SmallSecondaryTextButton #Act {
+    @Text = "";
+    Anchor: (Width: 230, Height: 32);
+  }
+
+  Label #Why {
+    Visible: false;
+    Anchor: (Top: 3);
+    Style: $K.@NoteStyle;
+  }
+}

@@ -1,0 +1,11 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 8);
+
+  Label #Text {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Soft, Wrap: true);
+  }
+}

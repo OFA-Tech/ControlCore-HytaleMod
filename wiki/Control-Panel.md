@@ -32,6 +32,12 @@ under the name ends with the default value.
 
 The menu on the left lists the pages you may see. Click one to open it.
 
+### Mod Hub
+
+The pages other mods add, with a card for each one under the name of its mod. Admins have **Pin to menu** on each card: a
+pinned page is in the menu of everyone who may see it. To hide a page or change its place, search its name in Mod
+Settings.
+
 ### Server Configs
 
 Every key of the server's `config.json`, read from Hytale's own config definition, so keys added by future Hytale
