@@ -387,6 +387,9 @@ and a density; 110 have a melting point and 106 a boiling point. A value can be 
 `basis()` says when it is only predicted. The densities of nine gases are given there 1,000 times too high; ControlCore
 corrects them, and `original()` has what the source wrote.
 
+**If your mod shows or copies these values, keep their source (`source()`) beside them and ship the laboratory's notice from
+`NOTICE`.** Do not advertise with the laboratory's name: leave it out of your mod's description, pictures and posts.
+
 The kinds of value are `controlcore:atomic-weight` (u), `controlcore:density` (g/cm³), `controlcore:melting-point` (K) and
 `controlcore:boiling-point` (K). Add your own with `addKind(modId, priority, new ValueKind(id, name, unit))`.
 
