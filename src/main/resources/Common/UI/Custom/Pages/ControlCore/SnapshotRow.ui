@@ -20,7 +20,7 @@ Group {
 
     $C.@SmallTertiaryTextButton #Profile {
       @Text = %controlcore.ui.snapshots.makeProfile;
-      Anchor: (Width: 190, Height: 32, Left: 8);
+      Anchor: (Width: 215, Height: 32, Left: 8);
     }
 
     $C.@SmallSecondaryTextButton #Preview {

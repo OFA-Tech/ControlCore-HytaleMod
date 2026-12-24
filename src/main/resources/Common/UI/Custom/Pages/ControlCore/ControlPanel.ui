@@ -370,7 +370,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #ServerSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
-                Anchor: (Width: 190, Height: 32, Left: 6);
+                Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
 
@@ -729,7 +729,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #SettingsSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
-                Anchor: (Width: 190, Height: 32, Left: 6);
+                Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
 
@@ -775,7 +775,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #PlayerSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
-                Anchor: (Width: 190, Height: 32, Left: 6);
+                Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
 
@@ -918,7 +918,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #ServerKeymapSearchDefaults {
                   @Text = %controlcore.ui.restoreDefaults;
-                  Anchor: (Width: 190, Height: 32, Left: 6);
+                  Anchor: (Width: 200, Height: 32, Left: 6);
                 }
               }
 
@@ -943,7 +943,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #ProbeToggle {
                   @Text = %controlcore.ui.debug.probe;
-                  Anchor: (Width: 230, Height: 32, Left: 6);
+                  Anchor: (Width: 270, Height: 32, Left: 6);
                 }
 
                 $C.@SmallTertiaryTextButton #KeyTest {
@@ -992,7 +992,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #KeymapSearchDefaults {
                   @Text = %controlcore.ui.restoreDefaults;
-                  Anchor: (Width: 190, Height: 32, Left: 6);
+                  Anchor: (Width: 200, Height: 32, Left: 6);
                 }
               }
 
@@ -1247,7 +1247,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #PermissionSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
-                Anchor: (Width: 190, Height: 32, Left: 6);
+                Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
 
@@ -1326,7 +1326,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #HistoryClear {
                   @Text = %controlcore.ui.history.clear;
-                  Anchor: (Width: 120, Height: 32, Left: 6);
+                  Anchor: (Width: 165, Height: 32, Left: 6);
                 }
               }
 
@@ -1360,7 +1360,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #SnapshotsDeleteAll {
                   @Text = %controlcore.ui.snapshots.deleteAll;
-                  Anchor: (Width: 220, Height: 30, Left: 10);
+                  Anchor: (Width: 245, Height: 30, Left: 10);
                 }
               }
 
@@ -1454,7 +1454,7 @@ $C.@PageOverlay {
                   Label {
                     Text: %controlcore.ui.snapshots.partMods;
                     Style: (...@NoteStyle, VerticalAlignment: Center);
-                    Anchor: (Height: 26, Width: 95, Right: 6);
+                    Anchor: (Height: 26, Width: 106, Right: 6);
                   }
                   $C.@CheckBox #SnapPartPlayers {
                     Anchor: (Width: 26, Height: 26, Right: 6);

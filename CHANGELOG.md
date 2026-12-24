@@ -39,6 +39,8 @@ API 2.7.0, additions only.
 ### Fixed
 
 - An event listener built against another version of a class no longer stops the other listeners. Its error is logged.
+- Button texts that were cut off in Portuguese, Spanish and, for one button, English now fit, such as
+  "Pressione de novo" in History.
 
 ## 0.22.2 - 2026-12-24
 
