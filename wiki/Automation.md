@@ -33,7 +33,7 @@ The value field shows what it expects for the option you picked.
 | A player joins for the first time | - (counts from when ControlCore 0.16 was installed) |
 | A player leaves | - |
 | A player enters a world | world name, empty for any |
-| A player enters combat / leaves combat | - (a hit given or taken; falling or choking does not count) |
+| A player enters combat / leaves combat | - (a hit given or taken, also a blocked one; falling, choking or a hit that is not allowed does not count) |
 | Every X minutes | 1 to 1440 |
 | Every day at | `20:00` (the server's clock) |
 | A schedule (cron) | five fields: minute hour day month weekday (see below) |

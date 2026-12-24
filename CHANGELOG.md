@@ -25,7 +25,8 @@ API 2.7.0, additions only.
 ### Changed
 
 - **Only a hit given or taken counts as combat.** Falling, choking and other damage without an attacker no longer set off
-  the combat triggers in Automation or the `combat` rules of HUD by situation.
+  the combat triggers in Automation or the `combat` rules of HUD by situation. A blocked hit counts; a hit that is not
+  allowed (PvP off, spawn protection) or does no damage does not.
 
 ### Fixed
 

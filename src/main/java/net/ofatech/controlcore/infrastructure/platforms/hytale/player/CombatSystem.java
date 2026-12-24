@@ -26,8 +26,12 @@ final class CombatSystem extends DamageEventSystem {
         this.times = times;
     }
 
-    static Optional<Ref<EntityStore>> attacker(Damage.Source source, Ref<EntityStore> victim) {
-        return source instanceof Damage.EntitySource entity && !entity.getRef().equals(victim)
+    // Hytale drops cancelled hits before this group; other mods refuse a hit by setting its damage to zero.
+    static Optional<Ref<EntityStore>> attacker(Damage damage, Ref<EntityStore> victim) {
+        boolean landed = damage.getAmount() > 0 || damage.getMetaObject(Damage.BLOCKED);
+        return landed
+                        && damage.getSource() instanceof Damage.EntitySource entity
+                        && !entity.getRef().equals(victim)
                 ? Optional.of(entity.getRef())
                 : Optional.empty();
     }
@@ -40,7 +44,7 @@ final class CombatSystem extends DamageEventSystem {
             CommandBuffer<EntityStore> commands,
             Damage damage) {
         Ref<EntityStore> victim = chunk.getReferenceTo(index);
-        attacker(damage.getSource(), victim).ifPresent(attacker -> {
+        attacker(damage, victim).ifPresent(attacker -> {
             hit(store, victim);
             hit(store, attacker);
         });

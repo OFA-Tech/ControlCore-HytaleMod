@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -43,22 +44,50 @@ class CombatTest {
 
     @Test
     void fallingChokingAndTheEnvironmentHaveNoAttacker() {
-        assertThat(CombatSystem.attacker(Damage.NULL_SOURCE, victim)).isEmpty();
-        assertThat(CombatSystem.attacker(new Damage.EnvironmentSource("test.key"), victim))
+        assertThat(CombatSystem.attacker(hit(Damage.NULL_SOURCE, 5), victim)).isEmpty();
+        assertThat(CombatSystem.attacker(hit(new Damage.EnvironmentSource("test.key"), 5), victim))
                 .isEmpty();
     }
 
     @Test
     void aHitAndAShotCountForTheOneBehindThem() {
-        assertThat(CombatSystem.attacker(new Damage.EntitySource(attacker), victim))
+        assertThat(CombatSystem.attacker(hit(new Damage.EntitySource(attacker), 5), victim))
                 .containsSame(attacker);
-        assertThat(CombatSystem.attacker(new Damage.ProjectileSource(attacker, new Ref<>(null, 3)), victim))
+        assertThat(CombatSystem.attacker(hit(new Damage.ProjectileSource(attacker, new Ref<>(null, 3)), 5), victim))
                 .containsSame(attacker);
     }
 
     @Test
     void hurtingYourselfIsNoCombat() {
-        assertThat(CombatSystem.attacker(new Damage.EntitySource(victim), victim))
+        assertThat(CombatSystem.attacker(hit(new Damage.EntitySource(victim), 5), victim))
                 .isEmpty();
+    }
+
+    @Test
+    void aBlockedHitCountsEvenIfItDoesNoDamage() {
+        Damage blocked = hit(new Damage.EntitySource(attacker), 0);
+        blocked.putMetaObject(Damage.BLOCKED, true);
+
+        assertThat(CombatSystem.attacker(blocked, victim)).containsSame(attacker);
+    }
+
+    @Test
+    void aHitThatDoesNothingWithoutABlockDoesNotCount() {
+        assertThat(CombatSystem.attacker(hit(new Damage.EntitySource(attacker), 0), victim))
+                .isEmpty();
+    }
+
+    @Test
+    void hytaleNeverHandsOverACancelledHit() {
+        Damage cancelled = hit(new Damage.EntitySource(attacker), 5);
+        cancelled.putMetaObject(Damage.BLOCKED, true);
+        cancelled.setCancelled(true);
+
+        assertThatCode(() -> new CombatSystem(times).handleInternal(0, null, null, null, cancelled))
+                .doesNotThrowAnyException();
+    }
+
+    private static Damage hit(Damage.Source source, float amount) {
+        return new Damage(source, 0, amount);
     }
 }

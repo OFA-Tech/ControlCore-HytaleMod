@@ -43,6 +43,8 @@ public interface SessionsApi {
      * delay (Hytale's {@code OutOfCombatDelaySeconds}). Falling, choking and other damage without an attacker do not
      * count.
      *
+     * <p>A blocked hit counts. A cancelled hit, or one that does no damage without being blocked, does not.
+     *
      * @param player the player
      * @return {@code true} while in combat; it runs on for the rest of the delay if the player leaves
      * @since API 2.7.0
