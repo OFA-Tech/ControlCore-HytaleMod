@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.22.2 - 2026-12-24
+
+Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migration needed.
+
+### Fixed
+
+- **Binds on Q, E, R, Ability 4, dodge and right click work while you hold an item that doesn't use the key**, weapons and
+  tools included. An item's own action, a shield's right click and a rune that works with the held item keep their key.
+  Part of `controlcore:empty-hand-keys` (on by default).
+- **Binds on R work with an empty hand.** Hytale's own empty-hand action for R kept the key from reaching the bind.
+- **A bind on Alt+R now shows a warning.** With default controls, Hytale doesn't send R to the server while Alt is held
+  (its Builder Tools use Alt+R), so the bind never ran. Ctrl+R works.
+
 ## 0.22.1 - 2026-12-23
 
 Beta for Hytale `>=0.8.0 <0.9.0` (tested on 0.8.3). No API changes and no migration needed.

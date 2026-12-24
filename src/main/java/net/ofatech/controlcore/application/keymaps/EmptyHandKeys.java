@@ -26,8 +26,8 @@ public final class EmptyHandKeys implements FeatureModule {
                                 "controlcore.settings.empty_hand_keys.name", "Report every key with an empty hand"))
                         .describedAs(Text.key(
                                 "controlcore.settings.empty_hand_keys.desc",
-                                "Right click, abilities 1, 2 and 4 and dodge reach the server with an empty hand (or a"
-                                        + " plain block or item), so they can be bound. They still do nothing unless"
+                                "Right click, abilities 1 to 4 and dodge reach the server even when the hand or held"
+                                        + " item has no use for them, so they can be bound. They still do nothing unless"
                                         + " bound. Turn off if another mod changes the empty hand.")))
                 .value();
     }

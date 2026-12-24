@@ -3,8 +3,10 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.input;
 import com.hypixel.hytale.assetstore.AssetRegistry;
 import com.hypixel.hytale.assetstore.AssetStore;
 import com.hypixel.hytale.assetstore.map.DefaultAssetMap;
+import com.hypixel.hytale.component.ComponentRegistryProxy;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.UnarmedInteractions;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -36,27 +38,27 @@ public final class HytaleEmptyHandInput implements EmptyHandInput {
     private final String packKey;
     private final Log log;
     private final Map<String, Map<InteractionType, String>> originals = new HashMap<>();
+    private volatile boolean on;
 
-    public HytaleEmptyHandInput(String packKey, Log log) {
+    public HytaleEmptyHandInput(String packKey, ComponentRegistryProxy<EntityStore> entities, Log log) {
         this.packKey = packKey;
         this.log = log;
+        entities.registerSystem(new HeldItemKeySystem(() -> on));
     }
 
     @Override
     public synchronized void reportAllKeys(boolean on) {
+        this.on = on;
         try {
             List<UnarmedInteractions> changed = new ArrayList<>();
-            for (Map.Entry<String, Set<InteractionType>> set : ADDED.entrySet()) {
-                UnarmedInteractions current = UnarmedInteractions.getAssetMap().getAsset(set.getKey());
+            for (String set : ADDED.keySet()) {
+                UnarmedInteractions current = UnarmedInteractions.getAssetMap().getAsset(set);
                 if (current == null) {
                     continue;
                 }
                 Map<InteractionType, String> base =
-                        originals.computeIfAbsent(set.getKey(), key -> copyOf(current.getInteractions()));
-                Map<InteractionType, String> next = copyOf(base);
-                if (on) {
-                    set.getValue().forEach(type -> next.putIfAbsent(type, REPORT));
-                }
+                        originals.computeIfAbsent(set, key -> copyOf(current.getInteractions()));
+                Map<InteractionType, String> next = on ? reporting(set, base) : copyOf(base);
                 if (!next.equals(copyOf(current.getInteractions()))) {
                     changed.add(withInteractions(current, next));
                 }
@@ -73,11 +75,21 @@ public final class HytaleEmptyHandInput implements EmptyHandInput {
             }
             log.info(
                     on
-                            ? "Empty-hand keys on: right click, abilities 1, 2 and 4 and dodge are reported with an empty hand"
+                            ? "Empty-hand keys on: right click, abilities 1 to 4 and dodge are reported with an empty hand"
                             : "Empty-hand keys off: the game's own unarmed interactions are back");
         } catch (ReflectiveOperationException | RuntimeException e) {
             log.error("Could not change the empty-hand interactions", e);
         }
+    }
+
+    static Map<InteractionType, String> reporting(String set, Map<InteractionType, String> base) {
+        Map<InteractionType, String> next = copyOf(base);
+        ADDED.get(set).forEach(type -> next.putIfAbsent(type, REPORT));
+        if (UnarmedInteractions.DEFAULT_UNARMED_ID.equals(set)) {
+            // The game's own empty-hand action here only uses a target that answers ability 3, and the press is lost.
+            next.put(InteractionType.Ability3, REPORT);
+        }
+        return next;
     }
 
     private static Map<InteractionType, String> copyOf(Map<InteractionType, String> interactions) {

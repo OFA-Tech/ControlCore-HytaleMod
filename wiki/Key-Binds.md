@@ -24,13 +24,18 @@ that produce one:
 **Not detectable:** H, Tab, Caps Lock, F1-F12, WASD and other keys the game doesn't turn into an action. Commands
 accept and save them; the panel shows such a bind as "Custom" and it does nothing until Hytale reports those keys.
 
+**Alt+R doesn't work** with Hytale's default controls: the game's Builder Tools use it, and the server never gets the R.
+The panel warns about such a bind. Use `ctrl+r`, `r` or `alt+ability_4` instead.
+
 Keys mean the **game action**, not the physical key: `q` means "ability 1". If a player moved ability 1 to another
 key in their game settings, that key triggers the bind.
 
-**Empty hand:** normally Q, E and right click only reach the server when the held item has an ability for them.
+**Empty hand:** normally Q, E, R and right click only reach the server when the held item has an ability for them.
 The setting `controlcore:empty-hand-keys` (on by default) gives the empty hand, plain blocks and plain items a
-do-nothing action for right click, abilities 1, 2 and 4 and dodge, so those can be bound too. Weapons and tools keep
-their own abilities. Turn it off if another mod changes the empty hand.
+do-nothing action for right click, abilities 1, 2 and 4 and dodge (and R with an empty hand), so those can be bound too. Weapons and tools keep
+their own abilities, and every one of these keys (R included) that the held item doesn't use can be bound too. On Hytale
+0.8, E and R belong to the rune slots while you hold an item: a rune that works with the item keeps its key. Creative
+builder tools are left alone. Turn it off if another mod changes the empty hand.
 
 ## Picking keys in the panel
 

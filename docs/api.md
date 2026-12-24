@@ -246,8 +246,11 @@ api.keymaps().register(KeyAction.of("admintools", "announce")
 
 With an empty hand the client only reports keys the hand has an interaction for. The server setting
 `controlcore:empty-hand-keys` (on by default) gives the empty hand, plain blocks and plain items a do-nothing
-interaction for right click, abilities 1, 2 and 4 and dodge, so those keys can be bound too. Weapons and tools keep
-their own abilities. Turn it off if another mod changes the empty hand (`Server/Item/Unarmed/Interactions`).
+interaction for right click, abilities 1, 2 and 4 and dodge, so those keys can be bound too. With an empty hand it also
+replaces the game's own ability 3 interaction, which kept that key from being reported. Weapons and tools keep
+their own abilities. While an item is held, right click, abilities 1 to 4 and dodge get the same do-nothing interaction
+as long as neither the item, the off-hand item nor a usable rune answers the key. Turn it off if another mod
+changes the empty hand (`Server/Item/Unarmed/Interactions`).
 
 ControlCore registers `controlcore:open-preferences` (default `CTRL + F`): it opens the whole panel for players who may use an admin tab, and `/prefs` for everyone else.
 
@@ -362,8 +365,8 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
        }
    }
    dependencies {
-       compileOnly("net.ofatech:controlcore:0.22.1")
-       vineImplementation("net.ofatech:controlcore:0.22.1") // run it in your dev server (not vineMod: see docs/platforms.md)
+       compileOnly("net.ofatech:controlcore:0.22.2")
+       vineImplementation("net.ofatech:controlcore:0.22.2") // run it in your dev server (not vineMod: see docs/platforms.md)
    }
    ```
 2. **Manifest.** Use `manifest_dependencies = OFATech:ControlCore=>=0.10.0`, or

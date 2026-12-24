@@ -176,6 +176,23 @@ class KeyDispatcherTest {
     }
 
     @Test
+    void altWithRWarnsThatTheGameMayKeepIt() {
+        SettingId home = SettingId.of("homes:home");
+        for (String keys : List.of("alt+r", "walk+ability_3", "q | alt+r")) {
+            keymaps.bind(home, caio, keys);
+            assertThat(KeymapsText.problems(TestTexts.english(), keymaps.keysFor(home, caio)))
+                    .as(keys)
+                    .contains("may not reach the server");
+        }
+        for (String keys : List.of("r", "ctrl+r", "alt+ability_4")) {
+            keymaps.bind(home, caio, keys);
+            assertThat(KeymapsText.problems(TestTexts.english(), keymaps.keysFor(home, caio)))
+                    .as(keys)
+                    .isEmpty();
+        }
+    }
+
+    @Test
     void serverBindingsApplyToPlayersWithoutTheirOwn() {
         keymaps.bindServer(SettingId.of("homes:home"), "mouse_middle");
 

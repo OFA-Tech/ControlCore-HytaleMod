@@ -19,8 +19,10 @@ what you clicked.
 
 - Check `/cc-keys`: a combination marked **not available** uses a key Hytale doesn't report (H, Tab, F-keys, WASD, …).
   See [which keys work](Key-Binds#which-keys-work).
-- **Q, E or right click with an empty hand:** `controlcore:empty-hand-keys` must be on.
-- **With an item in hand:** the item must have an action on that key; weapons and tools use their own abilities.
+- **Alt+R:** Hytale's Builder Tools use it, so the server never gets the R. Use Ctrl+R.
+- **Q, E, R or right click with an empty hand:** `controlcore:empty-hand-keys` must be on.
+- **With an item in hand:** weapons, tools and fitting runes use their own abilities; a key the item doesn't use still
+  reaches your bind (`controlcore:empty-hand-keys` must be on).
 - **A bind that runs as the server** only works for players with `ofatech.controlcore.keys.server` (or the bind's own
   permission). Others don't see it.
 - A command that works when typed but not from a key: check `{player}` is where you expect it, and that the player
@@ -38,7 +40,7 @@ again.
 
 ## Another mod changes the empty hand
 
-Turn off `controlcore:empty-hand-keys` (it applies at once, no restart). Q, E and right click with an empty hand then
+Turn off `controlcore:empty-hand-keys` (it applies at once, no restart). Q, E, R and right click with an empty hand then
 can't be bound.
 
 ## A setting went back to its default

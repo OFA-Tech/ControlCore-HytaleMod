@@ -31,8 +31,8 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.ofatech:controlcore:0.22.1")
-    vineImplementation("net.ofatech:controlcore:0.22.1") // load it in your dev server (runServer)
+    compileOnly("net.ofatech:controlcore:0.22.2")
+    vineImplementation("net.ofatech:controlcore:0.22.2") // load it in your dev server (runServer)
 }
 ```
 

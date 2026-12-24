@@ -5,6 +5,8 @@ import java.util.List;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
 import net.ofatech.controlcore.domain.model.keys.KeyBinds;
 import net.ofatech.controlcore.domain.model.keys.KeyCombo;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
+import net.ofatech.controlcore.domain.model.keys.KeyTrigger;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -18,13 +20,21 @@ public final class KeymapsText {
             problems.add(tr.t("controlcore.keys.no_key"));
         }
         for (KeyCombo combo : binds.combos()) {
-            Result<?> trigger = combo.trigger();
+            Result<KeyTrigger> trigger = combo.trigger();
             if (trigger.isFailure()) {
                 problems.add(
                         tr.t("controlcore.keys.not_available", "combo", combo, "reason", tr.error(trigger.error())));
+            } else if (keptByGame(trigger.value())) {
+                problems.add(tr.t("controlcore.keys.kept_by_game", "combo", combo));
             }
         }
         return String.join(" ", problems);
+    }
+
+    // Seen in game on Hytale 0.8.3: with default controls the client never sends R while Alt is held.
+    private static boolean keptByGame(KeyTrigger trigger) {
+        return trigger.firesOn(KeySignal.ABILITY_3, trigger.held())
+                && trigger.held().contains(KeySignal.WALKING);
     }
 
     public static String runs(Translator tr, KeyAction action) {
