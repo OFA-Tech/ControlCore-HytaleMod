@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.CommonErrors;
@@ -138,7 +139,12 @@ public final class MaintenanceService {
         return state.message().isBlank() ? tr.t("controlcore.maintenance.default_message") : state.message();
     }
 
-    public synchronized Result<String> turnOn(
+    public Result<String> turnOn(
+            String message, String motd, Optional<Duration> offAfter, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> turnOnLocked(message, motd, offAfter, who, tr));
+    }
+
+    private synchronized Result<String> turnOnLocked(
             String message, String motd, Optional<Duration> offAfter, Optional<PlayerId> who, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
@@ -203,7 +209,11 @@ public final class MaintenanceService {
         return Result.success(motdIgnored ? done + " " + tr.t("controlcore.maintenance.motd_ignored") : done);
     }
 
-    public synchronized Result<String> turnOff(Optional<PlayerId> who, Translator tr) {
+    public Result<String> turnOff(Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> turnOffLocked(who, tr));
+    }
+
+    private synchronized Result<String> turnOffLocked(Optional<PlayerId> who, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
@@ -225,7 +235,11 @@ public final class MaintenanceService {
         return Result.success(tr.t("controlcore.maintenance.turned_off"));
     }
 
-    public synchronized void tick() {
+    public void tick() {
+        HeldChanges.during(() -> tickLocked());
+    }
+
+    private synchronized void tickLocked() {
         MaintenanceState now = state();
         if (now.on()
                 && now.until().filter(until -> !clock.now().isBefore(until)).isPresent()) {
@@ -241,7 +255,11 @@ public final class MaintenanceService {
         }
     }
 
-    public synchronized void restoreOnStart() {
+    public void restoreOnStart() {
+        HeldChanges.during(() -> restoreOnStartLocked());
+    }
+
+    private synchronized void restoreOnStartLocked() {
         MaintenanceState now = state();
         if (!now.on() && now.savedMotd().isPresent()) {
             restoreMotd(now);

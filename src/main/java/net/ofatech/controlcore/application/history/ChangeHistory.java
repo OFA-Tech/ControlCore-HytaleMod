@@ -70,8 +70,8 @@ public final class ChangeHistory implements ChangeRecorder {
             trim();
             store.append(record);
         }
-        // Outside the lock: listeners are other mods' code.
-        publisher.publish(new ChangeRecorded(record));
+        // Outside every lock: listeners are other mods' code.
+        HeldChanges.send(() -> publisher.publish(new ChangeRecorded(record)));
     }
 
     public synchronized int clearBefore(Instant before) {

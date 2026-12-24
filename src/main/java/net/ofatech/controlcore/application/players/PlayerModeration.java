@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.application.worlds.WorldsService;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -121,7 +122,11 @@ public final class PlayerModeration {
         return directory.resolve(player, id -> mute(who, id, duration.value(), add, tr));
     }
 
-    synchronized Result<String> mute(
+    Result<String> mute(Optional<PlayerId> who, PlayerId id, Optional<Duration> length, boolean add, Translator tr) {
+        return HeldChanges.during(() -> muteLocked(who, id, length, add, tr));
+    }
+
+    private synchronized Result<String> muteLocked(
             Optional<PlayerId> who, PlayerId id, Optional<Duration> length, boolean add, Translator tr) {
         if (!guard.may(who, PlayerGuard.MUTE)) {
             return Result.failure(PlayerErrors.forbidden());
@@ -169,7 +174,11 @@ public final class PlayerModeration {
                 shownMute(after, tr)));
     }
 
-    synchronized Result<?> restoreMute(Optional<PlayerId> who, PlayerId id, String old) {
+    Result<?> restoreMute(Optional<PlayerId> who, PlayerId id, String old) {
+        return HeldChanges.during(() -> restoreMuteLocked(who, id, old));
+    }
+
+    private synchronized Result<?> restoreMuteLocked(Optional<PlayerId> who, PlayerId id, String old) {
         if (!guard.may(who, PlayerGuard.MUTE)) {
             return Result.failure(PlayerErrors.forbidden());
         }
@@ -208,7 +217,11 @@ public final class PlayerModeration {
         return directory.resolve(player, id -> freeze(who, id, add, tr));
     }
 
-    synchronized Result<String> freeze(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
+    Result<String> freeze(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
+        return HeldChanges.during(() -> freezeLocked(who, id, add, tr));
+    }
+
+    private synchronized Result<String> freezeLocked(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
         if (!guard.may(who, PlayerGuard.FREEZE)) {
             return Result.failure(PlayerErrors.forbidden());
         }

@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.PlayerDataApi;
 import net.ofatech.controlcore.domain.event.ChangeRecorded;
@@ -35,10 +38,34 @@ class ChangeEventsRuntimeTest extends RuntimeTestBase {
             assertThat(change.actor().player()).contains(admin.id());
             assertThat(change.newValue()).isEqualTo("keep");
         });
-        assertThat(ControlCoreApi.get().history().list(java.util.Optional.empty(), "", 1))
+        assertThat(ControlCoreApi.get().history().list(Optional.empty(), "", 1))
                 .singleElement()
                 .satisfies(
                         listed -> assertThat(listed.id()).isEqualTo(heard.get(0).id()));
+    }
+
+    @Test
+    void aListenerMayWaitForAnotherThreadThatChangesTheSameThing() {
+        ControlCoreApi api = ControlCoreApi.get();
+        List<Boolean> answers = new ArrayList<>();
+        api.events().subscribe(ChangeRecorded.class, event -> {
+            if (answers.isEmpty()) {
+                answers.add(false);
+                answers.set(
+                        0,
+                        CompletableFuture.supplyAsync(
+                                        () -> api.announcements().add("two").isSuccess())
+                                .completeOnTimeout(false, 5, TimeUnit.SECONDS)
+                                .join());
+            }
+        });
+
+        api.announcements().add("one");
+
+        assertThat(answers).containsExactly(true);
+        assertThat(api.history().list(Optional.empty(), "", 5))
+                .extracting(change -> change.id())
+                .containsExactly(2L, 1L);
     }
 
     @Test

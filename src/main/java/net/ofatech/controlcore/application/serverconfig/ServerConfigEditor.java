@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.domain.event.ServerConfigChanged;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -259,13 +260,18 @@ public final class ServerConfigEditor implements SettingsEditor {
                 }
                 log.info((source.world().map(world -> "World " + world + " ").orElse("Server config ")) + entry.path()
                         + " changed from \"" + entry.value() + "\" to \"" + after.value() + "\"");
-                publisher.publish(new ServerConfigChanged(source.id(), entry.value(), after.value()));
+                HeldChanges.send(
+                        () -> publisher.publish(new ServerConfigChanged(source.id(), entry.value(), after.value())));
             }
             return snapshotOf(new Source(source.id(), after, source.world()));
         });
     }
 
-    public synchronized void checkOutsideChanges() {
+    public void checkOutsideChanges() {
+        HeldChanges.during(() -> checkOutsideChangesLocked());
+    }
+
+    private synchronized void checkOutsideChangesLocked() {
         boolean first = lastSeen.isEmpty();
         for (Source source : sources()) {
             ConfigEntry entry = source.entry();
@@ -276,8 +282,8 @@ public final class ServerConfigEditor implements SettingsEditor {
             if (!first && before != null && !before.equals(entry.value())) {
                 log.info(source.id() + " changed outside ControlCore from \"" + before + "\" to \"" + entry.value()
                         + "\"");
-                ChangeContext.fromOutside(
-                        () -> publisher.publish(new ServerConfigChanged(source.id(), before, entry.value())));
+                ChangeContext.fromOutside(() -> HeldChanges.send(
+                        () -> publisher.publish(new ServerConfigChanged(source.id(), before, entry.value()))));
             }
         }
     }

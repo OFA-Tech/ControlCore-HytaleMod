@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.PlainText;
@@ -241,7 +242,12 @@ public final class BansService {
                 }));
     }
 
-    private synchronized Result<String> commitBan(
+    private Result<String> commitBan(
+            Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason, Translator tr) {
+        return HeldChanges.during(() -> commitBanLocked(who, target, length, reason, tr));
+    }
+
+    private synchronized Result<String> commitBanLocked(
             Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason, Translator tr) {
         if (who.isPresent() && who.get().equals(target)) {
             return Result.failure(
@@ -277,7 +283,11 @@ public final class BansService {
                         .orElse(tr.t("controlcore.bans.permanent"))));
     }
 
-    public synchronized Result<String> unban(Optional<PlayerId> who, String player, Translator tr) {
+    public Result<String> unban(Optional<PlayerId> who, String player, Translator tr) {
+        return HeldChanges.during(() -> unbanLocked(who, player, tr));
+    }
+
+    private synchronized Result<String> unbanLocked(Optional<PlayerId> who, String player, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
@@ -332,7 +342,11 @@ public final class BansService {
         return Result.success(true);
     }
 
-    public synchronized void checkOutsideChanges() {
+    public void checkOutsideChanges() {
+        HeldChanges.during(() -> checkOutsideChangesLocked());
+    }
+
+    private synchronized void checkOutsideChangesLocked() {
         Map<PlayerId, String> now = new ConcurrentHashMap<>();
         for (Ban ban : bans.all()) {
             now.put(ban.target(), encode(ban));

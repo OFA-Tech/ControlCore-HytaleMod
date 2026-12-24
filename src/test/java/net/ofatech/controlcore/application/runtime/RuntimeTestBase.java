@@ -1,5 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.fakes.TestModPlatforms;
 import org.junit.jupiter.api.AfterEach;
@@ -20,5 +22,8 @@ abstract class RuntimeTestBase {
     @AfterEach
     void shutDown() {
         runtime.shutdown();
+        assertThat(platform.locksHeldInListeners)
+                .as("locks held while another mod's listener ran")
+                .isEmpty();
     }
 }

@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.Setting;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -204,7 +205,8 @@ public final class SettingsRegistry implements SettingsEditor {
     private void changed(SettingDefinition<?> definition, Optional<PlayerId> player, String before) {
         String after = effective(definition, player);
         if (!after.equals(before)) {
-            publisher.publish(new SettingChanged(definition.id(), definition.scope(), player, before, after));
+            HeldChanges.send(() ->
+                    publisher.publish(new SettingChanged(definition.id(), definition.scope(), player, before, after)));
         }
     }
 

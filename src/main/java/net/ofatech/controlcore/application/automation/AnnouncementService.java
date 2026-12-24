@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.CommonErrors;
 import net.ofatech.controlcore.application.text.Texts;
@@ -154,7 +155,11 @@ public final class AnnouncementService {
         return Result.success(tr.t("controlcore.announcements.sent", "text", deliver(now, item.get())));
     }
 
-    public synchronized Result<String> add(String text, Optional<PlayerId> who, Translator tr) {
+    public Result<String> add(String text, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> addLocked(text, who, tr));
+    }
+
+    private synchronized Result<String> addLocked(String text, Optional<PlayerId> who, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
@@ -180,7 +185,11 @@ public final class AnnouncementService {
                 .map(ok -> tr.t("controlcore.announcements.added", "id", item.id()));
     }
 
-    public synchronized Result<String> remove(String id, Optional<PlayerId> who, Translator tr) {
+    public Result<String> remove(String id, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> removeLocked(id, who, tr));
+    }
+
+    private synchronized Result<String> removeLocked(String id, Optional<PlayerId> who, Translator tr) {
         Result<Item> found = find(id, who);
         if (found.isFailure()) {
             return Result.failure(found.error());
@@ -193,7 +202,12 @@ public final class AnnouncementService {
                         "controlcore.announcements.removed", "id", found.value().id()));
     }
 
-    public synchronized Result<String> setItemEnabled(String id, boolean on, Optional<PlayerId> who, Translator tr) {
+    public Result<String> setItemEnabled(String id, boolean on, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> setItemEnabledLocked(id, on, who, tr));
+    }
+
+    private synchronized Result<String> setItemEnabledLocked(
+            String id, boolean on, Optional<PlayerId> who, Translator tr) {
         Result<Item> found = find(id, who);
         if (found.isFailure()) {
             return Result.failure(found.error());
@@ -217,7 +231,11 @@ public final class AnnouncementService {
                 on ? "controlcore.announcements.item_on" : "controlcore.announcements.item_off", "id", before.id()));
     }
 
-    public synchronized Result<String> move(String id, int by, Optional<PlayerId> who, Translator tr) {
+    public Result<String> move(String id, int by, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> moveLocked(id, by, who, tr));
+    }
+
+    private synchronized Result<String> moveLocked(String id, int by, Optional<PlayerId> who, Translator tr) {
         Result<Item> found = find(id, who);
         if (found.isFailure()) {
             return Result.failure(found.error());
@@ -238,7 +256,18 @@ public final class AnnouncementService {
                         "controlcore.announcements.moved", "id", found.value().id(), "place", to + 1));
     }
 
-    public synchronized Result<String> setSettings(
+    public Result<String> setSettings(
+            Optional<Boolean> enabled,
+            Optional<String> interval,
+            Optional<String> order,
+            Optional<String> channel,
+            Optional<String> minPlayers,
+            Optional<PlayerId> who,
+            Translator tr) {
+        return HeldChanges.during(() -> setSettingsLocked(enabled, interval, order, channel, minPlayers, who, tr));
+    }
+
+    private synchronized Result<String> setSettingsLocked(
             Optional<Boolean> enabled,
             Optional<String> interval,
             Optional<String> order,
@@ -291,7 +320,11 @@ public final class AnnouncementService {
         return Result.success(describe(next, tr));
     }
 
-    public synchronized Result<?> restore(Announcements wanted, Optional<PlayerId> who) {
+    public Result<?> restore(Announcements wanted, Optional<PlayerId> who) {
+        return HeldChanges.during(() -> restoreLocked(wanted, who));
+    }
+
+    private synchronized Result<?> restoreLocked(Announcements wanted, Optional<PlayerId> who) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
@@ -321,7 +354,11 @@ public final class AnnouncementService {
         return Result.success(true);
     }
 
-    public synchronized Result<?> rollback(String target, String old, Optional<PlayerId> who) {
+    public Result<?> rollback(String target, String old, Optional<PlayerId> who) {
+        return HeldChanges.during(() -> rollbackLocked(target, old, who));
+    }
+
+    private synchronized Result<?> rollbackLocked(String target, String old, Optional<PlayerId> who) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }

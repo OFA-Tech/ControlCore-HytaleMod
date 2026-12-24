@@ -1,10 +1,15 @@
 package net.ofatech.controlcore.fakes;
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.MonitorInfo;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.ofatech.controlcore.api.ControlCoreEvents;
+import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.ServerSettings;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
@@ -52,6 +57,7 @@ import net.ofatech.controlcore.infrastructure.persistence.DeathRuleConfiguration
 
 public final class FakePlatform implements Platform {
 
+    public final List<String> locksHeldInListeners = new CopyOnWriteArrayList<>();
     public final RecordingLog log = new RecordingLog();
     public final FakeClock clock = new FakeClock();
     public final FakeSettings settings = new FakeSettings();
@@ -203,5 +209,15 @@ public final class FakePlatform implements Platform {
     @Override
     public void connect(EventPublisher publisher) {
         connectedPublisher = publisher;
+        ((ControlCoreEvents) publisher).subscribe(DomainEvent.class, event -> {
+            MonitorInfo[] held = ManagementFactory.getThreadMXBean()
+                    .getThreadInfo(new long[] {Thread.currentThread().threadId()}, true, false)[0]
+                    .getLockedMonitors();
+            for (MonitorInfo lock : held) {
+                if (lock.getClassName().startsWith("net.ofatech.controlcore.")) {
+                    locksHeldInListeners.add(event.getClass().getSimpleName() + " in " + lock.getLockedStackFrame());
+                }
+            }
+        });
     }
 }

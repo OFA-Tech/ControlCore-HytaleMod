@@ -18,10 +18,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ActionContext;
 import net.ofatech.controlcore.api.AutomationAction;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.restart.RestartService;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
@@ -255,7 +257,14 @@ public final class AutomationService {
                 id.toString());
     }
 
-    public synchronized void tick() {
+    public void tick() {
+        asAutomation(() -> {
+            tickLocked();
+            return null;
+        });
+    }
+
+    private synchronized void tickLocked() {
         if (!settings.on()) {
             previousOnline = -1;
             return;
@@ -358,7 +367,22 @@ public final class AutomationService {
         };
     }
 
-    synchronized Result<String> run(Rule rule, Fired fired, boolean test) {
+    Result<String> run(Rule rule, Fired fired, boolean test) {
+        return asAutomation(() -> runLocked(rule, fired, test));
+    }
+
+    /** Covers the events sent after the lock too, so a rule never sets off another by its own changes. */
+    private static <T> T asAutomation(Supplier<T> work) {
+        boolean outer = RUNNING.get();
+        RUNNING.set(true);
+        try {
+            return HeldChanges.during(work);
+        } finally {
+            RUNNING.set(outer);
+        }
+    }
+
+    private synchronized Result<String> runLocked(Rule rule, Fired fired, boolean test) {
         Instant now = clock.now();
         String cooldownKey =
                 rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
@@ -380,20 +404,15 @@ public final class AutomationService {
         Actor actor = Actor.console(tr.t("controlcore.automation.actor", "name", rule.name()));
         int done = 0;
         List<String> failures = new ArrayList<>();
-        RUNNING.set(true);
-        try {
-            for (Rule.Action action : rule.actions()) {
-                Result<Boolean> result = ChangeContext.as(
-                        new ChangeContext.Attribution(actor, Source.AUTOMATION, 0),
-                        () -> perform(rule, action, fired, values, actor, tr));
-                if (result.isSuccess()) {
-                    done++;
-                } else {
-                    failures.add(tr.error(result.error()));
-                }
+        for (Rule.Action action : rule.actions()) {
+            Result<Boolean> result = ChangeContext.as(
+                    new ChangeContext.Attribution(actor, Source.AUTOMATION, 0),
+                    () -> perform(rule, action, fired, values, actor, tr));
+            if (result.isSuccess()) {
+                done++;
+            } else {
+                failures.add(tr.error(result.error()));
             }
-        } finally {
-            RUNNING.set(false);
         }
         if (!failures.isEmpty()) {
             log.warn("Automation rule " + rule.name() + ": " + String.join("; ", failures));

@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 import net.ofatech.controlcore.application.automation.NotificationService;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.serverconfig.BackupDirectory;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -497,7 +498,11 @@ public final class BackupService {
         }
     }
 
-    public synchronized Result<String> cancelRestore(Optional<PlayerId> who, Translator tr) {
+    public Result<String> cancelRestore(Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> cancelRestoreLocked(who, tr));
+    }
+
+    private synchronized Result<String> cancelRestoreLocked(Optional<PlayerId> who, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }

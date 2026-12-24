@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -57,7 +58,11 @@ public final class PlayerAccess {
                 .orElse(false);
     }
 
-    public synchronized Result<String> requireWhitelist(Optional<PlayerId> who, boolean on, Translator tr) {
+    public Result<String> requireWhitelist(Optional<PlayerId> who, boolean on, Translator tr) {
+        return HeldChanges.during(() -> requireWhitelistLocked(who, on, tr));
+    }
+
+    private synchronized Result<String> requireWhitelistLocked(Optional<PlayerId> who, boolean on, Translator tr) {
         if (!guard.may(who, PlayerGuard.WHITELIST)) {
             return Result.failure(PlayerErrors.forbidden());
         }
@@ -90,7 +95,12 @@ public final class PlayerAccess {
         return directory.resolve(player, id -> whitelist(who, id, add, tr));
     }
 
-    synchronized Result<String> whitelist(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
+    Result<String> whitelist(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
+        return HeldChanges.during(() -> whitelistLocked(who, id, add, tr));
+    }
+
+    private synchronized Result<String> whitelistLocked(
+            Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
         if (!guard.may(who, PlayerGuard.WHITELIST)) {
             return Result.failure(PlayerErrors.forbidden());
         }
@@ -134,7 +144,12 @@ public final class PlayerAccess {
         return directory.resolve(player, id -> group(who, id, wanted.value(), add, tr));
     }
 
-    synchronized Result<String> group(Optional<PlayerId> who, PlayerId id, String group, boolean add, Translator tr) {
+    Result<String> group(Optional<PlayerId> who, PlayerId id, String group, boolean add, Translator tr) {
+        return HeldChanges.during(() -> groupLocked(who, id, group, add, tr));
+    }
+
+    private synchronized Result<String> groupLocked(
+            Optional<PlayerId> who, PlayerId id, String group, boolean add, Translator tr) {
         Result<String> wanted = checkGroup(who, group);
         if (wanted.isFailure()) {
             return Result.failure(wanted.error());
@@ -186,7 +201,12 @@ public final class PlayerAccess {
         return directory.resolve(player, id -> onlyGroup(who, id, wanted.value(), tr));
     }
 
-    synchronized Result<String> onlyGroup(Optional<PlayerId> who, PlayerId id, String group, Translator tr) {
+    Result<String> onlyGroup(Optional<PlayerId> who, PlayerId id, String group, Translator tr) {
+        return HeldChanges.during(() -> onlyGroupLocked(who, id, group, tr));
+    }
+
+    private synchronized Result<String> onlyGroupLocked(
+            Optional<PlayerId> who, PlayerId id, String group, Translator tr) {
         Result<String> wanted = checkGroup(who, group);
         if (wanted.isFailure()) {
             return Result.failure(wanted.error());
@@ -223,7 +243,12 @@ public final class PlayerAccess {
         return Result.success(tr.t("controlcore.players.group_set", "player", name, "group", label));
     }
 
-    public synchronized Result<String> setGroupPermission(
+    public Result<String> setGroupPermission(
+            Optional<PlayerId> who, String group, String node, boolean add, Translator tr) {
+        return HeldChanges.during(() -> setGroupPermissionLocked(who, group, node, add, tr));
+    }
+
+    private synchronized Result<String> setGroupPermissionLocked(
             Optional<PlayerId> who, String group, String node, boolean add, Translator tr) {
         Result<String> wanted = checkGroup(who, group);
         if (wanted.isFailure()) {
