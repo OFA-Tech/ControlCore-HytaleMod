@@ -7,6 +7,7 @@ import java.util.function.Function;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.domain.event.ShortcutsChanged;
@@ -157,6 +158,10 @@ public final class ShortcutService {
     private record Change(String target, String before, String after) {}
 
     private Result<Void> change(Optional<PlayerId> who, Function<List<Shortcut>, Result<Change>> edit) {
+        return HeldChanges.during(() -> changeNow(who, edit));
+    }
+
+    private Result<Void> changeNow(Optional<PlayerId> who, Function<List<Shortcut>, Result<Change>> edit) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
