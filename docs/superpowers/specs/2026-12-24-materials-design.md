@@ -1,6 +1,7 @@
 # Shared materials list: design
 
-Status: waiting for the lead's approval. No code exists. Proposed target: ControlCore 0.25.0, API 2.9.0.
+Status: approved by the lead on 2026-12-24, with the changes marked **[lead]**. Target: ControlCore 0.25.0, API 2.9.0, on
+its own branch on top of the hub.
 
 It replaces the section "Later stage: elements and materials" of `2026-12-23-mod-links-and-materials-design.md`.
 Marks: **[owner, n]** is point n of section 9 in `FRAMEWORK-PLAN.md`. **[call]** is my choice. **[test]** can only be seen
@@ -33,7 +34,8 @@ One list holds everything. An element is a material that has an atomic number, s
 This is the id form TechnicalCore proposed for its pipes. Water is `controlcore:water`.
 
 **Values in the first version:** atomic weight, density, melting point, boiling point. A mod can add its own kind of value,
-such as `technicalcore:heating-value`, with a unit.
+such as `technicalcore:heating-value`. The unit belongs to the kind, not to each value, so every density is in g/cm³ and a
+machine never has to convert.
 
 **Each value has:** a number or a range (LANL gives 23 to 24 g/cm³ for seaborgium), the conditions, the source, and whether
 it was measured, predicted, or the source does not say.
@@ -61,7 +63,9 @@ LANL's 118 element pages, read by script:
 | Boiling point | 106 | 14 of 93 differ by more than 3% |
 
 - **The nine:** nitrogen, oxygen, fluorine, neon, chlorine, argon, krypton, xenon and radon are given in grams per litre but
-  labelled g/cm³, so 1,000 times too high. We ship them corrected and say so next to the value.
+  labelled g/cm³, so 1,000 times too high. We ship them corrected. The table keeps the original number and unit, and the
+  page shows "corrected from g/L" beside the value **[lead]**.
+- Nothing is rounded in the table, only on the screen **[lead]**.
 - Where good sources disagree, we ship LANL's number. We never average.
 - LANL marks many values of the heaviest elements as predicted, and we keep that mark.
 - Helium has no melting point there and stays unknown. Arsenic boils below its melting point, which is right: it turns to
@@ -89,6 +93,15 @@ The other minerals, liquids and fuels of **[owner, 21]** follow as data, without
 research files mostly rest on PubChem, the Handbook of Mineralogy, Wikipedia and Engineering ToolBox, whose terms are
 unread or do not fit. Shipping hundreds of rows of "unknown" would help nobody.
 
+**Open work for [owner, 21]**, each waiting for a source whose terms somebody has read in full:
+
+- [ ] ores and minerals
+- [ ] liquids other than water and lava
+- [ ] fuels
+- [ ] alloys: the shares in bronze, and the others
+- [ ] values for water, lava and bronze themselves
+- [ ] half-lives and isotopes, with the radiation design. The IAEA is not cleared until its page has been read in full
+
 ## 4. Items
 
 A second list says which item is which material in which form: `Ingredient_Bar_Iron` is `controlcore:iron` as `bar`.
@@ -97,6 +110,9 @@ A second list says which item is which material in which form: `Ingredient_Bar_I
 - ControlCore fills in Hytale's 11 bars and 10 ores, and the water and lava blocks in all their variants. Hytale's own names
   stay inside the adapter.
 - A mod adds its items in `setup()`. Items players already hold are never converted.
+- **Two mods that link the same item to different materials [lead]:** the clash rule of every other list decides, the higher
+  priority and then the mod id that comes first in the alphabet, whatever the loading order. The clash is on the Health tab
+  under Clashes with both mods' names. ControlCore's own links have priority 0.
 - **Which item a machine makes** when several mods have one: the admin's choice, then Hytale's, then ControlCore's, then the
   mod id that comes first in the alphabet.
 
@@ -134,6 +150,9 @@ stopped **[owner, 17]**. Changes for a material whose mod is missing are kept.
 | Choose the item machines make | `/cc-material-item <id> <form> <item>` | `setPreferredItem` |
 
 - Everyone may look. Only admins may change, and each change is in History, where it can be undone.
+- **Through the API too [lead]:** `actingFor(player)` gives the same API with that player's rights, as in the other APIs. A
+  change made with it is in History under that player's name, and is refused if the player is not an admin. Without it a mod
+  acts with full rights and History says "a mod".
 - The page is **Materials**, in the server group of the menu for admins. Players reach it through the command and through
   links from other pages; it can move into the guide when that exists **[call]**.
 - Numbers are checked: finite, above zero, and a melting or boiling point in kelvin.
@@ -142,19 +161,24 @@ stopped **[owner, 17]**. Changes for a material whose mod is missing are kept.
 
 ```java
 public interface MaterialsApi {
-    AddonTable<Material> table();
-    Optional<Material> find(String id);
-    Optional<MaterialValue> value(String id, String kind);
-    Subscription changeValue(String modId, int priority, String id, String kind, MaterialValue value);
+    MaterialsApi actingFor(PlayerId player);
 
-    Subscription addItem(String modId, String itemId, String materialId, String form);
+    Subscription add(String modId, int priority, Material material);
+    Subscription addKind(String modId, int priority, ValueKind kind);
+    Subscription changeValue(String modId, int priority, String materialId, String kindId, MaterialValue value);
+    List<Material> all();
+    Optional<Material> find(String materialId);
+    List<ValueKind> kinds();
+    Optional<MaterialValue> value(String materialId, String kindId);
+
+    Subscription addItem(String modId, int priority, String itemId, String materialId, String form);
     Optional<MaterialForm> ofItem(String itemId);
     Optional<String> ofLiquid(String hytaleFluidId);
     List<String> items(String materialId, String form);
     Optional<String> preferredItem(String materialId, String form);
 
-    Result<Void> setValue(String id, String kind, double number);
-    Result<Void> resetValue(String id, String kind);
+    Result<Void> setValue(String materialId, String kindId, double number);
+    Result<Void> resetValue(String materialId, String kindId);
     Result<Void> setPreferredItem(String materialId, String form, String itemId);
 }
 ```
@@ -180,22 +204,22 @@ TechnicalCore can start its liquids after step 1: it needs only the ids.
 - The three levels, in every order of loading; an addon that leaves; an admin value for a missing mod.
 - A newer or damaged `materials.json` is handled as the save rules say.
 - Preferred item: every order of loading gives the same item, and an admin's choice that is gone falls back.
-- A player without the right cannot change anything by page or command.
+- Two mods link one item to different materials: the same winner in both loading orders, and a clash on the Health tab.
+- A player without the right cannot change anything by page, command or API, and an admin's change through the API is in
+  History under their name.
 - Every Hytale item id in our list is compared with the ids in the game's files, saved as a test file.
 
 For the owner's test at the end: a recipe that asks for our tag at a workbench, with an iron bar and with a gold bar.
 
-## 9. Decisions for the lead
+## 9. Decisions (lead, 2026-12-24)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
-| 1 | May LANL's numbers ship, with its notice in the jar? | Yes. The text allows it, and it covers every element. It says "copy and use" and not "change", so please judge the unit fix and the rounding too |
-| 2 | Version | 0.25.0 with API 2.9.0, on its own branch on top of the hub, so 0.24.0 stays as it is |
-| 3 | Id form `modId:name`, water is `controlcore:water` | Yes. TechnicalCore waits for this answer |
-| 4 | One list, where an element is a material with an atomic number | Yes |
-| 5 | Which other liquids, minerals and fuels ship | None until their sources are cleared. Somebody has to read those terms first |
-| 6 | Half-lives and isotopes | With the radiation design, which decides what it needs |
-| 7 | Values for the fantasy metals | Unknown. A mod that needs one can add it and it shows that mod as the source |
+| 1 | LANL's numbers | Yes, with the full notice in `NOTICE` and in the jar, and LANL named as the source of each value. The nine corrections are allowed as written in section 2 |
+| 2 | Version | 0.25.0 with API 2.9.0, on its own branch on top of the hub |
+| 3 | Id form | `modId:name` in lower case; water is `controlcore:water` |
+| 4 | One list | Yes |
+| 5 | Other liquids, minerals and fuels | None until cleared; listed as open work in section 3 |
+| 6 | Half-lives and isotopes | With the radiation design |
+| 7 | Values for the fantasy metals | Unknown |
 | 8 | Tags on Hytale's items while the server loads | Yes, with the fallback in section 4 |
-
-`research/science/SOURCE-TERMS.md` needs rows for LANL and the IAEA. It is outside my folder, so I have not changed it.
