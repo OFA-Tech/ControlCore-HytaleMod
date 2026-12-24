@@ -38,11 +38,6 @@ public final class JsonSlowdownStore implements SlowdownStore, OwnFile {
         return file.write(form, FileForm.class);
     }
 
-    @Override
-    public boolean usable() {
-        return file.problem().isEmpty();
-    }
-
     private static final class FileForm {
         private int viewOld;
         private int viewSet;

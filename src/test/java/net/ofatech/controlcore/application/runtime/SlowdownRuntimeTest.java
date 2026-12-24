@@ -142,6 +142,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
         runtime.shutdown();
         server.slowdown.state = left;
+        server.settingStore.values.putAll(platform.settingStore.values);
         next.setup();
         next.start();
 
@@ -149,6 +150,16 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         server.scheduler.runAll();
 
         assertThat(server.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void aStopBetweenWritingItDownAndChangingItStillRestoresTheOldValue() {
+        lag();
+        platform.slowdown.state = new SlowdownState(12, 8, 10, List.of());
+
+        runtime.shutdown();
+
+        assertThat(platform.load.view).isEqualTo(12);
     }
 
     @Test
@@ -172,6 +183,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
         set("server:max-view-radius", "10");
         pass(Duration.ofMinutes(3));
+        assertThat(platform.load.view).isEqualTo(10);
         runtime.shutdown();
 
         assertThat(platform.load.view).isEqualTo(10);

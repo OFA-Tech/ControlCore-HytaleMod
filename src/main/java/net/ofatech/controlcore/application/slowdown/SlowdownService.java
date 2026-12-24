@@ -157,9 +157,6 @@ public final class SlowdownService {
     }
 
     private void stepDown() {
-        if (!store.usable()) {
-            return;
-        }
         SlowdownState now = state();
         int view = load.viewDistance();
         int lower = Math.max(settings.viewMinimum(), view - STEP);

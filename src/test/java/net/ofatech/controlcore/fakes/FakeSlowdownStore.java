@@ -20,9 +20,4 @@ public final class FakeSlowdownStore implements SlowdownStore {
         }
         return writable;
     }
-
-    @Override
-    public boolean usable() {
-        return writable;
-    }
 }

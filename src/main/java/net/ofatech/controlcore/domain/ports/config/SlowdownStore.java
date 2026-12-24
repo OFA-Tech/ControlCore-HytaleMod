@@ -7,7 +7,4 @@ public interface SlowdownStore {
     SlowdownState load();
 
     boolean save(SlowdownState state);
-
-    /** False after the file could not be read or moved aside; then nothing new is lowered. */
-    boolean usable();
 }
