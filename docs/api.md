@@ -119,6 +119,12 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-favourites` | any player | list the settings you keep on Home |
 | `/cc-favourite-add <setting>` | any player | keep a setting on Home, e.g. `/cc-favourite-add controlcore:language` |
 | `/cc-favourite-remove <setting>` | any player | take one off Home |
+| `/cc-materials [--search=<text>]` | any player | list the materials, or those with this in their name or id or as their symbol, e.g. `--search=iron` |
+| `/cc-material <id>` | any player | a material's values with their sources, its items and its liquids, e.g. `/cc-material controlcore:iron` |
+| `/cc-material-set <id> <value> <number>` | admins | set a value for this server, e.g. `/cc-material-set controlcore:iron controlcore:density 7.9` |
+| `/cc-material-reset <id> <value>` | admins | take this server's own value back |
+| `/cc-material-item <id> <form> <item>` | admins | choose the item machines make, e.g. `/cc-material-item controlcore:iron bar Ingredient_Bar_Iron` |
+| `/cc-material-item-reset <id> <form>` | admins | let machines make the default item again |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -408,6 +414,9 @@ Everyone may look. When a player asks for a change, use `setValue` or `resetValu
 get through (`Materials.Forbidden`), and History names them. **`add`, `addKind` and `changeValue` are your mod's own entries:
 `actingFor` does not limit them, so never call them because a player asked.** Without `actingFor` your mod acts with full rights. `MaterialChanged` says which
 material to read again.
+
+Players see all of this on the page `controlcore:materials` and with `/cc-materials`. Everyone may open the page, but only
+admins have it in the menu, so link to it from your own page with `HubReply.none().opening("controlcore:materials")`.
 
 ### Items and liquids
 

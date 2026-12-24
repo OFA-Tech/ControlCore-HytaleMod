@@ -75,6 +75,8 @@ final class ElementTable {
                 parts.group("guess") == null ? Basis.UNSTATED : Basis.PREDICTED,
                 SOURCE,
                 Optional.ofNullable(parts.group("conditions")).orElse(""),
-                gramsPerLitre ? Optional.of(parts.group("number") + parts.group("unit")) : Optional.empty());
+                gramsPerLitre
+                        ? Optional.of(parts.group("number") + parts.group("unit") + " (meant as g/L)")
+                        : Optional.empty());
     }
 }

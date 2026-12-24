@@ -77,7 +77,7 @@ class ElementTableTest {
         assertThat(corrected)
                 .allSatisfy(gas -> assertThat(gas.values().get(DENSITY).high()).isLessThan(0.02));
         assertThat(value("N", DENSITY).low()).isEqualTo(0.0012506);
-        assertThat(value("N", DENSITY).original()).contains("1.2506 g/cm\u00b3");
+        assertThat(value("N", DENSITY).original()).contains("1.2506 g/cm\u00b3 (meant as g/L)");
     }
 
     @Test

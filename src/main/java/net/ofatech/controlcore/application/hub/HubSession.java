@@ -32,6 +32,7 @@ public final class HubSession implements HubView {
 
     static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
     static final String HOME = HubMenu.id(ControlPanelTab.HOME);
+    private static final String MATERIALS = HubMenu.id(ControlPanelTab.MATERIALS);
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
@@ -48,6 +49,7 @@ public final class HubSession implements HubView {
     private final HubPages pages;
     private final HomePage home;
     private final ProfileFactsService profiles;
+    private final MaterialsPage materials;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -63,6 +65,7 @@ public final class HubSession implements HubView {
             HubPages pages,
             HomePage home,
             ProfileFactsService profiles,
+            MaterialsPage materials,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
@@ -71,6 +74,7 @@ public final class HubSession implements HubView {
         this.pages = pages;
         this.home = home;
         this.profiles = profiles;
+        this.materials = materials;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -185,6 +189,11 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, HOME, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick()));
         }
+        if (pageId.equals(MATERIALS)) {
+            HomePage.Shown shown = materials.read();
+            HubContent content = pages.extensions().apply(player, MATERIALS, shown.elements());
+            return Optional.of(new Page(nameOf(ControlPanelTab.MATERIALS), Result.success(content), shown.onClick()));
+        }
         Optional<PlayerId> profile = HubMenu.profileOf(pageId);
         if (profile.isPresent()) {
             return profiles.find(player, profile.get())
@@ -217,9 +226,9 @@ public final class HubSession implements HubView {
         return HubMenu.profileOf(pageId).isPresent() ? Optional.of(ControlPanelTab.PLAYERS) : HubMenu.tab(pageId);
     }
 
-    /** Home and the Mod Hub are drawn from elements, so what mods add to them is on the page itself. */
+    /** These are drawn from elements, so what mods add to them is on the page itself. */
     private static boolean isDrawnHere(ControlPanelTab tab) {
-        return tab == ControlPanelTab.HOME || tab == ControlPanelTab.MOD_HUB;
+        return tab == ControlPanelTab.HOME || tab == ControlPanelTab.MOD_HUB || tab == ControlPanelTab.MATERIALS;
     }
 
     private static Text nameOf(ControlPanelTab tab) {
@@ -300,8 +309,9 @@ public final class HubSession implements HubView {
         String clicked = pageId;
         HubReply reply = onClick.apply(new HubClick(player, clicked, elementId, value));
         publisher.publish(new HubButtonPressed(player, clicked, elementId));
-        Optional<ControlPanelTab> builtIn =
-                reply.openPage().flatMap(HubMenu::tab).filter(mayOpen);
+        Optional<ControlPanelTab> builtIn = reply.openPage()
+                .flatMap(HubMenu::tab)
+                .filter(tab -> tab == ControlPanelTab.MATERIALS || mayOpen.test(tab));
         if (builtIn.filter(HubSession::isDrawnHere).isPresent()) {
             open(HubMenu.id(builtIn.get()));
             return view(tr.translate(reply.notice()));

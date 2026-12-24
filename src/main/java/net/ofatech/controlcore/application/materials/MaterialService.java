@@ -178,11 +178,32 @@ public final class MaterialService {
                 .toList();
     }
 
-    public Optional<String> preferredItem(String materialId, String form) {
-        List<String> all = items(materialId, form);
+    public List<String> forms(String materialId) {
+        return items.all().values().stream()
+                .filter(link -> link.of().materialId().equals(materialId))
+                .map(link -> link.of().form())
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    public List<String> liquids(String materialId) {
+        return liquids.all().entrySet().stream()
+                .filter(link -> link.getValue().equals(materialId))
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /** What an admin chose, also while that item is not linked. */
+    public Optional<String> chosenItem(String materialId, String form) {
         return form(materialId, form)
                 .map(of ->
-                        server().items().getOrDefault(of.materialId(), Map.of()).get(of.form()))
+                        server().items().getOrDefault(of.materialId(), Map.of()).get(of.form()));
+    }
+
+    public Optional<String> preferredItem(String materialId, String form) {
+        List<String> all = items(materialId, form);
+        return chosenItem(materialId, form)
                 .filter(all::contains)
                 .or(() -> all.stream().findFirst());
     }
@@ -253,10 +274,7 @@ public final class MaterialService {
             return Result.failure(forbidden());
         }
         if (material.isEmpty()) {
-            return Result.failure(Error.notFound(
-                    "Materials.Unknown",
-                    Text.key("controlcore.errors.materials.unknown", "There is no material {id}.")
-                            .with("id", materialId)));
+            return unknown(materialId);
         }
         if (kind.isEmpty()) {
             return Result.failure(Error.notFound(
@@ -409,7 +427,7 @@ public final class MaterialService {
         return key.indexOf(':') < 0;
     }
 
-    private boolean mayChange(Optional<PlayerId> who) {
+    public boolean mayChange(Optional<PlayerId> who) {
         return who.isEmpty() || policy.isAdmin(who.get());
     }
 
@@ -454,6 +472,13 @@ public final class MaterialService {
 
     private static String text(Optional<?> value) {
         return value.map(Object::toString).orElse("");
+    }
+
+    static <T> Result<T> unknown(String materialId) {
+        return Result.failure(Error.notFound(
+                "Materials.Unknown",
+                Text.key("controlcore.errors.materials.unknown", "There is no material {id}.")
+                        .with("id", materialId)));
     }
 
     private static Error forbidden() {

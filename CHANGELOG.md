@@ -13,6 +13,10 @@ API 2.9.0, additions only.
   is, and admins choose which item machines make. Hytale's bars, plain ores, water and lava are linked already.
 - The elements come with atomic weight, density, melting point and boiling point, as far as they are known, from a public
   source named in `NOTICE`, which is now in the jar.
+- **A Materials page** in the panel, for admins in the menu and for everyone with `/cc-hub --page=controlcore:materials`:
+  search, read values with their source, and as an admin change them or choose the item machines make. The same with
+  `/cc-materials`, `/cc-material`, `/cc-material-set`, `/cc-material-reset`, `/cc-material-item` and
+  `/cc-material-item-reset`.
 
 ## Unreleased: 0.24.0
 

@@ -185,10 +185,10 @@ public final class ControlPanelService implements ControlPanelApi {
         return wanted.flatMap(page -> tabFor(page, pages, hub)).orElse(pages.getFirst());
     }
 
-    /** The tab that shows a page. A mod's page is opened in the Mod Hub. */
+    /** The tab that shows a page. A mod's page is opened in the Mod Hub, and Materials too for who has no tab of it. */
     private static Optional<ControlPanelTab> tabFor(String pageId, List<ControlPanelTab> pages, HubView hub) {
         Optional<ControlPanelTab> builtIn = HubMenu.tab(pageId);
-        if (builtIn.isPresent()) {
+        if (builtIn.isPresent() && (pages.contains(builtIn.get()) || builtIn.get() != ControlPanelTab.MATERIALS)) {
             return builtIn.filter(pages::contains);
         }
         return hub.open(pageId).closed() ? Optional.empty() : Optional.of(ControlPanelTab.MOD_HUB);
@@ -257,7 +257,7 @@ public final class ControlPanelService implements ControlPanelApi {
         ControlPanelContent content = content(player, focus);
         Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
                 .flatMap(page -> {
-                    if (page == ControlPanelTab.HOME) {
+                    if (page == ControlPanelTab.HOME || page == ControlPanelTab.MATERIALS) {
                         content.hub().open(HubMenu.id(page));
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));

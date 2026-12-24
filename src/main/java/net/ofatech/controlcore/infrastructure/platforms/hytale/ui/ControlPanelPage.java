@@ -74,7 +74,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         HISTORY(ControlPanelTab.HISTORY, "#HistoryTab"),
         HEALTH(ControlPanelTab.HEALTH, "#HealthTab"),
         AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab"),
-        MOD_HUB(ControlPanelTab.MOD_HUB, "#HubPage");
+        MOD_HUB(ControlPanelTab.MOD_HUB, "#HubPage"),
+        MATERIALS(ControlPanelTab.MATERIALS, "#HubPage");
 
         private final ControlPanelTab tab;
         private final String group;
@@ -412,7 +413,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             case SETTINGS -> PanelSection.SETTINGS;
             case PLAYER -> PanelSection.PREFS;
             case KEYMAP -> keys.keymapSection();
-            case HOME, PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB -> null;
+            case HOME, PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB, MATERIALS -> null;
         };
         return key != null && sections.containsKey(key) ? Optional.of(key) : Optional.empty();
     }
@@ -575,8 +576,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             hubTab.openModHub();
             return;
         }
-        if (Tab.HOME.name().equals(tabName)) {
-            hubTab.open(HubMenu.id(ControlPanelTab.HOME));
+        if (Tab.HOME.name().equals(tabName) || Tab.MATERIALS.name().equals(tabName)) {
+            hubTab.open(HubMenu.id(Tab.valueOf(tabName).tab));
             return;
         }
         for (Tab tab : tabs) {
@@ -652,7 +653,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         @Override
         public void showHub(UICommandBuilder commands, UIEventBuilder events) {
-            selected = HubMenu.id(ControlPanelTab.HOME).equals(hub.pageId()) ? Tab.HOME : Tab.MOD_HUB;
+            selected = HubMenu.tab(hub.pageId())
+                    .map(Tab::of)
+                    .filter(tab -> tab == Tab.HOME || tab == Tab.MATERIALS && tabs.contains(tab))
+                    .orElse(Tab.MOD_HUB);
             commands.clear("#Menu");
             buildMenu(commands, events);
             showTab(commands);

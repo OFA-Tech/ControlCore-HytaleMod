@@ -132,11 +132,11 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
 | Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
-| See the materials, their values and the kinds of value | - | - | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
-| Set a material's value for this server, or take it back | - | - | `materials().setValue`, `materials().resetValue` |
+| See the materials, their values and the kinds of value | Materials | `/cc-materials`, `/cc-material <id>` | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
+| Set a material's value for this server, or take it back | Materials: a material | `/cc-material-set <id> <value> <number>`, `/cc-material-reset <id> <value>` | `materials().setValue`, `materials().resetValue` |
 | Add a material or a kind of value, or change another mod's value | - | - (mods do this) | `materials().add`, `materials().addKind`, `materials().changeValue` |
-| See which items and liquids are a material | - | - | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
-| Choose the item machines make, or take the choice back | - | - | `materials().setPreferredItem`, `materials().resetPreferredItem` |
+| See which items and liquids are a material | Materials: a material | `/cc-material <id>` | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
+| Choose the item machines make, or take the choice back | Materials: a material | `/cc-material-item <id> <form> <item>`, `/cc-material-item-reset <id> <form>` | `materials().setPreferredItem`, `materials().resetPreferredItem` |
 | Link an item or a liquid to a material | - | - (mods do this) | `materials().addItem`, `materials().addLiquid` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 

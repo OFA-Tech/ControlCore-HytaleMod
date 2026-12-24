@@ -29,7 +29,8 @@ public final class HubMenu {
             ControlPanelTab.PERMISSIONS,
             ControlPanelTab.HISTORY,
             ControlPanelTab.HEALTH,
-            ControlPanelTab.AUTOMATION);
+            ControlPanelTab.AUTOMATION,
+            ControlPanelTab.MATERIALS);
 
     private enum Group {
         YOU("You"),
@@ -57,7 +58,8 @@ public final class HubMenu {
     private static boolean shown(ControlPanelTab tab, ControlPanelRequest request, ControlPanelContent content) {
         boolean admin = request.includeServerSettings();
         return switch (tab) {
-            case SERVER_CONFIGS, MOD_SETTINGS -> admin;
+            // Everyone may open it, but only admins have it in the menu.
+            case SERVER_CONFIGS, MOD_SETTINGS, MATERIALS -> admin;
             case PLAYERS -> admin && content.players().isPresent();
             case PERMISSIONS -> admin && content.permissions().isPresent();
             case HISTORY ->
@@ -135,7 +137,7 @@ public final class HubMenu {
                 .map(tab -> switch (tab) {
                     case HOME, PLAYER_PREFS, KEYMAPS -> Group.YOU;
                     case MODS, MOD_HUB -> Group.MODS;
-                    case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION ->
+                    case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MATERIALS ->
                         Group.SERVER;
                 })
                 .orElse(Group.MODS);

@@ -48,6 +48,7 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
                 pages,
                 (HomePage) ControlCoreApi.get().hub().home(),
                 (ProfileFactsService) ControlCoreApi.get().hub().profile(),
+                null,
                 tab -> false,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

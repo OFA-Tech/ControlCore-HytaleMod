@@ -446,7 +446,8 @@ class ControlPanelServiceTest {
                                 log),
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
-                                clashes, modNames, log, guard, directory)));
+                                clashes, modNames, log, guard, directory),
+                        null));
     }
 
     @Test

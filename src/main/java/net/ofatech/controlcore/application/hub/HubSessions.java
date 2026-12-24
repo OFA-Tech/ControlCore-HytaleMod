@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.ofatech.controlcore.application.materials.MaterialService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -28,10 +29,17 @@ public final class HubSessions {
     private final HubPages pages;
     private final HomePage home;
     private final ProfileFactsService profiles;
+    private final MaterialService materials;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
     public HubSessions(
-            EventPublisher publisher, PlayerData data, HubPages pages, HomePage home, ProfileFactsService profiles) {
+            EventPublisher publisher,
+            PlayerData data,
+            HubPages pages,
+            HomePage home,
+            ProfileFactsService profiles,
+            MaterialService materials) {
+        this.materials = materials;
         this.profiles = profiles;
         this.home = home;
         this.pages = pages;
@@ -49,7 +57,16 @@ public final class HubSessions {
 
     /** The pages of mods for one panel that is about to open. */
     public HubView start(PlayerId player, Predicate<ControlPanelTab> mayOpen, SettingsEditor settings, Translator tr) {
-        return new HubSession(player, pages, home, profiles, mayOpen, settings, tr, publisher);
+        return new HubSession(
+                player,
+                pages,
+                home,
+                profiles,
+                new MaterialsPage(player, materials, tr),
+                mayOpen,
+                settings,
+                tr,
+                publisher);
     }
 
     /**

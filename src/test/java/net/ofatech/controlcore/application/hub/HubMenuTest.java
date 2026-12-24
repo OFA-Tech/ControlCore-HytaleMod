@@ -55,7 +55,8 @@ class HubMenuTest {
                         ControlPanelTab.PERMISSIONS,
                         ControlPanelTab.HISTORY,
                         ControlPanelTab.HEALTH,
-                        ControlPanelTab.AUTOMATION))
+                        ControlPanelTab.AUTOMATION,
+                        ControlPanelTab.MATERIALS))
                 .allSatisfy(tab ->
                         assertThat(headings(List.of(HubMenu.entry(tab, 0)))).containsExactly("Server"));
     }
@@ -90,7 +91,8 @@ class HubMenuTest {
                         "Automation",
                         "Home",
                         "Players",
-                        "Mod Hub");
+                        "Mod Hub",
+                        "Materials");
     }
 
     private static MenuEntry pinned(String id, int order) {
