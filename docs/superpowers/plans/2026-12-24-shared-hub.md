@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** approved on 2026-12-24 by the lead session, for the owner.
+
 **Goal:** Turn the control panel into one hub that every mod can add pages, cards and looks to.
 
 **Architecture:** The existing `ControlPanelPage` stays and gains a side menu. Its layouts become templates that a small
@@ -48,10 +50,10 @@ decides what is shown and what a click may do, and one Hytale class draws it.
 | A. Kit and menu | 1 to 4 | Same look, side menu, `/cc-hub` |
 | B. Mod pages | 5 to 8 | Mod Hub, pages and extensions. HelixCore can start its move |
 | C. Home | 9 to 11 | Home, waiting items, profile, shortcuts, favourites |
-| D. Looks | 12 | Three more looks. **Blocked until the owner has checked the looks in game** |
+| D. Looks | 12 | Three more looks. **0.24.0 is not released with them until the owner has seen them in game** |
 | E. Close | 13 | Docs, parity, release check |
 
-Stage D blocks nothing. The generator it uses comes in Task 1, because the theme spike already showed in game that
+Stage D is built after Stage C. The generator it uses comes in Task 1, because the theme spike already showed in game that
 Hytale accepts layouts made at start.
 
 ---
@@ -116,7 +118,8 @@ void javaNamesNoLayoutPathOutsideLook() // no "Pages/ControlCore/<name>.ui" lite
 
 **Interfaces:**
 - Produces the kit names every look must define. Surfaces: `@Cover`, `@Panel`, `@Body`, `@Inset`, `@Banner`, `@Line`,
-  `@Edge`. Text: `@Title`, `@Ink`, `@Soft`, `@Muted`, `@Accent`, `@Warn`. Styles moved out of `ControlPanel.ui` under
+  `@Edge`. Text: `@Title`, `@Ink`, `@Soft`, `@Muted`, `@Accent`, `@Warn`. Card accents: `@CardRed`, `@CardGold`,
+  `@CardGreen`, `@CardBlue`, `@CardViolet`; each look defines its own shade. Styles moved out of `ControlPanel.ui` under
   their present names: `@TabStyle`, `@SelectedTabStyle`, `@SegmentStyle`, `@SegmentOnStyle`, `@LegendStyle`,
   `@LegendOnStyle`, `@HealthValueStyle`, `@HealthWarnStyle` and the label styles. Any other colour gets a name for its
   use, not its hue.
@@ -136,7 +139,7 @@ void slateStillResolvesToTheColoursItHadBefore() // replace each $K.@Name by Sla
 void everyKitNameUsedExists() // every $K.@Name in a layout and every name passed to look.kit() is defined in each Kit.ui
 
 @Test
-void textIsReadable() // each text colour on each surface it is used on: contrast >= 4.5
+void textIsReadable() // each text colour on each surface it is used on, card accents included: contrast >= 4.5
 ```
 
   `textIsReadable` reads its pairs from comments in `Kit.ui`, `// on: Panel, Body` after a text colour. A sprite surface
@@ -219,7 +222,7 @@ public sealed interface HubElement {
     record Paragraph(String id, Text text) implements HubElement {}
     record Fact(String id, Text label, Text value) implements HubElement {}
     record Progress(String id, Text label, double value, double max) implements HubElement {}
-    record Card(String id, Text title, Text corner, Text body, Mark mark, Optional<HubButton> button) implements HubElement {}
+    record Card(String id, Text title, Text corner, Text body, Mark mark, Accent accent, Optional<HubButton> button) implements HubElement {}
     record CardGrid(String id, List<Card> cards, OptionalInt total, Map<String, List<HubElement>> details) implements HubElement {}
     record Items(String id, List<Text> lines) implements HubElement {}
     record Buttons(String id, List<HubButton> buttons) implements HubElement {}
@@ -230,6 +233,7 @@ public sealed interface HubElement {
     record SettingRow(String id, String settingId) implements HubElement {}
     record Empty(String id, Text text, Optional<HubButton> button) implements HubElement {}
     enum Mark { PLAIN, LIVE, DONE, LOCKED }
+    enum Accent { NONE, RED, GOLD, GREEN, BLUE, VIOLET }
 }
 
 public record HubButton(String id, Text label, Optional<Text> unavailable, boolean danger) {}
@@ -248,7 +252,11 @@ public interface HubPagesApi {                                 // hub().pages()
 }
 ```
 
-- [ ] **Step 1:** Write failing tests: a page id without `modId:` is refused; two elements with one id on a page are
+The accent is decoration only: state is always also said by `Mark` or in words. Every public hub record, in this task and
+later ones, has static factory methods (`Card.of(id, title, body)`, then `withAccent`, `withMark`, `withButton`). The docs
+and examples use only those, so a later field does not break addons.
+
+- [ ] **Step 1:** Write failing tests: a card made by its factory has no accent; a page id without `modId:` is refused; two elements with one id on a page are
   refused, with the id in the message; `Progress` with max 0 draws as empty; `Slider` with min over max is refused; the
   same mod registering again replaces its page; two mods on one id follow the clash rule and appear in `clashes().list()`;
   closing the winner brings the other back.
@@ -295,7 +303,7 @@ public interface HubPagesApi {                                 // hub().pages()
 - [ ] **Step 1:** Write failing tests: `content` that throws gives one error element with the mod's name, and the menu and
   other pages still work; the same for `LinkageError`; the same for `onClick` and `visibleTo`, where a failing
   `visibleTo` hides the page; an error is logged once per page until the page works again; `layoutOf` covers every
-  permitted subclass of `HubElement` and each file exists.
+  permitted subclass of `HubElement` and each file exists; each accent draws its own kit style, and `NONE` the normal card.
 - [ ] **Step 2:** Run `./gradlew test --tests '*HubFailureTest' --tests '*HubPageTabTest'`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Only the selected mod page is built, not all of them as with the built-in tabs. `SettingRow`
   uses the existing `SettingRowEditor`, so rights, Default and History work as they do elsewhere.
@@ -407,7 +415,7 @@ public interface HubPagesApi {                                 // hub().pages()
 
 ### Task 12: Choosing a look
 
-**Blocked:** starts only after the owner has checked the looks in game.
+Built after Stage C. The owner must see the looks in game before 0.24.0 is released with them.
 
 **Files:**
 - Create: `R/looks/Grimoire/`, `R/looks/BloodMoon/`, `R/looks/Azure/` (a `Kit.ui` and sprites each), `J/api/ThemesApi.java`,
@@ -462,6 +470,4 @@ Done by the HelixCore builder, after Stage B is released. ControlCore changes on
    `azure`.
 5. The three looks in HelixCore are removed once its own pages use ControlCore's.
 
-One difference to settle there: HelixCore cards have five colours (`Suit`), and `HubElement.Card` has none. Its state is
-said by `Mark` and in words. If HelixCore needs the colours, they are added to `Card` before 0.24.0 is released, because
-the record cannot grow afterwards.
+`Suit` becomes `HubElement.Accent`, one to one: red, gold, green, blue and violet.

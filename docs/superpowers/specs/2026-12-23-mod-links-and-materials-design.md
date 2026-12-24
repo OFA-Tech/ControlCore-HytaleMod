@@ -1,9 +1,10 @@
 # Mod links and save versions (materials later)
 
-Date: 2026-12-23, rewritten 2026-12-24 against ControlCore 0.22.2 (API 2.6.0). Status: **draft, waiting for the owner.**
-Nothing here is built. This is step 3 of `FRAMEWORK-PLAN.md`. Target: ControlCore 0.23.0, API 2.7.0, additions only.
+Date: 2026-12-23, rewritten 2026-12-24 against ControlCore 0.22.2 (API 2.6.0). Status: **approved on 2026-12-24** by the
+lead session, for the owner, with the Health addition below. Nothing here is built yet. This is step 3 of
+`FRAMEWORK-PLAN.md`. Target: ControlCore 0.23.0, API 2.7.0, additions only.
 
-Marks: **[owner]** is decided. **[call]** is a proposal the owner can change. **[test]** must be proven in game first.
+Marks: **[owner]** is decided by the owner. **[call]** was a proposal and is now approved. **[test]** must be proven in game first.
 Hytale facts come from reading the 0.8.3 server source. None of them has been run.
 
 ## Goal
@@ -207,9 +208,16 @@ One number per saved thing, not one per mod: groups can change without touching 
 
 ```java
 public interface SavesApi {                                    // api.saves()
-    Save file(Path file, SaveFormat format);
+    Save file(String modId, Path file, SaveFormat format);
     Save player(PlayerId player, String modId, String key, SaveFormat format);
+    List<ProtectedSave> protectedSaves();                      // not being written, and why
+    List<SaveCopy> copies();                                   // made before upgrades
+    Result<Void> deleteCopy(String copyId);
+    SavesApi actingFor(PlayerId player);                       // the last three calls: admins only
 }
+
+public record ProtectedSave(String modId, String save, Set<PlayerId> players, Save.State state, Text reason) {}
+public record SaveCopy(String id, String modId, String save, int version, Set<PlayerId> players) {}
 
 public final class SaveFormat {
     public static SaveFormat version(int current);             // 1 or higher
@@ -231,18 +239,19 @@ Example, HelixCore's groups:
 SaveFormat format = SaveFormat.version(2)
         .upgrade(0, old -> old)                                // today's file, unchanged
         .upgrade(1, GroupUpgrades::addJoinTimes);
-Save groups = api.saves().file(getDataDirectory().resolve("groups.json"), format);
+Save groups = api.saves().file("helixcore", getDataDirectory().resolve("groups.json"), format);
 ```
 
 - **On disk:** `{"saveVersion": 2, "data": ...}`. Anything without those two fields is version 0, so every save that
   exists today can be read. Step 0 receives the old text as it was, so `flags.txt` and the `.tsv` files can move to
   JSON through it.
 - **Text, not objects:** each mod keeps its own classes and its own Gson. ControlCore handles only the wrapper.
-- `SaveFormat` refuses a missing step when it is first used, so a gap shows up in a unit test.
+- `SaveFormat` refuses a missing step from version 1 up when it is first used, so a gap shows up in a unit test. Step 0 is
+  only for saves that existed before this system. Without it, a file with no version is protected, not guessed at.
 
 | What is found | What happens |
 |---|---|
-| Older version | The original is copied next to it (`groups.json.v1`, or the player value `groups.v1`). All steps run in memory, then the result is written in one go. If the copy fails, nothing is upgraded |
+| Older version | All steps run in memory. Then the original is copied (`groups.json.v1` next to the file, or a separate player value), and only then is the result written, in one go. If the copy fails, nothing is upgraded |
 | A step fails | The original is not touched. Nothing is saved over it. The log names the mod, the save and the step |
 | Newer version (the mod was downgraded) | Not read and never written over. The log says which version is needed |
 | Damaged | Kept under another name, then the feature starts empty, as `JsonFile` does today |
@@ -252,12 +261,28 @@ Save groups = api.saves().file(getDataDirectory().resolve("groups.json"), format
   feature can still run, but the player should be told that nothing is being kept.
 - One copy is kept per old version. They are never deleted automatically **[call]**.
 - A player's value is upgraded when it is first read, so a big server does not upgrade everyone at once.
-- `removeAll` for a player also erases the copies.
+- `removeAll` for a player also erases the copies. They are kept apart from the mod's own values, so
+  `playerData().keys()` does not list them.
+- If `players.json` itself cannot be opened, every player save counts as unreadable. Today those writes are lost silently.
 - **ControlCore's own files** use the same code, but stay as they are until one of them first changes shape. Wrapping
   them now would make them unreadable to 0.22.2 for no gain. The protection against downgrades works from 0.23.0 on;
   0.22.2 and older cannot know about it.
 - **A mod that is removed:** its data is never deleted. An unknown id inside a save is kept as it was and reported once.
   That part is each mod's job, because only it can read its data.
+
+### What admins see
+
+The Health page gets a "Saves" section, for admins like the rest of the page:
+
+- **Not being saved:** one line per protected save, with the mod, the save and the reason (newer, upgrade failed,
+  unreadable). ControlCore's own files are listed too when they cannot be opened.
+- **Copies made before upgrades:** one line per copy with a Delete button that must be pressed twice.
+- Player saves with the same mod, name and version share one line with the number of players, and one delete. A big server
+  would otherwise get thousands of lines. The API lists the players.
+- Only saves a mod has opened since the server started are known. A player's save appears once it has been read. Player
+  copies are always listed, because they are in ControlCore's own data.
+- `/cc-saves` prints the same list, and `/cc-save-copy-delete <copy> confirm` deletes a copy. The diagnostics report
+  includes the section.
 
 ## What the other mods must do
 
@@ -298,6 +323,8 @@ HelixCore can start its save fixes after step 2, against a local build.
   back with its data still there.
 
 ## Owner decisions
+
+All seven were approved as recommended on 2026-12-24.
 
 1. **Release order.** The hub design also claims 0.23.0 and API 2.7.0. Recommendation: links and save versions take them,
    as in the plan's build order, and the hub becomes 0.24.0 and API 2.8.0.

@@ -1,11 +1,11 @@
 # Shared hub, themes and Mod Hub
 
-Status: direction approved by the owner on 2026-12-23. Target: ControlCore 0.24.0, API 2.8.0 (additions only).
+Status: direction approved by the owner on 2026-12-23, details approved on 2026-12-24 by the lead session for him. Target: ControlCore 0.24.0, API 2.8.0 (additions only).
 Starts after mod links and save versions are released (0.23.0, API 2.7.0).
 
 ## Checked against 0.22.2 on 2026-12-24
 
-The direction stands. These points change, and are not approved yet:
+The direction stands. These points change (approved on 2026-12-24):
 
 1. **`/hub` is taken.** Hytale 0.8.3 has its own `/hub`, which returns a player to the creative hub. Ours is `/cc-hub`.
 2. **Built-in pages can only be added to.** They are fixed layouts, not lists of elements, so a mod can add a block under
@@ -91,6 +91,8 @@ HelixCore's `HubSession` model, made general. A page is data; ControlCore draws 
 - An unavailable button is grey and says why.
 - A button that destroys something needs a second press, through the existing `ConfirmGate`.
 - Names and texts are `Text`, so they follow the player's language.
+- A card may have an accent: red, gold, green, blue or violet. It is decoration only; state is always also said in words or
+  by its mark. Every look has its own shade for each, and the contrast test covers them.
 
 Safety:
 
