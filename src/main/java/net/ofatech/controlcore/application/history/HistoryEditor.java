@@ -15,6 +15,7 @@ import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.claims.ClaimService;
+import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.hub.ShortcutService;
 import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
@@ -66,6 +67,7 @@ public final class HistoryEditor {
     private final ShortcutService shortcuts;
     private final MaterialService materials;
     private final ClaimService claims;
+    private final FrequencyService frequencies;
 
     public HistoryEditor(
             ChangeHistory history,
@@ -84,8 +86,10 @@ public final class HistoryEditor {
             BackupService backups,
             ShortcutService shortcuts,
             MaterialService materials,
-            ClaimService claims) {
+            ClaimService claims,
+            FrequencyService frequencies) {
         this.claims = claims;
+        this.frequencies = frequencies;
         this.shortcuts = shortcuts;
         this.materials = materials;
         this.history = history;
@@ -242,6 +246,8 @@ public final class HistoryEditor {
                                 });
                     // A claim says where somebody lives. Owners have the Land page.
                     case CLAIM -> false;
+                    // It may be private. Owners have the Land page.
+                    case FREQUENCY -> false;
                     default -> true;
                 })
                 .toList();
@@ -337,6 +343,7 @@ public final class HistoryEditor {
             case SHORTCUT -> shortcuts.rollback(old, record.newValue(), who);
             case MATERIAL -> materials.rollback(record.target(), old, who);
             case CLAIM -> claims.rollback(record.target(), old, who);
+            case FREQUENCY -> frequencies.rollback(record.target(), old, who);
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -427,6 +434,7 @@ public final class HistoryEditor {
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
             case MATERIAL -> materials.what(target, tr);
             case CLAIM -> claims.what(target, tr);
+            case FREQUENCY -> frequencies.what(target, tr);
         };
     }
 
@@ -467,6 +475,7 @@ public final class HistoryEditor {
             case SHORTCUT -> shortcuts.shown(value, tr);
             case MATERIAL -> materials.shown(target, value, tr);
             case CLAIM -> claims.shown(target, value, tr);
+            case FREQUENCY -> frequencies.shown(value, tr);
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");

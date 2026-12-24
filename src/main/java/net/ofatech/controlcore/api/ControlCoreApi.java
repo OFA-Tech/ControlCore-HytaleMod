@@ -275,6 +275,14 @@ public interface ControlCoreApi {
     ClaimsApi claims();
 
     /**
+     * Frequencies that machines of any mod can share.
+     *
+     * @return the frequencies API
+     * @since API 2.10.0
+     */
+    FrequenciesApi frequencies();
+
+    /**
      * Block changes by machines, powers and weather, with the claims and other mods asked first.
      *
      * @return the block changes API

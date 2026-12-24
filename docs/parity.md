@@ -145,6 +145,9 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Move a claim to another owner, set a player's limit | Land: a claim (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
 | Work in others' claims as an admin | Land (admins) | `/cc-claim-admin <on>` | `claims().setAdminMode` |
 | See that the claims file could not be read, and accept what is left | Land | `/cc-claims`, `/cc-claims-accept` | `claims().problem`, `claims().acceptWhatIsLeft` |
+| See the frequencies a player may use | Land | `/cc-frequencies` | `frequencies().all`, `frequencies().visibleTo`, `frequencies().find` |
+| Ask whether a player may use a frequency | - | - (mods do this) | `frequencies().mayUse` |
+| Make, rename, publish or delete a frequency | Land | `/cc-frequency-add <name>`, `/cc-frequency-rename <frequency> <name>`, `/cc-frequency-public <frequency> <on>`, `/cc-frequency-delete <frequency>` | `frequencies().create`, `frequencies().rename`, `frequencies().setPublic`, `frequencies().delete` |
 | Break or place a block for a machine, a power or the weather | - | - (mods do this) | `blockChanges().prepareBreak`, `blockChanges().place`, `blockChanges().ask` |
 | Refuse other mods' block changes, tell a machine from a hand | - | - (mods do this) | `blockChanges().guard`, `blockChanges().current` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |

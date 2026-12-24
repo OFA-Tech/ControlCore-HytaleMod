@@ -125,7 +125,13 @@ public interface HistoryApi {
          *
          * @since API 2.10.0
          */
-        CLAIM
+        CLAIM,
+        /**
+         * A frequency. Only admins see these.
+         *
+         * @since API 2.10.0
+         */
+        FREQUENCY
     }
 
     /** Where a change was made. */

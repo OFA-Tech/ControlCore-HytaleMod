@@ -11,6 +11,7 @@ import java.util.function.Function;
 import net.ofatech.controlcore.api.ClaimsApi.Problem;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.claims.ClaimService;
+import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.claim.Claim;
 import net.ofatech.controlcore.domain.model.claim.Trust;
@@ -34,14 +35,16 @@ final class LandPage {
     private final PlayerId player;
     private final ClaimDesk desk;
     private final Translator tr;
+    private final FrequencyPart frequencies;
     private final Map<String, String> giving = new HashMap<>();
     private String search = "";
     private ClaimDesk.Held givingUp;
 
-    LandPage(PlayerId player, ClaimDesk desk, Translator tr) {
+    LandPage(PlayerId player, ClaimDesk desk, FrequencyService frequencies, Translator tr) {
         this.player = player;
         this.desk = desk;
         this.tr = tr;
+        this.frequencies = new FrequencyPart(player, frequencies, tr);
     }
 
     private ClaimService claims() {
@@ -121,8 +124,10 @@ final class LandPage {
         } else {
             elements.add(grid("claims", mine, admin, actions));
         }
+        frequencies.addOwn(elements, actions);
         if (admin) {
             adminPart(elements, mine, actions);
+            frequencies.addOthers(search, elements, actions);
         }
         return new HomePage.Shown(
                 List.copyOf(elements),

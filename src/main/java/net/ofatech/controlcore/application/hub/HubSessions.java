@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
+import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.materials.MaterialService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
@@ -32,6 +33,7 @@ public final class HubSessions {
     private final ProfileFactsService profiles;
     private final MaterialService materials;
     private final ClaimDesk desk;
+    private final FrequencyService frequencies;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
     public HubSessions(
@@ -41,8 +43,10 @@ public final class HubSessions {
             HomePage home,
             ProfileFactsService profiles,
             MaterialService materials,
-            ClaimDesk desk) {
+            ClaimDesk desk,
+            FrequencyService frequencies) {
         this.desk = desk;
+        this.frequencies = frequencies;
         this.materials = materials;
         this.profiles = profiles;
         this.home = home;
@@ -67,7 +71,7 @@ public final class HubSessions {
                 home,
                 profiles,
                 new MaterialsPage(player, materials, tr),
-                new LandPage(player, desk, tr),
+                new LandPage(player, desk, frequencies, tr),
                 mayOpen,
                 settings,
                 tr,

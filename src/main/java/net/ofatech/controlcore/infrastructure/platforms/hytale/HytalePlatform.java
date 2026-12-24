@@ -12,6 +12,7 @@ import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.config.ClaimFile;
 import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
+import net.ofatech.controlcore.domain.ports.config.FrequencyFile;
 import net.ofatech.controlcore.domain.ports.config.KeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
@@ -70,6 +71,7 @@ import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
 import net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile;
+import net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonSaveText;
 import net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile;
@@ -158,6 +160,9 @@ public final class HytalePlatform implements Platform {
                 MaterialFile.class,
                 new GsonMaterialFile(plugin.getDataDirectory().resolve("materials.json")));
         binder.bind(ClaimFile.class, new GsonClaimFile(plugin.getDataDirectory().resolve("claims.json")));
+        binder.bind(
+                FrequencyFile.class,
+                new GsonFrequencyFile(plugin.getDataDirectory().resolve("frequencies.json")));
         binder.bind(GameItems.class, new HytaleGameItems(plugin.getEventRegistry(), log));
         binder.bind(
                 OwnFiles.class,

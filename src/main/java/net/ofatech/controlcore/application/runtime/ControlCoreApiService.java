@@ -11,6 +11,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.ControlPanelApi;
 import net.ofatech.controlcore.api.DefaultsApi;
+import net.ofatech.controlcore.api.FrequenciesApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
@@ -211,6 +212,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public ClaimsApi claims() {
         return server.claims();
+    }
+
+    @Override
+    public FrequenciesApi frequencies() {
+        return server.frequencies();
     }
 
     @Override

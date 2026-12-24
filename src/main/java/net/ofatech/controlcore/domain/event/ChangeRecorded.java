@@ -8,7 +8,7 @@ import net.ofatech.controlcore.domain.model.history.ChangeRecord;
  * a mod or a rollback made it. Players' own preferences are not in the history; {@link SettingChanged} reports those.
  *
  * <p>A land claim's values hold its owner and its places. ControlCore shows them to admins only, so never show them to
- * players.
+ * players. A frequency's values hold its name and owner, private ones too, so the same goes for them.
  *
  * <p>{@code change.id()} is the number {@code ControlCoreApi.get().history()} lists and rolls back.
  *

@@ -305,6 +305,16 @@ class ControlPanelServiceTest {
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 new FakeClock(),
                 log);
+        var frequencies = new net.ofatech.controlcore.application.frequencies.FrequencyService(
+                new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(
+                        java.nio.file.Path.of("build", "tmp", "frequencies", java.util.UUID.randomUUID() + ".json")),
+                saves,
+                policy,
+                directory,
+                changes,
+                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                new FakeClock(),
+                log);
         var history = new HistoryEditor(
                 changes,
                 registry,
@@ -323,7 +333,8 @@ class ControlPanelServiceTest {
                 backups,
                 shortcuts,
                 materials,
-                claims);
+                claims,
+                frequencies);
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,
@@ -468,6 +479,7 @@ class ControlPanelServiceTest {
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
                                 clashes, modNames, log, guard, directory),
+                        null,
                         null,
                         null));
     }

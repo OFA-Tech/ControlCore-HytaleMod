@@ -116,6 +116,8 @@ public final class FakePlatform implements Platform {
 
     public java.nio.file.Path claimFile =
             java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json");
+    public java.nio.file.Path frequencyFile =
+            java.nio.file.Path.of("build", "tmp", "frequencies", java.util.UUID.randomUUID() + ".json");
     public java.nio.file.Path materialFile =
             java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json");
     public final Map<PlayerId, Set<HudPart>> hiddenHud = new ConcurrentHashMap<>();
@@ -188,6 +190,9 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.ClaimFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile(claimFile));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.FrequencyFile.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(frequencyFile));
         binder.bind(net.ofatech.controlcore.domain.ports.game.GameItems.class, gameItems);
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);

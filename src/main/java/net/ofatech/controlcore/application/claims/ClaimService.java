@@ -30,6 +30,7 @@ import net.ofatech.controlcore.domain.model.claim.Claim;
 import net.ofatech.controlcore.domain.model.claim.ClaimInfo;
 import net.ofatech.controlcore.domain.model.claim.Trust;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
+import net.ofatech.controlcore.domain.model.text.Names;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ClaimFile;
@@ -575,7 +576,7 @@ public final class ClaimService {
     }
 
     private static Optional<Error> badName(String name) {
-        return Claim.validName(name) && plain(name)
+        return Claim.validName(name) && Names.plain(name)
                 ? Optional.empty()
                 : Optional.of(Error.validation(
                         "Claims.BadName",
@@ -583,20 +584,6 @@ public final class ClaimService {
                                         "controlcore.errors.claims.bad_name",
                                         "A claim's name needs 1 to {max} letters, with no line breaks or hidden characters.")
                                 .with("max", Claim.MAX_NAME)));
-    }
-
-    /**
-     * No control characters, line breaks or text direction marks. Checked when a name is given, never when the file is
-     * read, so one such name can't make the whole file unreadable.
-     */
-    private static boolean plain(String name) {
-        return name.codePoints().noneMatch(c -> {
-            int type = Character.getType(c);
-            return type == Character.CONTROL
-                    || type == Character.FORMAT
-                    || type == Character.LINE_SEPARATOR
-                    || type == Character.PARAGRAPH_SEPARATOR;
-        });
     }
 
     private Error unreadable() {

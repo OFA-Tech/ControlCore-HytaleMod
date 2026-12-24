@@ -6,6 +6,7 @@ import net.ofatech.controlcore.api.BlockChangesApi;
 import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.DefaultsApi;
+import net.ofatech.controlcore.api.FrequenciesApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
@@ -41,4 +42,5 @@ public record ServerApis(
         ThemesApi themes,
         MaterialsApi materials,
         ClaimsApi claims,
-        BlockChangesApi blockChanges) {}
+        BlockChangesApi blockChanges,
+        FrequenciesApi frequencies) {}

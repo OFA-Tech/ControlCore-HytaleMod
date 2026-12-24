@@ -261,6 +261,11 @@ creatures, items on the ground, fire, flowing liquids or falling blocks.
 | `/cc-claim-limit <player> [--chunks=<number>]` | admins | a player's chunk limit; without a number, the normal one |
 | `/cc-claim-admin <on>` | admins | work in others' claims until you leave |
 | `/cc-claims-accept [--confirm=confirm]` | admins | after claims.json could not be read, go on with what is left |
+| `/cc-frequencies` | any player | the frequencies you can use: public ones and your own; admins see all |
+| `/cc-frequency-add <name>` | any player | make a private frequency; up to 32 each |
+| `/cc-frequency-rename <frequency> <name>` | owner or admin | rename it; machines keep working |
+| `/cc-frequency-public <frequency> <on>` | owner or admin | let everybody use it, e.g. `/cc-frequency-public ores true` |
+| `/cc-frequency-delete <frequency> [--confirm=confirm]` | owner or admin | delete it for good |
 
 ## Key binds
 
