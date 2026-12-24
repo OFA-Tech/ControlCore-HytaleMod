@@ -67,7 +67,8 @@ public interface ClaimsApi {
     Optional<Claim> find(String claimId);
 
     /**
-     * Whose land a block is on. Claims of players are left out while they are turned off.
+     * Whose land a block is on. Claims of players are left out while they are turned off. It tells any mod the name and
+     * owner of the claim at that spot, so a mod can map claims by asking spot by spot.
      *
      * @param world the world's name
      * @param blockX the block's x

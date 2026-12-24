@@ -396,6 +396,22 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void acceptingTheCopyChangesNoClaimSoItSendsNoEvent() throws IOException {
+        Claim home = home();
+        Files.writeString(platform.claimFile, "{\"broken\":");
+        restart();
+        List<ClaimChanged> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(ClaimChanged.class, heard::add);
+        List<Claim> before = claims.all();
+        assertThat(before).extracting(Claim::id).containsExactly(home.id());
+
+        ok(claims.acceptWhatIsLeft());
+
+        assertThat(claims.all()).isEqualTo(before);
+        assertThat(heard).isEmpty();
+    }
+
+    @Test
     void acceptingNeverReplacesACopyThatIsOnlyLocked() throws IOException {
         home();
         String kept = Files.readString(copy());

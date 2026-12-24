@@ -49,6 +49,7 @@ import net.ofatech.controlcore.domain.result.Result;
  */
 public final class ClaimService {
 
+    // Raising it must also make the old copy readable, or a damaged file would leave land unprotected.
     private static final int VERSION = 1;
     private static final String LIMIT = "limit/";
     private static final String ADMIN_MODE = "admin-mode/";

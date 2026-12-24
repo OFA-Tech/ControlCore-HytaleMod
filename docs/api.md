@@ -13,7 +13,7 @@ types, so the API survives Hytale updates.
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
 | `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
-| `ClaimsApi` (2.10.0) | land claims: `at(world, x, z)`, `mayBuild(player, world, x, z)`, `mayUse(..)`, `create(owner, name, chunk)`, `trust(..)`, `actingFor(player)`. Nothing enforces them in the game yet |
+| `ClaimsApi` (2.10.0) | land claims: `at(world, x, z)`, `mayBuild(player, world, x, z)`, `mayUse(..)`, `create(owner, name, chunk)`, `trust(..)`, `actingFor(player)`. `at` tells any mod the name and owner of the claim at a spot, so a mod can map claims spot by spot |
 | `MaterialsApi` (2.9.0) | the materials all mods share: `find(id)`, `value(id, kind)`, `add(modId, priority, material)`, `changeValue(..)`, `setValue(..)`, `addItem(..)`, `preferredItem(id, form)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
