@@ -15,6 +15,7 @@ public final class ClaimSettings {
     private final Setting<Integer> chunks;
     private final Setting<Integer> claims;
     private final Setting<List<String>> closedWorlds;
+    private final Setting<Integer> trusted;
 
     public ClaimSettings(SettingsRegistry settings) {
         this.playerClaims = settings.register(
@@ -42,6 +43,14 @@ public final class ClaimSettings {
                                 "controlcore.settings.claim_count.desc", "How many separate claims a player may have."))
                         .inCategory(CATEGORY))
                 .value();
+        this.trusted = settings.register(
+                        SettingDefinition.server("controlcore", "claim-trusted", SettingType.integer(0, 1_000), 50)
+                                .named(Text.key("controlcore.settings.claim_trusted.name", "Trusted players per claim"))
+                                .describedAs(Text.key(
+                                        "controlcore.settings.claim_trusted.desc",
+                                        "How many players one claim can trust. A lower number takes no trust away."))
+                                .inCategory(CATEGORY))
+                .value();
         this.closedWorlds = settings.register(SettingDefinition.server(
                                 "controlcore", "claim-closed-worlds", SettingType.textList(200, 128), List.<String>of())
                         .named(Text.key(
@@ -63,6 +72,10 @@ public final class ClaimSettings {
 
     int claims() {
         return claims.get();
+    }
+
+    int trusted() {
+        return trusted.get();
     }
 
     boolean closed(String world) {

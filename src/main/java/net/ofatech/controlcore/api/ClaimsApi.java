@@ -103,7 +103,7 @@ public interface ClaimsApi {
      * Claims land for a player.
      *
      * @param owner the owner
-     * @param name the claim's name, up to {@value Claim#MAX_NAME} letters
+     * @param name the claim's name, up to {@value Claim#MAX_NAME} letters; line breaks and hidden characters are refused
      * @param first its first chunk
      * @return the claim, or why not
      */

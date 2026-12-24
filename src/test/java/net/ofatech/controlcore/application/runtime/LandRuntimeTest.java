@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
@@ -15,6 +16,7 @@ import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.claim.Claim;
 import net.ofatech.controlcore.domain.model.claim.Trust;
@@ -74,6 +76,7 @@ class LandRuntimeTest extends RuntimeTestBase {
         run("cc-unclaim", owner, Map.of("confirm", "confirm"));
         assertThat(claims.at(WORLD, 160, 160)).isEmpty();
         standIn(owner, 0, 0);
+        run("cc-unclaim", owner);
         run("cc-unclaim", owner, Map.of("confirm", "confirm"));
         assertThat(claims.of(owner.id())).isEmpty();
     }
@@ -217,6 +220,99 @@ class LandRuntimeTest extends RuntimeTestBase {
         click(admin, hub, "limit:" + id, "40");
 
         assertThat(claims.limit(owner.id())).isEqualTo(16);
+    }
+
+    @Test
+    void trustIsTakenFromSomebodyTheServerDoesNotKnow() {
+        run("cc-claim", owner);
+        String id = claims.of(owner.id()).getFirst().id();
+        PlayerId gone = PlayerId.of(UUID.randomUUID());
+        claims.trust(id, gone, Trust.BUILD);
+
+        HubView hub = open(owner);
+        click(owner, hub, id, null);
+        click(owner, hub, "untrust:" + id + "/" + gone, null);
+        assertThat(claims.of(owner.id()).getFirst().trusted()).isEmpty();
+
+        claims.trust(id, gone, Trust.BUILD);
+        run("cc-claim-untrust", owner, Map.of("claim", "claim-1", "player", gone.toString()));
+        assertThat(claims.of(owner.id()).getFirst().trusted()).isEmpty();
+    }
+
+    @Test
+    void givingUpNeverTouchesAnotherPlayersClaim() {
+        run("cc-claim", owner);
+
+        run("cc-unclaim", admin);
+        assertThat(run("cc-unclaim", admin, Map.of("confirm", "confirm"))).contains("NoneHere");
+        HubView hub = open(admin);
+        click(admin, hub, "unclaim-here", null);
+        assertThat(ids(hub)).noneMatch(element -> element.startsWith("unclaim" + "-now"));
+
+        assertThat(claims.of(owner.id())).hasSize(1);
+    }
+
+    @Test
+    void confirmingOnOtherLandAsksAgain() {
+        run("cc-claim", owner, Map.of("name", "base"));
+        standIn(owner, 9, 9);
+        run("cc-claim", owner, Map.of("name", "farm"));
+
+        assertThat(run("cc-unclaim", owner)).contains("farm", "x 288..319");
+        standIn(owner, 0, 0);
+        assertThat(run("cc-unclaim", owner, Map.of("confirm", "confirm"))).contains("base", "--confirm=confirm");
+
+        assertThat(claims.of(owner.id())).hasSize(2);
+    }
+
+    @Test
+    void thePageNamesTheChunkItWouldGiveUp() {
+        run("cc-claim", owner, Map.of("name", "base"));
+        String id = claims.of(owner.id()).getFirst().id();
+        HubView hub = open(owner);
+        click(owner, hub, "unclaim-here", null);
+        assertThat(claims.of(owner.id())).hasSize(1);
+        standIn(owner, 9, 9);
+
+        click(owner, hub, "unclaim-now:" + id + "/0/0", null);
+
+        assertThat(claims.of(owner.id())).isEmpty();
+    }
+
+    @Test
+    void oneClaimTrustsOnlySoMany() {
+        run("cc-set", admin, Map.of("id", "controlcore:claim-trusted", "value", "1"));
+        run("cc-claim", owner);
+        String id = claims.of(owner.id()).getFirst().id();
+        assertThat(claims.trust(id, friend.id(), Trust.USE).isSuccess()).isTrue();
+
+        assertThat(claims.trust(id, admin.id(), Trust.USE).isSuccess()).isFalse();
+        assertThat(claims.trust(id, friend.id(), Trust.BUILD).isSuccess()).isTrue();
+        assertThat(claims.untrust(id, friend.id()).isSuccess()).isTrue();
+    }
+
+    @Test
+    void namesWithHiddenCharactersAreRefused() {
+        run("cc-claim", owner);
+        String id = claims.of(owner.id()).getFirst().id();
+
+        for (String name : List.of("a\nb", "a\u0007b", "a\u202Eb", "a\u2028b")) {
+            assertThat(claims.rename(id, name).isSuccess()).as(name).isFalse();
+        }
+        // The file is still read with such a name in it.
+        assertThat(Claim.validName("a\u202Eb")).isTrue();
+    }
+
+    @Test
+    void workThatFailsIsSaid() {
+        platform.admin.spotFails = true;
+
+        assertThat(run("cc-claim-here", owner)).contains("refused: Claims.Failed");
+    }
+
+    @Test
+    void aNormalPlayerLearnsNoNamesFromTheLimitCommand() {
+        assertThat(run("cc-claim-limit", friend, Map.of("player", "Nobody"))).contains("refused: Claims.OnlyAdmins");
     }
 
     private PlayerInfo normal(String name) {

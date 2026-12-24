@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.ClaimsApi.Problem;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
@@ -35,6 +36,7 @@ final class LandPage {
     private final Translator tr;
     private final Map<String, String> giving = new HashMap<>();
     private String search = "";
+    private ClaimDesk.Held givingUp;
 
     LandPage(PlayerId player, ClaimDesk desk, Translator tr) {
         this.player = player;
@@ -59,7 +61,7 @@ final class LandPage {
                             ? Text.key(
                                     "controlcore.land.using_copy",
                                     "claims.json could not be read. The last good copy protects the land, and nobody"
-                                            + " can change claims().")
+                                            + " can change claims.")
                             : Text.key(
                                     "controlcore.land.nothing_readable",
                                     "claims.json could not be read, so nobody knows whose land is whose.")));
@@ -84,12 +86,34 @@ final class LandPage {
         elements.add(HubElement.Buttons.of(
                 "here",
                 button("claim-here", "controlcore.land.claim_here", "Claim this chunk"),
-                button("unclaim-here", "controlcore.land.unclaim_here", "Give up this chunk")
-                        .dangerous(),
+                button("unclaim-here", "controlcore.land.unclaim_here", "Give up this chunk"),
                 button("whose-here", "controlcore.land.whose_here", "Whose land is this?")));
         actions.put("claim-here", click -> later(desk.claimHere(player, Optional.empty(), false, tr)));
-        actions.put("unclaim-here", click -> later(desk.unclaimHere(player, tr)));
+        actions.put(
+                "unclaim-here",
+                click -> later(desk.standingOn(player, tr)
+                        .thenApply(found -> found.map(held -> {
+                            givingUp = held;
+                            return tr.t("controlcore.land.unclaim_ask", "blocks", held.blocks(), "name", held.name());
+                        }))));
         actions.put("whose-here", click -> later(desk.whoseHere(player, tr)));
+        ClaimDesk.Held held = givingUp;
+        if (held != null) {
+            // The claim and the chunk are in the button, so it means what was asked about wherever the player walks.
+            String button = "unclaim-now:" + held.claimId() + "/" + held.chunk().x() + "/"
+                    + held.chunk().z();
+            elements.add(HubElement.Buttons.of(
+                    "unclaim-row",
+                    HubButton.of(
+                            button,
+                            Text.key("controlcore.land.unclaim_now", "Give up {blocks} of {name}")
+                                    .with("blocks", held.blocks())
+                                    .with("name", held.name()))));
+            actions.put(button, click -> {
+                givingUp = null;
+                return later(CompletableFuture.completedFuture(desk.giveUp(player, held, tr)));
+            });
+        }
 
         List<Claim> mine = claims().of(player, who);
         if (mine.isEmpty()) {
@@ -215,7 +239,7 @@ final class LandPage {
                                     .with("player", name))));
             actions.put(
                     "untrust:" + suffix,
-                    click -> later(desk.trust(player, id, trusted.toString(), Optional.empty(), tr)));
+                    click -> later(CompletableFuture.completedFuture(desk.untrust(player, id, trusted, tr))));
         });
         if (admin) {
             giveAndLimit(claim, elements, actions);
@@ -282,7 +306,7 @@ final class LandPage {
         return HubButton.of(id, Text.key(key, english));
     }
 
-    private HubReply later(java.util.concurrent.CompletableFuture<Result<String>> work) {
+    private HubReply later(CompletableFuture<Result<String>> work) {
         return HubReply.of(Text.of(desk.now(work, Optional.of(player), tr)));
     }
 

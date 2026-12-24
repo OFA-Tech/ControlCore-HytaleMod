@@ -180,6 +180,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:claim-chunks",
                         "controlcore:claim-closed-worlds",
                         "controlcore:claim-count",
+                        "controlcore:claim-trusted",
                         "controlcore:machines-change-blocks",
                         "controlcore:machines-of-absent-players",
                         "controlcore:nature-changes-blocks",

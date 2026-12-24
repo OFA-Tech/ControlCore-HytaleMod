@@ -3,8 +3,10 @@ package net.ofatech.controlcore.application.claims;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.PlayerSession;
@@ -42,6 +44,7 @@ public final class ClaimDesk {
     private final Messenger messenger;
     private final Clock clock;
     private final Log log;
+    private final Map<PlayerId, Held> asked = new ConcurrentHashMap<>();
 
     public ClaimDesk(
             ClaimService claims,
@@ -116,29 +119,74 @@ public final class ClaimDesk {
         });
     }
 
-    /** Gives up the chunk the player stands in; with its last chunk, the claim goes. */
-    public CompletableFuture<Result<String>> unclaimHere(PlayerId who, Translator tr) {
+    /** A chunk of a claim the player may give up, as the question about it names it. */
+    public record Held(String claimId, String name, ChunkSpot chunk) {
+
+        public String blocks() {
+            int x = chunk.x() * ChunkSpot.SIZE;
+            int z = chunk.z() * ChunkSpot.SIZE;
+            return "x " + x + ".." + (x + ChunkSpot.SIZE - 1) + ", z " + z + ".." + (z + ChunkSpot.SIZE - 1);
+        }
+    }
+
+    /**
+     * The chunk the player stands in, if it is of their own claim, or of a server claim for an admin. An admin takes a
+     * player's claim away on its card, never by standing on it.
+     */
+    public CompletableFuture<Result<Held>> standingOn(PlayerId who, Translator tr) {
         Optional<PlayerId> actor = Optional.of(who);
-        return here(who, spot -> {
-            Optional<Claim> there = claims.all(actor).stream()
-                    .filter(claim -> claim.chunks().contains(spot))
-                    .findFirst();
-            if (there.isEmpty()) {
-                return Result.failure(Error.notFound("Claims.NoneHere", text(tr, "none_here")));
-            }
-            Claim claim = there.get();
-            if (claim.chunks().size() == 1) {
-                return claims.delete(claim.id(), actor)
-                        .map(done -> tr.t("controlcore.claims.deleted", "name", claim.name()));
-            }
-            return claims.removeChunk(claim.id(), spot, actor)
-                    .map(left -> tr.t(
-                            "controlcore.claims.given_up",
+        return here(
+                who,
+                spot -> claims.all(actor).stream()
+                        .filter(claim -> claim.chunks().contains(spot))
+                        .filter(claim ->
+                                claim.owner().equals(actor) || claim.owner().isEmpty() && claims.mayManage(actor))
+                        .findFirst()
+                        .map(claim -> Result.success(new Held(claim.id(), claim.name(), spot)))
+                        .orElseGet(() -> Result.failure(Error.notFound("Claims.NoneHere", text(tr, "none_here")))));
+    }
+
+    /** Asks first. Confirming gives up only the chunk of the claim that was asked about. */
+    public CompletableFuture<Result<String>> unclaimHere(PlayerId who, boolean confirmed, Translator tr) {
+        return standingOn(who, tr)
+                .thenApply(found -> found.flatMap(held -> {
+                    if (confirmed && held.equals(asked.remove(who))) {
+                        return giveUp(who, held, tr);
+                    }
+                    asked.put(who, held);
+                    return Result.success(tr.t(
+                            "controlcore.claims.unclaim_confirm",
+                            "blocks",
+                            held.blocks(),
                             "name",
-                            left.name(),
-                            "chunks",
-                            left.chunks().size()));
-        });
+                            held.name(),
+                            "command",
+                            "/cc-unclaim --confirm=confirm"));
+                }));
+    }
+
+    /** Gives up the chunk; with its last chunk, the claim goes. */
+    public Result<String> giveUp(PlayerId who, Held held, Translator tr) {
+        Optional<PlayerId> actor = Optional.of(who);
+        Optional<Claim> found = claims.all(actor).stream()
+                .filter(claim ->
+                        claim.id().equals(held.claimId()) && claim.chunks().contains(held.chunk()))
+                .findFirst();
+        if (found.isEmpty()) {
+            return Result.failure(Error.notFound("Claims.NoneHere", text(tr, "none_here")));
+        }
+        Claim claim = found.get();
+        if (claim.chunks().size() == 1) {
+            return claims.delete(claim.id(), actor)
+                    .map(done -> tr.t("controlcore.claims.deleted", "name", claim.name()));
+        }
+        return claims.removeChunk(claim.id(), held.chunk(), actor)
+                .map(left -> tr.t(
+                        "controlcore.claims.given_up",
+                        "name",
+                        left.name(),
+                        "chunks",
+                        left.chunks().size()));
     }
 
     /** Whose land the player stands on. */
@@ -156,7 +204,8 @@ public final class ClaimDesk {
     }
 
     /** Waits for no one: the answer goes to the chat if the server did not have it at once. */
-    public String now(CompletableFuture<Result<String>> work, Optional<PlayerId> who, Translator tr) {
+    public String now(CompletableFuture<Result<String>> started, Optional<PlayerId> who, Translator tr) {
+        CompletableFuture<Result<String>> work = told(started);
         if (work.isDone()) {
             return work.join().fold(text -> text, tr::error);
         }
@@ -164,12 +213,23 @@ public final class ClaimDesk {
         return "";
     }
 
-    public Result<Reply> reply(CompletableFuture<Result<String>> work, CommandContext context, Translator tr) {
+    public Result<Reply> reply(CompletableFuture<Result<String>> started, CommandContext context, Translator tr) {
+        CompletableFuture<Result<String>> work = told(started);
         if (work.isDone()) {
             return work.join().map(Reply::of);
         }
         later(work, context.sender().player().map(player -> player.id()), tr);
         return Result.success(Reply.none());
+    }
+
+    /** Work that ends in an error is logged and answered, so nobody waits for nothing. */
+    private CompletableFuture<Result<String>> told(CompletableFuture<Result<String>> work) {
+        return work.exceptionally(error -> {
+            log.error("A claim action failed", error);
+            return Result.failure(Error.unavailable(
+                    "Claims.Failed",
+                    Text.key("controlcore.errors.claims.failed", "That did not work. The server log says why.")));
+        });
     }
 
     private void later(CompletableFuture<Result<String>> work, Optional<PlayerId> who, Translator tr) {
@@ -179,7 +239,7 @@ public final class ClaimDesk {
         });
     }
 
-    private CompletableFuture<Result<String>> here(PlayerId who, Function<ChunkSpot, Result<String>> work) {
+    private <T> CompletableFuture<Result<T>> here(PlayerId who, Function<ChunkSpot, Result<T>> work) {
         ChangeContext.Attribution attribution = ChangeContext.current();
         return admin.spot(who)
                 .thenApply(found -> ChangeContext.as(
@@ -260,6 +320,23 @@ public final class ClaimDesk {
                                 directory.nameOf(id),
                                 "name",
                                 claim.name()))));
+    }
+
+    /** Somebody who is trusted is found on the claim itself, so the server does not have to know them. */
+    public CompletableFuture<Result<String>> untrust(PlayerId who, Claim claim, String player, Translator tr) {
+        String typed = player.strip();
+        return claim.trusted().keySet().stream()
+                .filter(id -> id.value().toString().equalsIgnoreCase(typed)
+                        || directory.nameOf(id).equalsIgnoreCase(typed))
+                .findFirst()
+                .map(id -> CompletableFuture.completedFuture(untrust(who, claim.id(), id, tr)))
+                .orElseGet(() -> trust(who, claim.id(), typed, Optional.empty(), tr));
+    }
+
+    public Result<String> untrust(PlayerId who, String claimId, PlayerId player, Translator tr) {
+        return claims.trust(claimId, player, Optional.empty(), Optional.of(who))
+                .map(claim ->
+                        tr.t("controlcore.claims.untrusted", "player", directory.nameOf(player), "name", claim.name()));
     }
 
     public CompletableFuture<Result<String>> give(PlayerId who, String claimId, String player, Translator tr) {

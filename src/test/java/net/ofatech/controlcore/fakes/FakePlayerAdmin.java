@@ -100,8 +100,13 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final List<String> heldBack = new ArrayList<>();
     public volatile boolean failGameMode;
 
+    public boolean spotFails;
+
     @Override
     public CompletableFuture<Optional<Spot>> spot(PlayerId player) {
+        if (spotFails) {
+            return CompletableFuture.failedFuture(new IllegalStateException("world gone"));
+        }
         return CompletableFuture.completedFuture(
                 Optional.of(spots.getOrDefault(player, new Spot("default", 0, 64, 0))));
     }

@@ -39,6 +39,9 @@ public final class ClaimLimitCommand implements ModCommand {
         if (who.isEmpty()) {
             return Result.failure(ClaimDesk.onlyPlayers());
         }
+        if (!desk.claims().mayManage(who)) {
+            return Result.failure(ClaimDesk.onlyAdmins());
+        }
         return desk.reply(
                 desk.limit(
                         who.get(),

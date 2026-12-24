@@ -41,10 +41,7 @@ public final class ClaimUntrustCommand implements ModCommand {
         }
         return desk.named(who.get(), context.string("claim"), tr)
                 .fold(
-                        claim -> desk.reply(
-                                desk.trust(who.get(), claim.id(), context.string("player"), Optional.empty(), tr),
-                                context,
-                                tr),
+                        claim -> desk.reply(desk.untrust(who.get(), claim, context.string("player"), tr), context, tr),
                         Result::failure);
     }
 }

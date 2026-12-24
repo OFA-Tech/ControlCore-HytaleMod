@@ -53,6 +53,7 @@ belongs to one claim at most.
 
 - **Chunks per player:** 16 by default **[call]**. An admin can give one player another number.
 - **Claims per player:** 8 by default **[call]**.
+- **Trusted players per claim:** 50 by default.
 - **Worlds:** a setting lists the worlds where players may not claim.
 - Lowering a limit takes nothing away. The player can only remove land until they are below it.
 - Server claims have no limit.

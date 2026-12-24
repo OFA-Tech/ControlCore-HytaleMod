@@ -38,10 +38,7 @@ public final class UnclaimCommand implements ModCommand {
         if (who.isEmpty()) {
             return Result.failure(ClaimDesk.onlyPlayers());
         }
-        if (!context.arg("confirm").map(String.class::cast).orElse("").equalsIgnoreCase("confirm")) {
-            return Result.success(
-                    Reply.of(tr.t("controlcore.claims.confirm", "command", "/cc-unclaim --confirm=confirm")));
-        }
-        return desk.reply(desk.unclaimHere(who.get(), tr), context, tr);
+        boolean sure = context.arg("confirm").map(String.class::cast).orElse("").equalsIgnoreCase("confirm");
+        return desk.reply(desk.unclaimHere(who.get(), sure, tr), context, tr);
     }
 }

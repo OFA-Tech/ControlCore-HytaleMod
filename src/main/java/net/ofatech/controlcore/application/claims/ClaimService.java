@@ -262,10 +262,22 @@ public final class ClaimService {
 
     public Result<Claim> trust(String claimId, PlayerId player, Optional<Trust> trust, Optional<PlayerId> who) {
         Guard.notNull(player, "player");
-        return edit(
-                claimId,
-                who,
-                (now, claim) -> Result.success(isOwner(claim, player) ? claim : claim.trusting(player, trust)));
+        return edit(claimId, who, (now, claim) -> {
+            if (isOwner(claim, player)) {
+                return Result.success(claim);
+            }
+            if (trust.isPresent()
+                    && !claim.trusted().containsKey(player)
+                    && claim.trusted().size() >= settings.trusted()) {
+                return Result.failure(Error.conflict(
+                        "Claims.TooManyTrusted",
+                        Text.key(
+                                        "controlcore.errors.claims.too_many_trusted",
+                                        "This claim already trusts {max} players.")
+                                .with("max", settings.trusted())));
+            }
+            return Result.success(claim.trusting(player, trust));
+        });
     }
 
     public Result<Claim> setOpenToUse(String claimId, boolean open, Optional<PlayerId> who) {
@@ -563,12 +575,28 @@ public final class ClaimService {
     }
 
     private static Optional<Error> badName(String name) {
-        return Claim.validName(name)
+        return Claim.validName(name) && plain(name)
                 ? Optional.empty()
                 : Optional.of(Error.validation(
                         "Claims.BadName",
-                        Text.key("controlcore.errors.claims.bad_name", "A claim's name needs 1 to {max} letters.")
+                        Text.key(
+                                        "controlcore.errors.claims.bad_name",
+                                        "A claim's name needs 1 to {max} letters, with no line breaks or hidden characters.")
                                 .with("max", Claim.MAX_NAME)));
+    }
+
+    /**
+     * No control characters, line breaks or text direction marks. Checked when a name is given, never when the file is
+     * read, so one such name can't make the whole file unreadable.
+     */
+    private static boolean plain(String name) {
+        return name.codePoints().noneMatch(c -> {
+            int type = Character.getType(c);
+            return type == Character.CONTROL
+                    || type == Character.FORMAT
+                    || type == Character.LINE_SEPARATOR
+                    || type == Character.PARAGRAPH_SEPARATOR;
+        });
     }
 
     private Error unreadable() {
