@@ -10,6 +10,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -27,8 +28,8 @@ public final class JsonPlayerDataStore implements PlayerData, OwnFile {
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

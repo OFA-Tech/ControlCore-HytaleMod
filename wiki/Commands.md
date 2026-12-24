@@ -218,7 +218,7 @@ Backups need `ofatech.controlcore.backups`, restarts `ofatech.controlcore.restar
 | Command | Who | Does |
 |---|---|---|
 | `/cc-diagnostics` | admins | show the server's health and write a report to `diagnostics/` without passwords, tokens or IP addresses |
-| `/cc-saves` | admins | list the saves that are not being kept, with the reason, and the copies made before upgrades |
+| `/cc-saves` | admins | list the saves that are not being kept, with the reason, the damaged ones with where they were kept, and the copies made before upgrades |
 | `/cc-save-copy-delete <id> confirm` | admins | delete one of those copies; `/cc-saves` shows the id |
 
 ## Key binds

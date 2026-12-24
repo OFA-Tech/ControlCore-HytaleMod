@@ -329,8 +329,10 @@ Result<Void> saved = groups.write(newJson);
 (`groups.json.v1`). A save that is newer than your mod, can't be opened or fails to upgrade is left untouched: `write`
 fails with `Saves.Protected`, so tell the player that nothing is being kept.
 
-Admins see those saves and the copies on the Health tab. `protectedSaves()`, `copies()` and `deleteCopy(id)` give the
-same, with `actingFor(playerId)` for one player's rights. `HistoryApi.Kind.SAVE` is new.
+A damaged save is kept under another name and starts empty; `state()` is then `DAMAGED`.
+
+Admins see all of these and the copies on the Health tab. `protectedSaves()`, `damagedSaves()`, `copies()` and
+`deleteCopy(id)` give the same, with `actingFor(playerId)` for one player's rights. `HistoryApi.Kind.SAVE` is new.
 
 ## Player data, permission checks and fast keys (API 2.6.0)
 

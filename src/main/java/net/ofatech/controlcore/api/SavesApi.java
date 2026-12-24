@@ -54,6 +54,15 @@ public interface SavesApi {
     List<ProtectedSave> protectedSaves();
 
     /**
+     * Every save found damaged since the server started, ControlCore's own files included. A file is listed until the
+     * server restarts, also after the mod saved again; a player save also leaves the list when the player's data is
+     * erased.
+     *
+     * @return the damaged saves with where each was kept, players with the same one on one line
+     */
+    List<DamagedSave> damagedSaves();
+
+    /**
      * The copies made before upgrades, of files opened since the server started and of all players.
      *
      * @return the copies, players with the same one on one line

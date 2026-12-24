@@ -9,6 +9,7 @@ import net.ofatech.controlcore.domain.model.automation.ConditionKind;
 import net.ofatech.controlcore.domain.model.automation.Rule;
 import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonAutomationRuleStore implements AutomationRuleStore, OwnFile {
@@ -23,8 +24,8 @@ public final class JsonAutomationRuleStore implements AutomationRuleStore, OwnFi
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

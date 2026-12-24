@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,11 +25,24 @@ class OwnFilesTest {
         Path fine = folder.resolve("fine.json");
 
         for (OwnFile store : stores(locked)) {
-            assertThat(store.unwritable()).as(store.getClass().getSimpleName()).contains(locked);
+            assertThat(store.problem())
+                    .as(store.getClass().getSimpleName())
+                    .contains(new OwnFiles.Problem(locked, Optional.empty()));
         }
         for (OwnFile store : stores(fine)) {
-            assertThat(store.unwritable()).as(store.getClass().getSimpleName()).isEmpty();
+            assertThat(store.problem()).as(store.getClass().getSimpleName()).isEmpty();
         }
+    }
+
+    @Test
+    void aStoreSaysWhereItsDamagedFileWent() throws IOException {
+        Path damaged = Files.writeString(folder.resolve("players.json"), "{ broken");
+
+        OwnFiles.Problem problem =
+                new JsonPlayerDataStore(damaged, log).problem().orElseThrow();
+
+        assertThat(problem.file()).isEqualTo(damaged);
+        assertThat(problem.keptAs().orElseThrow()).hasContent("{ broken");
     }
 
     private List<OwnFile> stores(Path file) {

@@ -127,6 +127,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Show the server's health | Health tab (Refresh) | `/cc-diagnostics` | `health().sections` |
 | Write a shareable report | Health: Write report | `/cc-diagnostics` | `health().writeReport` |
 | List the saves that are not being kept | Health: Saves | `/cc-saves` | `saves().protectedSaves` |
+| List the damaged saves and where they were kept | Health: Saves | `/cc-saves` | `saves().damagedSaves` |
 | List the copies made before upgrades | Health: Saves | `/cc-saves` | `saves().copies` |
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 

@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.server.PendingRestore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -23,8 +24,8 @@ public final class JsonPendingRestoreStore implements PendingRestoreStore, OwnFi
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

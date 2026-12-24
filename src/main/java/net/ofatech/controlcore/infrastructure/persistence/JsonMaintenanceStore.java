@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.server.MaintenanceState;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonMaintenanceStore implements MaintenanceStore, OwnFile {
@@ -17,8 +18,8 @@ public final class JsonMaintenanceStore implements MaintenanceStore, OwnFile {
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

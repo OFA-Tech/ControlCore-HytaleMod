@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.automation.Announcements;
 import net.ofatech.controlcore.domain.ports.config.AnnouncementStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonAnnouncementStore implements AnnouncementStore, OwnFile {
@@ -18,8 +19,8 @@ public final class JsonAnnouncementStore implements AnnouncementStore, OwnFile {
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

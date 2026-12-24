@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveCopy;
@@ -23,9 +24,9 @@ import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.SaveFiles;
 import net.ofatech.controlcore.domain.ports.config.SaveText;
-import net.ofatech.controlcore.domain.ports.config.UnwritableFiles;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -40,13 +41,13 @@ public final class SavesService {
     private final SaveFiles files;
     private final SaveText saveText;
     private final PlayerData data;
-    private final UnwritableFiles ownFiles;
+    private final OwnFiles ownFiles;
     private final Log log;
     private final Map<Path, Opened> fileSaves = new ConcurrentHashMap<>();
     private final Map<PlayerKey, Opened> playerSaves = new ConcurrentHashMap<>();
     private final Set<String> told = ConcurrentHashMap.newKeySet();
 
-    public SavesService(SaveFiles files, SaveText saveText, PlayerData data, UnwritableFiles ownFiles, Log log) {
+    public SavesService(SaveFiles files, SaveText saveText, PlayerData data, OwnFiles ownFiles, Log log) {
         this.files = files;
         this.saveText = saveText;
         this.data = data;
@@ -88,9 +89,15 @@ public final class SavesService {
 
     public List<ProtectedSave> protectedSaves() {
         List<ProtectedSave> found = new ArrayList<>();
-        for (Path file : ownFiles.list()) {
-            found.add(new ProtectedSave(
-                    CONTROLCORE, slashed(file), Save.State.UNREADABLE, StoredSave.UNREADABLE_REASON, Set.of()));
+        for (OwnFiles.Problem problem : ownFiles.problems()) {
+            if (problem.keptAs().isEmpty()) {
+                found.add(new ProtectedSave(
+                        CONTROLCORE,
+                        slashed(problem.file()),
+                        Save.State.UNREADABLE,
+                        StoredSave.UNREADABLE_REASON,
+                        Set.of()));
+            }
         }
         for (Opened opened : fileSaves.values()) {
             opened.save()
@@ -109,6 +116,34 @@ public final class SavesService {
         shared.forEach((save, players) ->
                 found.add(new ProtectedSave(save.modId(), save.save(), save.state(), save.reason(), players)));
         found.sort(Comparator.comparing(ProtectedSave::modId).thenComparing(ProtectedSave::save));
+        return List.copyOf(found);
+    }
+
+    public List<DamagedSave> damagedSaves() {
+        List<DamagedSave> found = new ArrayList<>();
+        for (OwnFiles.Problem problem : ownFiles.problems()) {
+            problem.keptAs()
+                    .ifPresent(kept ->
+                            found.add(new DamagedSave(CONTROLCORE, slashed(problem.file()), slashed(kept), Set.of())));
+        }
+        fileSaves
+                .values()
+                .forEach(opened -> opened.save()
+                        .damaged()
+                        .forEach(kept -> found.add(
+                                new DamagedSave(opened.modId(), opened.name(), slashed(Path.of(kept)), Set.of()))));
+        Map<DamagedSave, Set<PlayerId>> shared = new HashMap<>();
+        playerSaves.forEach((key, opened) -> opened.save().damaged().stream()
+                // Gone once the player's data is erased.
+                .filter(kept -> data.get(key.player(), kept).isPresent())
+                .forEach(kept -> shared.computeIfAbsent(
+                                new DamagedSave(opened.modId(), opened.name(), kept, Set.of()), same -> new HashSet<>())
+                        .add(key.player())));
+        shared.forEach(
+                (save, players) -> found.add(new DamagedSave(save.modId(), save.save(), save.keptAs(), players)));
+        found.sort(Comparator.comparing(DamagedSave::modId)
+                .thenComparing(DamagedSave::save)
+                .thenComparing(DamagedSave::keptAs));
         return List.copyOf(found);
     }
 

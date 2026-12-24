@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.saves;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
@@ -41,6 +42,10 @@ public final class SaveAdmin {
         return mayManage(who) ? saves.protectedSaves() : List.of();
     }
 
+    public List<DamagedSave> damagedSaves(Optional<PlayerId> who) {
+        return mayManage(who) ? saves.damagedSaves() : List.of();
+    }
+
     public List<SaveCopy> copies(Optional<PlayerId> who) {
         return mayManage(who) ? saves.copies() : List.of();
     }
@@ -60,6 +65,10 @@ public final class SaveAdmin {
     public String describe(ProtectedSave save, String name, Translator tr) {
         return tr.t("controlcore.saves.protected_line", "save", name, "reason", tr.translate(save.reason()))
                 + players(save.players(), tr);
+    }
+
+    public String describe(DamagedSave save, String name, String keptAs, Translator tr) {
+        return tr.t("controlcore.saves.damaged_line", "save", name, "kept", keptAs) + players(save.players(), tr);
     }
 
     public String describe(SaveCopy copy, String name, Translator tr) {

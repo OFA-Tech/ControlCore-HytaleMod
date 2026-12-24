@@ -1,7 +1,9 @@
 package net.ofatech.controlcore.application.saves;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.UnaryOperator;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
@@ -23,6 +25,7 @@ final class StoredSave implements Save {
     private final SaveText saveText;
     private final Log log;
     private final Set<String> told;
+    private final List<String> damaged = new CopyOnWriteArrayList<>();
 
     private State state;
     private Text reason = Text.of("");
@@ -98,6 +101,11 @@ final class StoredSave implements Save {
     }
 
     record Problem(State state, Text reason) {}
+
+    /** Where every damaged one found since the server started was kept, also after new saves. */
+    List<String> damaged() {
+        return damaged;
+    }
 
     /** Whether writes are refused. A newer or failed save that somebody took away protects nothing any more. */
     synchronized boolean isProtected() {
@@ -209,6 +217,7 @@ final class StoredSave implements Save {
             return unreadable();
         }
         warn("was damaged. It was kept as " + kept.get() + " and the save starts empty");
+        damaged.add(kept.get());
         state = State.DAMAGED;
         return Optional.empty();
     }

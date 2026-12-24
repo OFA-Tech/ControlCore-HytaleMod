@@ -245,6 +245,10 @@ report. `/cc-diagnostics` does the same from chat or the console.
 **Saves** lists every save that is protected and not being kept, with the mod and the reason, and the copies made before a
 mod upgraded its saves. **Delete** (press twice) removes a copy for good. From chat or the console: `/cc-saves`.
 
+A damaged save is listed too, until the server restarts: it was kept under the name shown and the mod started with an
+empty one. A damaged player save is kept inside `players.json`, under the key shown. A mod's file and its copies are listed
+only after the mod has opened that file since the server started.
+
 Admins and players with `ofatech.controlcore.restart` also get a **Restart** row at the top: pick a countdown and press
 Restart twice; while it counts down it shows "Restarting in 0:42" and **Cancel restart**. The same button is in the
 restart banner when changes wait for a restart. The server only comes back if the host starts it again automatically,

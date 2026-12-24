@@ -13,6 +13,7 @@ import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
 import net.ofatech.controlcore.domain.ports.config.SaveFiles;
@@ -21,7 +22,6 @@ import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
-import net.ofatech.controlcore.domain.ports.config.UnwritableFiles;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.AccessLists;
 import net.ofatech.controlcore.domain.ports.game.Bans;
@@ -132,10 +132,8 @@ public final class HytalePlatform implements Platform {
         binder.bind(SaveFiles.class, new DiskSaveFiles(log));
         binder.bind(SaveText.class, new GsonSaveText());
         binder.bind(
-                UnwritableFiles.class,
-                () -> ownFiles.stream()
-                        .flatMap(file -> file.unwritable().stream())
-                        .toList());
+                OwnFiles.class,
+                () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());
         binder.bind(Log.class, log);
         binder.bind(RecentProblems.class, log);
         binder.bind(ServerHealth.class, new HytaleServerHealth());

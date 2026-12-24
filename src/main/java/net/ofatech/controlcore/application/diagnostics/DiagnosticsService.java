@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.mods.ModsEditor;
@@ -275,6 +276,10 @@ public final class DiagnosticsService {
         List<Line> lines = new ArrayList<>();
         for (ProtectedSave save : saves.protectedSaves(Optional.empty())) {
             lines.add(new Line(save.modId(), saves.describe(save, fileName(save.save()), tr), true));
+        }
+        for (DamagedSave save : saves.damagedSaves(Optional.empty())) {
+            lines.add(new Line(
+                    save.modId(), saves.describe(save, fileName(save.save()), fileName(save.keptAs()), tr), true));
         }
         if (lines.isEmpty()) {
             lines.add(line(tr, "saves", tr.t("controlcore.saves.all_kept"), false));

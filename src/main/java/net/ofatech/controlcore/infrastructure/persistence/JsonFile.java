@@ -9,6 +9,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 final class JsonFile {
@@ -21,6 +22,7 @@ final class JsonFile {
     private final String contents;
     private volatile boolean readOnly;
     private volatile boolean toldReadOnly;
+    private volatile Path keptAs;
 
     JsonFile(Path file, Log log, String contents) {
         this.file = file;
@@ -36,8 +38,10 @@ final class JsonFile {
         return !readOnly;
     }
 
-    Optional<Path> unwritable() {
-        return readOnly ? Optional.of(file) : Optional.empty();
+    Optional<OwnFiles.Problem> problem() {
+        return readOnly || keptAs != null
+                ? Optional.of(new OwnFiles.Problem(file, readOnly ? Optional.empty() : Optional.of(keptAs)))
+                : Optional.empty();
     }
 
     <T> Optional<T> read(Type type) {
@@ -71,7 +75,8 @@ final class JsonFile {
 
     private String moveAside() {
         try {
-            return "moved it to " + SafeFile.moveAside(file) + " and starting empty";
+            keptAs = SafeFile.moveAside(file);
+            return "moved it to " + keptAs + " and starting empty";
         } catch (IOException e) {
             readOnly = true;
             return "could not move it aside (" + e.getMessage() + "); starting empty, and changes to it are not saved"

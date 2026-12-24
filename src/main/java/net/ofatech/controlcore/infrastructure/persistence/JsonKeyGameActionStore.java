@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonKeyGameActionStore implements KeyGameActionStore, OwnFile {
@@ -16,8 +17,8 @@ public final class JsonKeyGameActionStore implements KeyGameActionStore, OwnFile
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

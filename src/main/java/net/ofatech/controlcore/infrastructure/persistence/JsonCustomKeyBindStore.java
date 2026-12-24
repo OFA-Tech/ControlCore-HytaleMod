@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonCustomKeyBindStore implements CustomKeyBindStore, OwnFile {
@@ -26,8 +27,8 @@ public final class JsonCustomKeyBindStore implements CustomKeyBindStore, OwnFile
     }
 
     @Override
-    public Optional<Path> unwritable() {
-        return file.unwritable();
+    public Optional<OwnFiles.Problem> problem() {
+        return file.problem();
     }
 
     @Override

@@ -18,6 +18,7 @@ interface SaveSlot {
 
     boolean copy(int version);
 
+    /** Where the damaged save is now, a file or a player data key, or empty if it could not be moved. */
     Optional<String> moveAside();
 
     record InFile(SaveFiles files, Path file) implements SaveSlot {
@@ -69,7 +70,7 @@ interface SaveSlot {
         public Optional<String> moveAside() {
             String kept = keep(PlayerDataService.DAMAGED + "1");
             data.remove(player, key);
-            return Optional.of("the player data key " + kept);
+            return Optional.of(kept);
         }
 
         private String keep(String prefix) {

@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.runtime;
 import com.google.auto.service.AutoService;
 import java.nio.file.Path;
 import java.util.List;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveCopy;
@@ -55,6 +56,11 @@ public final class SavesApiService implements SavesApi {
     @Override
     public List<ProtectedSave> protectedSaves() {
         return admin.protectedSaves(actor.who());
+    }
+
+    @Override
+    public List<DamagedSave> damagedSaves() {
+        return admin.damagedSaves(actor.who());
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.component.ModCommand;
@@ -30,7 +31,8 @@ public final class SavesCommand implements ModCommand {
     @Override
     public CommandSpec spec() {
         return CommandSpec.named("cc-saves")
-                .description("List the saves that are not being kept and the copies made before upgrades");
+                .description(
+                        "List the saves that are not being kept, the damaged ones and the copies made before upgrades");
     }
 
     @Override
@@ -42,8 +44,19 @@ public final class SavesCommand implements ModCommand {
         }
         List<String> lines = new ArrayList<>();
         List<ProtectedSave> blocked = saves.protectedSaves(who);
-        lines.add(tr.t(blocked.isEmpty() ? "controlcore.saves.all_kept" : "controlcore.saves.protected_header"));
-        blocked.forEach(save -> lines.add("- " + save.modId() + ": " + saves.describe(save, save.save(), tr)));
+        List<DamagedSave> damaged = saves.damagedSaves(who);
+        if (blocked.isEmpty() && damaged.isEmpty()) {
+            lines.add(tr.t("controlcore.saves.all_kept"));
+        }
+        if (!blocked.isEmpty()) {
+            lines.add(tr.t("controlcore.saves.protected_header"));
+            blocked.forEach(save -> lines.add("- " + save.modId() + ": " + saves.describe(save, save.save(), tr)));
+        }
+        if (!damaged.isEmpty()) {
+            lines.add(tr.t("controlcore.saves.damaged_header"));
+            damaged.forEach(save ->
+                    lines.add("- " + save.modId() + ": " + saves.describe(save, save.save(), save.keptAs(), tr)));
+        }
         List<SaveCopy> copies = saves.copies(who);
         if (!copies.isEmpty()) {
             lines.add(tr.t("controlcore.saves.copies_header"));

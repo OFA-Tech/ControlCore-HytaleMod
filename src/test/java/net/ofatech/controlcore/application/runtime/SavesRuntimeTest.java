@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.DamagedSave;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.ProtectedSave;
@@ -20,6 +21,7 @@ import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.command.Reply;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,7 @@ class SavesRuntimeTest extends RuntimeTestBase {
     private static final SaveFormat V2 =
             SaveFormat.version(2).upgrade(0, old -> "[1]").upgrade(1, old -> old);
     private static final String NEWER = "{\"saveVersion\":9,\"data\":{}}";
+    private static final String DAMAGED = "{\"a\":";
     private static final String OLD = "{\"saveVersion\":1,\"data\":{}}";
 
     @TempDir
@@ -73,7 +76,7 @@ class SavesRuntimeTest extends RuntimeTestBase {
 
     @Test
     void controlCoresOwnUnreadableFilesAreListed() {
-        platform.unwritableFiles.add(folder.resolve("SettingValues.json"));
+        platform.ownFileProblems.add(new OwnFiles.Problem(folder.resolve("SettingValues.json"), Optional.empty()));
 
         assertThat(saves.protectedSaves()).singleElement().satisfies(save -> {
             assertThat(save.modId()).isEqualTo("controlcore");
@@ -178,6 +181,74 @@ class SavesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aDamagedFileIsListedWithWhereItWentEvenAfterTheModSavedAgain() throws IOException {
+        file("groups.json", DAMAGED, V1);
+        saves.file("helixcore", folder.resolve("groups.json"), V1).write("{}");
+
+        assertThat(saves.damagedSaves()).singleElement().satisfies(save -> {
+            assertThat(save.modId()).isEqualTo("helixcore");
+            assertThat(save.save()).endsWith("/groups.json");
+            assertThat(save.keptAs()).doesNotContain("\\");
+            assertThat(Path.of(save.keptAs())).hasContent(DAMAGED);
+            assertThat(save.players()).isEmpty();
+        });
+        assertThat(saves.protectedSaves()).isEmpty();
+    }
+
+    @Test
+    void damagedPlayerSavesShareOneLineUntilThePlayersAreErased() {
+        PlayerId first = player("traits", DAMAGED);
+        PlayerId second = player("traits", DAMAGED);
+
+        assertThat(saves.damagedSaves()).singleElement().satisfies(save -> {
+            assertThat(save.modId()).isEqualTo("helixcore");
+            assertThat(save.save()).isEqualTo("traits");
+            assertThat(save.players()).containsExactlyInAnyOrder(first, second);
+            assertThat(platform.playerData.get(first, save.keptAs())).contains(DAMAGED);
+        });
+
+        ControlCoreApi.get().playerData().removeAll(first);
+
+        assertThat(saves.damagedSaves())
+                .singleElement()
+                .satisfies(save -> assertThat(save.players()).containsExactly(second));
+    }
+
+    @Test
+    void controlCoresOwnDamagedFilesAreListedAsDamagedOnly() {
+        platform.ownFileProblems.add(new OwnFiles.Problem(
+                folder.resolve("players.json"), Optional.of(folder.resolve("players.json.broken-1"))));
+
+        assertThat(saves.damagedSaves())
+                .singleElement()
+                .extracting(DamagedSave::modId)
+                .isEqualTo("controlcore");
+        assertThat(saves.protectedSaves()).isEmpty();
+    }
+
+    @Test
+    void adminsSeeADamagedSaveInTheCommandTheHealthPageAndTheReport() throws IOException {
+        file("groups.json", DAMAGED, V1);
+        String kept = saves.damagedSaves().getFirst().keptAs();
+
+        assertThat(reply("cc-saves", Map.of())).contains(kept).doesNotContain("Every save is being kept");
+        HealthApi.Section section = ControlCoreApi.get().health().sections().stream()
+                .filter(one -> one.title().equals("Saves"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(section.lines()).singleElement().satisfies(line -> {
+            assertThat(line.value()).contains("groups.json").contains("groups.json.broken-");
+            assertThat(line.warning()).isTrue();
+        });
+        reply("cc-diagnostics", Map.of());
+        assertThat(platform.reports.files.values().iterator().next()).contains("groups.json.broken-");
+
+        platform.deniedNodes.add("settings");
+        platform.deniedNodes.add("admin");
+        assertThat(saves.actingFor(admin.id()).damagedSaves()).isEmpty();
+    }
+
+    @Test
     void theCommandListsBothAndSaysWhenThereIsNothing() throws IOException {
         assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
 
@@ -221,10 +292,11 @@ class SavesRuntimeTest extends RuntimeTestBase {
                 .read();
     }
 
-    private void player(String key, String text) {
+    private PlayerId player(String key, String text) {
         PlayerId player = PlayerId.of(UUID.randomUUID());
         ControlCoreApi.get().playerData().put(player, "helixcore", key, text);
         saves.player(player, "helixcore", key, V2).read();
+        return player;
     }
 
     private Result<Reply> run(String command, Map<String, Object> args) {
