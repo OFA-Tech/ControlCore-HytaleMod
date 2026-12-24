@@ -264,14 +264,20 @@ public final class ClaimService {
 
     public Result<Claim> transfer(String claimId, PlayerId newOwner, Optional<PlayerId> who) {
         Guard.notNull(newOwner, "newOwner");
-        return edit(
-                claimId,
-                who,
-                (now, claim) -> mayManage(who) ? Result.success(claim.ownedBy(Optional.of(newOwner))) : forbidden());
+        return edit(claimId, who, (now, claim) -> {
+            if (!mayManage(who)) {
+                return forbidden();
+            }
+            keepBefore(now, claim, who);
+            return Result.success(claim.ownedBy(Optional.of(newOwner)));
+        });
     }
 
     public Result<Void> delete(String claimId, Optional<PlayerId> who) {
-        return change(now -> owned(now, claimId, who).map(claim -> deleted(now, claim)));
+        return change(now -> owned(now, claimId, who).map(claim -> {
+            keepBefore(now, claim, who);
+            return deleted(now, claim);
+        }));
     }
 
     public int limit(PlayerId player, Optional<PlayerId> who) {
@@ -317,6 +323,10 @@ public final class ClaimService {
             }
             return Result.success();
         });
+    }
+
+    public boolean adminMode(PlayerId admin) {
+        return adminMode.contains(admin);
     }
 
     void joined(PlayerId player) {
@@ -607,6 +617,15 @@ public final class ClaimService {
         } catch (RuntimeException e) {
             log.error("Could not understand " + from, e);
             return Optional.empty();
+        }
+    }
+
+    // shortcut: one copy, of the file before the latest such change; keep more if admins ask to go further back
+    private void keepBefore(ClaimsState now, Claim claim, Optional<PlayerId> who) {
+        if (who.isPresent() && !claim.owner().equals(who)) {
+            files.write(
+                    file.path().resolveSibling(file.path().getFileName() + ".before-admin"),
+                    saveText.wrap(VERSION, file.write(now.land())));
         }
     }
 

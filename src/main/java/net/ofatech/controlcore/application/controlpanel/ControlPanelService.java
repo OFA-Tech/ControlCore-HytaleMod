@@ -194,10 +194,11 @@ public final class ControlPanelService implements ControlPanelApi {
         return hub.open(pageId).closed() ? Optional.empty() : Optional.of(ControlPanelTab.MOD_HUB);
     }
 
-    // Home and "last page used" are about the hub. A command for one part of it opens that part.
+    // Home, Land and "last page used" are about the hub. A command for one part of it opens that part.
     private ControlPanelTab ownPage(PlayerId player, List<ControlPanelTab> pages) {
-        List<ControlPanelTab> own =
-                pages.stream().filter(page -> page != ControlPanelTab.HOME).toList();
+        List<ControlPanelTab> own = pages.stream()
+                .filter(page -> page != ControlPanelTab.HOME && page != ControlPanelTab.LAND)
+                .toList();
         ControlPanelTab saved = settings.startTab(player);
         if (own.contains(saved)) {
             return saved;
@@ -257,7 +258,9 @@ public final class ControlPanelService implements ControlPanelApi {
         ControlPanelContent content = content(player, focus);
         Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
                 .flatMap(page -> {
-                    if (page == ControlPanelTab.HOME || page == ControlPanelTab.MATERIALS) {
+                    if (page == ControlPanelTab.HOME
+                            || page == ControlPanelTab.MATERIALS
+                            || page == ControlPanelTab.LAND) {
                         content.hub().open(HubMenu.id(page));
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));

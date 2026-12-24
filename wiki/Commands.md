@@ -241,6 +241,27 @@ Backups need `ofatech.controlcore.backups`, restarts `ofatech.controlcore.restar
 | `/cc-saves` | admins | list the saves that are not being kept, with the reason, the damaged ones with where they were kept, and the copies made before upgrades |
 | `/cc-save-copy-delete <id> confirm` | admins | delete one of those copies; `/cc-saves` shows the id |
 
+## Land
+
+A chunk is 32 x 32 blocks. The Land page does the same as these commands. A claim does **not** protect against fighting,
+creatures, items on the ground, fire, flowing liquids or falling blocks.
+
+| Command | Who | What it does |
+|---|---|---|
+| `/cc-claim [--name=<name>] [--server=true]` | any player; `--server` admins | claim the chunk you stand in, e.g. `/cc-claim --name=base`. Without a name it grows your claim that touches it |
+| `/cc-unclaim [--confirm=confirm]` | any player | give up the chunk you stand in; with the last one the claim goes |
+| `/cc-claim-here` | any player | whose land this is |
+| `/cc-claims [--all=true] [--search=<text>]` | any player; `--all` admins | your claims with the blocks each chunk covers |
+| `/cc-claim-name <claim> <name>` | owner or admin | rename a claim |
+| `/cc-claim-trust <claim> <player> <level>` | owner or admin | let a player `use` or `build` |
+| `/cc-claim-untrust <claim> <player>` | owner or admin | take that back |
+| `/cc-claim-open <claim> <open>` | owner or admin | let everybody use its blocks, e.g. `/cc-claim-open base true` |
+| `/cc-claim-delete <claim> [--confirm=confirm]` | owner or admin | delete the claim |
+| `/cc-claim-give <claim> <player> [--confirm=confirm]` | admins | move a claim to another owner |
+| `/cc-claim-limit <player> [--chunks=<number>]` | admins | a player's chunk limit; without a number, the normal one |
+| `/cc-claim-admin <on>` | admins | work in others' claims until you leave |
+| `/cc-claims-accept [--confirm=confirm]` | admins | after claims.json could not be read, go on with what is left |
+
 ## Key binds
 
 | Command | Who | Does |

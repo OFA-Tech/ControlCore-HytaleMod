@@ -237,7 +237,8 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             return;
         }
         Store<EntityStore> store = ref.getStore();
-        store.getExternalData().getWorld().execute(() -> {
+        World world = store.getExternalData().getWorld();
+        Runnable task = () -> {
             try {
                 if (!ref.isValid()) {
                     done.complete(whenMissing);
@@ -248,6 +249,11 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
                 log.error("Could not " + doing + " " + playerRef.getUsername(), e);
                 done.complete(whenMissing);
             }
-        });
+        };
+        if (world.isInThread()) {
+            task.run();
+        } else {
+            world.execute(task);
+        }
     }
 }

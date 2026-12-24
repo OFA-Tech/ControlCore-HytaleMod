@@ -11,7 +11,11 @@ API 2.10.0, additions only.
   History.
 - **Strangers can't change claimed land by hand:** breaking, placing and using blocks in a claim is stopped.
 - **Block changes for machines, powers and weather** (`blockChanges()`): claims, the admin's settings and other mods are
-  asked first, with a limit per tick. There is no page or command for claims yet.
+  asked first, with a limit per tick.
+- **Land page and claim commands:** players claim chunks, name them and trust friends from the new Land page or with
+  `/cc-claim` and its neighbours. Admins see every claim, move one to another owner, set limits and can switch player
+  claims off. Before an admin changes another player's claim in a way that loses something, the file is copied to
+  `claims.json.before-admin`.
 
 ## Unreleased: 0.25.0
 
