@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.event.events.BootEvent;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.ofatech.controlcore.domain.model.material.MaterialForm;
 import net.ofatech.controlcore.domain.ports.game.GameItems;
@@ -52,17 +53,43 @@ public final class HytaleGameItems implements GameItems {
     }
 
     private void mark(Collection<Item> items, Function<String, Optional<MaterialForm>> formOf) {
-        try {
-            for (Item item : items) {
-                Optional<MaterialForm> form = formOf.apply(item.getId());
-                if (form.isPresent() && item.getData() != null) {
-                    String value = form.get().materialId() + "/" + form.get().form();
-                    item.getData().putTags(Map.of(TAG, new String[] {value}));
-                    item.invalidatePacketCache();
+        markEach(
+                items,
+                Item::getId,
+                item -> {
+                    Optional<MaterialForm> form = formOf.apply(item.getId());
+                    if (form.isPresent() && item.getData() != null) {
+                        String value =
+                                form.get().materialId() + "/" + form.get().form();
+                        item.getData().putTags(Map.of(TAG, new String[] {value}));
+                        item.invalidatePacketCache();
+                    }
+                },
+                log);
+    }
+
+    static <T> void markEach(Collection<T> items, Function<T, String> idOf, Consumer<T> mark, Log log) {
+        int failed = 0;
+        String firstId = "";
+        Throwable first = null;
+        for (T item : items) {
+            String id = "(unknown id)";
+            try {
+                id = idOf.apply(item);
+                mark.accept(item);
+            } catch (RuntimeException | LinkageError e) {
+                failed++;
+                if (first == null) {
+                    firstId = id;
+                    first = e;
                 }
             }
-        } catch (RuntimeException | LinkageError e) {
-            log.error("Could not mark Hytale's items with their material, so recipes cannot ask for one", e);
+        }
+        if (first != null) {
+            log.error(
+                    "Could not mark " + failed + " of Hytale's items with their material, so recipes cannot ask for"
+                            + " them; the first is " + firstId,
+                    first);
         }
     }
 }
