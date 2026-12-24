@@ -114,23 +114,28 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aStartAfterACrashPutsEverythingBack() {
-        platform.load.view = 8;
-        platform.load.spawning.put("default", false);
-        platform.slowdown.state = new SlowdownState(12, 8, 10, List.of("default"));
-        FakePlatform server = new FakePlatform();
-        server.load = platform.load;
-        server.slowdown = platform.slowdown;
-        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
-
-        runtime.shutdown();
-        platform.load.view = 8;
-        platform.load.spawning.put("default", false);
-        platform.slowdown.state = new SlowdownState(12, 8, 10, List.of("default"));
-        next.setup();
-        next.start();
+        FakePlatform server = startAfterACrash(8);
 
         assertThat(server.load.view).isEqualTo(12);
         assertThat(server.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void aStopBetweenWritingItDownAndChangingItStillRestoresTheOldValue() {
+        assertThat(startAfterACrash(10).load.view).isEqualTo(12);
+    }
+
+    /** The record says 10 was being lowered to 8, from 12. */
+    private FakePlatform startAfterACrash(int view) {
+        runtime.shutdown();
+        FakePlatform server = new FakePlatform();
+        server.load.view = view;
+        server.load.spawning.put("default", false);
+        server.slowdown.state = new SlowdownState(12, 8, 10, List.of("default"));
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        next.setup();
+        next.start();
+        return server;
     }
 
     @Test
@@ -150,16 +155,6 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         server.scheduler.runAll();
 
         assertThat(server.load.spawning).containsEntry("default", true);
-    }
-
-    @Test
-    void aStopBetweenWritingItDownAndChangingItStillRestoresTheOldValue() {
-        lag();
-        platform.slowdown.state = new SlowdownState(12, 8, 10, List.of());
-
-        runtime.shutdown();
-
-        assertThat(platform.load.view).isEqualTo(12);
     }
 
     @Test
