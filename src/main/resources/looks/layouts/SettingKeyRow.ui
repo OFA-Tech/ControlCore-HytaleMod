@@ -15,7 +15,7 @@ Group {
     }
 
     Label #Label {
-      Anchor: (Width: 230, Right: 10);
+      Anchor: (Width: 200, Right: 10);
       Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
     }
 
@@ -34,12 +34,6 @@ Group {
 
     Group {
       FlexWeight: 1;
-    }
-
-    $C.@SmallTertiaryTextButton #Undo {
-      @Text = %controlcore.ui.undo;
-      Anchor: (Width: 110, Height: 32, Left: 6);
-      Visible: false;
     }
 
     $C.@SmallTertiaryTextButton #Reset {
@@ -82,6 +76,12 @@ Group {
         @Text = %controlcore.ui.remove;
         Anchor: (Width: 106, Height: 28, Left: 6);
       }
+    }
+
+    $C.@SmallTertiaryTextButton #Undo {
+      @Text = %controlcore.ui.undo;
+      Anchor: (Width: 110, Height: 28, Left: 6);
+      Visible: false;
     }
 
     $C.@SmallTertiaryTextButton #History {

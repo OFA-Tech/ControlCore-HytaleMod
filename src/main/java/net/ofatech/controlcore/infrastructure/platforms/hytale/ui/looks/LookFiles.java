@@ -20,6 +20,7 @@ final class LookFiles {
             "HistoryRow.ui",
             "KeyCapture.ui",
             "KeyProbe.ui",
+            "MenuEntry.ui",
             "ModDepRow.ui",
             "ModRow.ui",
             "Overlay.ui",

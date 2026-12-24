@@ -23,7 +23,6 @@ final class ServerScope {
 
     private static final String SERVER_MODE_CONFIG = "ServerMode:Config";
     private static final String SERVER_MODE_WORLDS = "ServerMode:Worlds";
-    private static final String SERVER_MODE_PLAYERS = "ServerMode:Players";
     private static final String SERVER_MODE_BACKUPS = "ServerMode:Backups";
     private static final String SERVER_WORLD = "ServerWorld";
 
@@ -47,25 +46,21 @@ final class ServerScope {
     private final Look look;
     private final Map<PanelSection, SettingsSection> sections;
     private final List<String> worlds;
-    private final boolean hasPlayers;
     private final boolean hasBackups;
     private final Host host;
     private String world;
     private boolean showingWorlds;
-    private boolean showingPlayers;
     private boolean showingBackups;
 
     ServerScope(
             Look look,
             Map<PanelSection, SettingsSection> sections,
             List<String> worlds,
-            boolean hasPlayers,
             boolean hasBackups,
             Host host) {
         this.look = look;
         this.sections = sections;
         this.worlds = worlds;
-        this.hasPlayers = hasPlayers;
         this.hasBackups = hasBackups;
         this.host = host;
         this.world = worlds.contains("default")
@@ -73,20 +68,15 @@ final class ServerScope {
                 : worlds.stream().findFirst().orElse("");
     }
 
-    boolean showingPlayers() {
-        return showingPlayers;
-    }
-
     boolean showingRows() {
-        return !showingPlayers && !showingBackups;
+        return !showingBackups;
     }
 
     void build(UICommandBuilder commands, UIEventBuilder events) {
         commands.set(
                 "#ServerModeButtons.Visible",
-                sections.containsKey(PanelSection.SERVER_CONFIG) && (!worlds.isEmpty() || hasPlayers || hasBackups));
+                sections.containsKey(PanelSection.SERVER_CONFIG) && (!worlds.isEmpty() || hasBackups));
         commands.set("#ServerModeWorlds.Visible", !worlds.isEmpty());
-        commands.set("#ServerModePlayers.Visible", hasPlayers);
         commands.set("#ServerModeBackups.Visible", hasBackups);
         commands.set(
                 "#ServerWorld.Entries",
@@ -94,13 +84,9 @@ final class ServerScope {
                         .map(name -> new DropdownEntryInfo(LocalizableString.fromString(name), name))
                         .toList());
         commands.set("#ServerWorld.Value", world);
-        if (!worlds.isEmpty() || hasPlayers || hasBackups) {
+        if (!worlds.isEmpty() || hasBackups) {
             commands.setObject("#ServerList.Anchor", ControlPanelPage.height(540));
         }
-        events.addEventBinding(
-                CustomUIEventBindingType.Activating,
-                "#ServerModePlayers",
-                EventData.of(PanelAction.KEY, SERVER_MODE_PLAYERS));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating,
                 "#ServerModeBackups",
@@ -121,12 +107,10 @@ final class ServerScope {
     }
 
     private void show(UICommandBuilder commands) {
-        boolean config = !showingWorlds && !showingPlayers && !showingBackups;
+        boolean config = !showingWorlds && !showingBackups;
         commands.set("#ServerModeConfig.Style", Value.ref(look.kit(), config ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set(
                 "#ServerModeWorlds.Style", Value.ref(look.kit(), showingWorlds ? "SegmentOnStyle" : "SegmentStyle"));
-        commands.set(
-                "#ServerModePlayers.Style", Value.ref(look.kit(), showingPlayers ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set(
                 "#ServerModeBackups.Style", Value.ref(look.kit(), showingBackups ? "SegmentOnStyle" : "SegmentStyle"));
         commands.set("#ServerWorld.Visible", showingWorlds);
@@ -134,17 +118,12 @@ final class ServerScope {
         commands.set("#WorldsIntro.Visible", showingWorlds);
         commands.set("#ServerRows.Visible", showingRows());
         commands.set("#BackupsPanel.Visible", showingBackups);
-        commands.set("#PlayersPanel.Visible", showingPlayers);
     }
 
     boolean handle(PanelAction action) {
         String name = action.name();
-        if (SERVER_MODE_CONFIG.equals(name)
-                || SERVER_MODE_WORLDS.equals(name)
-                || SERVER_MODE_PLAYERS.equals(name)
-                || SERVER_MODE_BACKUPS.equals(name)) {
+        if (SERVER_MODE_CONFIG.equals(name) || SERVER_MODE_WORLDS.equals(name) || SERVER_MODE_BACKUPS.equals(name)) {
             showingWorlds = SERVER_MODE_WORLDS.equals(name) && !worlds.isEmpty();
-            showingPlayers = SERVER_MODE_PLAYERS.equals(name) && hasPlayers;
             showingBackups = SERVER_MODE_BACKUPS.equals(name) && hasBackups;
             refresh();
         } else if (SERVER_WORLD.equals(name)) {

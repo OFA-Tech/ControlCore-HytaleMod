@@ -68,165 +68,20 @@ $C.@PageOverlay {
           }
       }
 
-      Group #TabButtons {
+      Group #Main {
         LayoutMode: Left;
-        Anchor: (Height: 38);
-        Padding: (Horizontal: 16);
+        FlexWeight: 1;
 
-          Group #ServerTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #ServerTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #ServerTabButton {
-              Text: %controlcore.ui.tabs.serverConfigs;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #SettingsTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #SettingsTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #SettingsTabButton {
-              Text: %controlcore.ui.tabs.modSettings;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #PlayerTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #PlayerTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #PlayerTabButton {
-              Text: %controlcore.ui.tabs.playerPrefs;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #KeymapTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #KeymapTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #KeymapTabButton {
-              Text: %controlcore.ui.tabs.keymaps;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #ModsTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #ModsTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #ModsTabButton {
-              Text: %controlcore.ui.tabs.mods;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #PermissionsTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #PermissionsTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #PermissionsTabButton {
-              Text: %controlcore.ui.tabs.permissions;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-
-          Group #HistoryTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #HistoryTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #HistoryTabButton {
-              Text: %controlcore.ui.tabs.history;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-        Group #HealthTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139, Right: 4);
-
-            Group #HealthTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #HealthTabButton {
-              Text: %controlcore.ui.tabs.health;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-        Group #AutomationTabSlot {
-            LayoutMode: Top;
-            Anchor: (Width: 139);
-
-            Group #AutomationTabEdge {
-              Anchor: (Height: 3);
-              Background: $K.@Accent;
-              Visible: false;
-            }
-
-            TextButton #AutomationTabButton {
-              Text: %controlcore.ui.tabs.automation;
-              Style: $K.@TabStyle;
-              Anchor: (Height: 35);
-            }
-          }
-      }
+        Group #Menu {
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          Anchor: (Width: 170);
+          Padding: (Top: 10);
+        }
 
       Group #Body {
         LayoutMode: Top;
+        FlexWeight: 1;
         Background: $K.@Body;
         Padding: (Full: 16);
 
@@ -253,12 +108,6 @@ $C.@PageOverlay {
 
               TextButton #ServerModeWorlds {
                 Text: %controlcore.ui.server.modeWorlds;
-                Style: $K.@SegmentStyle;
-                Anchor: (Width: 180, Right: 2);
-              }
-
-              TextButton #ServerModePlayers {
-                Text: %controlcore.ui.server.modePlayers;
                 Style: $K.@SegmentStyle;
                 Anchor: (Width: 180, Right: 2);
               }
@@ -328,228 +177,6 @@ $C.@PageOverlay {
             }
             }
 
-            Group #PlayersPanel {
-              LayoutMode: Top;
-              Visible: false;
-
-              Label {
-                Text: %controlcore.ui.players.intro;
-                Style: $K.@NoteStyle;
-                Anchor: (Bottom: 8);
-              }
-
-              Group #PlayerActionForm {
-                LayoutMode: Top;
-                Visible: false;
-                Anchor: (Bottom: 10);
-                Background: $K.@Inset;
-                Padding: (Full: 10);
-
-                Group {
-                  LayoutMode: Left;
-                  Anchor: (Height: 30, Bottom: 6);
-
-                  Label {
-                    Text: %controlcore.ui.players.actionTitle;
-                    Style: $K.@SubsectionTitleStyle;
-                    FlexWeight: 1;
-                  }
-
-                  $C.@SmallTertiaryTextButton #PlayerActionClose {
-                    @Text = %controlcore.ui.players.closeForm;
-                    Anchor: (Width: 150, Height: 30);
-                  }
-                }
-
-                Group {
-                  LayoutMode: Left;
-                  Anchor: (Height: 38);
-
-                  $C.@DropdownBox #PlayerActionKind {
-                    Anchor: (Width: 230, Right: 6);
-                  }
-
-                  $C.@DropdownBox #PlayerActionGroup {
-                    Visible: false;
-                    Anchor: (Width: 180, Right: 6);
-                  }
-
-                  $C.@TextField #PlayerActionPlayer {
-                    Anchor: (Width: 220, Right: 6);
-                  }
-
-                  $C.@TextField #PlayerActionNode {
-                    Visible: false;
-                    FlexWeight: 1;
-                  }
-
-                  $C.@DropdownBox #PlayerActionLength {
-                    Anchor: (Width: 170, Right: 6);
-                  }
-
-                  $C.@TextField #PlayerActionReason {
-                    FlexWeight: 1;
-                  }
-
-                  $C.@SmallSecondaryTextButton #PlayerActionApply {
-                    @Text = %controlcore.ui.players.apply;
-                    Anchor: (Width: 130, Height: 34, Left: 6);
-                  }
-                }
-
-                Label #PlayerActionNote {
-                  Visible: false;
-                  Style: (...$K.@NoteStyle, Wrap: true);
-                  Anchor: (Top: 6);
-                }
-              }
-
-              Group #PlayerFilterRow {
-                LayoutMode: Left;
-                Anchor: (Height: 34, Bottom: 8);
-
-                $C.@DropdownBox #PlayerFilter {
-                  Anchor: (Width: 200, Right: 6);
-                }
-
-                $C.@TextField #PlayersSearch {
-                  FlexWeight: 1;
-                }
-
-                Label #PlayerCount {
-                  Style: $K.@CountStyle;
-                  Anchor: (Width: 110, Left: 10);
-                }
-
-                $C.@SmallTertiaryTextButton #PlayerChat {
-                  @Text = %controlcore.ui.players.recentChat;
-                  Anchor: (Width: 150, Height: 32, Left: 6);
-                }
-
-                $C.@SmallSecondaryTextButton #PlayerActionNew {
-                  @Text = %controlcore.ui.players.newAction;
-                  Anchor: (Width: 210, Height: 32, Left: 6);
-                }
-              }
-
-              Group #WhitelistRequiredRow {
-                LayoutMode: Left;
-                Visible: false;
-                Anchor: (Height: 34, Bottom: 8);
-                Background: $K.@Banner;
-                Padding: (Horizontal: 10);
-
-                Label #WhitelistRequiredText {
-                  Style: $K.@BannerStyle;
-                  FlexWeight: 1;
-                }
-
-                $C.@SmallSecondaryTextButton #WhitelistRequiredToggle {
-                  @Text = %controlcore.ui.players.whitelistRequire;
-                  Anchor: (Width: 190, Height: 30, Left: 6);
-                }
-              }
-
-              Group #MaintenanceRow {
-                LayoutMode: Top;
-                Visible: false;
-                Anchor: (Height: 80, Bottom: 8);
-                Background: $K.@Banner;
-                Padding: (Left: 10, Right: 10, Top: 4);
-
-                Group {
-                  LayoutMode: Left;
-                  Anchor: (Height: 32, Bottom: 4);
-
-                  Label #MaintenanceText {
-                    Style: $K.@BannerStyle;
-                    FlexWeight: 1;
-                  }
-
-                  $C.@SmallSecondaryTextButton #MaintenanceToggle {
-                    @Text = %controlcore.ui.maintenance.turnOn;
-                    Anchor: (Width: 230, Height: 30, Left: 6);
-                  }
-                }
-
-                Group {
-                  LayoutMode: Left;
-                  Anchor: (Height: 34);
-
-                  Label {
-                    Text: %controlcore.ui.maintenance.kickMessage;
-                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
-                    Anchor: (Width: 120, Right: 6);
-                  }
-
-                  $C.@TextField #MaintenanceMessage {
-                    FlexWeight: 1;
-                    Anchor: (Right: 10);
-                  }
-
-                  Label {
-                    Text: %controlcore.ui.maintenance.motd;
-                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
-                    Anchor: (Width: 50, Right: 6);
-                  }
-
-                  $C.@TextField #MaintenanceMotd {
-                    FlexWeight: 1;
-                  }
-
-                  Label {
-                    Text: %controlcore.ui.maintenance.offAfter;
-                    Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
-                    Anchor: (Width: 100, Left: 10, Right: 6);
-                  }
-
-                  $C.@DropdownBox #MaintenanceOffAfter {
-                    Anchor: (Width: 220);
-                  }
-                }
-              }
-
-              Label #PlayerListEmpty {
-                Text: %controlcore.ui.players.empty;
-                Style: $K.@NoteStyle;
-                Visible: false;
-              }
-
-              Group #PlayersRows {
-                LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
-                Anchor: (Height: 400);
-                Padding: (Right: 10);
-              }
-
-              Group #PlayerDetails {
-                LayoutMode: Top;
-                Visible: false;
-
-                Group {
-                  LayoutMode: Left;
-                  Anchor: (Height: 34, Bottom: 8);
-
-                  $C.@SmallTertiaryTextButton #PlayerDetailsBack {
-                    @Text = %controlcore.ui.players.back;
-                    Anchor: (Width: 120, Height: 32);
-                  }
-
-                  Label #PlayerDetailsTitle {
-                    Style: (...$K.@SubsectionTitleStyle, FontSize: 15, VerticalAlignment: Center);
-                    Anchor: (Left: 12);
-                    FlexWeight: 1;
-                  }
-                }
-
-                Group #PlayerDetailsBody {
-                  LayoutMode: TopScrolling;
-                  ScrollbarStyle: $C.@DefaultScrollbarStyle;
-                  Anchor: (Height: 470);
-                  Padding: (Right: 10);
-                }
-              }
-            }
             Group #BackupsPanel {
               LayoutMode: Top;
               Visible: false;
@@ -636,6 +263,229 @@ $C.@PageOverlay {
                 LayoutMode: TopScrolling;
                 ScrollbarStyle: $C.@DefaultScrollbarStyle;
                 Anchor: (Height: 380);
+                Padding: (Right: 10);
+              }
+            }
+          }
+
+          Group #PlayersPanel {
+            LayoutMode: Top;
+            Visible: false;
+
+            Label {
+              Text: %controlcore.ui.players.intro;
+              Style: $K.@NoteStyle;
+              Anchor: (Bottom: 8);
+            }
+
+            Group #PlayerActionForm {
+              LayoutMode: Top;
+              Visible: false;
+              Anchor: (Bottom: 10);
+              Background: $K.@Inset;
+              Padding: (Full: 10);
+
+              Group {
+                LayoutMode: Left;
+                Anchor: (Height: 30, Bottom: 6);
+
+                Label {
+                  Text: %controlcore.ui.players.actionTitle;
+                  Style: $K.@SubsectionTitleStyle;
+                  FlexWeight: 1;
+                }
+
+                $C.@SmallTertiaryTextButton #PlayerActionClose {
+                  @Text = %controlcore.ui.players.closeForm;
+                  Anchor: (Width: 150, Height: 30);
+                }
+              }
+
+              Group {
+                LayoutMode: Left;
+                Anchor: (Height: 38);
+
+                $C.@DropdownBox #PlayerActionKind {
+                  Anchor: (Width: 230, Right: 6);
+                }
+
+                $C.@DropdownBox #PlayerActionGroup {
+                  Visible: false;
+                  Anchor: (Width: 180, Right: 6);
+                }
+
+                $C.@TextField #PlayerActionPlayer {
+                  Anchor: (Width: 220, Right: 6);
+                }
+
+                $C.@TextField #PlayerActionNode {
+                  Visible: false;
+                  FlexWeight: 1;
+                }
+
+                $C.@DropdownBox #PlayerActionLength {
+                  Anchor: (Width: 170, Right: 6);
+                }
+
+                $C.@TextField #PlayerActionReason {
+                  FlexWeight: 1;
+                }
+
+                $C.@SmallSecondaryTextButton #PlayerActionApply {
+                  @Text = %controlcore.ui.players.apply;
+                  Anchor: (Width: 130, Height: 34, Left: 6);
+                }
+              }
+
+              Label #PlayerActionNote {
+                Visible: false;
+                Style: (...$K.@NoteStyle, Wrap: true);
+                Anchor: (Top: 6);
+              }
+            }
+
+            Group #PlayerFilterRow {
+              LayoutMode: Left;
+              Anchor: (Height: 34, Bottom: 8);
+
+              $C.@DropdownBox #PlayerFilter {
+                Anchor: (Width: 200, Right: 6);
+              }
+
+              $C.@TextField #PlayersSearch {
+                FlexWeight: 1;
+              }
+
+              Label #PlayerCount {
+                Style: $K.@CountStyle;
+                Anchor: (Width: 110, Left: 10);
+              }
+
+              $C.@SmallTertiaryTextButton #PlayerChat {
+                @Text = %controlcore.ui.players.recentChat;
+                Anchor: (Width: 150, Height: 32, Left: 6);
+              }
+
+              $C.@SmallSecondaryTextButton #PlayerActionNew {
+                @Text = %controlcore.ui.players.newAction;
+                Anchor: (Width: 210, Height: 32, Left: 6);
+              }
+            }
+
+            Group #WhitelistRequiredRow {
+              LayoutMode: Left;
+              Visible: false;
+              Anchor: (Height: 34, Bottom: 8);
+              Background: $K.@Banner;
+              Padding: (Horizontal: 10);
+
+              Label #WhitelistRequiredText {
+                Style: $K.@BannerStyle;
+                FlexWeight: 1;
+              }
+
+              $C.@SmallSecondaryTextButton #WhitelistRequiredToggle {
+                @Text = %controlcore.ui.players.whitelistRequire;
+                Anchor: (Width: 190, Height: 30, Left: 6);
+              }
+            }
+
+            Group #MaintenanceRow {
+              LayoutMode: Top;
+              Visible: false;
+              Anchor: (Height: 80, Bottom: 8);
+              Background: $K.@Banner;
+              Padding: (Left: 10, Right: 10, Top: 4);
+
+              Group {
+                LayoutMode: Left;
+                Anchor: (Height: 32, Bottom: 4);
+
+                Label #MaintenanceText {
+                  Style: $K.@BannerStyle;
+                  FlexWeight: 1;
+                }
+
+                $C.@SmallSecondaryTextButton #MaintenanceToggle {
+                  @Text = %controlcore.ui.maintenance.turnOn;
+                  Anchor: (Width: 230, Height: 30, Left: 6);
+                }
+              }
+
+              Group {
+                LayoutMode: Left;
+                Anchor: (Height: 34);
+
+                Label {
+                  Text: %controlcore.ui.maintenance.kickMessage;
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                  Anchor: (Width: 120, Right: 6);
+                }
+
+                $C.@TextField #MaintenanceMessage {
+                  FlexWeight: 1;
+                  Anchor: (Right: 10);
+                }
+
+                Label {
+                  Text: %controlcore.ui.maintenance.motd;
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                  Anchor: (Width: 50, Right: 6);
+                }
+
+                $C.@TextField #MaintenanceMotd {
+                  FlexWeight: 1;
+                }
+
+                Label {
+                  Text: %controlcore.ui.maintenance.offAfter;
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center, Wrap: false);
+                  Anchor: (Width: 100, Left: 10, Right: 6);
+                }
+
+                $C.@DropdownBox #MaintenanceOffAfter {
+                  Anchor: (Width: 220);
+                }
+              }
+            }
+
+            Label #PlayerListEmpty {
+              Text: %controlcore.ui.players.empty;
+              Style: $K.@NoteStyle;
+              Visible: false;
+            }
+
+            Group #PlayersRows {
+              LayoutMode: TopScrolling;
+              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              Anchor: (Height: 400);
+              Padding: (Right: 10);
+            }
+
+            Group #PlayerDetails {
+              LayoutMode: Top;
+              Visible: false;
+
+              Group {
+                LayoutMode: Left;
+                Anchor: (Height: 34, Bottom: 8);
+
+                $C.@SmallTertiaryTextButton #PlayerDetailsBack {
+                  @Text = %controlcore.ui.players.back;
+                  Anchor: (Width: 120, Height: 32);
+                }
+
+                Label #PlayerDetailsTitle {
+                  Style: (...$K.@SubsectionTitleStyle, FontSize: 15, VerticalAlignment: Center);
+                  Anchor: (Left: 12);
+                  FlexWeight: 1;
+                }
+              }
+
+              Group #PlayerDetailsBody {
+                LayoutMode: TopScrolling;
+                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                Anchor: (Height: 548);
                 Padding: (Right: 10);
               }
             }
@@ -1383,6 +1233,12 @@ $C.@PageOverlay {
                     Style: (...$K.@NoteStyle, VerticalAlignment: Center);
                     Anchor: (Height: 26, Width: 120, Right: 6);
                   }
+                }
+
+                Group {
+                  LayoutMode: Left;
+                  Anchor: (Height: 30);
+
                   $C.@CheckBox #SnapPartPermissions {
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
@@ -1693,7 +1549,7 @@ $C.@PageOverlay {
                 Label {
                   Text: %controlcore.ui.announce.minutes;
                   Style: (...$K.@NoteStyle, VerticalAlignment: Center);
-                  Anchor: (Width: 80);
+                  Anchor: (Width: 70);
                 }
 
                 Label {
@@ -2131,9 +1987,6 @@ $C.@PageOverlay {
           }
         }
       }
-
-      Group {
-        FlexWeight: 1;
       }
 
       Group {

@@ -178,13 +178,13 @@ Group {
 
       Label {
         Text: %controlcore.death.key.deathitemslost;
-        Anchor: (Width: 150, Right: 8);
+        Anchor: (Width: 130, Right: 8);
         Style: @FieldStyle;
       }
 
       Group {
         LayoutMode: Middle;
-        Anchor: (Width: 170, Height: 34, Right: 10);
+        Anchor: (Width: 130, Height: 34, Right: 10);
 
         $C.@Slider #ItemsSlider {
           @Anchor = (Height: 5);
@@ -204,7 +204,7 @@ Group {
 
       Group {
         LayoutMode: Middle;
-        Anchor: (Width: 170, Height: 34, Right: 10);
+        Anchor: (Width: 130, Height: 34, Right: 10);
 
         $C.@Slider #WearSlider {
           @Anchor = (Height: 5);

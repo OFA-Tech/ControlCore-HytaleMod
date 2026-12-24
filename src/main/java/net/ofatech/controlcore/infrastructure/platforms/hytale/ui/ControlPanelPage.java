@@ -15,7 +15,6 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,11 +28,13 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -49,6 +50,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     static final String LAYOUT = "ControlPanel.ui";
+    static final String MENU_ENTRY = "MenuEntry.ui";
 
     private static final String CLOSE = "Close";
     private static final String TAB_PREFIX = "Tab:";
@@ -58,24 +60,23 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private static final long PLAYERS_REFRESH_DELAY_MILLIS = 750;
 
     private enum Tab {
-        SERVER(ControlPanelTab.SERVER_CONFIGS, "#ServerTab", "#ServerTabButton"),
-        SETTINGS(ControlPanelTab.MOD_SETTINGS, "#SettingsTab", "#SettingsTabButton"),
-        PLAYER(ControlPanelTab.PLAYER_PREFS, "#PlayerTab", "#PlayerTabButton"),
-        KEYMAP(ControlPanelTab.KEYMAPS, "#KeymapTab", "#KeymapTabButton"),
-        MODS(ControlPanelTab.MODS, "#ModsTab", "#ModsTabButton"),
-        PERMISSIONS(ControlPanelTab.PERMISSIONS, "#PermissionsTab", "#PermissionsTabButton"),
-        HISTORY(ControlPanelTab.HISTORY, "#HistoryTab", "#HistoryTabButton"),
-        HEALTH(ControlPanelTab.HEALTH, "#HealthTab", "#HealthTabButton"),
-        AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab", "#AutomationTabButton");
+        SERVER(ControlPanelTab.SERVER_CONFIGS, "#ServerTab"),
+        PLAYERS(ControlPanelTab.PLAYERS, "#PlayersPanel"),
+        SETTINGS(ControlPanelTab.MOD_SETTINGS, "#SettingsTab"),
+        PLAYER(ControlPanelTab.PLAYER_PREFS, "#PlayerTab"),
+        KEYMAP(ControlPanelTab.KEYMAPS, "#KeymapTab"),
+        MODS(ControlPanelTab.MODS, "#ModsTab"),
+        PERMISSIONS(ControlPanelTab.PERMISSIONS, "#PermissionsTab"),
+        HISTORY(ControlPanelTab.HISTORY, "#HistoryTab"),
+        HEALTH(ControlPanelTab.HEALTH, "#HealthTab"),
+        AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab");
 
         private final ControlPanelTab tab;
         private final String group;
-        private final String button;
 
-        Tab(ControlPanelTab tab, String group, String button) {
+        Tab(ControlPanelTab tab, String group) {
             this.tab = tab;
             this.group = group;
-            this.button = button;
         }
 
         static Tab of(ControlPanelTab tab) {
@@ -85,23 +86,6 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 }
             }
             return SERVER;
-        }
-
-        String slot() {
-            return button.replace("Button", "Slot");
-        }
-
-        String edge() {
-            return button.replace("Button", "Edge");
-        }
-
-        boolean shownFor(ControlPanelRequest request) {
-            return switch (this) {
-                case SERVER, SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION -> request.includeServerSettings();
-                case PLAYER -> request.includePlayerPreferences();
-                case KEYMAP -> request.includeRegisteredActions();
-                case MODS -> true;
-            };
         }
     }
 
@@ -114,7 +98,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final Look look;
     private final Log log;
     private final Translator tr;
-    private final Set<Tab> tabs = EnumSet.noneOf(Tab.class);
+    private final List<Tab> tabs;
     private final Map<PanelSection, SettingsSection> sections = new EnumMap<>(PanelSection.class);
     private final Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
     private final List<Subscription> subscriptions = new CopyOnWriteArrayList<>();
@@ -141,6 +125,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private HistoryMode historyMode;
     private Tab selected;
     private boolean replied;
+    private boolean playersStale;
 
     ControlPanelPage(Look look, PlayerRef player, ControlPanelRequest request, ControlPanelContent content, Log log) {
         super(player, CustomPageLifetime.CanDismiss, PanelAction.CODEC);
@@ -203,19 +188,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 viewerId,
                 tr,
                 hooks);
-        this.scope = new ServerScope(
-                look, sections, content.worlds(), playersTab.isPresent(), backupsTab.isPresent(), hooks);
-        for (Tab tab : Tab.values()) {
-            if (tab.shownFor(shownSections)
-                    && (tab != Tab.PERMISSIONS || permissionsTab.isPresent())
-                    && (tab != Tab.HISTORY || historyTab.isPresent() || snapshotsTab.isPresent())
-                    && (tab != Tab.HEALTH || healthTab.isPresent())
-                    && (tab != Tab.AUTOMATION || automationTab.isPresent())) {
-                tabs.add(tab);
-            }
-        }
+        this.scope = new ServerScope(look, sections, content.worlds(), backupsTab.isPresent(), hooks);
+        this.tabs = HubMenu.tabs(shownSections, content).stream().map(Tab::of).toList();
         Tab start = Tab.of(content.startTab());
-        this.selected = tabs.contains(start) ? start : tabs.iterator().next();
+        this.selected = tabs.contains(start) ? start : tabs.getFirst();
         Optional<PlayerId> viewer = Optional.of(PlayerId.of(player.getUuid()));
         if (shownSections.includeServerSettings()) {
             sections.put(
@@ -276,6 +252,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
+        playersStale = false;
         commands.append(look.layout(LAYOUT));
         rows.showRestartNotice(commands);
         sections.forEach((key, section) -> {
@@ -313,17 +290,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         showHistoryMode(commands);
         scope.build(commands, events);
         keys.buildDebugTools(commands, events);
-        commands.set("#TabButtons.Visible", tabs.size() > 1);
+        buildMenu(commands, events);
         keys.buildModeSwitch(commands, events);
         showTab(commands);
         keys.showKeymapMode(commands);
 
-        for (Tab tab : tabs) {
-            events.addEventBinding(
-                    CustomUIEventBindingType.Activating,
-                    tab.button,
-                    EventData.of(PanelAction.KEY, TAB_PREFIX + tab.name()));
-        }
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#CloseButton", EventData.of(PanelAction.KEY, CLOSE));
         search.bindLegend(events);
@@ -333,6 +304,28 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             playersTab.ifPresent(tab -> subscriptions.add(tab.view().onChange(this::refreshPlayers)));
             restart.listen().ifPresent(subscriptions::add);
         }
+    }
+
+    private void buildMenu(UICommandBuilder commands, UIEventBuilder events) {
+        commands.set("#Menu.Visible", tabs.size() > 1);
+        for (int index = 0; index < tabs.size(); index++) {
+            Tab tab = tabs.get(index);
+            MenuEntry entry = HubMenu.entry(tab.tab, 0);
+            String row = menuRow(index);
+            commands.append("#Menu", look.layout(MENU_ENTRY));
+            commands.set(row + " #Icon.Background", entry.icon());
+            commands.set(row + " #Name.Text", tr.translate(entry.name()));
+            commands.set(row + " #Badge.Visible", !entry.badge().isEmpty());
+            commands.set(row + " #Badge.Text", entry.badge());
+            events.addEventBinding(
+                    CustomUIEventBindingType.Activating,
+                    row + " #Open",
+                    EventData.of(PanelAction.KEY, TAB_PREFIX + tab.name()));
+        }
+    }
+
+    private static String menuRow(int index) {
+        return "#Menu[" + index + "]";
     }
 
     private void showHistoryMode(UICommandBuilder commands) {
@@ -380,7 +373,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             case SETTINGS -> PanelSection.SETTINGS;
             case PLAYER -> PanelSection.PREFS;
             case KEYMAP -> keys.keymapSection();
-            case MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION -> null;
+            case PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION -> null;
         };
         return key != null && sections.containsKey(key) ? Optional.of(key) : Optional.empty();
     }
@@ -498,8 +491,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                         try {
                             if (!isOpen(ref, store)) {
                                 stopListening();
-                            } else if (scope.showingPlayers()
-                                    && playersTab.map(PlayersTab::refreshNow).orElse(false)) {
+                            } else if (selected != Tab.PLAYERS) {
+                                playersStale = true;
+                            } else if (playersTab.map(PlayersTab::refreshNow).orElse(false)) {
                                 rebuild();
                             }
                         } catch (RuntimeException e) {
@@ -528,7 +522,12 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         for (Tab tab : tabs) {
             if (tab.name().equals(tabName) && tab != selected) {
                 selected = tab;
-                if (tab == Tab.HISTORY && historyTab.map(HistoryTab::stale).orElse(false)) {
+                boolean stale = tab == Tab.HISTORY
+                                && historyTab.map(HistoryTab::stale).orElse(false)
+                        || tab == Tab.PLAYERS
+                                && playersStale
+                                && playersTab.map(PlayersTab::refreshNow).orElse(false);
+                if (stale) {
                     rebuild();
                     return;
                 }
@@ -544,9 +543,13 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         for (Tab tab : Tab.values()) {
             boolean on = tab == selected;
             commands.set(tab.group + ".Visible", on);
-            commands.set(tab.slot() + ".Visible", tabs.contains(tab));
-            commands.set(tab.edge() + ".Visible", on);
-            commands.set(tab.button + ".Style", Value.ref(look.kit(), on ? "SelectedTabStyle" : "TabStyle"));
+        }
+        for (int index = 0; index < tabs.size(); index++) {
+            boolean on = tabs.get(index) == selected;
+            String row = menuRow(index);
+            commands.set(row + " #Edge.Visible", on);
+            commands.set(row + " #Open.Style", Value.ref(look.kit(), on ? "MenuOnStyle" : "MenuStyle"));
+            commands.set(row + " #Name.Style", Value.ref(look.kit(), on ? "MenuLabelOn" : "MenuLabel"));
         }
         search.showLegend(commands);
     }

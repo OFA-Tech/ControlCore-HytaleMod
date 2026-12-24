@@ -28,6 +28,8 @@ under the name ends with the default value.
 
 ## Tabs
 
+The menu on the left lists the pages you may see. Click one to open it.
+
 ### Server Configs
 
 Every key of the server's `config.json`, read from Hytale's own config definition, so keys added by future Hytale
@@ -58,9 +60,12 @@ They come from the world's own `universe/worlds/<world>/config.json` and apply a
 - **Movement:** player speed and jump strength for this world, in %; 0 uses the server-wide value from Mod Settings.
 - **Advanced (read-only):** seed, gameplay config, delete when removed.
 
-#### Players
+World ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`, so `/cc-get`, `/cc-set`,
+permissions, History and snapshots work on them like on `config.json` keys.
 
-The **Players** switch lists everyone who has played on the server, everyone online, banned or on the whitelist, with
+### Players
+
+Lists everyone who has played on the server, everyone online, banned or on the whitelist, with
 their head, name and UUID, badges (**Online** or **Offline**, **Banned**, **Whitelist**, **Operator**), and a status
 line: the world, game mode, ping, playtime and Hytale groups for players online, or when they were last seen. A dropdown
 shows **Everyone**, **Online**, **Offline**, **Banned**, **Whitelisted** or **Operators**, and the search box finds a
@@ -110,9 +115,6 @@ and lacks `ofatech.controlcore.maintenance.join` and `ofatech.controlcore.mainte
 **Maintenance off** (only admins may set the MOTD); the old MOTD comes back
 then. It is in History (rolling it back turns it the other way) and is the same as `/cc-maintenance`. All of these changes are in
 History and can be rolled back. Moderators can't use these actions on an admin; only admins can. A freeze stays until it is lifted, even if the player leaves and joins again; an offline player can be frozen and is held in place when they join. Nobody can lift their own mute or freeze or take themselves off the whitelist; another admin or the console has to. Mute only blocks normal chat messages; commands from other mods that send messages are not covered.
-
-World ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`, so `/cc-get`, `/cc-set`,
-permissions, History and snapshots work on them like on `config.json` keys.
 
 #### Death rules
 

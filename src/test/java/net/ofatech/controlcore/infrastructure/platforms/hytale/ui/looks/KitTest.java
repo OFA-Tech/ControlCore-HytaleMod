@@ -72,7 +72,7 @@ class KitTest {
                 .forEach(source -> all(KIT_IN_JAVA, read(source))
                         .forEach(call -> all(STRING, call.group(1)).forEach(name -> used.add(name.group(1)))));
 
-        assertThat(used).contains("Ink", "SelectedTabStyle", "HealthWarnStyle");
+        assertThat(used).contains("Ink", "MenuOnStyle", "HealthWarnStyle");
         assertThat(kits())
                 .isNotEmpty()
                 .allSatisfy(kit -> assertThat(definitions(read(kit)).keySet())

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -66,6 +67,28 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         pressPanelKey(guest);
         assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.PLAYER_PREFERENCES);
         assertThat(platform.controlPanel.players()).containsExactly(admin.id(), guest.id());
+    }
+
+    @Test
+    void theMenuHasPlayersOnlyForViewersWithThatRight() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo admin = platform.players.join("Admin");
+        PlayerInfo helper = platform.players.join("Helper");
+        platform.deniedNodesFor.put(helper.id(), List.of("admin", "settings", "bans", "players"));
+
+        platform.commands.run(COMMAND, admin, Map.of());
+        assertThat(HubMenu.tabs(ControlPanelRequest.ALL, platform.controlPanel.lastContent))
+                .startsWith(ControlPanelTab.SERVER_CONFIGS, ControlPanelTab.PLAYERS)
+                .doesNotContain(ControlPanelTab.HOME, ControlPanelTab.MOD_HUB);
+        assertThat(HubMenu.tabs(ControlPanelRequest.PLAYER_PREFERENCES, platform.controlPanel.lastContent))
+                .containsExactly(ControlPanelTab.PLAYER_PREFS, ControlPanelTab.KEYMAPS, ControlPanelTab.MODS);
+
+        pressPanelKey(helper);
+        assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);
+        assertThat(HubMenu.tabs(ControlPanelRequest.ALL, platform.controlPanel.lastContent))
+                .contains(ControlPanelTab.SERVER_CONFIGS)
+                .doesNotContain(ControlPanelTab.PLAYERS);
     }
 
     private void pressPanelKey(PlayerInfo player) {

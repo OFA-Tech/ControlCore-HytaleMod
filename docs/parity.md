@@ -190,7 +190,7 @@ the API acts with full rights or a player's through `actingFor`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| List players (filter, search) | Server Configs -> Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
+| List players (filter, search) | Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
 | List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
 | Inventory as text | - | `/cc-inventory <player>` | `players().inventory` |

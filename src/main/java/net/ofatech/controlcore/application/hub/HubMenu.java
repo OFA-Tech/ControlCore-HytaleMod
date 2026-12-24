@@ -1,0 +1,72 @@
+package net.ofatech.controlcore.application.hub;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.ofatech.controlcore.domain.model.ControlPanelContent;
+import net.ofatech.controlcore.domain.model.ControlPanelRequest;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.hub.MenuEntry;
+import net.ofatech.controlcore.domain.model.text.Text;
+
+public final class HubMenu {
+
+    private static final List<ControlPanelTab> ORDER = List.of(
+            ControlPanelTab.HOME,
+            ControlPanelTab.SERVER_CONFIGS,
+            ControlPanelTab.PLAYERS,
+            ControlPanelTab.MOD_SETTINGS,
+            ControlPanelTab.PLAYER_PREFS,
+            ControlPanelTab.KEYMAPS,
+            ControlPanelTab.MODS,
+            ControlPanelTab.PERMISSIONS,
+            ControlPanelTab.HISTORY,
+            ControlPanelTab.HEALTH,
+            ControlPanelTab.AUTOMATION,
+            ControlPanelTab.MOD_HUB);
+    private static final Comparator<MenuEntry> BY_ORDER =
+            Comparator.comparingInt(MenuEntry::order).thenComparing(MenuEntry::id);
+
+    private HubMenu() {}
+
+    /** The built-in pages this viewer gets, in menu order. */
+    public static List<ControlPanelTab> tabs(ControlPanelRequest request, ControlPanelContent content) {
+        return ORDER.stream().filter(tab -> shown(tab, request, content)).toList();
+    }
+
+    private static boolean shown(ControlPanelTab tab, ControlPanelRequest request, ControlPanelContent content) {
+        boolean admin = request.includeServerSettings();
+        return switch (tab) {
+            case SERVER_CONFIGS, MOD_SETTINGS -> admin;
+            case PLAYERS -> admin && content.players().isPresent();
+            case PERMISSIONS -> admin && content.permissions().isPresent();
+            case HISTORY ->
+                admin && (content.history().isPresent() || content.snapshots().isPresent());
+            case HEALTH -> admin && content.diagnostics().isPresent();
+            case AUTOMATION ->
+                admin
+                        && (content.automation().isPresent()
+                                || content.announcements().isPresent());
+            case PLAYER_PREFS -> request.includePlayerPreferences();
+            case KEYMAPS -> request.includeRegisteredActions();
+            case MODS -> true;
+            case HOME, MOD_HUB -> false;
+        };
+    }
+
+    public static MenuEntry entry(ControlPanelTab tab, int count) {
+        String slug = Text.slug(tab.label());
+        return new MenuEntry(
+                "controlcore:" + slug.replace('_', '-'),
+                Text.key("controlcore.tabs." + slug, tab.label()),
+                "Pages/ControlCore/Icons/Menu" + tab.label().replace(" ", "") + ".png",
+                ORDER.indexOf(tab),
+                count);
+    }
+
+    public static List<MenuEntry> entries(List<MenuEntry> builtIn, List<MenuEntry> pinned) {
+        List<MenuEntry> all = new ArrayList<>(builtIn.stream().sorted(BY_ORDER).toList());
+        all.addAll(pinned.stream().sorted(BY_ORDER).toList());
+        return List.copyOf(all);
+    }
+}

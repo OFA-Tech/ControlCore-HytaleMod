@@ -45,9 +45,9 @@ final class PlayersTab {
     private static final int MAINTENANCE_HEIGHT = 88;
     private static final String ROW = "PlayerRow.ui";
     private static final String LIST = "#PlayersRows";
-    private static final int LIST_WITH_FORM = 400;
+    private static final int LIST_WITH_FORM = 478;
     private static final int NOTE_HEIGHT = 30;
-    private static final int LIST_ALONE = 490;
+    private static final int LIST_ALONE = 568;
     private static final int AVATAR_COLOURS = 8;
     private static final int HEADS_SHOWN = 24;
     private static final long QUIET_MILLIS = 2_000;

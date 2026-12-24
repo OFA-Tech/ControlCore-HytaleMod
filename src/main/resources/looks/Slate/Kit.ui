@@ -83,10 +83,19 @@ $C = "../../../../Common.ui";
 @TabLabel = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: Center);
 @TabLabelOn = (FontSize: 13, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Center);
 
-@TabStyle = TextButtonStyle(
-  Default: (Background: @Tab, LabelStyle: @TabLabel),
-  Hovered: (Background: @Body, LabelStyle: @TabLabel),
-  Pressed: (Background: @Body, LabelStyle: @TabLabel)
+@MenuLabel = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, Wrap: true);
+@MenuLabelOn = (FontSize: 13, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+
+@MenuStyle = ButtonStyle(
+  Default: (Background: @Panel),
+  Hovered: (Background: @Hover),
+  Pressed: (Background: @Hover)
+);
+
+@MenuOnStyle = ButtonStyle(
+  Default: (Background: @Body),
+  Hovered: (Background: @Body),
+  Pressed: (Background: @Body)
 );
 
 @LegendLabel = (FontSize: 14, TextColor: @Soft, VerticalAlignment: Center, HorizontalAlignment: Start);
@@ -114,10 +123,4 @@ $C = "../../../../Common.ui";
   Default: (Background: @Chosen, LabelStyle: @TabLabelOn),
   Hovered: (Background: @Chosen, LabelStyle: @TabLabelOn),
   Pressed: (Background: @Chosen, LabelStyle: @TabLabelOn)
-);
-
-@SelectedTabStyle = TextButtonStyle(
-  Default: (Background: @Body, LabelStyle: @TabLabelOn),
-  Hovered: (Background: @Body, LabelStyle: @TabLabelOn),
-  Pressed: (Background: @Body, LabelStyle: @TabLabelOn)
 );

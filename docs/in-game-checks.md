@@ -21,3 +21,13 @@ Rules: a guess sits behind one small class, so a wrong one costs that class. Com
 | 8 | A blocked hit counts, even when it does no damage (`Damage.BLOCKED`) | Block a hit with a shield: the rule switches | `CombatSystem` |
 | 9 | A hit that is refused doesn't count | With PvP off, hit another player, needs two players: neither is in combat | `CombatSystem` |
 | 10 | The Health tab shows Links, Saves and Clashes readably, long lines included, and Delete works on the second press | Open the Health tab with a link, a protected save, a copy and a clash | `HealthTab` and its layouts |
+
+## 0.24.0
+
+| # | Guess | How to check | If it is wrong |
+|---|---|---|---|
+| 11 | A layout built at start (looks) opens like one from the jar | Open the panel: every page has its colours and icons | `LookFiles` |
+| 12 | The menu's rows take a click over their whole area, icon and name included (a `Button` with children) | Click an entry on its icon, its name and its empty end | `MenuEntry.ui`: a `TextButton` behind the icon |
+| 13 | Style and icon set from code reach a menu row (`ButtonStyle` and label styles from `Kit.ui`) | The open page is marked in the menu, and the mark moves with each click | `ControlPanelPage.showTab` and `buildMenu` |
+| 14 | The rows made narrower for the menu still show all their text, in pt-BR and es-ES too | Keymaps with a changed key (Undo is on the second line now), Players with a banned and muted player, a player's Details with Custom death rules | `SettingKeyRow.ui`, `PlayerRow.ui`, `PlayerProfile.ui` |
+| 15 | Players fills the page without running past the footer, with the form open too | Players: list alone, with **+ Player action**, with the Whitelisted filter | `LIST_ALONE` and `LIST_WITH_FORM` in `PlayersTab` |

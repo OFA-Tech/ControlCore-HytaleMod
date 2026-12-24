@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## Unreleased: 0.24.0
+
+### Changed
+
+- **The panel has a menu on the left** instead of tabs along the top, with an icon for each page.
+- **Players is a page of its own**; it was a view inside Server Configs.
+
+### Fixed
+
+- The Players list is up to date when you come back to it. Changes made while another page was open were not shown.
+
+## Unreleased: 0.23.0
 
 API 2.7.0, additions only.
 

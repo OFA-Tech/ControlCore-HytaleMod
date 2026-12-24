@@ -13,7 +13,10 @@ public enum ControlPanelTab {
     PERMISSIONS("Permissions"),
     HISTORY("History"),
     HEALTH("Health"),
-    AUTOMATION("Automation");
+    AUTOMATION("Automation"),
+    HOME("Home"),
+    PLAYERS("Players"),
+    MOD_HUB("Mod Hub");
 
     private final String label;
 
