@@ -24,8 +24,7 @@ public final class SlowdownModule implements FeatureModule {
     @Override
     public void start(ModuleContext context) {
         serverConfig.onWrite(slowdown::changedByAdmin);
-        // What a crash left lowered.
-        slowdown.restore();
+        slowdown.recover();
     }
 
     @Override

@@ -134,6 +134,24 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWorldThatLoadsAfterTheStartGetsItsSpawningBackAtOnce() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+        SlowdownState left = platform.slowdown.state;
+        FakePlatform server = new FakePlatform();
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        runtime.shutdown();
+        server.slowdown.state = left;
+        next.setup();
+        next.start();
+
+        server.load.spawning.put("default", false);
+        server.scheduler.runAll();
+
+        assertThat(server.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
     void aValueSomebodyElseSetIsLeftAloneUntilTheServerWasHealthy() {
         lag();
         platform.load.view = 9;

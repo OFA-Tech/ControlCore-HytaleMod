@@ -37,6 +37,7 @@ public final class SlowdownService {
     private Instant steppedUp;
     private Instant holdUntil;
     private boolean viewIsTheirs;
+    private List<String> leftByACrash = List.of();
     private final Set<String> spawningIsTheirs = new HashSet<>();
 
     public SlowdownService(
@@ -48,8 +49,28 @@ public final class SlowdownService {
         this.settings = settings;
     }
 
+    /** Restores what a crash left; worlds load after plugins start, so those are tried again on every tick. */
+    synchronized void recover() {
+        restore();
+        leftByACrash = state().spawningOff();
+    }
+
     synchronized void tick() {
+        if (!leftByACrash.isEmpty()) {
+            List<String> loaded = leftByACrash.stream()
+                    .filter(world -> load.spawning(world).isPresent())
+                    .toList();
+            loaded.forEach(world -> {
+                load.setSpawning(world, true);
+                remember(new SlowdownState(state().viewOld(), state.viewSet(), state.viewBefore(), without(world)));
+            });
+            leftByACrash = leftByACrash.stream()
+                    .filter(world -> !loaded.contains(world))
+                    .toList();
+        }
         if (!settings.on()) {
+            lowSince = null;
+            healthySince = null;
             restore();
             return;
         }
