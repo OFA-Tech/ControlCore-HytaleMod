@@ -35,6 +35,13 @@ sub.close();   // stop listening, for example in your shutdown()
 | `ServerConfigChanged` | a `config.json` key was changed in the panel | `id()` (e.g. `server:motd`), `oldValue()`, `newValue()` |
 | `ChangeRecorded` | anything was added to the change history: bans, mutes, groups, death rules, permission rules, mods, maintenance, announcements, backups, settings, keys (API 2.6.0) | `change()` (`id()`, `kind()`, `target()`, `oldValue()`, `newValue()`, `actor()`, `source()`) |
 | `ServerStarted` | the server has finished starting (API 2.7.0) | none |
+| `HubPageOpened`, `HubPageClosed` | a player opened or left a page of the hub (API 2.8.0) | `player()`, `pageId()` |
+| `HubButtonPressed` | a player used a button or control on a mod's page (API 2.8.0) | `player()`, `pageId()`, `elementId()` |
+| `WaitingPosted`, `WaitingRanOut` | a question for a player was added, or its time ran out (API 2.8.0) | `player()`, `itemId()` |
+| `WaitingAnswered` | a player answered one (API 2.8.0) | `player()`, `itemId()`, `answer()` |
+| `ShortcutsChanged` | the command buttons on Home changed (API 2.8.0) | `shortcuts()` |
+| `FavouritesChanged` | a player's favourite settings changed (API 2.8.0) | `player()` |
+| `ThemeChosen` | a player chose a look (API 2.8.0) | `player()`, `id()` |
 
 Values in events are text, as shown in `/cc-get`. Listeners run on the thread that caused the change: hop to the
 world thread before touching the world.

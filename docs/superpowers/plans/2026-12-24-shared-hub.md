@@ -482,9 +482,9 @@ Built after Stage C. The owner must see the looks in game before 0.24.0 is relea
 
 ### Task 13: Documents and the in-game list
 
-- [ ] Set version 0.24.0 and API 2.8.0. Update `docs/api.md`, `docs/parity.md`, the changelog, and the wiki pages
+- [x] Set version 0.24.0 and API 2.8.0. Update `docs/api.md`, `docs/parity.md`, the changelog, and the wiki pages
   `Commands.md`, `Control-Panel.md` and `Permissions.md`.
-- [ ] Run `./gradlew clean build -Pstrict` on Windows and under WSL Ubuntu with JDK 25. Expected: PASS on both.
+- [x] Run `./gradlew clean build -Pstrict` on Windows and under WSL Ubuntu with JDK 25. Expected: PASS on both.
 - [ ] Give the leader this list for an in-game check. Nobody starts a server without asking first:
   1. Every built-in page looks as it did in 0.23.0, apart from the menu.
   2. The three widest rows fit in all three languages.

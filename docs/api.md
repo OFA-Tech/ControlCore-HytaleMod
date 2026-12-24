@@ -669,8 +669,8 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
        }
    }
    dependencies {
-       compileOnly("net.ofatech:controlcore:0.22.2")
-       vineImplementation("net.ofatech:controlcore:0.22.2") // run it in your dev server (not vineMod: see docs/platforms.md)
+       compileOnly("net.ofatech:controlcore:0.24.0")
+       vineImplementation("net.ofatech:controlcore:0.24.0") // run it in your dev server (not vineMod: see docs/platforms.md)
    }
    ```
 2. **Manifest.** Use `manifest_dependencies = OFATech:ControlCore=>=0.10.0`, or
