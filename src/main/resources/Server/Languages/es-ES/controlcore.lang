@@ -1566,3 +1566,6 @@ hub.page.pinned.name = Fijar en el menú
 hub.page.pinned.desc = Da a la página {page} su propia entrada en el menú de la izquierda.
 hub.page.order.name = Posición
 hub.page.order.desc = Dónde aparece la página {page}. Los números menores van primero.
+hub.gone = Eso ya no está disponible.
+hub.confirm = Pulsa {button} otra vez para confirmar.
+hub.value_refused = Ese valor no está permitido.

@@ -1566,3 +1566,6 @@ hub.page.pinned.name = Pin to the menu
 hub.page.pinned.desc = Gives the page {page} its own entry in the menu on the left.
 hub.page.order.name = Place
 hub.page.order.desc = Where the page {page} comes. Lower comes first.
+hub.gone = That is no longer available.
+hub.confirm = Press {button} again to confirm.
+hub.value_refused = That value is not allowed.

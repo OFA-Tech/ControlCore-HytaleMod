@@ -86,10 +86,12 @@ public final class HubPages implements HubPagesApi {
     @Override
     public Result<List<HubElement>> content(PlayerId player, String pageId) {
         Guard.notNull(player, "player");
-        return table.find(pageId)
-                .filter(page -> maySee(player, page))
-                .map(page -> read(player, page))
-                .orElseGet(() -> HubMenu.unknownPage(pageId));
+        return find(player, pageId).map(page -> read(player, page)).orElseGet(() -> HubMenu.unknownPage(pageId));
+    }
+
+    /** The page, if this player may see it now. */
+    Optional<HubPage> find(PlayerId player, String pageId) {
+        return table.find(pageId).filter(page -> maySee(player, page));
     }
 
     @Override
@@ -125,7 +127,7 @@ public final class HubPages implements HubPagesApi {
         return switches.get(page.id()).enabled().get() && page.visibleTo().test(player);
     }
 
-    private static Result<List<HubElement>> read(PlayerId player, HubPage page) {
+    Result<List<HubElement>> read(PlayerId player, HubPage page) {
         List<HubElement> elements = List.copyOf(page.content().apply(player));
         return usedTwice(elements, new HashSet<>())
                 .<Result<List<HubElement>>>map(id -> Result.failure(Error.validation(
@@ -143,22 +145,12 @@ public final class HubPages implements HubPagesApi {
             if (!seen.add(element.id())) {
                 return Optional.of(element.id());
             }
-            List<HubButton> buttons = List.of();
-            if (element instanceof HubElement.Buttons row) {
-                buttons = row.buttons();
-            } else if (element instanceof HubElement.Card card) {
-                buttons = card.button().stream().toList();
-            } else if (element instanceof HubElement.Empty empty) {
-                buttons = empty.button().stream().toList();
-            } else if (element instanceof HubElement.CardGrid grid) {
+            if (element instanceof HubElement.CardGrid grid) {
                 for (HubElement.Card card : grid.cards()) {
                     if (!seen.add(card.id())) {
                         return Optional.of(card.id());
                     }
                 }
-                buttons = grid.cards().stream()
-                        .flatMap(card -> card.button().stream())
-                        .toList();
                 for (List<HubElement> details : grid.details().values()) {
                     Optional<String> inside = usedTwice(details, seen);
                     if (inside.isPresent()) {
@@ -166,13 +158,30 @@ public final class HubPages implements HubPagesApi {
                     }
                 }
             }
-            for (HubButton button : buttons) {
+            for (HubButton button : buttonsOf(element)) {
                 if (!seen.add(button.id())) {
                     return Optional.of(button.id());
                 }
             }
         }
         return Optional.empty();
+    }
+
+    /** The buttons an element shows, without those in a card's details. */
+    static List<HubButton> buttonsOf(HubElement element) {
+        if (element instanceof HubElement.Buttons row) {
+            return row.buttons();
+        }
+        if (element instanceof HubElement.Card card) {
+            return card.button().stream().toList();
+        }
+        if (element instanceof HubElement.Empty empty) {
+            return empty.button().stream().toList();
+        }
+        if (element instanceof HubElement.CardGrid grid) {
+            return grid.cards().stream().flatMap(card -> card.button().stream()).toList();
+        }
+        return List.of();
     }
 
     private Result<Void> change(String pageId, Function<Switches, Result<Void>> change) {

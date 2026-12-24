@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.List;
 import java.util.Optional;
+import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.server.RestartView;
 import net.ofatech.controlcore.domain.model.text.Translator;

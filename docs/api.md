@@ -467,6 +467,12 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
   `Hub.DuplicateElement`.
 - `onlyFor` is asked every time the page is read. A page the player may not see and one that does not exist give the same
   `Hub.UnknownPage`.
+- Buttons and controls go to `onClick`. Every click reads the page again first, with the clicking player's own rights. A
+  page they may no longer see closes, a button that is gone or `unavailable` does nothing, a `dangerous` one needs a
+  second press, and a value the control does not offer is refused. Your code only runs after all of that, and then
+  `HubButtonPressed` is sent.
+- `onlyFor` covers the whole page. If one button needs more rights, leave it out of `content` for the players without
+  them: a click on a button that is not in their page never reaches your code.
 - Two mods with the same page id follow the clash rule: the higher priority wins, then the mod id that comes first.
 - Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
   and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.

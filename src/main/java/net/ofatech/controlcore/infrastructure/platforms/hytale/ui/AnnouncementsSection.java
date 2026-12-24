@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.domain.model.automation.Announcements;
 import net.ofatech.controlcore.domain.model.automation.AnnouncementsView;
 import net.ofatech.controlcore.domain.model.text.Translator;

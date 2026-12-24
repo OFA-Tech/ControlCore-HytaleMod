@@ -1,4 +1,4 @@
-package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
+package net.ofatech.controlcore.application.hub;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -273,7 +273,7 @@ and examples use only those, so a later field does not break addons.
 - Test: `T/application/hub/HubSessionTest.java`
 
 **Interfaces:**
-- Produces: `HubSession(PlayerId player, HubPages pages, Translator tr, Log log)` with `View open(String pageId)`,
+- Produces: `HubSession(PlayerId player, HubPages pages, Translator tr, EventPublisher publisher)` with `View open(String pageId)`,
   `View click(String elementId, Optional<String> value)`, `View back()`, and
   `record View(String pageId, List<HubElement> elements, String notice, boolean canGoBack)`.
 

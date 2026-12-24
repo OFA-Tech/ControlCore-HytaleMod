@@ -1,18 +1,18 @@
-package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
+package net.ofatech.controlcore.application.hub;
 
 import java.util.Optional;
 
-final class ConfirmGate {
+public final class ConfirmGate {
 
     private final long millis;
     private Optional<String> armed = Optional.empty();
     private long armedAt;
 
-    ConfirmGate(long millis) {
+    public ConfirmGate(long millis) {
         this.millis = millis;
     }
 
-    boolean confirmed(String key) {
+    public boolean confirmed(String key) {
         long now = System.currentTimeMillis();
         if (armed.filter(key::equals).isPresent() && now - armedAt < millis) {
             armed = Optional.empty();
@@ -23,7 +23,7 @@ final class ConfirmGate {
         return false;
     }
 
-    void disarm() {
+    public void disarm() {
         armed = Optional.empty();
     }
 }
