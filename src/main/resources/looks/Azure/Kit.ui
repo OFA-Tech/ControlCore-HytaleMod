@@ -1,0 +1,237 @@
+$C = "../../../../Common.ui";
+
+// Azure: written by tools/gen_looks.py from Slate's kit. Change it there.
+
+@BadgeGood = #3f6e3c;
+@BadgeOff = #4a5866;
+@Line = #2A5370;
+@BadgeWarn = #8a5a1c;
+@Edge = #4A87A8;
+@Panel = #0A1827;
+@Banner = #17374E;
+@BannerMark = #3FD0D6;
+@Body = #12293F;
+@Inset = PatchStyle(TexturePath: "inset.png", Border: 9); // fill: #0A1827
+@WarnBanner = #3A2A1C;
+@Well = #06121F;
+@HeadingLine = #2A5370;
+@BadgeRolledBack = #1B3C57;
+@KeyLine = #5e512c;
+@BadgeBad = #9c4434;
+@BadgeNone = #1b2c38;
+@BadgeCode = #2f5d8a;
+@BadgeRestart = #2a4f6e;
+@BadgeNeeded = #34495a;
+@BadgeBuiltIn = #6b5422;
+@Toast = PatchStyle(TexturePath: "panel.png", Border: 18); // fill: #12293F
+@BarInfo = #5b8fb9;
+@BarSuccess = #5fa35a;
+@BarWarning = #e8a93b;
+@BarError = #d0563f;
+@Warning = PatchStyle(TexturePath: "inset.png", Border: 9); // fill: #0A1827
+@Avatar0 = #2f5d8a;
+@Avatar1 = #3f6e3c;
+@Avatar2 = #6b5422;
+@Avatar3 = #7a3e5c;
+@Avatar4 = #2a6b6b;
+@Avatar5 = #5a4a8a;
+@Avatar6 = #8a5a2f;
+@Avatar7 = #4a5866;
+@BadgeBanned = #8a2f2f;
+@BadgeWhitelist = #2a6b6b;
+@BadgeOp = #775A1A;
+@BadgeMuted = #6b4a8a;
+@BadgeFrozen = #3d6f9e;
+@Tab = #0F2338;
+@Hover = #17374E;
+@Chosen = #1B3C57;
+
+@Title = #3FD0D6; // on: Panel
+@Ink = #E6F3FB; // on: Body, Inset, Well, Banner, WarnBanner, Toast, Chosen, BadgeRolledBack
+@Soft = #E6F3FB; // on: Body, Inset, Well, Toast, Hover
+@Muted = #8FB2C4; // on: Panel, Body, Inset, Well, Tab, Hover
+@Faint = #8FB2C4; // on: Body
+@Accent = #3FD0D6; // on: Body
+@WindowAccent = #E8A93B; // on: HytaleWindow
+@ListInk = #E6F3FB; // on: Body
+@Warn = #E88A72; // on: Body
+@ProblemInk = #E07A5F; // on: Body
+@HeadingInk = #3FD0D6; // on: Body
+@DetailInk = #E6F3FB; // on: Body
+@BannedInk = #D98C8C; // on: Body
+@KeyNote = #878E9C; // on: HytaleWindow
+@WarningInk = #E6F3FB; // on: Warning
+@BadgeInk = #F2EFE6; // on: BadgeGood, BadgeOff, BadgeBanned, BadgeWhitelist, BadgeOp, BadgeMuted, BadgeFrozen, BadgeBad, BadgeWarn, BadgeCode, Avatar0, Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6, Avatar7
+@BadgeNoneInk = #8899A7; // on: BadgeNone
+@BadgeBuiltInInk = #F2D69A; // on: BadgeBuiltIn
+@BadgeRestartInk = #A9D1F2; // on: BadgeRestart
+@BadgeNeededInk = #C9D6E0; // on: BadgeNeeded
+@CardRed = #E88A72; // on: Body, Inset
+@CardGold = #E8A93B; // on: Body, Inset
+@CardGreen = #7FBF7A; // on: Body, Inset
+@CardBlue = #7FB2E0; // on: Body, Inset
+@CardViolet = #B79AE0; // on: Body, Inset
+
+@SubsectionTitleStyle = (...$C.@DefaultLabelStyle, RenderBold: true, RenderUppercase: true, FontSize: 13, TextColor: @Muted);
+@NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: @Muted, Wrap: true);
+@HealthWarnStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: @Warn, RenderBold: true, VerticalAlignment: Center);
+@CountStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: End);
+
+@CardTitle = (FontSize: 16, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleRed = (FontSize: 16, TextColor: @CardRed, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleGold = (FontSize: 16, TextColor: @CardGold, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleGreen = (FontSize: 16, TextColor: @CardGreen, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleBlue = (FontSize: 16, TextColor: @CardBlue, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+@CardTitleViolet = (FontSize: 16, TextColor: @CardViolet, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+
+@TitleStyle = (FontSize: 18, TextColor: @Title, RenderBold: true, VerticalAlignment: Center);
+@BrandStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center);
+@BannerStyle = (FontSize: 14, TextColor: @Ink, VerticalAlignment: Center, Wrap: true);
+@FooterStyle = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, Wrap: true);
+
+@TabLabel = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, HorizontalAlignment: Center);
+@TabLabelOn = (FontSize: 13, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Center);
+
+@MenuLabel = (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center, Wrap: true);
+@MenuLabelOn = (FontSize: 13, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, Wrap: true);
+
+@MenuStyle = ButtonStyle(
+  Default: (Background: @Panel),
+  Hovered: (Background: @Hover),
+  Pressed: (Background: @Hover)
+);
+
+@MenuOnStyle = ButtonStyle(
+  Default: (Background: @Body),
+  Hovered: (Background: @Body),
+  Pressed: (Background: @Body)
+);
+
+@LegendLabel = (FontSize: 14, TextColor: @Soft, VerticalAlignment: Center, HorizontalAlignment: Start);
+@LegendLabelOn = (FontSize: 14, TextColor: @Ink, RenderBold: true, VerticalAlignment: Center, HorizontalAlignment: Start);
+
+@LegendStyle = TextButtonStyle(
+  Default: (Background: @Inset, LabelStyle: @LegendLabel),
+  Hovered: (Background: @Hover, LabelStyle: @LegendLabel),
+  Pressed: (Background: @Hover, LabelStyle: @LegendLabel)
+);
+
+@LegendOnStyle = TextButtonStyle(
+  Default: (Background: @Chosen, LabelStyle: @LegendLabelOn),
+  Hovered: (Background: @Chosen, LabelStyle: @LegendLabelOn),
+  Pressed: (Background: @Chosen, LabelStyle: @LegendLabelOn)
+);
+
+@SegmentStyle = TextButtonStyle(
+  Default: (Background: @Tab, LabelStyle: @TabLabel),
+  Hovered: (Background: @Hover, LabelStyle: @TabLabel),
+  Pressed: (Background: @Hover, LabelStyle: @TabLabel)
+);
+
+@SegmentOnStyle = TextButtonStyle(
+  Default: (Background: @Chosen, LabelStyle: @TabLabelOn),
+  Hovered: (Background: @Chosen, LabelStyle: @TabLabelOn),
+  Pressed: (Background: @Chosen, LabelStyle: @TabLabelOn)
+);
+
+// Hytale's own controls, in this look's colours.
+
+@ButtonNormal = PatchStyle(TexturePath: "button_normal.png", Border: 12); // fill: #12293F
+@ButtonHover = PatchStyle(TexturePath: "button_hover.png", Border: 12); // fill: #17374E
+@ButtonPressed = PatchStyle(TexturePath: "button_pressed.png", Border: 12); // fill: #0F2338
+@ButtonDisabled = PatchStyle(TexturePath: "button_disabled.png", Border: 12); // fill: #10243A
+@PrimaryNormal = PatchStyle(TexturePath: "button_primary_normal.png", Border: 12); // fill: #3FD0D6
+@PrimaryHover = PatchStyle(TexturePath: "button_primary_hover.png", Border: 12); // fill: #68E4EA
+@PrimaryPressed = PatchStyle(TexturePath: "button_primary_pressed.png", Border: 12); // fill: #1F6A74
+
+@ScrollStyle = ScrollbarStyle(
+  Spacing: 6,
+  Size: 6,
+  Background: (Color: @Well),
+  Handle: (Color: @Edge),
+  HoveredHandle: (Color: @Accent),
+  DraggedHandle: (Color: @Accent)
+);
+
+@ButtonInk = #E6F3FB; // on: ButtonNormal, ButtonHover, ButtonPressed
+@ButtonOffInk = #8FB2C4; // on: ButtonDisabled
+@PrimaryInk = #334C54; // on: PrimaryNormal
+@PrimaryPressedInk = #E6F3FB; // on: PrimaryPressed
+@PrimaryHoverInk = #3E565E; // on: PrimaryHover
+@FieldInk = #E6F3FB; // on: Inset
+@FieldHintInk = #8FB2C4; // on: Inset
+@EntryInk = #E6F3FB; // on: Inset, Hover, Chosen
+
+@ButtonLabel = LabelStyle(...$C.@SmallSecondaryButtonLabelStyle, TextColor: @ButtonInk);
+@ButtonOffLabel = LabelStyle(...$C.@SmallSecondaryButtonLabelStyle, TextColor: @ButtonOffInk);
+@PrimaryLabel = LabelStyle(...$C.@DefaultButtonLabelStyle, TextColor: @PrimaryInk);
+@PrimaryOffLabel = LabelStyle(...$C.@DefaultButtonLabelStyle, TextColor: @ButtonOffInk);
+@SmallPrimaryLabel = LabelStyle(...$C.@SmallSecondaryButtonLabelStyle, TextColor: @PrimaryInk);
+@PrimaryHoverLabel = LabelStyle(...$C.@DefaultButtonLabelStyle, TextColor: @PrimaryHoverInk);
+@SmallPrimaryHoverLabel = LabelStyle(...$C.@SmallSecondaryButtonLabelStyle, TextColor: @PrimaryHoverInk);
+@PrimaryPressedLabel = LabelStyle(...$C.@DefaultButtonLabelStyle, TextColor: @PrimaryPressedInk);
+@SmallPrimaryPressedLabel = LabelStyle(...$C.@SmallSecondaryButtonLabelStyle, TextColor: @PrimaryPressedInk);
+
+@TertiaryButton = TextButtonStyle(
+  Default: (Background: @ButtonNormal, LabelStyle: @ButtonLabel),
+  Hovered: (Background: @ButtonHover, LabelStyle: @ButtonLabel),
+  Pressed: (Background: @ButtonPressed, LabelStyle: @ButtonLabel),
+  Disabled: (Background: @ButtonDisabled, LabelStyle: @ButtonOffLabel),
+  Sounds: $C.@ButtonSounds
+);
+
+@SecondaryButton = TextButtonStyle(
+  Default: (Background: @PrimaryNormal, LabelStyle: @SmallPrimaryLabel),
+  Hovered: (Background: @PrimaryHover, LabelStyle: @SmallPrimaryHoverLabel),
+  Pressed: (Background: @PrimaryPressed, LabelStyle: @SmallPrimaryPressedLabel),
+  Disabled: (Background: @ButtonDisabled, LabelStyle: @ButtonOffLabel),
+  Sounds: $C.@ButtonSounds
+);
+
+@PrimaryButton = TextButtonStyle(
+  Default: (Background: @PrimaryNormal, LabelStyle: @PrimaryLabel),
+  Hovered: (Background: @PrimaryHover, LabelStyle: @PrimaryHoverLabel),
+  Pressed: (Background: @PrimaryPressed, LabelStyle: @PrimaryPressedLabel),
+  Disabled: (Background: @ButtonDisabled, LabelStyle: @PrimaryOffLabel),
+  Sounds: $C.@ButtonSounds
+);
+
+@FieldBackground = @Inset;
+@FieldStyle = InputFieldStyle(TextColor: @FieldInk);
+@FieldHintStyle = InputFieldStyle(TextColor: @FieldHintInk);
+
+@EntryLabel = LabelStyle(...$C.@DefaultDropdownBoxEntryLabelStyle, TextColor: @EntryInk);
+@EntryLabelOn = LabelStyle(...$C.@DefaultDropdownBoxEntryLabelStyle, TextColor: @EntryInk, RenderBold: true);
+
+@DropdownStyle = DropdownBoxStyle(
+  ...$C.@DefaultDropdownBoxStyle,
+  DefaultBackground: @ButtonNormal,
+  HoveredBackground: @ButtonHover,
+  PressedBackground: @ButtonPressed,
+  DefaultArrowTexturePath: "caret.png",
+  HoveredArrowTexturePath: "caret.png",
+  PressedArrowTexturePath: "caret.png",
+  LabelStyle: LabelStyle(...$C.@DefaultDropdownBoxLabelStyle, TextColor: @ButtonInk),
+  EntryLabelStyle: @EntryLabel,
+  NoItemsLabelStyle: @EntryLabel,
+  SelectedEntryLabelStyle: @EntryLabelOn,
+  PanelBackground: @Inset,
+  HoveredEntryBackground: (Color: @Hover),
+  PressedEntryBackground: (Color: @Chosen),
+  PanelScrollbarStyle: @ScrollStyle
+);
+
+@CheckFrame = @Inset;
+@CheckStyle = CheckBoxStyle(
+  ...$C.@DefaultCheckBoxStyle,
+  Checked: (
+    DefaultBackground: (TexturePath: "check.png"),
+    HoveredBackground: (TexturePath: "check.png"),
+    PressedBackground: (TexturePath: "check.png")
+  )
+);
+
+@SliderLook = SliderStyle(...$C.@DefaultSliderStyle, Background: (Color: @Edge));
+
+// The colour picker keeps Hytale's dark panel: its fields are half clear and need it.
+@PickerStyle = $C.@DefaultColorPickerDropdownBoxStyle;

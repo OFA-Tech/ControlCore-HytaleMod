@@ -26,12 +26,16 @@ $C.@PageOverlay {
       }
 
       $C.@TextField #CaptureInput {
+        Style: $K.@FieldStyle;
+        PlaceholderStyle: $K.@FieldHintStyle;
+        Background: $K.@FieldBackground;
         AutoFocus: true;
         Anchor: (Height: 34, Bottom: 12);
       }
 
       $C.@TextButton #CaptureCancel {
         @Text = %controlcore.ui.keyCapture.cancel;
+        Style: $K.@PrimaryButton;
       }
     }
   }

@@ -30,14 +30,17 @@ final class KeyCapturePage extends InteractiveCustomUIPage<KeyCapturePage.Event>
     private static final Pattern CANCEL = Pattern.compile("\"Source\"\\s*:\\s*\"cancel\"");
     private static final Pattern REPEAT = Pattern.compile("\"Repeat\"\\s*:\\s*true");
 
+    private final Look look;
     private final Consumer<Optional<String>> done;
     private final Translator tr;
     private final KeyCaptureLogic logic;
     private final BooleanSupplier anyKey;
     private final AtomicBoolean finished = new AtomicBoolean();
 
-    KeyCapturePage(PlayerRef player, Translator tr, BooleanSupplier anyKey, Consumer<Optional<String>> done) {
+    KeyCapturePage(
+            Look look, PlayerRef player, Translator tr, BooleanSupplier anyKey, Consumer<Optional<String>> done) {
         super(player, CustomPageLifetime.CanDismiss, Event.CODEC);
+        this.look = look;
         this.tr = tr;
         this.anyKey = anyKey;
         this.logic = new KeyCaptureLogic(anyKey);
@@ -50,7 +53,7 @@ final class KeyCapturePage extends InteractiveCustomUIPage<KeyCapturePage.Event>
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
-        commands.append(Look.SLATE.layout(LAYOUT));
+        commands.append(look.layout(LAYOUT));
         if (!anyKey.getAsBoolean()) {
             commands.set("#CaptureHint.Text", tr.t("controlcore.ui.keyCapture.hintHeard"));
         }

@@ -47,12 +47,14 @@ Group {
 
       $C.@SmallTertiaryTextButton #Open {
         @Text = %controlcore.ui.hub.open;
+        Style: $K.@TertiaryButton;
         Visible: false;
         Anchor: (Width: 90, Height: 32, Left: 6);
       }
 
       $C.@SmallSecondaryTextButton #Act {
         @Text = "";
+        Style: $K.@SecondaryButton;
         Visible: false;
         Anchor: (Width: 130, Height: 32, Left: 6);
       }

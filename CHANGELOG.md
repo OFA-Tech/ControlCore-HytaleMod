@@ -29,6 +29,8 @@ API 2.8.0, additions only.
   run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it. It says how much time is left and,
   if the mod names one, which player it came from, with their head if the server shows player heads.
 - **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
+- **Four looks for the panel, toasts and warnings**: Slate (as before), Grimoire, Blood Moon and Azure. Each player
+  chooses under Player Prefs, Look, and admins set the default. Mods can add their own (`themes()`).
 
 ### Changed
 

@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$K = "Kit.ui";
 
 Group {
   LayoutMode: Left;
@@ -6,11 +7,12 @@ Group {
 
   Label #Text {
     FlexWeight: 1;
-    Style: (...$C.@DefaultLabelStyle, VerticalAlignment: Center);
+    Style: (...$C.@DefaultLabelStyle, TextColor: $K.@ListInk, VerticalAlignment: Center);
   }
 
   $C.@SmallTertiaryTextButton #Remove {
     @Text = %controlcore.ui.remove;
+    Style: $K.@TertiaryButton;
     Anchor: (Width: 106, Height: 28, Left: 6);
   }
 }

@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import java.util.ArrayList;
 import java.util.List;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
+import net.ofatech.controlcore.domain.ports.capability.LookRegistrar;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.ActiveProfileStore;
 import net.ofatech.controlcore.domain.ports.config.AnnouncementStore;
@@ -112,6 +113,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleServ
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleServerHealth;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleWorlds;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.HytaleControlPanelView;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.LookAssets;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.world.HytaleScheduler;
 import net.ofatech.controlcore.infrastructure.system.SystemClock;
@@ -132,7 +134,8 @@ public final class HytalePlatform implements Platform {
     @Override
     public void bind(PortBinder binder) {
         HytaleLog log = new HytaleLog(plugin.getLogger());
-        LookAssets.registerAll();
+        HytaleLooks looks = new HytaleLooks(LookAssets::register);
+        binder.bind(LookRegistrar.class, looks);
         HytalePlayers players = new HytalePlayers();
         List<OwnFile> ownFiles = new ArrayList<>();
         binder.bind(SaveFiles.class, new DiskSaveFiles(log));
@@ -186,13 +189,13 @@ public final class HytalePlatform implements Platform {
         binder.bind(ServerControl.class, new HytaleServerControl(plugin.getEventRegistry(), log));
         binder.bind(Bans.class, new HytaleBans(log));
         binder.bind(ModCatalog.class, new HytaleModCatalog(serverConfiguration, log));
-        binder.bind(ControlPanelView.class, new HytaleControlPanelView(log));
+        binder.bind(ControlPanelView.class, new HytaleControlPanelView(log, looks));
         binder.bind(HudDisplay.class, new HytaleHudDisplay(log));
-        binder.bind(OverlayDisplay.class, new HytaleOverlayDisplay(log));
+        binder.bind(OverlayDisplay.class, new HytaleOverlayDisplay(log, looks));
         binder.bind(PlayerContext.class, new HytalePlayerContext(plugin.getEntityStoreRegistry()));
         InboundPacketHooks inboundHooks = new InboundPacketHooks(log);
-        binder.bind(InputProbe.class, new HytaleInputProbe(log, inboundHooks));
-        binder.bind(KeyCapture.class, new HytaleKeyCapture(log));
+        binder.bind(InputProbe.class, new HytaleInputProbe(log, inboundHooks, looks));
+        binder.bind(KeyCapture.class, new HytaleKeyCapture(log, looks));
         binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks));
         binder.bind(
                 EmptyHandInput.class,

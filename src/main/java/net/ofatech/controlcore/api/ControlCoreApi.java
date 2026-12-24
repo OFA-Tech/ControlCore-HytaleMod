@@ -249,4 +249,12 @@ public interface ControlCoreApi {
      * @since API 2.8.0
      */
     HubApi hub();
+
+    /**
+     * The looks of ControlCore's pages: adding one, and which one each player has.
+     *
+     * @return the themes API
+     * @since API 2.8.0
+     */
+    ThemesApi themes();
 }

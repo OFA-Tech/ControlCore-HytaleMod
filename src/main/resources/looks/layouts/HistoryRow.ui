@@ -34,6 +34,7 @@ Group {
 
     $C.@SmallTertiaryTextButton #Rollback {
       @Text = %controlcore.ui.history.rollback;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 150, Height: 32, Left: 8);
     }
   }

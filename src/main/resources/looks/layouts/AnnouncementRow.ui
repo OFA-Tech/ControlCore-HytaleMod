@@ -37,26 +37,31 @@ Group {
 
     $C.@SmallTertiaryTextButton #Up {
       @Text = %controlcore.ui.announce.up;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 80, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Down {
       @Text = %controlcore.ui.announce.down;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 90, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Toggle {
       @Text = %controlcore.ui.automation.turnOff;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 130, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Send {
       @Text = %controlcore.ui.announce.send;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 130, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Remove {
       @Text = %controlcore.ui.automation.remove;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 120, Height: 32, Left: 6);
     }
   }

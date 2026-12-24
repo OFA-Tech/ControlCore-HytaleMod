@@ -31,7 +31,7 @@ SettingDecimalRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
 SettingInfoRow.ui #e9e4d6 #c9c3b3 #e88a72 #9fb0bd #263c4c
 SettingIntegerRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
 SettingKeyRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
-SettingListItem.ui 
+SettingListItem.ui #96a9be
 SettingListRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
 SettingTextColorRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c
 SettingTextRow.ui #e9e4d6 #e88a72 #9fb0bd #263c4c

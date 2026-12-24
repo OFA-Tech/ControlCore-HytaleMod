@@ -162,11 +162,13 @@ Group {
       }
 
       $C.@DropdownBox #Rule {
+        Style: $K.@DropdownStyle;
         Anchor: (Width: 220, Right: 10);
       }
 
       $C.@SmallSecondaryTextButton #SaveRule {
         @Text = %controlcore.ui.save;
+        Style: $K.@SecondaryButton;
         Anchor: (Width: 98, Height: 32);
       }
     }
@@ -188,6 +190,7 @@ Group {
 
         $C.@Slider #ItemsSlider {
           @Anchor = (Height: 5);
+          Style: $K.@SliderLook;
         }
       }
 
@@ -208,6 +211,7 @@ Group {
 
         $C.@Slider #WearSlider {
           @Anchor = (Height: 5);
+          Style: $K.@SliderLook;
         }
       }
 
@@ -228,11 +232,13 @@ Group {
 
       $C.@SmallTertiaryTextButton #OpenInventory {
         @Text = %controlcore.ui.players.openInventory;
+        Style: $K.@TertiaryButton;
         Anchor: (Width: 170, Height: 32, Right: 6);
       }
 
       $C.@SmallSecondaryTextButton #FromMods {
         @Text = %controlcore.ui.hub.extras;
+        Style: $K.@SecondaryButton;
         Anchor: (Width: 170, Height: 32);
       }
     }

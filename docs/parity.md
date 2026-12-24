@@ -276,6 +276,9 @@ the API acts with full rights or a player's through `actingFor`.
 | See what mods show about a player | Players: Details: From other mods | `/cc-hub --page=controlcore:profile/<uuid>` | `hub().profile` |
 | Add facts or buttons about players, replace, move or remove them | - | - (mods do this) | `hub().profile` |
 | Ask a player something, change it or take it back | - | - (mods do this) | `hub().waiting` |
+| See the looks, and which one a player has | Player Prefs: ControlCore, Look | `/cc-prefs` | `themes().all`, `themes().of` |
+| Choose a look | Player Prefs: ControlCore, Look | `/cc-pref controlcore:theme <look>` | `themes().choose` |
+| Choose the look of players who did not choose | Mod Settings: ControlCore, Default look | `/cc-set controlcore:default-theme <look>` | `themes().serverDefault`, `themes().setServerDefault` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools

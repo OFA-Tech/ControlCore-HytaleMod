@@ -21,6 +21,7 @@ Group {
 
     $C.@SmallSecondaryTextButton #Act {
       @Text = "";
+      Style: $K.@SecondaryButton;
       Visible: false;
       Anchor: (Width: 230, Height: 32);
     }

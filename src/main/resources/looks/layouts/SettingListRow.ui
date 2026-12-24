@@ -20,22 +20,28 @@ Group {
     }
 
     $C.@TextField #Input {
+      Style: $K.@FieldStyle;
+      PlaceholderStyle: $K.@FieldHintStyle;
+      Background: $K.@FieldBackground;
       FlexWeight: 1;
     }
 
     $C.@SmallSecondaryTextButton #Add {
       @Text = %controlcore.ui.add;
+      Style: $K.@SecondaryButton;
       Anchor: (Width: 112, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Undo {
       @Text = %controlcore.ui.undo;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Left: 6);
       Visible: false;
     }
 
     $C.@SmallTertiaryTextButton #Reset {
       @Text = %controlcore.ui.default;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 128, Height: 32, Left: 6);
     }
   }
@@ -62,12 +68,14 @@ Group {
 
     $C.@SmallTertiaryTextButton #Favourite {
       @Text = %controlcore.ui.favourite;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 140, Height: 26, Left: 8);
       Visible: false;
     }
 
     $C.@SmallTertiaryTextButton #History {
       @Text = %controlcore.ui.history.link;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 100, Height: 26, Left: 8);
       Visible: false;
     }

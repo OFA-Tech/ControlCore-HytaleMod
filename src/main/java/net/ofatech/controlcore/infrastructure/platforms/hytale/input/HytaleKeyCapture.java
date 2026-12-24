@@ -9,13 +9,16 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.KeyCapture;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.pages.HytalePages;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 
 public final class HytaleKeyCapture implements KeyCapture {
 
     private final Log log;
+    private final HytaleLooks looks;
 
-    public HytaleKeyCapture(Log log) {
+    public HytaleKeyCapture(Log log, HytaleLooks looks) {
         this.log = log;
+        this.looks = looks;
     }
 
     public static boolean isCapturePage(CustomUIPage page) {
@@ -34,7 +37,7 @@ public final class HytaleKeyCapture implements KeyCapture {
         boolean opening = HytalePages.inWorld(player.value())
                 .map(playerRef -> HytalePages.open(
                         playerRef,
-                        ref -> new KeyCapturePage(ref, tr, anyKey, done),
+                        ref -> new KeyCapturePage(looks.of(player), ref, tr, anyKey, done),
                         log,
                         "the key capture screen",
                         () -> done.accept(Optional.empty())))

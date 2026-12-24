@@ -1,0 +1,169 @@
+package net.ofatech.controlcore.application.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.ThemesApi;
+import net.ofatech.controlcore.domain.event.ServerStarted;
+import net.ofatech.controlcore.domain.event.ThemeChosen;
+import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.Theme;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.result.Result;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ThemesRuntimeTest extends RuntimeTestBase {
+
+    private static final String MOD = "vampires";
+    private static final String SAVED = "setting:controlcore:theme";
+    private static final String KIT = "@Ink = #ffffff;\n@Panel = #000000;\n";
+
+    private PlayerInfo ana;
+    private ThemesApi themes;
+
+    @BeforeEach
+    void start() {
+        runtime.setup();
+        runtime.start();
+        ana = platform.players.join("Ana");
+        themes = ControlCoreApi.get().themes();
+    }
+
+    @Test
+    void fourLooksAreBuiltInAndSlateIsTheDefault() {
+        assertThat(themes.all()).extracting(Theme::id).containsExactly("slate", "grimoire", "blood-moon", "azure");
+        assertThat(themes.serverDefault().id()).isEqualTo("slate");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("slate");
+    }
+
+    @Test
+    void theChoiceIsAPlayerPreferenceSoTheCommandChangesIt() {
+        platform.commands.run("cc-pref", ana, Map.of("id", "controlcore:theme", "value", "grimoire"));
+
+        assertThat(themes.of(ana.id()).id()).isEqualTo("grimoire");
+    }
+
+    @Test
+    void choosingThroughTheApiSavesTheSamePreferenceAndTellsMods() {
+        List<ThemeChosen> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(ThemeChosen.class, heard::add);
+
+        assertThat(themes.choose(ana.id(), "blood-moon").isSuccess()).isTrue();
+
+        assertThat(platform.playerData.get(ana.id(), SAVED)).contains("blood-moon");
+        assertThat(heard).containsExactly(new ThemeChosen(ana.id(), "blood-moon"));
+    }
+
+    @Test
+    void aLookThatDoesNotExistCannotBeChosen() {
+        assertThat(themes.choose(ana.id(), "nope").isFailure()).isTrue();
+        assertThat(themes.setServerDefault("nope").isFailure()).isTrue();
+        assertThat(themes.of(ana.id()).id()).isEqualTo("slate");
+    }
+
+    @Test
+    void theServerDefaultIsForPlayersWhoDidNotChoose() {
+        PlayerInfo ben = platform.players.join("Ben");
+        themes.choose(ben.id(), "azure");
+
+        assertThat(themes.setServerDefault("grimoire").isSuccess()).isTrue();
+
+        assertThat(themes.serverDefault().id()).isEqualTo("grimoire");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("grimoire");
+        assertThat(themes.of(ben.id()).id()).isEqualTo("azure");
+    }
+
+    @Test
+    void aModsLookCanBeChosenAndEarlierChoicesStay() {
+        themes.choose(ana.id(), "azure");
+
+        assertThat(themes.register(MOD, crypt()).isSuccess()).isTrue();
+
+        assertThat(platform.looks.added).extracting(Theme::id).contains("crypt");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("azure");
+        assertThat(themes.choose(ana.id(), "crypt").isSuccess()).isTrue();
+        assertThat(themes.of(ana.id()).id()).isEqualTo("crypt");
+    }
+
+    @Test
+    void aSavedLookThatIsMissingShowsTheServerDefaultAndIsKept() {
+        platform.playerData.put(ana.id(), SAVED, "crypt");
+        themes.setServerDefault("grimoire");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("grimoire");
+        assertThat(platform.playerData.get(ana.id(), SAVED)).contains("crypt");
+
+        themes.register(MOD, crypt());
+
+        assertThat(themes.of(ana.id()).id()).isEqualTo("crypt");
+    }
+
+    @Test
+    void anUnregisteredLookIsGoneAndItsPlayersGetTheDefault() {
+        themes.register(MOD, crypt());
+        themes.choose(ana.id(), "crypt");
+
+        themes.unregister("crypt");
+
+        assertThat(themes.all()).extracting(Theme::id).doesNotContain("crypt");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("slate");
+    }
+
+    @Test
+    void aBuiltInLookCannotBeReplacedOrRemoved() {
+        Result<Void> replaced = themes.register(MOD, Theme.of("slate", Text.of("Mine"), KIT, Map.of()));
+        themes.unregister("slate");
+
+        assertThat(replaced.error().code()).isEqualTo("Themes.Taken");
+        assertThat(themes.all()).extracting(Theme::id).contains("slate");
+    }
+
+    @Test
+    void idsThatDifferOnlyInDashesAreTheSameLook() {
+        themes.register(MOD, Theme.of("look-2", Text.of("First"), KIT, Map.of()));
+
+        Result<Void> second = themes.register("wolves", Theme.of("look2", Text.of("Second"), KIT, Map.of()));
+
+        assertThat(second.error().code()).isEqualTo("Themes.Taken");
+        assertThat(platform.looks.added)
+                .extracting(Theme::id)
+                .contains("look-2")
+                .doesNotContain("look2");
+    }
+
+    @Test
+    void aLookIsRefusedOnceTheServerHasStarted() {
+        platform.connectedPublisher.publish(new ServerStarted());
+
+        Result<Void> late = themes.register(MOD, crypt());
+
+        assertThat(late.error().code()).isEqualTo("Themes.TooLate");
+        assertThat(platform.looks.added).extracting(Theme::id).doesNotContain("crypt");
+    }
+
+    @Test
+    void aKitThatLacksANameIsRefusedWithThatName() {
+        Result<Void> refused = themes.register(MOD, Theme.of("crypt", Text.of("Crypt"), "@Ink = #ffffff;\n", Map.of()));
+
+        assertThat(refused.error().code()).isEqualTo("Themes.IncompleteKit");
+        assertThat(refused.error().description()).contains("Panel").doesNotContain("Ink");
+    }
+
+    @Test
+    void aSpriteStaysInsideItsLook() {
+        for (String name : List.of("../panel.png", "a/panel.png", "a\\panel.png", "panel.ui", "")) {
+            assertThatThrownBy(() -> Theme.of("crypt", Text.of("Crypt"), KIT, Map.of(name, new byte[1])))
+                    .as(name)
+                    .isInstanceOf(DomainException.class);
+        }
+    }
+
+    private static Theme crypt() {
+        return Theme.of("crypt", Text.of("Crypt"), KIT, Map.of("panel@2x.png", new byte[] {1}));
+    }
+}

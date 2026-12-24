@@ -26,6 +26,9 @@ Group {
     }
 
     $C.@TextField #View {
+      Style: $K.@FieldStyle;
+      PlaceholderStyle: $K.@FieldHintStyle;
+      Background: $K.@FieldBackground;
       FlexWeight: 1;
     }
 
@@ -36,16 +39,21 @@ Group {
     }
 
     $C.@TextField #Edit {
+      Style: $K.@FieldStyle;
+      PlaceholderStyle: $K.@FieldHintStyle;
+      Background: $K.@FieldBackground;
       FlexWeight: 1;
     }
 
     $C.@SmallSecondaryTextButton #Save {
       @Text = %controlcore.ui.save;
+      Style: $K.@SecondaryButton;
       Anchor: (Width: 98, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Reset {
       @Text = %controlcore.ui.default;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 128, Height: 32, Left: 6);
     }
   }

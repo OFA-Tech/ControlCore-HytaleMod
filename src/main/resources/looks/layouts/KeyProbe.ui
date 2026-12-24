@@ -2,7 +2,7 @@ $C = "../../Common.ui";
 $K = "Kit.ui";
 
 @NoteStyle = (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@KeyNote, Wrap: true);
-@StatusStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Accent, Wrap: true);
+@StatusStyle = (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@WindowAccent, Wrap: true);
 
 $C.@PageOverlay {
   LayoutMode: Middle;
@@ -30,6 +30,9 @@ $C.@PageOverlay {
         }
 
         $C.@TextField #KeyInput {
+          Style: $K.@FieldStyle;
+          PlaceholderStyle: $K.@FieldHintStyle;
+          Background: $K.@FieldBackground;
           AutoFocus: true;
           Anchor: (Height: 34, Bottom: 10);
         }
@@ -46,6 +49,7 @@ $C.@PageOverlay {
       }
 
       $C.@TextButton #CloseButton {
+        Style: $K.@PrimaryButton;
         Text: "Close";
       }
     }

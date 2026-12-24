@@ -11,6 +11,8 @@ Group {
   }
 
   $C.@CheckBox #Input {
+    Style: $K.@CheckStyle;
+    Background: $K.@CheckFrame;
     Anchor: (Width: 26, Height: 26);
   }
 }

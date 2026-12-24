@@ -38,6 +38,8 @@ class KitTest {
     private static final Pattern STRING = Pattern.compile("\"(\\w+)\"");
     private static final Pattern READ_ON =
             Pattern.compile("(?m)^@(\\w+) = (#[0-9a-fA-F]{6});[ \\t]*// on: ([\\w, ]+)$");
+    private static final Pattern PICTURE = Pattern.compile(
+            "(?m)^@(\\w+) = PatchStyle\\(TexturePath: \"([\\w-]+)\\.png\"[^\n]*\\); // fill: (#[0-9A-F]{6})$");
     private static final Pattern TEXT_COLOUR = Pattern.compile("TextColor: (?:\\$K\\.)?@(\\w+)");
 
     @Test
@@ -82,15 +84,35 @@ class KitTest {
 
     @Test
     void everyTextColourSaysWhatItIsReadOn() {
-        Set<String> used = new TreeSet<>();
-        Stream.concat(files(LAYOUTS, ".ui").stream(), kits().stream())
-                .forEach(file -> all(TEXT_COLOUR, read(file)).forEach(name -> used.add(name.group(1))));
+        for (Path kit : kits()) {
+            Set<String> used = new TreeSet<>();
+            Stream.concat(files(LAYOUTS, ".ui").stream(), Stream.of(kit))
+                    .forEach(file -> all(TEXT_COLOUR, read(file)).forEach(name -> used.add(name.group(1))));
 
-        assertThat(used).isNotEmpty();
-        assertThat(kits())
-                .allSatisfy(kit -> assertThat(all(READ_ON, read(kit)).stream().map(name -> name.group(1)))
-                        .as(kit.toString())
-                        .containsAll(used));
+            assertThat(used).isNotEmpty();
+            assertThat(all(READ_ON, read(kit)).stream().map(name -> name.group(1)))
+                    .as(kit.toString())
+                    .containsAll(used);
+        }
+    }
+
+    @Test
+    void aPictureHasTheFillItsKitSays() throws IOException {
+        int pictures = 0;
+        for (Path kit : kits()) {
+            for (MatchResult picture : all(PICTURE, read(kit))) {
+                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(
+                        kit.resolveSibling(picture.group(2) + "@2x.png").toFile());
+                int middle = image.getRGB(image.getWidth() / 2, image.getHeight() / 2);
+
+                assertThat("#%06X".formatted(middle & 0xffffff))
+                        .as("%s in %s", picture.group(1), kit)
+                        .isEqualTo(picture.group(3));
+                pictures++;
+            }
+        }
+
+        assertThat(pictures).isGreaterThanOrEqualTo(30);
     }
 
     @Test
@@ -104,7 +126,7 @@ class KitTest {
                         continue; // Hytale's own sprite: its colour is not in our files
                     }
                     assertThat(names).containsKey(surface.strip());
-                    double contrast = contrast(text.group(2), names.get(surface.strip()));
+                    double contrast = contrast(text.group(2), surface(surface.strip(), kit, names));
                     if (contrast < 4.5) {
                         hardToRead.add("%s: %s on %s"
                                 .formatted(kit.getParent().getFileName(), text.group(1), surface.strip()));
@@ -114,6 +136,14 @@ class KitTest {
         }
 
         assertThat(hardToRead).containsExactlyInAnyOrderElementsOf(HARD_TO_READ_TODAY);
+    }
+
+    private static String surface(String name, Path kit, Map<String, String> names) {
+        return all(PICTURE, read(kit)).stream()
+                .filter(picture -> picture.group(1).equals(name))
+                .map(picture -> picture.group(3))
+                .findFirst()
+                .orElse(names.get(name));
     }
 
     private static String resolve(String layout, Map<String, String> kit) {

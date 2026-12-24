@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.model.hud.Overlay;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 public final class HytaleOverlayDisplay implements OverlayDisplay {
@@ -39,22 +40,26 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
     private static final List<String> LEVELS = List.of("Info", "Success", "Warning", "Error");
 
     private final Log log;
+    private final HytaleLooks looks;
 
-    public HytaleOverlayDisplay(Log log) {
+    public HytaleOverlayDisplay(Log log, HytaleLooks looks) {
         this.log = log;
+        this.looks = looks;
     }
 
     @Override
     public void render(PlayerId player, Overlay overlay) {
         onPlayer(player, (playerRef, hud) -> {
+            Look look = looks.of(player);
             CustomUIHud existing = hud.getCustomHud(KEY);
             if (existing instanceof OverlayHud overlayHud) {
                 UICommandBuilder commands = new UICommandBuilder();
-                fill(commands, overlay);
+                fill(commands, look, overlay);
+                overlayHud.look = look;
                 overlayHud.content = overlay;
                 existing.update(false, commands);
             } else if (!overlay.empty()) {
-                hud.addCustomHud(playerRef, new OverlayHud(playerRef, overlay));
+                hud.addCustomHud(playerRef, new OverlayHud(playerRef, look, overlay));
             }
         });
     }
@@ -105,7 +110,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
         });
     }
 
-    static void fill(UICommandBuilder commands, Overlay overlay) {
+    static void fill(UICommandBuilder commands, Look look, Overlay overlay) {
         CORNERS.values().forEach(commands::clear);
         PLACES.values().forEach(commands::clear);
         String corner = CORNERS.getOrDefault(overlay.toastCorner(), CORNERS.get(Overlay.TOP_RIGHT));
@@ -113,7 +118,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
         for (int index = 0; index < overlay.toasts().size(); index++) {
             Overlay.Line toast = overlay.toasts().get(index);
             String row = corner + "[" + index + "]";
-            commands.append(corner, Look.SLATE.layout(TOAST));
+            commands.append(corner, look.layout(TOAST));
             levels(commands, row, toast.level());
             commands.set(row + " #Title.Visible", !toast.title().isBlank());
             commands.set(row + " #Title.Text", toast.title());
@@ -129,7 +134,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
         for (int index = 0; index < overlay.warnings().size(); index++) {
             Overlay.Line warning = overlay.warnings().get(index);
             String row = place + "[" + index + "]";
-            commands.append(place, Look.SLATE.layout(WARNING));
+            commands.append(place, look.layout(WARNING));
             levels(commands, row, warning.level());
             commands.set(row + " #Text.Text", warning.text());
             commands.setObject(row + ".Anchor", warningAnchor(warning.text()));
@@ -173,17 +178,19 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
 
     private static final class OverlayHud extends CustomUIHud {
 
+        private volatile Look look;
         private volatile Overlay content;
 
-        OverlayHud(PlayerRef playerRef, Overlay content) {
+        OverlayHud(PlayerRef playerRef, Look look, Overlay content) {
             super(playerRef, KEY, 50);
+            this.look = look;
             this.content = content;
         }
 
         @Override
         protected void build(UICommandBuilder commands) {
-            commands.append(Look.SLATE.layout(LAYOUT));
-            fill(commands, content);
+            commands.append(look.layout(LAYOUT));
+            fill(commands, look, content);
         }
     }
 }

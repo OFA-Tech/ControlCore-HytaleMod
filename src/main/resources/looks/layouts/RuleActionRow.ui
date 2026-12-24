@@ -11,25 +11,32 @@ Group {
   }
 
   $C.@DropdownBox #Kind {
+    Style: $K.@DropdownStyle;
     Anchor: (Width: 340, Right: 6);
   }
 
   $C.@TextField #Value {
+    Style: $K.@FieldStyle;
+    PlaceholderStyle: $K.@FieldHintStyle;
+    Background: $K.@FieldBackground;
     FlexWeight: 1;
   }
 
   $C.@SmallTertiaryTextButton #Up {
     @Text = %controlcore.ui.automation.up;
+    Style: $K.@TertiaryButton;
     Anchor: (Width: 96, Height: 32, Left: 6);
   }
 
   $C.@SmallTertiaryTextButton #Down {
     @Text = %controlcore.ui.automation.down;
+    Style: $K.@TertiaryButton;
     Anchor: (Width: 96, Height: 32, Left: 6);
   }
 
   $C.@SmallTertiaryTextButton #Remove {
     @Text = %controlcore.ui.automation.minus;
+    Style: $K.@TertiaryButton;
     Anchor: (Width: 44, Height: 32, Left: 6);
   }
 }

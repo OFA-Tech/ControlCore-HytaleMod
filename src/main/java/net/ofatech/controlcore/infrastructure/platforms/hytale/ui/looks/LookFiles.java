@@ -64,14 +64,35 @@ final class LookFiles {
             "SnapshotRow.ui");
     private static final Pattern OUTSIDE_THE_LOOK = Pattern.compile("\"(?!Kit\\.ui\")([^\"\\n]+\\.(?:ui|png))\"");
 
+    private static final Pattern TEXTURE = Pattern.compile("TexturePath: \"([\\w-]+)\\.png\"");
+
     private LookFiles() {}
 
     static Map<String, byte[]> load(Look look) {
+        String kit = kit(look);
+        return of(look.folder(), kit, layouts(), sprites(look, kit));
+    }
+
+    static Map<String, String> layouts() {
         Map<String, String> layouts = new HashMap<>();
         for (String name : LAYOUTS) {
-            layouts.put(name, read("/looks/layouts/" + name));
+            layouts.put(name, text("/looks/layouts/" + name));
         }
-        return of(look.folder(), read("/looks/" + look.folder() + "/Kit.ui"), layouts, Map.of());
+        return layouts;
+    }
+
+    static String kit(Look look) {
+        return text("/looks/" + look.folder() + "/Kit.ui");
+    }
+
+    /** The pictures a kit names; Hytale finds {@code panel@2x.png} when a kit says {@code panel.png}. */
+    static Map<String, byte[]> sprites(Look look, String kit) {
+        Map<String, byte[]> sprites = new HashMap<>();
+        TEXTURE.matcher(kit)
+                .results()
+                .map(name -> name.group(1) + "@2x.png")
+                .forEach(name -> sprites.computeIfAbsent(name, file -> read("/looks/" + look.folder() + "/" + file)));
+        return sprites;
     }
 
     static Map<String, byte[]> of(String folder, String kit, Map<String, String> layouts, Map<String, byte[]> sprites) {
@@ -85,12 +106,16 @@ final class LookFiles {
         return files;
     }
 
-    private static String read(String resource) {
+    private static String text(String resource) {
+        return new String(read(resource), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] read(String resource) {
         try (InputStream in = LookFiles.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("Missing from the ControlCore jar: " + resource);
             }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return in.readAllBytes();
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read " + resource, e);
         }

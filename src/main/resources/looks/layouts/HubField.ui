@@ -11,11 +11,15 @@ Group {
   }
 
   $C.@TextField #Input {
+    Style: $K.@FieldStyle;
+    PlaceholderStyle: $K.@FieldHintStyle;
+    Background: $K.@FieldBackground;
     FlexWeight: 1;
   }
 
   $C.@SmallSecondaryTextButton #Save {
     @Text = %controlcore.ui.save;
+    Style: $K.@SecondaryButton;
     Anchor: (Width: 98, Height: 32, Left: 6);
   }
 }

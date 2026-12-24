@@ -11,14 +11,16 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.pages.HytalePages;
-import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 
 public final class HytaleControlPanelView implements ControlPanelView {
 
     private final Log log;
+    private final HytaleLooks looks;
 
-    public HytaleControlPanelView(Log log) {
+    public HytaleControlPanelView(Log log, HytaleLooks looks) {
         this.log = log;
+        this.looks = looks;
     }
 
     @Override
@@ -31,7 +33,7 @@ public final class HytaleControlPanelView implements ControlPanelView {
         boolean opening = HytalePages.inWorld(player.value())
                 .map(playerRef -> HytalePages.open(
                         playerRef,
-                        ref -> new ControlPanelPage(Look.SLATE, ref, request, content, start, listener, log),
+                        ref -> new ControlPanelPage(looks.of(player), ref, request, content, start, listener, log),
                         log,
                         "the control panel",
                         () -> {}))

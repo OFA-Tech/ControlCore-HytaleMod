@@ -52,6 +52,12 @@ another player shows who sent it.
 Player Prefs to put it there, and **Unfavourite** to take it off. You can have 30. Keys of Server Configs and key binds
 can't be favourites.
 
+### Looks
+
+Under **Player Prefs**, ControlCore, **Look** you choose the colours and frames of the panel, toasts and warnings: Slate,
+Grimoire, Blood Moon or Azure, and any that mods add. Admins set the look of everyone who did not choose under **Mod
+Settings**, ControlCore, **Default look**.
+
 ### Mod Hub
 
 The pages other mods add, with a card for each one under the name of its mod. Admins have **Pin to menu** on each card: a

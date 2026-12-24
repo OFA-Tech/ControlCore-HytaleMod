@@ -164,6 +164,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         id -> !id.startsWith("controlcore:hud-rule.") && !id.equals("controlcore:hud-context-rules"))
                 .containsExactly(
                         "controlcore:control-panel-enabled",
+                        "controlcore:default-theme",
                         "controlcore:empty-hand-keys",
                         "controlcore:history-days",
                         "controlcore:keys-keep-game-action",

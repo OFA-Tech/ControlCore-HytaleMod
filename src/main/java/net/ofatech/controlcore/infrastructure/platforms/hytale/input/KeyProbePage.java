@@ -36,12 +36,14 @@ final class KeyProbePage extends InteractiveCustomUIPage<KeyProbePage.Event> {
         }
     }
 
+    private final Look look;
     private final Target target;
     private final Log log;
     private final Deque<String> lines = new ArrayDeque<>();
 
-    KeyProbePage(PlayerRef player, Target target, Log log) {
+    KeyProbePage(Look look, PlayerRef player, Target target, Log log) {
         super(player, CustomPageLifetime.CanDismiss, Event.CODEC);
+        this.look = look;
         this.target = target;
         this.log = log;
     }
@@ -52,7 +54,7 @@ final class KeyProbePage extends InteractiveCustomUIPage<KeyProbePage.Event> {
             @Nonnull UICommandBuilder commands,
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
-        commands.append(Look.SLATE.layout(LAYOUT));
+        commands.append(look.layout(LAYOUT));
         commands.set(
                 "#Status.Text",
                 "KeyDown bound to " + target.name().toLowerCase(Locale.ROOT)

@@ -22,6 +22,7 @@ Group {
 
   $C.@SmallTertiaryTextButton #Delete {
     @Text = %controlcore.ui.health.deleteCopy;
+    Style: $K.@TertiaryButton;
     Visible: false;
     Anchor: (Width: 120, Height: 28, Left: 6);
   }

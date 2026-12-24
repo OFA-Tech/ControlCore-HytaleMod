@@ -28,6 +28,7 @@ import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SessionsApi;
 import net.ofatech.controlcore.api.SettingsApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
+import net.ofatech.controlcore.api.ThemesApi;
 
 @AutoService(ControlCoreApi.class)
 public final class ControlCoreApiService implements ControlCoreApi {
@@ -192,6 +193,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public HubApi hub() {
         return server.hub();
+    }
+
+    @Override
+    public ThemesApi themes() {
+        return server.themes();
     }
 
     @Override

@@ -12,6 +12,7 @@ types, so the API survives Hytale updates.
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
+| `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
@@ -630,6 +631,26 @@ api.events().subscribe(WaitingAnswered.class, answered -> {
 - The player answers on Home, under "Waiting for you", or with `/cc-waiting-answer`. Home has the number of items in the
   menu. A Home page that is already open shows a new item after `hub().refresh(player)` or the next click.
 - Items are a player save, so they reach the disk within 5 minutes or when the server stops. A crash can lose the newest.
+
+### Looks
+
+Every player chooses the look of ControlCore's pages, toasts and warnings. `themes()` lists them, chooses one for a player
+and adds yours:
+
+```java
+api.themes().choose(player, "blood-moon");
+api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.of("panel@2x.png", picture)));
+```
+
+- Add a look while your mod is being set up. Later it is refused with `Themes.TooLate`, because players' games load looks
+  when they join.
+- `kit` is the text of a `Kit.ui`. Start from `looks/Slate/Kit.ui` in ControlCore's jar and keep every name; a missing one
+  is refused with `Themes.IncompleteKit`, which says which. A kit has colours, styles and pictures only: the pages stay the
+  same in every look.
+- An id is taken if another look has it, dashes left out: `look-2` and `look2` are the same.
+- The choice is the preference `controlcore:theme` and the server's default the setting `controlcore:default-theme`.
+  `ThemeChosen` is sent when a player's choice changes, and an open page is opened again in the new look.
+- If a look is gone, its players see the server's default. Their choice is kept for when it returns.
 
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public

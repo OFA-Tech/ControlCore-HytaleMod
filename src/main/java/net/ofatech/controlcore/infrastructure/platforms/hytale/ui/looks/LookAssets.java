@@ -13,11 +13,7 @@ public final class LookAssets {
 
     private LookAssets() {}
 
-    public static void registerAll() {
-        register(LookFiles.load(Look.SLATE));
-    }
-
-    static void register(Map<String, byte[]> files) {
+    public static void register(Map<String, byte[]> files) {
         files.forEach((path, bytes) ->
                 CommonAssetModule.get().addCommonAsset(PACK, new Generated("UI/Custom/" + path, bytes)));
     }

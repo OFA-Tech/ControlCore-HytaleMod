@@ -8,6 +8,7 @@ Group {
 
   $C.@SmallSecondaryTextButton #Act {
     @Text = "";
+    Style: $K.@SecondaryButton;
     Anchor: (Width: 230, Height: 32);
   }
 

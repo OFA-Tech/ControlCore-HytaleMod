@@ -51,7 +51,9 @@ $C = "../../../../Common.ui";
 @Soft = #c9c3b3; // on: Body, Inset, Well, Toast, Hover
 @Muted = #9fb0bd; // on: Panel, Body, Inset, Well, Tab, Hover
 @Faint = #8fa0ad; // on: Body
-@Accent = #e8a93b; // on: Body, HytaleWindow
+@Accent = #e8a93b; // on: Body
+@WindowAccent = #e8a93b; // on: HytaleWindow
+@ListInk = #96a9be; // on: Body
 @Warn = #e88a72; // on: Body
 @ProblemInk = #e07a5f; // on: Body
 @HeadingInk = #d9b45a; // on: Body
@@ -131,3 +133,18 @@ $C = "../../../../Common.ui";
   Hovered: (Background: @Chosen, LabelStyle: @TabLabelOn),
   Pressed: (Background: @Chosen, LabelStyle: @TabLabelOn)
 );
+
+// Hytale's own controls, unchanged in Slate.
+
+@TertiaryButton = TextButtonStyle(...$C.@SmallTertiaryTextButtonStyle, Sounds: $C.@ButtonSounds);
+@SecondaryButton = TextButtonStyle(...$C.@SmallSecondaryTextButtonStyle, Sounds: $C.@ButtonSounds);
+@PrimaryButton = $C.@DefaultTextButtonStyle;
+@FieldBackground = $C.@InputBoxBackground;
+@FieldStyle = $C.@DefaultInputFieldStyle;
+@FieldHintStyle = $C.@DefaultInputFieldPlaceholderStyle;
+@DropdownStyle = $C.@DefaultDropdownBoxStyle;
+@CheckFrame = PatchStyle(TexturePath: "../../../../Common/CheckBoxFrame.png", Border: 7);
+@CheckStyle = $C.@DefaultCheckBoxStyle;
+@SliderLook = $C.@DefaultSliderStyle;
+@ScrollStyle = $C.@DefaultScrollbarStyle;
+@PickerStyle = $C.@DefaultColorPickerDropdownBoxStyle;

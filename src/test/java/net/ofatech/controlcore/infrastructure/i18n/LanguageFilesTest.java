@@ -62,6 +62,7 @@ class LanguageFilesTest {
         collect(Path.of("src/main/resources/looks/layouts"), ".ui", UI_KEY, used);
         used.removeIf(key -> key.endsWith(".")
                 || key.equals("controlcore.tabs")
+                || key.equals("controlcore.themes")
                 || key.equals("controlcore.hud.rules")
                 || key.equals("controlcore.death.choice")
                 || key.equals("controlcore.notifications.corners")

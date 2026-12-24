@@ -186,11 +186,15 @@ Its pages live in [wiki/](wiki) and are published to the GitHub wiki on every pu
 - **[hyvatar.io](https://hyvatar.io)** renders the player heads in Players and in the hub, and the full character on Details, and gets the names of the players shown (turn off with `controlcore:player-heads`).
   The idea of sending heads as runtime assets came from **HyUI**.
 
+- The frames and buttons of the looks Grimoire, Blood Moon and Azure come from **SupernaturalBloodlines** (MIT, same
+  author), where a script draws them.
+
 ## AI disclosure
 
 ControlCore is designed, reviewed and tested in game by its author. Most of the code, docs and translations were
 written with AI assistance (Claude by Anthropic, through OpenCode), and every release goes through an AI review
-panel and the author's in-game tests. No generated art or audio is shipped; the icon is a hand-drawn SVG.
+panel and the author's in-game tests. No art or audio from an AI image or
+sound generator is shipped; the icon is a hand-drawn SVG and the looks' frames are drawn by a script.
 
 ## License
 

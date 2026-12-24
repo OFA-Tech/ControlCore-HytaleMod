@@ -42,21 +42,25 @@ Group {
 
     $C.@SmallTertiaryTextButton #Toggle {
       @Text = %controlcore.ui.automation.turnOff;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 130, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Test {
       @Text = %controlcore.ui.automation.test;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Edit {
       @Text = %controlcore.ui.automation.edit;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Left: 6);
     }
 
     $C.@SmallTertiaryTextButton #Remove {
       @Text = %controlcore.ui.automation.remove;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 120, Height: 32, Left: 6);
     }
   }

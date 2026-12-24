@@ -25,6 +25,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.pages.HytalePages;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 
 public final class HytaleInputProbe implements InputProbe {
 
@@ -32,6 +33,7 @@ public final class HytaleInputProbe implements InputProbe {
 
     private final Log log;
     private final InboundPacketHooks hooks;
+    private final HytaleLooks looks;
     private final Set<UUID> probing = ConcurrentHashMap.newKeySet();
     private final Map<UUID, String> lastMovement = new ConcurrentHashMap<>();
     private final Map<String, Long> lastOther = new ConcurrentHashMap<>();
@@ -39,8 +41,9 @@ public final class HytaleInputProbe implements InputProbe {
     private final Map<String, String> chainStates = new ConcurrentHashMap<>();
     private volatile boolean registered;
 
-    public HytaleInputProbe(Log log, InboundPacketHooks hooks) {
+    public HytaleInputProbe(Log log, InboundPacketHooks hooks, HytaleLooks looks) {
         this.log = log;
+        this.looks = looks;
         this.hooks = hooks;
     }
 
@@ -86,7 +89,11 @@ public final class HytaleInputProbe implements InputProbe {
         }
         boolean opening = HytalePages.inWorld(player.value())
                 .map(playerRef -> HytalePages.open(
-                        playerRef, ref -> new KeyProbePage(ref, where, log), log, "the key test", () -> {}))
+                        playerRef,
+                        ref -> new KeyProbePage(looks.of(player), ref, where, log),
+                        log,
+                        "the key test",
+                        () -> {}))
                 .orElse(false);
         if (!opening) {
             return Result.failure(Error.notFound("InputProbe.PlayerNotFound", "That player is not in a world."));

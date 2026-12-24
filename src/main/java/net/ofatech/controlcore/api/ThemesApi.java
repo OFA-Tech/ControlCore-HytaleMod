@@ -1,0 +1,74 @@
+package net.ofatech.controlcore.api;
+
+import java.util.List;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.Theme;
+import net.ofatech.controlcore.domain.result.Result;
+
+/**
+ * The looks of ControlCore's pages, toasts and warnings. Get it from {@link ControlCoreApi#themes()}.
+ *
+ * <p>A player's look is their preference {@code controlcore:theme} and the server's default is the setting
+ * {@code controlcore:default-theme}. To change them with one player's rights, use {@link SettingsApi}.
+ *
+ * @since API 2.8.0
+ */
+public interface ThemesApi {
+
+    /**
+     * Adds a look. Do this while your mod is being set up: players' games load looks when they join.
+     *
+     * @param modId your mod's id
+     * @param theme the look
+     * @return nothing, or a failure: {@code Themes.TooLate} once the server has started, {@code Themes.Taken} if the id is in
+     *     use, {@code Themes.IncompleteKit} if the kit lacks a name
+     */
+    Result<Void> register(String modId, Theme theme);
+
+    /**
+     * Takes a mod's look off the list. Players who chose it get the server's default, and get it back if it returns.
+     * ControlCore's own looks stay.
+     *
+     * @param id the look's id
+     */
+    void unregister(String id);
+
+    /**
+     * Every look that can be chosen.
+     *
+     * @return the looks, ControlCore's own first
+     */
+    List<Theme> all();
+
+    /**
+     * The look a player has now.
+     *
+     * @param player the player
+     * @return their choice, or the server's default
+     */
+    Theme of(PlayerId player);
+
+    /**
+     * Chooses a look for a player.
+     *
+     * @param player the player
+     * @param id the look's id
+     * @return nothing, or a failure if there is no such look
+     */
+    Result<Void> choose(PlayerId player, String id);
+
+    /**
+     * The look of players who did not choose one.
+     *
+     * @return the look
+     */
+    Theme serverDefault();
+
+    /**
+     * Changes the look of players who did not choose one.
+     *
+     * @param id the look's id
+     * @return nothing, or a failure if there is no such look
+     */
+    Result<Void> setServerDefault(String id);
+}

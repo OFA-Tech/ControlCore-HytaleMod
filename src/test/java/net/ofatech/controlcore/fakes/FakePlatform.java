@@ -72,6 +72,7 @@ public final class FakePlatform implements Platform {
     public final FakeCommandRegistrar commands = new FakeCommandRegistrar();
     public final FakeModLookup mods = new FakeModLookup();
     public final RecordingControlPanelView controlPanel = new RecordingControlPanelView();
+    public final FakeLookRegistrar looks = new FakeLookRegistrar();
     public final FakePlayerInput input = new FakePlayerInput();
     public final FakeKeyCapture keyCapture = new FakeKeyCapture();
     public final RecordingCommandRunner commandRunner = new RecordingCommandRunner();
@@ -178,6 +179,7 @@ public final class FakePlatform implements Platform {
         binder.bind(ModCatalog.class, modCatalog);
         binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfig, worlds.deathRules));
         binder.bind(ControlPanelView.class, controlPanel);
+        binder.bind(net.ofatech.controlcore.domain.ports.capability.LookRegistrar.class, looks);
         binder.bind(PlayerInput.class, input);
         binder.bind(CommandRunner.class, commandRunner);
         binder.bind(KeyBindStore.class, keyBinds);

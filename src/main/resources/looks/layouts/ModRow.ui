@@ -143,21 +143,25 @@ Group {
 
         $C.@SmallSecondaryTextButton #Settings {
           @Text = %controlcore.ui.mods.settings;
+          Style: $K.@SecondaryButton;
           Anchor: (Width: 150, Height: 30, Right: 6);
         }
 
         $C.@SmallSecondaryTextButton #Keys {
           @Text = %controlcore.ui.mods.keys;
+          Style: $K.@SecondaryButton;
           Anchor: (Width: 100, Height: 30, Right: 6);
         }
 
         $C.@SmallSecondaryTextButton #Info {
           @Text = %controlcore.ui.mods.info;
+          Style: $K.@SecondaryButton;
           Anchor: (Width: 130, Height: 30, Right: 6);
         }
 
         $C.@SmallTertiaryTextButton #Config {
           @Text = %controlcore.ui.mods.config;
+          Style: $K.@TertiaryButton;
           Anchor: (Width: 190, Height: 30, Right: 6);
         }
 
@@ -176,6 +180,8 @@ Group {
           }
 
           $C.@CheckBox #Enabled {
+            Style: $K.@CheckStyle;
+            Background: $K.@CheckFrame;
             Anchor: (Width: 26, Height: 26, Top: 2);
           }
         }

@@ -16,6 +16,7 @@ import net.ofatech.controlcore.api.RulesApi;
 import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
+import net.ofatech.controlcore.api.ThemesApi;
 
 public record ServerApis(
         PermissionsApi permissions,
@@ -33,4 +34,5 @@ public record ServerApis(
         SavesApi saves,
         ClashesApi clashes,
         LinksApi links,
-        HubApi hub) {}
+        HubApi hub,
+        ThemesApi themes) {}

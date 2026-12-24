@@ -21,16 +21,19 @@ Group {
 
     $C.@SmallTertiaryTextButton #Profile {
       @Text = %controlcore.ui.snapshots.makeProfile;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 215, Height: 32, Left: 8);
     }
 
     $C.@SmallSecondaryTextButton #Preview {
       @Text = %controlcore.ui.snapshots.preview;
+      Style: $K.@SecondaryButton;
       Anchor: (Width: 170, Height: 32, Left: 8);
     }
 
     $C.@SmallTertiaryTextButton #Delete {
       @Text = %controlcore.ui.snapshots.delete;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 120, Height: 32, Left: 6);
     }
   }

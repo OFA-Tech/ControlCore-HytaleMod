@@ -17,6 +17,7 @@ Group {
 
     $C.@FloatSlider #Input {
       @Anchor = (Height: 5);
+      Style: $K.@SliderLook;
     }
   }
 

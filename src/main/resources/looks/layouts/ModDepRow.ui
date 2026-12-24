@@ -15,6 +15,7 @@ Group {
 
     $C.@SmallTertiaryTextButton #Open {
       @Text = %controlcore.ui.mods.info;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 320, Height: 28, Top: 2);
     }
 

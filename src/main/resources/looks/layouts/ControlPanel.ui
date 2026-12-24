@@ -56,12 +56,14 @@ $C.@PageOverlay {
             }
 
             $C.@DropdownBox #RestartDelay {
+              Style: $K.@DropdownStyle;
               Visible: false;
               Anchor: (Width: 200, Height: 30, Top: 3, Left: 6);
             }
 
             $C.@SmallSecondaryTextButton #RestartNow {
               @Text = %controlcore.ui.restart.now;
+              Style: $K.@SecondaryButton;
               Visible: false;
               Anchor: (Width: 190, Height: 30, Top: 3, Left: 6);
             }
@@ -74,7 +76,7 @@ $C.@PageOverlay {
 
         Group #Menu {
           LayoutMode: TopScrolling;
-          ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          ScrollbarStyle: $K.@ScrollStyle;
           Anchor: (Width: 170);
           Padding: (Top: 10);
         }
@@ -120,6 +122,7 @@ $C.@PageOverlay {
               }
 
               $C.@DropdownBox #ServerWorld {
+                Style: $K.@DropdownStyle;
                 Visible: false;
                 Anchor: (Width: 220);
               }
@@ -146,14 +149,19 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #ServerSearchFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 150, Right: 6);
               }
 
               $C.@DropdownBox #ServerSearchMatch {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 170, Right: 6);
               }
 
               $C.@TextField #ServerSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -164,6 +172,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #ServerSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
@@ -171,7 +180,7 @@ $C.@PageOverlay {
 
             Group #ServerList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 580);
               Padding: (Right: 10);
             }
@@ -199,6 +208,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #BackupsDirectory {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 260, Height: 30, Top: 3, Left: 6);
                 }
 
@@ -211,6 +223,7 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #BackupsSetDirectory {
                   @Text = %controlcore.ui.backups.setDirectory;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 190, Height: 30, Top: 3, Left: 6);
                 }
               }
@@ -226,6 +239,7 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #BackupsNow {
                   @Text = %controlcore.ui.backups.now;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 190, Height: 32, Left: 6);
                 }
               }
@@ -249,6 +263,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #BackupsCancelRestore {
                   @Text = %controlcore.ui.backups.cancelRestore;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 220, Height: 30, Top: 3, Left: 6);
                 }
               }
@@ -261,7 +276,7 @@ $C.@PageOverlay {
 
               Group #BackupsList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 380);
                 Padding: (Right: 10);
               }
@@ -297,6 +312,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #PlayerActionClose {
                   @Text = %controlcore.ui.players.closeForm;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 150, Height: 30);
                 }
               }
@@ -306,33 +322,46 @@ $C.@PageOverlay {
                 Anchor: (Height: 38);
 
                 $C.@DropdownBox #PlayerActionKind {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 230, Right: 6);
                 }
 
                 $C.@DropdownBox #PlayerActionGroup {
+                  Style: $K.@DropdownStyle;
                   Visible: false;
                   Anchor: (Width: 180, Right: 6);
                 }
 
                 $C.@TextField #PlayerActionPlayer {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 220, Right: 6);
                 }
 
                 $C.@TextField #PlayerActionNode {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Visible: false;
                   FlexWeight: 1;
                 }
 
                 $C.@DropdownBox #PlayerActionLength {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 170, Right: 6);
                 }
 
                 $C.@TextField #PlayerActionReason {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
                 $C.@SmallSecondaryTextButton #PlayerActionApply {
                   @Text = %controlcore.ui.players.apply;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 130, Height: 34, Left: 6);
                 }
               }
@@ -349,10 +378,14 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #PlayerFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 200, Right: 6);
               }
 
               $C.@TextField #PlayersSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -363,11 +396,13 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #PlayerChat {
                 @Text = %controlcore.ui.players.recentChat;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 150, Height: 32, Left: 6);
               }
 
               $C.@SmallSecondaryTextButton #PlayerActionNew {
                 @Text = %controlcore.ui.players.newAction;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 210, Height: 32, Left: 6);
               }
             }
@@ -386,6 +421,7 @@ $C.@PageOverlay {
 
               $C.@SmallSecondaryTextButton #WhitelistRequiredToggle {
                 @Text = %controlcore.ui.players.whitelistRequire;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 190, Height: 30, Left: 6);
               }
             }
@@ -408,6 +444,7 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #MaintenanceToggle {
                   @Text = %controlcore.ui.maintenance.turnOn;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 230, Height: 30, Left: 6);
                 }
               }
@@ -423,6 +460,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #MaintenanceMessage {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                   Anchor: (Right: 10);
                 }
@@ -434,6 +474,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #MaintenanceMotd {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
@@ -444,6 +487,7 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #MaintenanceOffAfter {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 220);
                 }
               }
@@ -457,7 +501,7 @@ $C.@PageOverlay {
 
             Group #PlayersRows {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 400);
               Padding: (Right: 10);
             }
@@ -472,6 +516,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #PlayerDetailsBack {
                   @Text = %controlcore.ui.players.back;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 120, Height: 32);
                 }
 
@@ -484,7 +529,7 @@ $C.@PageOverlay {
 
               Group #PlayerDetailsBody {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 548);
                 Padding: (Right: 10);
               }
@@ -506,14 +551,19 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #SettingsSearchFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 150, Right: 6);
               }
 
               $C.@DropdownBox #SettingsSearchMatch {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 170, Right: 6);
               }
 
               $C.@TextField #SettingsSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -524,6 +574,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #SettingsSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
@@ -531,7 +582,7 @@ $C.@PageOverlay {
 
             Group #SettingsList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 580);
               Padding: (Right: 10);
             }
@@ -552,14 +603,19 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #PlayerSearchFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 150, Right: 6);
               }
 
               $C.@DropdownBox #PlayerSearchMatch {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 170, Right: 6);
               }
 
               $C.@TextField #PlayerSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -570,6 +626,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #PlayerSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
@@ -577,7 +634,7 @@ $C.@PageOverlay {
 
             Group #PlayerList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 580);
               Padding: (Right: 10);
             }
@@ -610,6 +667,7 @@ $C.@PageOverlay {
 
               $C.@SmallSecondaryTextButton #NewBindToggle {
                 @Text = %controlcore.ui.bind.new;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 170, Height: 32);
               }
             }
@@ -648,23 +706,32 @@ $C.@PageOverlay {
                   Anchor: (Height: 38);
 
                   $C.@TextField #NewBindName {
+                    Style: $K.@FieldStyle;
+                    PlaceholderStyle: $K.@FieldHintStyle;
+                    Background: $K.@FieldBackground;
                     Anchor: (Width: 200, Right: 6);
                   }
 
                   $C.@DropdownBox #NewBindHold {
+                    Style: $K.@DropdownStyle;
                     Anchor: (Width: 150, Right: 6);
                   }
 
                   $C.@DropdownBox #NewBindKey {
+                    Style: $K.@DropdownStyle;
                     Anchor: (Width: 180, Right: 6);
                   }
 
                   $C.@SmallTertiaryTextButton #NewBindDetect {
                     @Text = %controlcore.ui.keys.detect;
+                    Style: $K.@TertiaryButton;
                     Anchor: (Width: 146, Height: 32, Right: 6);
                   }
 
                   $C.@TextField #NewBindCommand {
+                    Style: $K.@FieldStyle;
+                    PlaceholderStyle: $K.@FieldHintStyle;
+                    Background: $K.@FieldBackground;
                     FlexWeight: 1;
                   }
                 }
@@ -674,6 +741,8 @@ $C.@PageOverlay {
                   Anchor: (Height: 34, Top: 4);
 
                   $C.@CheckBox #NewBindAsServer {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 8);
                   }
 
@@ -685,6 +754,7 @@ $C.@PageOverlay {
 
                   $C.@SmallSecondaryTextButton #NewBindAdd {
                     @Text = %controlcore.ui.bind.save;
+                    Style: $K.@SecondaryButton;
                     Anchor: (Width: 150, Height: 32, Left: 6);
                   }
                 }
@@ -695,14 +765,19 @@ $C.@PageOverlay {
                 Anchor: (Height: 34, Bottom: 8);
 
                 $C.@DropdownBox #ServerKeymapSearchFilter {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 150, Right: 6);
                 }
 
                 $C.@DropdownBox #ServerKeymapSearchMatch {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 170, Right: 6);
                 }
 
                 $C.@TextField #ServerKeymapSearch {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
@@ -713,6 +788,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #ServerKeymapSearchDefaults {
                   @Text = %controlcore.ui.restoreDefaults;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 200, Height: 32, Left: 6);
                 }
               }
@@ -720,7 +796,7 @@ $C.@PageOverlay {
 
               Group #ServerKeymapList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 494);
                 Padding: (Right: 10);
               }
@@ -738,11 +814,13 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #ProbeToggle {
                   @Text = %controlcore.ui.debug.probe;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 270, Height: 32, Left: 6);
                 }
 
                 $C.@SmallTertiaryTextButton #KeyTest {
                   @Text = %controlcore.ui.debug.keyTest;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 230, Height: 32, Left: 6);
                 }
               }
@@ -769,14 +847,19 @@ $C.@PageOverlay {
                 Anchor: (Height: 34, Bottom: 8);
 
                 $C.@DropdownBox #KeymapSearchFilter {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 150, Right: 6);
                 }
 
                 $C.@DropdownBox #KeymapSearchMatch {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 170, Right: 6);
                 }
 
                 $C.@TextField #KeymapSearch {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
@@ -787,6 +870,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #KeymapSearchDefaults {
                   @Text = %controlcore.ui.restoreDefaults;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 200, Height: 32, Left: 6);
                 }
               }
@@ -794,7 +878,7 @@ $C.@PageOverlay {
 
               Group #KeymapList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 580);
                 Padding: (Right: 10);
               }
@@ -819,10 +903,14 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #ModsSearchFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 240, Right: 6);
               }
 
               $C.@TextField #ModsSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -854,11 +942,13 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #ModsConfirmYes {
                   @Text = %controlcore.ui.mods.confirmYes;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 220, Height: 32, Right: 6);
                 }
 
                 $C.@SmallTertiaryTextButton #ModsConfirmNo {
                   @Text = %controlcore.ui.mods.confirmNo;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 140, Height: 32);
                 }
               }
@@ -866,7 +956,7 @@ $C.@PageOverlay {
 
             Group #ModsList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 580);
               Padding: (Right: 10);
             }
@@ -882,6 +972,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #ModConfigBack {
                 @Text = %controlcore.ui.mods.back;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 140, Height: 32, Right: 10);
               }
 
@@ -892,7 +983,7 @@ $C.@PageOverlay {
 
             Group {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 560);
               Padding: (Right: 10);
 
@@ -914,6 +1005,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #ModDetailsBack {
                 @Text = %controlcore.ui.mods.back;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 140, Height: 32, Right: 10);
               }
 
@@ -929,7 +1021,7 @@ $C.@PageOverlay {
 
             Group #ModDetailsBody {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 400);
               Padding: (Right: 10);
 
@@ -1024,14 +1116,19 @@ $C.@PageOverlay {
               Anchor: (Height: 34, Bottom: 8);
 
               $C.@DropdownBox #PermissionSearchFilter {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 150, Right: 6);
               }
 
               $C.@DropdownBox #PermissionSearchMatch {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 170, Right: 6);
               }
 
               $C.@TextField #PermissionSearch {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
                 FlexWeight: 1;
               }
 
@@ -1042,6 +1139,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #PermissionSearchDefaults {
                 @Text = %controlcore.ui.restoreDefaults;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
@@ -1049,7 +1147,7 @@ $C.@PageOverlay {
 
             Group #PermissionList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 580);
               Padding: (Right: 10);
             }
@@ -1097,10 +1195,14 @@ $C.@PageOverlay {
                 Anchor: (Height: 34, Bottom: 8);
 
                 $C.@DropdownBox #HistoryFilter {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 200, Right: 6);
                 }
 
                 $C.@TextField #HistorySearch {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
@@ -1116,11 +1218,13 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #HistoryClearAge {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 190);
                 }
 
                 $C.@SmallTertiaryTextButton #HistoryClear {
                   @Text = %controlcore.ui.history.clear;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 165, Height: 32, Left: 6);
                 }
               }
@@ -1133,7 +1237,7 @@ $C.@PageOverlay {
 
               Group #HistoryList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 580);
                 Padding: (Right: 10);
               }
@@ -1155,6 +1259,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #SnapshotsDeleteAll {
                   @Text = %controlcore.ui.snapshots.deleteAll;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 245, Height: 30, Left: 10);
                 }
               }
@@ -1176,10 +1281,14 @@ $C.@PageOverlay {
                   Anchor: (Height: 38);
 
                   $C.@TextField #SnapshotName {
+                    Style: $K.@FieldStyle;
+                    PlaceholderStyle: $K.@FieldHintStyle;
+                    Background: $K.@FieldBackground;
                     Anchor: (Width: 260, Right: 6);
                   }
 
                   $C.@DropdownBox #SnapshotMods {
+                    Style: $K.@DropdownStyle;
                     Anchor: (Width: 280, Right: 6);
                   }
 
@@ -1189,6 +1298,7 @@ $C.@PageOverlay {
 
                   $C.@SmallSecondaryTextButton #SnapshotSave {
                     @Text = %controlcore.ui.snapshots.save;
+                    Style: $K.@SecondaryButton;
                     Anchor: (Width: 190, Height: 34);
                   }
                 }
@@ -1198,6 +1308,8 @@ $C.@PageOverlay {
                   Anchor: (Height: 30, Top: 6);
 
                   $C.@CheckBox #SnapPartConfig {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1207,6 +1319,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 100, Right: 6);
                   }
                   $C.@CheckBox #SnapPartWorlds {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1216,6 +1330,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 80, Right: 6);
                   }
                   $C.@CheckBox #SnapPartSettings {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1225,6 +1341,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 110, Right: 6);
                   }
                   $C.@CheckBox #SnapPartKeys {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1240,6 +1358,8 @@ $C.@PageOverlay {
                   Anchor: (Height: 30);
 
                   $C.@CheckBox #SnapPartPermissions {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1249,6 +1369,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 110, Right: 6);
                   }
                   $C.@CheckBox #SnapPartMods {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1258,6 +1380,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 106, Right: 6);
                   }
                   $C.@CheckBox #SnapPartPlayers {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1267,6 +1391,8 @@ $C.@PageOverlay {
                     Anchor: (Height: 26, Width: 135, Right: 6);
                   }
                   $C.@CheckBox #SnapPartAnnouncements {
+                    Style: $K.@CheckStyle;
+                    Background: $K.@CheckFrame;
                     Anchor: (Width: 26, Height: 26, Right: 6);
                   }
 
@@ -1292,7 +1418,7 @@ $C.@PageOverlay {
 
                 Group {
                   LayoutMode: TopScrolling;
-                  ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                  ScrollbarStyle: $K.@ScrollStyle;
                   Anchor: (Height: 150);
                   Padding: (Right: 10);
 
@@ -1307,11 +1433,13 @@ $C.@PageOverlay {
 
                   $C.@SmallSecondaryTextButton #SnapshotRestore {
                     @Text = %controlcore.ui.snapshots.restore;
+                    Style: $K.@SecondaryButton;
                     Anchor: (Width: 170, Height: 32, Right: 6);
                   }
 
                   $C.@SmallSecondaryTextButton #SnapshotRestoreSafe {
                     @Text = %controlcore.ui.snapshots.restoreSafe;
+                    Style: $K.@SecondaryButton;
                     Anchor: (Width: 330, Height: 32, Right: 6);
                   }
 
@@ -1321,6 +1449,7 @@ $C.@PageOverlay {
 
                   $C.@SmallTertiaryTextButton #SnapshotPreviewClose {
                     @Text = %controlcore.ui.snapshots.cancel;
+                    Style: $K.@TertiaryButton;
                     Anchor: (Width: 140, Height: 32);
                   }
                 }
@@ -1334,7 +1463,7 @@ $C.@PageOverlay {
 
               Group #SnapshotList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 440);
                 Padding: (Right: 10);
               }
@@ -1380,7 +1509,7 @@ $C.@PageOverlay {
 
                 Group {
                   LayoutMode: TopScrolling;
-                  ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                  ScrollbarStyle: $K.@ScrollStyle;
                   Anchor: (Height: 150);
                   Padding: (Right: 10);
 
@@ -1395,6 +1524,7 @@ $C.@PageOverlay {
 
                   $C.@SmallSecondaryTextButton #ProfileSwitch {
                     @Text = %controlcore.ui.profiles.switch;
+                    Style: $K.@SecondaryButton;
                     Anchor: (Width: 330, Height: 32, Right: 6);
                   }
 
@@ -1404,6 +1534,7 @@ $C.@PageOverlay {
 
                   $C.@SmallTertiaryTextButton #ProfilePreviewClose {
                     @Text = %controlcore.ui.snapshots.cancel;
+                    Style: $K.@TertiaryButton;
                     Anchor: (Width: 140, Height: 32);
                   }
                 }
@@ -1411,7 +1542,7 @@ $C.@PageOverlay {
 
               Group #ProfileList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 470);
                 Padding: (Right: 10);
               }
@@ -1433,11 +1564,13 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #HealthRefresh {
                 @Text = %controlcore.ui.health.refresh;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 130, Height: 32, Left: 10);
               }
 
               $C.@SmallSecondaryTextButton #HealthReport {
                 @Text = %controlcore.ui.health.report;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 200, Height: 32, Left: 6);
               }
             }
@@ -1455,11 +1588,13 @@ $C.@PageOverlay {
               }
 
               $C.@DropdownBox #HealthRestartDelay {
+                Style: $K.@DropdownStyle;
                 Anchor: (Width: 200, Height: 30, Top: 3, Left: 6);
               }
 
               $C.@SmallSecondaryTextButton #HealthRestart {
                 @Text = %controlcore.ui.restart.now;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 190, Height: 30, Top: 3, Left: 6);
               }
             }
@@ -1473,7 +1608,7 @@ $C.@PageOverlay {
 
             Group #HealthList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 620);
               Padding: (Right: 10);
             }
@@ -1488,6 +1623,7 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #HubBack {
                 @Text = %controlcore.ui.hub.back;
+                Style: $K.@TertiaryButton;
                 Visible: false;
                 Anchor: (Width: 120, Height: 32, Right: 12);
               }
@@ -1500,7 +1636,7 @@ $C.@PageOverlay {
 
             Group #HubList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 640);
               Padding: (Right: 10);
             }
@@ -1550,11 +1686,13 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #AnnounceSendNext {
                   @Text = %controlcore.ui.announce.sendNext;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 190, Height: 30, Left: 6);
                 }
 
                 $C.@SmallSecondaryTextButton #AnnounceToggle {
                   @Text = %controlcore.ui.announce.turnOn;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 260, Height: 30, Left: 6);
                 }
               }
@@ -1570,6 +1708,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #AnnounceInterval {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 70, Right: 6);
                 }
 
@@ -1586,6 +1727,7 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #AnnounceOrder {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 170, Right: 10);
                 }
 
@@ -1596,6 +1738,7 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #AnnounceChannel {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 170, Right: 10);
                 }
 
@@ -1606,6 +1749,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #AnnounceMin {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 70, Right: 6);
                 }
 
@@ -1615,6 +1761,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #AnnounceSave {
                   @Text = %controlcore.ui.announce.save;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 150, Height: 32);
                 }
               }
@@ -1624,11 +1771,15 @@ $C.@PageOverlay {
                 Anchor: (Height: 36, Bottom: 8);
 
                 $C.@TextField #AnnounceText {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
                 $C.@SmallSecondaryTextButton #AnnounceAdd {
                   @Text = %controlcore.ui.announce.add;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 170, Height: 32, Left: 6);
                 }
               }
@@ -1641,7 +1792,7 @@ $C.@PageOverlay {
 
               Group #AnnounceList {
                 LayoutMode: TopScrolling;
-                ScrollbarStyle: $C.@DefaultScrollbarStyle;
+                ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 440);
                 Padding: (Right: 10);
               }
@@ -1662,11 +1813,13 @@ $C.@PageOverlay {
 
               $C.@SmallTertiaryTextButton #NoticeOpen {
                 @Text = %controlcore.ui.notice.open;
+                Style: $K.@TertiaryButton;
                 Anchor: (Width: 190, Height: 32, Left: 10);
               }
 
               $C.@SmallSecondaryTextButton #RuleNew {
                 @Text = %controlcore.ui.automation.new;
+                Style: $K.@SecondaryButton;
                 Anchor: (Width: 170, Height: 32, Left: 6);
               }
             }
@@ -1690,6 +1843,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #NoticeClose {
                   @Text = %controlcore.ui.automation.close;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 140, Height: 30);
                 }
               }
@@ -1699,27 +1853,37 @@ $C.@PageOverlay {
                 Anchor: (Height: 38);
 
                 $C.@DropdownBox #NoticeTarget {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 180, Right: 6);
                 }
 
                 $C.@DropdownBox #NoticeKind {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 200, Right: 6);
                 }
 
                 $C.@DropdownBox #NoticeStyle {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 130, Right: 6);
                 }
 
                 $C.@TextField #NoticeSeconds {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 90, Right: 6);
                 }
 
                 $C.@TextField #NoticeText {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
 
                 $C.@SmallSecondaryTextButton #NoticeSend {
                   @Text = %controlcore.ui.notice.send;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 120, Height: 34, Left: 6);
                 }
               }
@@ -1761,6 +1925,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #RuleName {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 260, Right: 16);
                 }
 
@@ -1771,6 +1938,9 @@ $C.@PageOverlay {
                 }
 
                 $C.@TextField #RuleCooldown {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 100);
                 }
               }
@@ -1786,10 +1956,14 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #RuleTrigger {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 340, Right: 6);
                 }
 
                 $C.@TextField #RuleTriggerValue {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
               }
@@ -1805,10 +1979,14 @@ $C.@PageOverlay {
                 }
 
                 $C.@DropdownBox #RuleCondition {
+                  Style: $K.@DropdownStyle;
                   Anchor: (Width: 340, Right: 6);
                 }
 
                 $C.@TextField #RuleConditionValue {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   FlexWeight: 1;
                 }
               }
@@ -1844,6 +2022,7 @@ $C.@PageOverlay {
 
                 $C.@SmallTertiaryTextButton #RuleActionAdd {
                   @Text = %controlcore.ui.automation.addAction;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 190, Height: 32);
                 }
               }
@@ -1860,11 +2039,13 @@ $C.@PageOverlay {
 
                 $C.@SmallSecondaryTextButton #RuleSave {
                   @Text = %controlcore.ui.automation.save;
+                  Style: $K.@SecondaryButton;
                   Anchor: (Width: 170, Height: 32, Left: 10);
                 }
 
                 $C.@SmallTertiaryTextButton #RuleFormClose {
                   @Text = %controlcore.ui.automation.close;
+                  Style: $K.@TertiaryButton;
                   Anchor: (Width: 140, Height: 32, Left: 6);
                 }
               }
@@ -1878,7 +2059,7 @@ $C.@PageOverlay {
 
             Group #RuleList {
               LayoutMode: TopScrolling;
-              ScrollbarStyle: $C.@DefaultScrollbarStyle;
+              ScrollbarStyle: $K.@ScrollStyle;
               Anchor: (Height: 560);
               Padding: (Right: 10);
             }
@@ -2033,12 +2214,14 @@ $C.@PageOverlay {
 
         $C.@SmallSecondaryTextButton #HubExtras {
           @Text = %controlcore.ui.hub.extras;
+          Style: $K.@SecondaryButton;
           Visible: false;
           Anchor: (Width: 230, Height: 32, Top: 9, Right: 12);
         }
 
         $C.@SmallSecondaryTextButton #CloseButton {
           @Text = %controlcore.ui.close;
+          Style: $K.@SecondaryButton;
           Anchor: (Width: 130, Height: 32, Top: 9);
         }
       }

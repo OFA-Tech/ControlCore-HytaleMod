@@ -78,30 +78,37 @@ Group {
 
     $C.@SmallTertiaryTextButton #Details {
       @Text = %controlcore.ui.players.details;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #GameMode {
       @Text = %controlcore.ui.players.gameMode;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 150, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #TeleportTo {
       @Text = %controlcore.ui.players.teleportTo;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 140, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #Bring {
       @Text = %controlcore.ui.players.bring;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #Kick {
       @Text = %controlcore.ui.players.kick;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #Ban {
       @Text = %controlcore.ui.players.ban;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 110, Height: 32, Top: 4, Left: 6);
     }
     $C.@SmallTertiaryTextButton #Unban {
       @Text = %controlcore.ui.players.unban;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 120, Height: 32, Top: 4, Left: 6);
     }
   }

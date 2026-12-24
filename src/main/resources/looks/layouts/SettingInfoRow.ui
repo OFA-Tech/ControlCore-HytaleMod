@@ -42,12 +42,14 @@ Group {
 
     $C.@SmallTertiaryTextButton #Favourite {
       @Text = %controlcore.ui.favourite;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 140, Height: 26, Left: 8);
       Visible: false;
     }
 
     $C.@SmallTertiaryTextButton #History {
       @Text = %controlcore.ui.history.link;
+      Style: $K.@TertiaryButton;
       Anchor: (Width: 100, Height: 26, Left: 8);
       Visible: false;
     }

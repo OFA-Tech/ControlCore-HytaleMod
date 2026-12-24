@@ -11,6 +11,7 @@ Group {
   }
 
   $C.@DropdownBox #Input {
+    Style: $K.@DropdownStyle;
     Anchor: (Width: 320);
   }
 }
