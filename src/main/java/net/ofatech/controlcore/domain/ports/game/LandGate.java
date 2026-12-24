@@ -10,6 +10,9 @@ public interface LandGate {
 
     interface Rules {
 
+        /** Like {@link #mayChange}, but tells nobody: it is asked before it is known that anything would change. */
+        boolean wouldRefuse(Optional<PlayerId> player, Set<ChunkSpot> spots);
+
         /** {@code player} is empty for an explosion nobody caused. */
         boolean mayChange(Optional<PlayerId> player, Set<ChunkSpot> spots);
 

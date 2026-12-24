@@ -61,6 +61,14 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
         return alreadyAsked(spots) || spots.stream().allMatch(spot -> may(player, spot, Trust.BUILD));
     }
 
+    @Override
+    public boolean wouldRefuse(Optional<PlayerId> player, Set<ChunkSpot> spots) {
+        return !alreadyAsked(spots)
+                && spots.stream()
+                        .anyMatch(spot ->
+                                claims.refusing(player, spot, Trust.BUILD).isPresent());
+    }
+
     // The claims allowed this machine before the game's own event went out, which may name nobody.
     private boolean alreadyAsked(Set<ChunkSpot> spots) {
         return current.get()

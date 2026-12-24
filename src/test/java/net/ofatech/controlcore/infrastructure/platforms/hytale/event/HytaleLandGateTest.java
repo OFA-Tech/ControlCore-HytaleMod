@@ -23,8 +23,14 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.UseBlockInteraction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.RefillContainerInteraction;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
+import net.ofatech.controlcore.domain.ports.game.LandGate;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.joml.Vector3i;
 import org.junit.jupiter.api.Test;
@@ -63,6 +69,43 @@ class HytaleLandGateTest {
     void doorsAndLampsAreOnlyUsed() {
         assertThat(HytaleLandGate.changesLand(ChangeStateInteraction.class)).isFalse();
         assertThat(HytaleLandGate.changesLand(UseBlockInteraction.class)).isFalse();
+    }
+
+    @Test
+    void theChainIsOnlyReadWhereSomethingWouldBeRefused() {
+        ChunkSpot spot = new ChunkSpot("default", 0, 0);
+        List<String> asked = new ArrayList<>();
+        BooleanSupplier walk = () -> asked.add("walk");
+
+        assertThat(HytaleLandGate.mayStart(rules(false, asked), Optional.empty(), Set.of(spot), walk))
+                .isTrue();
+        assertThat(asked).containsExactly("near");
+
+        asked.clear();
+        assertThat(HytaleLandGate.mayStart(rules(true, asked), Optional.empty(), Set.of(spot), walk))
+                .isFalse();
+        assertThat(asked).containsExactly("near", "walk", "refuse");
+    }
+
+    private static LandGate.Rules rules(boolean refusing, List<String> asked) {
+        return new LandGate.Rules() {
+            @Override
+            public boolean wouldRefuse(Optional<PlayerId> player, Set<ChunkSpot> spots) {
+                asked.add("near");
+                return refusing;
+            }
+
+            @Override
+            public boolean mayChange(Optional<PlayerId> player, Set<ChunkSpot> spots) {
+                asked.add("refuse");
+                return !refusing;
+            }
+
+            @Override
+            public boolean mayUse(PlayerId player, ChunkSpot spot) {
+                return true;
+            }
+        };
     }
 
     @Test

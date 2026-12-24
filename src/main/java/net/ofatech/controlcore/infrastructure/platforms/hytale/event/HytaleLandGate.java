@@ -234,13 +234,14 @@ public final class HytaleLandGate implements LandGate {
             InteractionChainStartEvent event,
             int index,
             ArchetypeChunk<EntityStore> chunk) {
-        if (player.isEmpty()
-                || !changesLand(event.getChain().getInitialRootInteraction(), event.getType(), event.getContext())) {
+        if (player.isEmpty()) {
             return true;
         }
+        BooleanSupplier changes =
+                () -> changesLand(event.getChain().getInitialRootInteraction(), event.getType(), event.getContext());
         TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
         if (transform == null) {
-            return false;
+            return !changes.getAsBoolean();
         }
         Vector3d at = transform.getPosition();
         String world = chunk.getReferenceTo(index)
@@ -253,7 +254,12 @@ public final class HytaleLandGate implements LandGate {
         ItemStack held = event.getContext().getHeldItem();
         InteractionConfiguration reach =
                 held == null ? InteractionConfiguration.DEFAULT : held.getItem().getInteractionConfig();
-        return rules.mayChange(player, ChunkSpot.within(world, at.x, at.z, reach.getUseDistance(mode)));
+        return mayStart(rules, player, ChunkSpot.within(world, at.x, at.z, reach.getUseDistance(mode)), changes);
+    }
+
+    // Reading the chain is the dear part and this runs on every swing, so the claims are asked first.
+    static boolean mayStart(Rules rules, Optional<PlayerId> player, Set<ChunkSpot> reach, BooleanSupplier changesLand) {
+        return !rules.wouldRefuse(player, reach) || !changesLand.getAsBoolean() || rules.mayChange(player, reach);
     }
 
     static final class BreakSystem extends EntityEventSystem<EntityStore, BreakBlockEvent> {
