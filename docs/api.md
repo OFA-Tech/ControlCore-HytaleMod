@@ -350,6 +350,39 @@ next mod in line takes over. Look entries up when you need them instead of keepi
 Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
 `actingFor(playerId)` for one player's rights.
 
+## Links between mods and services (API 2.7.0)
+
+```java
+api.links().register(new Link(
+        "technicalcore:suit-traits",
+        Text.key("technicalcore.links.suit_traits.name", "Suits raise traits"),
+        Text.key("technicalcore.links.suit_traits.description", "Suits strengthen HelixCore traits."),
+        List.of(new Link.Needs("OFATech:HelixCore", ">=0.2.0")),
+        context -> new HelixSuitLink().start(context)));
+```
+
+A link is one optional extra. It starts when the server has started and only if the mods it needs run in a fitting version, so
+`HelixSuitLink` can use HelixCore's classes. Keep them out of every class that is used without the link. List only ControlCore
+in your manifest, not the other mod.
+
+In `start`, set everything up through the `context`: `subscribe`, `offer`, `onStop`, and `run` for any other call into the other
+mod. It is all undone when the link stops, and five failures in a row stop it. Admins switch it with the setting
+`technicalcore:link-suit-traits`; an admin's off and on, or a restart, gives a failed link another try.
+
+**Services** answer a question without the asker knowing who answers. Any interface works as the key:
+
+```java
+context.offer(RadiationSource.class, 0, player -> reactor.radiationAt(player));                 // in a link
+
+Answers<Double> parts = api.links().askAll(RadiationSource.class, source -> source.at(player));  // anywhere
+Optional<Double> one = api.links().askFirst(RadiationSource.class, source -> source.at(player));
+```
+
+`askFirst` asks the higher priority first, then the mod id that comes first in the alphabet, until one answers. `askAll` gives
+every answer. When the question is about safety, treat any `failedLinks()` as a no. A link that failed before it called `offer`
+can't be named there, so offer first in `start`. Providers run on the asker's thread, so they must be quick and safe to call
+from several threads.
+
 ## Player data, permission checks and fast keys (API 2.6.0)
 
 The event `ChangeRecorded(change)` reports every change that enters the change history: bans, mutes, groups, death rules,

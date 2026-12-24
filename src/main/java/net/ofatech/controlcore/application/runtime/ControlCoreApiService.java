@@ -13,6 +13,7 @@ import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.KeymapsApi;
+import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
@@ -180,6 +181,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public ClashesApi clashes() {
         return server.clashes();
+    }
+
+    @Override
+    public LinksApi links() {
+        return server.links();
     }
 
     @Override

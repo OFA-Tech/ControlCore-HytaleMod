@@ -28,7 +28,7 @@ public interface HealthApi {
     /**
      * Reads the server's health now, as the Health tab shows it.
      *
-     * @return the sections in display order (server, worlds, mods, saves, clashes, recent problems); empty if this API may not
+     * @return the sections in display order (server, worlds, mods, links, saves, clashes, recent problems); empty if this API may not
      *     see them
      */
     List<Section> sections();

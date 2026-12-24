@@ -11,9 +11,11 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.Clash;
 import net.ofatech.controlcore.api.DamagedSave;
+import net.ofatech.controlcore.api.LinkStatus;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -54,6 +56,7 @@ public final class DiagnosticsService {
     private final ModsEditor mods;
     private final SaveAdmin saves;
     private final ClashesService clashes;
+    private final LinksService links;
     private final SettingPermissionPolicy policy;
     private final Texts texts;
     private final Clock clock;
@@ -66,6 +69,7 @@ public final class DiagnosticsService {
             ModsEditor mods,
             SaveAdmin saves,
             ClashesService clashes,
+            LinksService links,
             SettingPermissionPolicy policy,
             Texts texts,
             Clock clock,
@@ -76,6 +80,7 @@ public final class DiagnosticsService {
         this.mods = mods;
         this.saves = saves;
         this.clashes = clashes;
+        this.links = links;
         this.policy = policy;
         this.texts = texts;
         this.clock = clock;
@@ -108,7 +113,7 @@ public final class DiagnosticsService {
     }
 
     public List<Section> sections(Translator tr) {
-        return List.of(server(tr), worlds(tr), mods(tr), saves(tr), clashes(tr), problems(tr));
+        return List.of(server(tr), worlds(tr), mods(tr), links(tr), saves(tr), clashes(tr), problems(tr));
     }
 
     public Result<String> writeReport(Optional<PlayerId> who, Translator tr) {
@@ -274,6 +279,22 @@ public final class DiagnosticsService {
             lines.add(line(tr, "failed", tr.t("controlcore.diagnostics.value.no_failed"), false));
         }
         return new Section(tr.t("controlcore.diagnostics.section.mods"), lines);
+    }
+
+    private Section links(Translator tr) {
+        List<Line> lines = new ArrayList<>();
+        for (LinkStatus status : links.list(Optional.empty())) {
+            boolean warning =
+                    status.state() == LinkStatus.State.FAILED || status.state() == LinkStatus.State.WRONG_VERSION;
+            lines.add(new Line(
+                    tr.translate(status.link().name()),
+                    status.link().id() + ": " + links.describe(status, tr),
+                    warning));
+        }
+        if (lines.isEmpty()) {
+            lines.add(line(tr, "links", tr.t("controlcore.links.none"), false));
+        }
+        return new Section(tr.t("controlcore.diagnostics.section.links"), lines);
     }
 
     // File names only: the report hides long paths as if they were tokens. /cc-saves shows the whole path.

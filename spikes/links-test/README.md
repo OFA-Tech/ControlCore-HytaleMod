@@ -1,7 +1,7 @@
 # Links test (test 2b)
 
 Two throwaway mods for the [mod links design](../../docs/superpowers/specs/2026-12-23-mod-links-and-materials-design.md).
-**Status: compiled, never run.** They are not part of the ControlCore build or jar. Delete this folder when the results
+**Status: compiled, never run. It waits for the one big test after all four mods are built** (`docs/in-game-checks.md`). They are not part of the ControlCore build or jar. Delete this folder when the results
 are in the design.
 
 The question: can two mods that list only ControlCore, never each other, call each other's classes in either loading

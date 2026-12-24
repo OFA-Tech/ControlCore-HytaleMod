@@ -136,6 +136,11 @@ public final class HytaleModCatalog implements ModCatalog {
         return files;
     }
 
+    @Override
+    public boolean fits(String version, String range) {
+        return VersionRanges.fits(version, range);
+    }
+
     private ConfigFile read(Path file) {
         List<String> lines = new ArrayList<>();
         try {

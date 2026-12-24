@@ -130,6 +130,8 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | List the damaged saves and where they were kept | Health: Saves | `/cc-saves` | `saves().damagedSaves` |
 | List the copies made before upgrades | Health: Saves | `/cc-saves` | `saves().copies` |
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
+| List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
+| Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
 ## Automation

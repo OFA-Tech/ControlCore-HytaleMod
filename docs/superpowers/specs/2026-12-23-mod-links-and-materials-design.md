@@ -1,7 +1,8 @@
 # Mod links and save versions (materials later)
 
 Date: 2026-12-23, rewritten 2026-12-24 against ControlCore 0.22.2 (API 2.6.0). Status: **approved on 2026-12-24** by the
-lead session, for the owner, with the Health addition below. Nothing here is built yet. This is step 3 of
+lead session, for the owner, with the Health addition below. Save versions, events, clashes and links are
+built, but not seen in game: see `docs/in-game-checks.md`. This is step 3 of
 `FRAMEWORK-PLAN.md`. Target: ControlCore 0.23.0, API 2.7.0, additions only.
 
 Marks: **[owner]** is decided by the owner. **[call]** was a proposal and is now approved. **[test]** must be proven in game first.
@@ -126,7 +127,7 @@ api.links().register(new Link(
 - Stopping closes the link's listeners and services, then runs its `onStop` work, last added first.
 - Turning a mod off or on still needs a restart, as it does today. Replacing a mod's jar while the server runs is not
   supported.
-- **[test]** Test 2b of the plan: two mods that do not list each other start in either order and can call each other. If
+- **[test]** Built this way before the test, by the owner's new order (all code first, then one big test). Test 2b of the plan: two mods that do not list each other start in either order and can call each other. If
   that fails, the order becomes HelixCore, TechnicalCore, MultiversalTale. The later mod lists the earlier one, and what
   the earlier one needs goes through services.
 
@@ -305,7 +306,7 @@ For the leader to pass on. Nothing here is edited from ControlCore.
 
 ## Build order
 
-1. Test 2b, with two throwaway mods. Save versions and events do not depend on it.
+1. Test 2b, with two throwaway mods. Now part of the big test at the end.
 2. Save versions, with `JsonFile` moved onto the shared code.
 3. `publish`, and the bus catching `LinkageError`.
 4. Clash tables.

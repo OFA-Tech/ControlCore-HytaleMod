@@ -10,6 +10,7 @@ import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.mods.VersionRanges;
 
 public final class FakeModCatalog implements ModCatalog {
 
@@ -54,6 +55,11 @@ public final class FakeModCatalog implements ModCatalog {
             }
         }
         return Result.failure(Error.notFound("Mods.Unknown", "no " + modId));
+    }
+
+    @Override
+    public boolean fits(String version, String range) {
+        return VersionRanges.fits(version, range);
     }
 
     @Override

@@ -249,6 +249,10 @@ A damaged save is listed too, until the server restarts: it was kept under the n
 empty one. A damaged player save is kept inside `players.json`, under the key shown. A mod's file and its copies are listed
 only after the mod has opened that file since the server started.
 
+**Links between mods** lists the extras mods have when other mods are there, and why one is off: a mod is missing or has
+the wrong version, an admin switched it off, or it failed. Each has a switch in Mod Settings under "Links between mods" that
+works at once. Turning a failed one off and on tries it again. From chat or the console: `/cc-links`.
+
 **Clashes** lists what more than one mod added under the same id, with the mod whose version is used and why: the higher
 priority, or else the mod id that comes first in the alphabet. From chat or the console: `/cc-clashes`.
 

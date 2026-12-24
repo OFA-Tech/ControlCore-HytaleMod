@@ -358,6 +358,13 @@ class ControlPanelServiceTest {
                                 policy,
                                 TestTexts.of(registry, players),
                                 log),
+                        new net.ofatech.controlcore.application.links.LinksService(
+                                registry,
+                                catalog,
+                                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                                policy,
+                                TestTexts.of(registry, players),
+                                log),
                         policy,
                         TestTexts.of(registry, players),
                         new FakeClock(),

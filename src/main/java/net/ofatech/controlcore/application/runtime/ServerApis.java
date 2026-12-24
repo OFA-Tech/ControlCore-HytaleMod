@@ -6,6 +6,7 @@ import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.DefaultsApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
 import net.ofatech.controlcore.api.PlayersApi;
@@ -29,4 +30,5 @@ public record ServerApis(
         AnnouncementsApi announcements,
         BackupsApi backups,
         SavesApi saves,
-        ClashesApi clashes) {}
+        ClashesApi clashes,
+        LinksApi links) {}

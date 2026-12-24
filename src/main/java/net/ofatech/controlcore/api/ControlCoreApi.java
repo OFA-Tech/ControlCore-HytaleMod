@@ -233,4 +233,12 @@ public interface ControlCoreApi {
      * @since API 2.7.0
      */
     ClashesApi clashes();
+
+    /**
+     * Optional extras between mods that switch themselves off when they fail, and the services mods offer each other.
+     *
+     * @return the links API
+     * @since API 2.7.0
+     */
+    LinksApi links();
 }

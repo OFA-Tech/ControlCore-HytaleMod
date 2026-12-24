@@ -12,6 +12,9 @@ public interface ModCatalog {
 
     List<ConfigFile> configFiles(String modId);
 
+    /** Whether a version is in a range written as in a manifest; an unknown (blank) version fits. Throws on a bad range. */
+    boolean fits(String version, String range);
+
     record ConfigFile(String name, List<String> lines) {
         public ConfigFile {
             lines = List.copyOf(lines);
