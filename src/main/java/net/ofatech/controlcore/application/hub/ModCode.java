@@ -1,0 +1,48 @@
+package net.ofatech.controlcore.application.hub;
+
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import net.ofatech.controlcore.application.settings.ModNames;
+import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.system.Log;
+
+/** The code a mod gave for one page or extension, and which parts of it failed the last time they ran. */
+final class ModCode {
+
+    private final String what;
+    private final String modId;
+    private final ModNames modNames;
+    private final Log log;
+    private final Set<String> failing = ConcurrentHashMap.newKeySet();
+
+    ModCode(String what, String modId, ModNames modNames, Log log) {
+        this.what = what;
+        this.modId = modId;
+        this.modNames = modNames;
+        this.log = log;
+    }
+
+    /** Runs one part. Empty if it failed or gave nothing; the log says so once, until that part works again. */
+    <T> Optional<T> ask(String part, Supplier<T> code) {
+        try {
+            T answer = Guard.notNull(code.get(), part);
+            failing.remove(part);
+            return Optional.of(answer);
+        } catch (RuntimeException | LinkageError e) {
+            if (failing.add(part)) {
+                log.error(what + " of " + modId + " failed in " + part, e);
+            }
+            return Optional.empty();
+        }
+    }
+
+    Text problem() {
+        return Text.key(
+                        "controlcore.errors.hub.page_failed",
+                        "{mod} has a problem with this page. The server log says more.")
+                .with("mod", modNames.of(modId).fallbackText());
+    }
+}

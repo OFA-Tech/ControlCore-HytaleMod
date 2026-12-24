@@ -55,6 +55,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     static final String MENU_ENTRY = "MenuEntry.ui";
 
     private static final String CLOSE = "Close";
+    private static final String EXTRAS = "HubExtras";
     private static final String TAB_PREFIX = "Tab:";
     private static final String HISTORY_MODE_CHANGES = "HistoryModeChanges";
     private static final String HISTORY_MODE_SNAPSHOTS = "HistoryModeSnapshots";
@@ -315,6 +316,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#CloseButton", EventData.of(PanelAction.KEY, CLOSE));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating, "#HubExtras", EventData.of(PanelAction.KEY, EXTRAS));
         search.bindLegend(events);
         if (subscriptions.isEmpty()) {
             sections.forEach((key, section) ->
@@ -474,6 +477,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
         if (CLOSE.equals(name)) {
             close();
+        } else if (EXTRAS.equals(name)) {
+            // A late second click arrives when the additions are already open.
+            if (selected != Tab.MOD_HUB) {
+                hubTab.open(HubMenu.id(selected.tab));
+            }
         } else if (SettingRowEditor.RESTORE_DEFAULTS.equals(name)) {
             rows.restoreDefaults(action.section);
         } else if (HISTORY_MODE_CHANGES.equals(name)
@@ -588,6 +596,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.set(row + " #Open.Style", Value.ref(look.kit(), on ? "MenuOnStyle" : "MenuStyle"));
             commands.set(row + " #Name.Style", Value.ref(look.kit(), on ? "MenuLabelOn" : "MenuLabel"));
         }
+        commands.set("#HubExtras.Visible", hub.hasExtras(HubMenu.id(selected.tab)));
         search.showLegend(commands);
         listener.shown(selected.tab);
     }

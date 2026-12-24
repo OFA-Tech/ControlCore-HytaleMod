@@ -2031,6 +2031,12 @@ $C.@PageOverlay {
           FlexWeight: 1;
         }
 
+        $C.@SmallSecondaryTextButton #HubExtras {
+          @Text = %controlcore.ui.hub.extras;
+          Visible: false;
+          Anchor: (Width: 230, Height: 32, Top: 9, Right: 12);
+        }
+
         $C.@SmallSecondaryTextButton #CloseButton {
           @Text = %controlcore.ui.close;
           Anchor: (Width: 130, Height: 32, Top: 9);

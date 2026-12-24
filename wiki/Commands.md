@@ -16,6 +16,8 @@ does not search for both words.
 |---|---|---|
 | `/open-admin-config` | admins, and anyone allowed to see at least one server setting | open the control panel |
 | `/cc-hub [--page=<page>]` | any player | open the hub with every page you may see, on your start page or on `<page>`, e.g. `--page=controlcore:mods` |
+| `/cc-hub-pages` | admins | list the pages mods add to the hub, and what mods add to other pages |
+| `/cc-hub-page <page> [--enabled=<value>] [--pinned=<value>] [--order=<number>]` | admins | show, hide, pin or move a mod's page, e.g. `/cc-hub-page vampires:clan --pinned=true`; a lower order comes first |
 | `/prefs` | any player | open your preferences, key binds, HUD and the Mods tab (works even when the admin panel is off) |
 | `/cc-config <mod>` | any player | open the panel on one mod's settings; `<mod>` is its id (`Group:Name`), name or setting prefix, e.g. `controlcore` |
 

@@ -39,3 +39,4 @@ Rules: a guess sits behind one small class, so a wrong one costs that class. Com
 | 21 | A button that is not available looks disabled and does nothing, with the reason under it | A page with an unavailable button | `HubButton.ui`, `HubCard.ui` |
 | 22 | A slider on a mod's page sends its value when it is let go, and on its step | A page with a slider from 0 to 1 in steps of 0.1 | `HubPageTab`, `HubSession.onStep` |
 | 23 | A setting's row on a mod's page works as in Mod Settings, Undo and Default included | A page with a number, a switch and a list setting | `HubPageTab.drawSetting` |
+| 24 | **From other mods** shows at the bottom of a ControlCore page only when a mod adds something there, and does not cover the status text or Close | A test mod that adds a button to Health: open Health, press **From other mods**, the button, then Back. Open Mods: no such button | `ControlPanel.ui` (`#HubExtras`), `ControlPanelPage.showTab` |

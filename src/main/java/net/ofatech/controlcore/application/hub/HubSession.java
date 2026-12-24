@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.ofatech.controlcore.application.hub.HubPages.Added;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
@@ -32,6 +33,14 @@ public final class HubSession implements HubView {
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
+    private static final Function<HubClick, HubReply> CLICK_NOTHING = click -> HubReply.none();
+
+    /**
+     * A page as it is now.
+     *
+     * @param onClick for what no extension put there
+     */
+    private record Page(Text name, Result<HubContent> content, Function<HubClick, HubReply> onClick) {}
 
     private final PlayerId player;
     private final HubPages pages;
@@ -73,7 +82,10 @@ public final class HubSession implements HubView {
     @Override
     public View open(String id) {
         cameFromModHub = false;
-        show(pages.find(player, id).map(added -> added.page().id()).orElse(id));
+        show(HubMenu.tab(id)
+                .map(HubMenu::id)
+                .or(() -> pages.find(player, id).map(added -> added.page().id()))
+                .orElse(id));
         return view("");
     }
 
@@ -84,8 +96,19 @@ public final class HubSession implements HubView {
             openCards.removeLast();
         } else if (cameFromModHub) {
             return open(MOD_HUB);
+        } else if (showsExtras()) {
+            return leave("");
         }
         return view("");
+    }
+
+    @Override
+    public boolean hasExtras(String id) {
+        return HubMenu.tab(id)
+                .filter(tab -> tab != ControlPanelTab.MOD_HUB)
+                .filter(mayOpen)
+                .map(tab -> !extras(HubMenu.id(tab)).elements().isEmpty())
+                .orElse(false);
     }
 
     @Override
@@ -108,34 +131,64 @@ public final class HubSession implements HubView {
         return openCards.isEmpty() ? "" : openCards.getLast();
     }
 
-    private View click(String elementId, Optional<String> value) {
+    private Optional<Page> page() {
         if (pageId.equals(MOD_HUB)) {
-            return clickInModHub(elementId);
+            HubContent content = pages.extensions().apply(player, MOD_HUB, overview());
+            return Optional.of(new Page(nameOf(ControlPanelTab.MOD_HUB), Result.success(content), CLICK_NOTHING));
         }
-        Optional<Added> page = pages.find(player, pageId);
+        if (showsExtras()) {
+            return HubMenu.tab(pageId)
+                    .filter(tab -> hasExtras(pageId))
+                    .map(tab -> new Page(nameOf(tab), Result.success(extras(pageId)), CLICK_NOTHING));
+        }
+        return pages.find(player, pageId)
+                .map(added ->
+                        new Page(added.page().name(), pages.read(player, added), click -> pages.click(added, click)));
+    }
+
+    /** What mods add to one of ControlCore's own pages. It is a page of its own, behind a button on the real one. */
+    private HubContent extras(String id) {
+        return pages.extensions().apply(player, id, List.of());
+    }
+
+    private boolean showsExtras() {
+        return !pageId.equals(MOD_HUB) && HubMenu.tab(pageId).isPresent();
+    }
+
+    private static Text nameOf(ControlPanelTab tab) {
+        return HubMenu.entry(tab, 0).name();
+    }
+
+    private View click(String elementId, Optional<String> value) {
+        Optional<Page> page = page();
         if (page.isEmpty()) {
-            return close(gone());
+            return leave(gone());
         }
-        Result<List<HubElement>> content = pages.read(player, page.get());
-        if (content.isFailure()) {
+        if (page.get().content().isFailure()) {
             return view("");
         }
-        for (HubElement element : shown(content.value())) {
+        HubContent content = page.get().content().value();
+        Optional<HubExtensions.Added> from = content.addedBy(elementId);
+        if (pageId.equals(MOD_HUB) && from.isEmpty()) {
+            return clickInModHub(elementId);
+        }
+        Function<HubClick, HubReply> onClick = from.<Function<HubClick, HubReply>>map(
+                        added -> click -> pages.extensions().click(added, click))
+                .orElse(page.get().onClick());
+        for (HubElement element : shown(content.elements())) {
             if (element.id().equals(elementId) && isControl(element)) {
                 confirm.disarm();
                 Optional<String> taken = value.flatMap(text -> taken(element, text));
-                return taken.isPresent()
-                        ? run(page.get(), elementId, taken)
-                        : view(tr.t("controlcore.hub.value_refused"));
+                return taken.isPresent() ? run(onClick, elementId, taken) : view(tr.t("controlcore.hub.value_refused"));
             }
             if (element instanceof HubElement.CardGrid grid && grid.details().containsKey(elementId)) {
                 confirm.disarm();
                 openCards.add(elementId);
                 return view("");
             }
-            for (HubButton button : HubPages.buttonsOf(element)) {
+            for (HubButton button : HubContent.buttonsOf(element)) {
                 if (button.id().equals(elementId)) {
-                    return press(page.get(), button);
+                    return press(onClick, button);
                 }
             }
         }
@@ -156,11 +209,14 @@ public final class HubSession implements HubView {
             cameFromModHub = true;
             return view("");
         }
-        return view(settings.write(HubPages.pinSetting(id), Optional.empty(), Boolean.toString(!pages.isPinned(id)))
+        return view(settings.write(
+                        HubPages.settingId(id, HubPages.PINNED),
+                        Optional.empty(),
+                        Boolean.toString(!pages.isPinned(id)))
                 .fold(saved -> "", tr::error));
     }
 
-    private View press(Added page, HubButton button) {
+    private View press(Function<HubClick, HubReply> onClick, HubButton button) {
         if (button.unavailable().isPresent()) {
             confirm.disarm();
             return view(tr.translate(button.unavailable().get()));
@@ -170,12 +226,13 @@ public final class HubSession implements HubView {
         } else if (!confirm.confirmed(button.id())) {
             return view(tr.t("controlcore.hub.confirm", "button", tr.translate(button.label())));
         }
-        return run(page, button.id(), Optional.empty());
+        return run(onClick, button.id(), Optional.empty());
     }
 
-    private View run(Added page, String elementId, Optional<String> value) {
-        HubReply reply = pages.click(page, new HubClick(player, page.page().id(), elementId, value));
-        publisher.publish(new HubButtonPressed(player, page.page().id(), elementId));
+    private View run(Function<HubClick, HubReply> onClick, String elementId, Optional<String> value) {
+        String clicked = pageId;
+        HubReply reply = onClick.apply(new HubClick(player, clicked, elementId, value));
+        publisher.publish(new HubButtonPressed(player, clicked, elementId));
         Optional<ControlPanelTab> builtIn =
                 reply.openPage().flatMap(HubMenu::tab).filter(mayOpen);
         if (builtIn.filter(tab -> tab == ControlPanelTab.MOD_HUB).isPresent()) {
@@ -183,8 +240,7 @@ public final class HubSession implements HubView {
             return view(tr.translate(reply.notice()));
         }
         if (builtIn.isPresent()) {
-            show("");
-            return new View("", "", Text.of(""), List.of(), tr.translate(reply.notice()), builtIn, false);
+            return goTo(builtIn.get(), tr.translate(reply.notice()));
         }
         reply.openPage().filter(next -> pages.find(player, next).isPresent()).ifPresent(this::show);
         return view(tr.translate(reply.notice()));
@@ -196,32 +252,39 @@ public final class HubSession implements HubView {
         pageId = id;
     }
 
+    private View goTo(ControlPanelTab builtIn, String notice) {
+        show("");
+        return new View("", "", Text.of(""), List.of(), notice, Optional.of(builtIn), false);
+    }
+
+    /** From a page that is gone; what mods add to a built-in page leads back to that page. */
+    private View leave(String notice) {
+        Optional<ControlPanelTab> builtIn = HubMenu.tab(pageId).filter(mayOpen);
+        return builtIn.isPresent() ? goTo(builtIn.get(), notice) : close(notice.isEmpty() ? gone() : notice);
+    }
+
     private View close(String notice) {
         show("");
         return new View("", "", Text.of(""), List.of(), notice, Optional.empty(), false);
     }
 
     private View view(String notice) {
-        if (pageId.equals(MOD_HUB)) {
-            Text name = HubMenu.entry(ControlPanelTab.MOD_HUB, 0).name();
-            return new View(MOD_HUB, "", name, overview(), notice, Optional.empty(), false);
-        }
-        Optional<Added> page = pages.find(player, pageId);
+        Optional<Page> page = page();
         if (page.isEmpty()) {
-            return close(notice.isEmpty() ? gone() : notice);
+            return leave(notice);
         }
-        Text name = page.get().page().name();
-        Result<List<HubElement>> content = pages.read(player, page.get());
+        Text name = page.get().name();
+        Result<HubContent> content = page.get().content();
         if (content.isFailure()) {
             HubElement error = HubElement.Empty.of("error", Text.of(tr.error(content.error())));
             return new View(pageId, openCard(), name, List.of(error), "", Optional.empty(), canGoBack());
         }
-        List<HubElement> elements = shown(content.value());
+        List<HubElement> elements = shown(content.value().elements());
         return new View(pageId, openCard(), name, elements, notice, Optional.empty(), canGoBack());
     }
 
     private boolean canGoBack() {
-        return cameFromModHub || !openCards.isEmpty();
+        return cameFromModHub || !openCards.isEmpty() || showsExtras();
     }
 
     /** A card for each page, under the name of its mod. */
@@ -248,7 +311,7 @@ public final class HubSession implements HubView {
     private HubElement.Card card(Added added) {
         String id = added.page().id();
         HubElement.Card card = HubElement.Card.of(id, added.page().name(), Text.of(""));
-        boolean mayPin = settings.read(HubPages.pinSetting(id), Optional.empty())
+        boolean mayPin = settings.read(HubPages.settingId(id, HubPages.PINNED), Optional.empty())
                 .fold(setting -> setting.access() != SettingAccess.READ_ONLY, error -> false);
         if (!mayPin) {
             return card;

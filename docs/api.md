@@ -108,6 +108,8 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-perms` | `<base>.settings` | list admins' rules |
 | `/cc-perm-check <id>` | `<base>.settings` | who may see and change one setting, and which rule decides it |
 | `/cc-hub [--page=<page>]` | any player | open the hub with every page you may see |
+| `/cc-hub-pages` | admins | list the pages mods add to the hub, and what mods add to other pages |
+| `/cc-hub-page <page> [--enabled=<value>] [--pinned=<value>] [--order=<number>]` | admins | show, hide, pin or move a mod's page, e.g. `/cc-hub-page vampires:clan --pinned=true`; a lower order comes first |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -487,6 +489,28 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
 - Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
   and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.
 
+### Adding to a page that is not yours
+
+An extension adds elements after a page's own, for another mod's page or one of ControlCore's:
+
+```java
+HubExtension feud = HubExtension.of("wolves:clan-feud", "vampires:clan")
+        .adding(player -> List.of(Buttons.of("wolves-row", HubButton.of("wolves-howl", Text.of("Howl")))))
+        .hiding("title")
+        .onClick(click -> howl(click.player()));
+Subscription extension = api.hub().extensions().register("wolves", 0, feud);
+```
+
+- The page may be added later. The extension only shows to players who may see the page.
+- `hiding` and `replacing` change elements of another mod's page by their id. A card inside a grid is not an element of
+  its own here. On ControlCore's own pages they are refused (`Hub.FixedPage`): there you can only add.
+- What mods add to one of ControlCore's own pages opens with **From other mods** at the bottom of that page.
+- A click goes to the mod that put the button there, with the id of the page it is on.
+- Start your element ids with your mod's name. An id that the page already uses makes your part fail.
+- If your extension fails, the rest of the page still works and your part shows an error with your mod's name.
+- The higher priority comes first, then the mod id that comes first. When two mods replace the same element, that rule
+  picks one and admins see the clash.
+- Admins can turn each extension off with `controlcore:hub-extension.<mod>.<key>.enabled`, or with `setEnabled`.
 ## Using it from another mod
 
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public

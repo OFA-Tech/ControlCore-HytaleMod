@@ -57,4 +57,11 @@ public interface HubApi {
      * @return the pages API
      */
     HubPagesApi pages();
+
+    /**
+     * What mods change on pages that are not their own.
+     *
+     * @return the extensions API
+     */
+    HubExtensionsApi extensions();
 }

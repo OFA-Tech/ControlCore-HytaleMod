@@ -6,10 +6,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubPagesApi;
@@ -21,7 +19,6 @@ import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
-import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
@@ -36,12 +33,13 @@ import net.ofatech.controlcore.domain.result.Result;
 
 public final class HubPages implements HubPagesApi {
 
-    private static final String PINNED = "pinned";
+    static final String ENABLED = "enabled";
+    static final String PINNED = "pinned";
+    static final String ORDER = "order";
 
     private record Owner(String modId, String pageId) {}
 
-    /** A page with the mod that added it, and which parts of its code failed the last time they ran. */
-    record Added(String modId, HubPage page, Set<String> failing) {}
+    record Added(String modId, HubPage page, ModCode code) {}
 
     /** What admins decide about a page. */
     private record Switches(Setting<Boolean> enabled, Setting<Boolean> pinned, Setting<Integer> order) {}
@@ -49,14 +47,17 @@ public final class HubPages implements HubPagesApi {
     private final AddonTable<Added> table;
     private final SettingsRegistry settings;
     private final ModNames modNames;
+    private final HubExtensions extensions;
     private final Log log;
     private final Map<String, Switches> switches = new ConcurrentHashMap<>();
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
-    public HubPages(ClashesService clashes, SettingsRegistry settings, ModNames modNames, Log log) {
+    public HubPages(
+            ClashesService clashes, SettingsRegistry settings, ModNames modNames, HubExtensions extensions, Log log) {
         this.table = clashes.table("controlcore:hub-pages", Text.key("controlcore.hub.pages", "Hub pages"));
         this.settings = settings;
         this.modNames = modNames;
+        this.extensions = extensions;
         this.log = log;
     }
 
@@ -66,7 +67,7 @@ public final class HubPages implements HubPagesApi {
                 new Owner(folded(Guard.notBlank(modId, "modId")), page(page).id());
         define(page);
         Subscription entry =
-                table.put(modId, page.id(), priority, new Added(owner.modId(), page, ConcurrentHashMap.newKeySet()));
+                table.put(modId, page.id(), priority, new Added(owner.modId(), page, code(owner.modId(), page)));
         registered.put(owner, entry);
         defineWinner(page.id());
         return () -> {
@@ -90,7 +91,7 @@ public final class HubPages implements HubPagesApi {
         return sorted().map(Added::page).toList();
     }
 
-    private Stream<Added> sorted() {
+    Stream<Added> sorted() {
         return table.all().values().stream()
                 .sorted(Comparator.comparingInt((Added added) ->
                                 switches.get(added.page().id()).order().get())
@@ -115,8 +116,16 @@ public final class HubPages implements HubPagesApi {
         return modNames.of(modId);
     }
 
-    static SettingId pinSetting(String pageId) {
-        return SettingId.of("controlcore:" + settingKey(pageId, PINNED));
+    HubExtensions extensions() {
+        return extensions;
+    }
+
+    Optional<Added> added(String pageId) {
+        return table.find(pageId);
+    }
+
+    static SettingId settingId(String pageId, String key) {
+        return SettingId.of("controlcore:" + settingKey(pageId, key));
     }
 
     private static String settingKey(String pageId, String key) {
@@ -126,7 +135,9 @@ public final class HubPages implements HubPagesApi {
     @Override
     public Result<List<HubElement>> content(PlayerId player, String pageId) {
         Guard.notNull(player, "player");
-        return find(player, pageId).map(page -> read(player, page)).orElseGet(() -> HubMenu.unknownPage(pageId));
+        return find(player, pageId)
+                .map(page -> read(player, page).map(HubContent::elements))
+                .orElseGet(() -> HubMenu.unknownPage(pageId));
     }
 
     /** The page, if this player may see it now. */
@@ -165,44 +176,33 @@ public final class HubPages implements HubPagesApi {
 
     private boolean maySee(PlayerId player, Added added) {
         return switches.get(added.page().id()).enabled().get()
-                && ask(added, "visibleTo", () -> added.page().visibleTo().test(player))
+                && added.code()
+                        .ask("visibleTo", () -> added.page().visibleTo().test(player))
                         .orElse(false);
     }
 
-    Result<List<HubElement>> read(PlayerId player, Added added) {
-        return ask(added, "content", () -> List.copyOf(added.page().content().apply(player)))
+    /** What is on a page, with what other mods change on it. */
+    Result<HubContent> read(PlayerId player, Added added) {
+        return added.code()
+                .ask("content", () -> List.copyOf(added.page().content().apply(player)))
                 .map(elements -> checked(added.page(), elements))
-                .orElseGet(() -> Result.failure(Error.unavailable("Hub.PageFailed", problem(added))));
+                .orElseGet(() -> Result.failure(
+                        Error.unavailable("Hub.PageFailed", added.code().problem())))
+                .map(elements -> extensions.apply(player, added.page().id(), elements));
     }
 
     HubReply click(Added added, HubClick click) {
-        return ask(added, "onClick", () -> added.page().onClick().apply(click))
-                .orElseGet(() -> HubReply.of(problem(added)));
+        return added.code()
+                .ask("onClick", () -> added.page().onClick().apply(click))
+                .orElseGet(() -> HubReply.of(added.code().problem()));
     }
 
-    /** Runs a mod's code. Empty if it failed or gave nothing; the log says so once, until that part works again. */
-    private <T> Optional<T> ask(Added added, String part, Supplier<T> code) {
-        try {
-            T answer = Guard.notNull(code.get(), part);
-            added.failing().remove(part);
-            return Optional.of(answer);
-        } catch (RuntimeException | LinkageError e) {
-            if (added.failing().add(part)) {
-                log.error("Hub page " + added.page().id() + " of " + added.modId() + " failed in " + part, e);
-            }
-            return Optional.empty();
-        }
-    }
-
-    private Text problem(Added added) {
-        return Text.key(
-                        "controlcore.errors.hub.page_failed",
-                        "{mod} has a problem with this page. The server log says more.")
-                .with("mod", modNames.of(added.modId()).fallbackText());
+    private ModCode code(String modId, HubPage page) {
+        return new ModCode("Hub page " + page.id(), modId, modNames, log);
     }
 
     private static Result<List<HubElement>> checked(HubPage page, List<HubElement> elements) {
-        return usedTwice(elements, new HashSet<>())
+        return HubContent.usedTwice(elements, new HashSet<>())
                 .<Result<List<HubElement>>>map(id -> Result.failure(Error.validation(
                         "Hub.DuplicateElement",
                         Text.key(
@@ -210,51 +210,6 @@ public final class HubPages implements HubPagesApi {
                                         "Page {page} uses the element id {element} more than once.")
                                 .with("page", page.id(), "element", id))))
                 .orElseGet(() -> Result.success(elements));
-    }
-
-    /** Counts what the cards open too: a click only carries the id, so the mod could not tell two of them apart. */
-    private static Optional<String> usedTwice(List<HubElement> elements, Set<String> seen) {
-        for (HubElement element : elements) {
-            if (!seen.add(element.id())) {
-                return Optional.of(element.id());
-            }
-            if (element instanceof HubElement.CardGrid grid) {
-                for (HubElement.Card card : grid.cards()) {
-                    if (!seen.add(card.id())) {
-                        return Optional.of(card.id());
-                    }
-                }
-                for (List<HubElement> details : grid.details().values()) {
-                    Optional<String> inside = usedTwice(details, seen);
-                    if (inside.isPresent()) {
-                        return inside;
-                    }
-                }
-            }
-            for (HubButton button : buttonsOf(element)) {
-                if (!seen.add(button.id())) {
-                    return Optional.of(button.id());
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /** The buttons an element shows, without those in a card's details. */
-    static List<HubButton> buttonsOf(HubElement element) {
-        if (element instanceof HubElement.Buttons row) {
-            return row.buttons();
-        }
-        if (element instanceof HubElement.Card card) {
-            return card.button().stream().toList();
-        }
-        if (element instanceof HubElement.Empty empty) {
-            return empty.button().stream().toList();
-        }
-        if (element instanceof HubElement.CardGrid grid) {
-            return grid.cards().stream().flatMap(card -> card.button().stream()).toList();
-        }
-        return List.of();
     }
 
     private Result<Void> change(String pageId, Function<Switches, Result<Void>> change) {
@@ -273,7 +228,7 @@ public final class HubPages implements HubPagesApi {
                 new Switches(
                         setting(
                                 page,
-                                "enabled",
+                                ENABLED,
                                 SettingType.bool(),
                                 true,
                                 Text.key("controlcore.hub.page.enabled.name", "Show this page"),
@@ -291,7 +246,7 @@ public final class HubPages implements HubPagesApi {
                                         "Gives the page {page} its own entry in the menu on the left.")),
                         setting(
                                 page,
-                                "order",
+                                ORDER,
                                 SettingType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE),
                                 page.order(),
                                 Text.key("controlcore.hub.page.order.name", "Place"),

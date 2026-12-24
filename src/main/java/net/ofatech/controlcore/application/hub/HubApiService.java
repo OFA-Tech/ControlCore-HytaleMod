@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hub;
 import com.google.auto.service.AutoService;
 import java.util.Optional;
 import net.ofatech.controlcore.api.HubApi;
+import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -58,6 +59,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubPagesApi pages() {
         return pages;
+    }
+
+    @Override
+    public HubExtensionsApi extensions() {
+        return pages.extensions();
     }
 
     private static Result<Void> notOpen() {

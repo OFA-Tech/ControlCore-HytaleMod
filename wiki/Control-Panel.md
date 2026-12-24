@@ -38,6 +38,10 @@ The pages other mods add, with a card for each one under the name of its mod. Ad
 pinned page is in the menu of everyone who may see it. To hide a page or change its place, search its name in Mod
 Settings.
 
+Mods can also add to pages that are not theirs. On another mod's page the additions come after its own content. On
+ControlCore's pages they are behind **From other mods** at the bottom, which only shows when there is something. To turn
+one off, search "Additions to hub pages" in Mod Settings. `/cc-hub-pages` lists all pages and additions, and
+`/cc-hub-page` hides, pins or moves a page.
 ### Server Configs
 
 Every key of the server's `config.json`, read from Hytale's own config definition, so keys added by future Hytale

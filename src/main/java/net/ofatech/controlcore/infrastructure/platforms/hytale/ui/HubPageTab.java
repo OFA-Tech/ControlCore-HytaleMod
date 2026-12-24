@@ -112,7 +112,7 @@ final class HubPageTab {
         open(MOD_HUB);
     }
 
-    private void open(String pageId) {
+    void open(String pageId) {
         show(hub.open(pageId));
     }
 

@@ -38,10 +38,15 @@ public interface HubView {
     /** What is open now, read again. */
     View current();
 
-    /** Opens a mod's page or the Mod Hub itself. Closed if the player may not see it. */
+    /**
+     * Opens a mod's page, the Mod Hub itself, or what mods add to a built-in page. Closed if the player may not see it.
+     */
     View open(String pageId);
 
     View back();
+
+    /** Whether mods add something to this built-in page for this player. */
+    boolean hasExtras(String pageId);
 
     /**
      * A click on something that was drawn on a page, or on a card's details.

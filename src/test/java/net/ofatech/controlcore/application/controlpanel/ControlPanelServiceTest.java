@@ -319,6 +319,8 @@ class ControlPanelServiceTest {
                 restart);
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
+        var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(
+                modNames, policy, TestTexts.of(registry, players), log);
         return new ControlPanelService(
                 new ControlPanelSettings(registry, settings),
                 players,
@@ -387,13 +389,11 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.application.event.DomainEventBus(log),
                         playerData,
                         new net.ofatech.controlcore.application.hub.HubPages(
-                                new net.ofatech.controlcore.application.clashes.ClashesService(
-                                        new net.ofatech.controlcore.application.settings.ModNames(),
-                                        policy,
-                                        TestTexts.of(registry, players),
-                                        log),
+                                clashes,
                                 registry,
-                                new net.ofatech.controlcore.application.settings.ModNames(),
+                                modNames,
+                                new net.ofatech.controlcore.application.hub.HubExtensions(
+                                        clashes, registry, modNames, log),
                                 log)));
     }
 

@@ -11,6 +11,9 @@ API 2.8.0, additions only.
 - **Mods can describe their own hub pages** (`hub().pages()`) from ready-made parts such as cards, bars, buttons and
   sliders. They are in the new **Mod Hub** page, grouped by mod. Admins can hide, move and pin each one; a pinned page
   is in everyone's menu.
+- **Mods can add to pages of other mods and of ControlCore** (`hub().extensions()`), and hide or replace parts of another
+  mod's page. ControlCore's own pages can only be added to. Admins can turn each addition off.
+- **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
 - **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
 
 ### Changed
