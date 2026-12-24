@@ -10,6 +10,7 @@ import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
 import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.domain.event.MaterialChanged;
@@ -189,6 +190,10 @@ public final class MaterialService {
     }
 
     private Result<Void> change(String material, String kind, Optional<Double> number) {
+        return HeldChanges.during(() -> changeNow(material, kind, number));
+    }
+
+    private Result<Void> changeNow(String material, String kind, Optional<Double> number) {
         synchronized (this) {
             Map<String, Map<String, Double>> next = new TreeMap<>();
             server().values().forEach((id, values) -> next.put(id, new TreeMap<>(values)));
