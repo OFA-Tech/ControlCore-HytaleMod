@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import net.ofatech.controlcore.api.ActionsApi;
 import net.ofatech.controlcore.api.AnnouncementsApi;
 import net.ofatech.controlcore.api.BackupsApi;
+import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ControlCoreEvents;
@@ -204,6 +205,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public MaterialsApi materials() {
         return server.materials();
+    }
+
+    @Override
+    public ClaimsApi claims() {
+        return server.claims();
     }
 
     @Override

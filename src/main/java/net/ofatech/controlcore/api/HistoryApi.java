@@ -119,7 +119,13 @@ public interface HistoryApi {
          *
          * @since API 2.9.0
          */
-        MATERIAL
+        MATERIAL,
+        /**
+         * A land claim, a player's limit, or an admin's right to work in all claims.
+         *
+         * @since API 2.10.0
+         */
+        CLAIM
     }
 
     /** Where a change was made. */

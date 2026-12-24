@@ -138,6 +138,13 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | See which items and liquids are a material | Materials: a material | `/cc-material <id>` | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
 | Choose the item machines make, or take the choice back | Materials: a material | `/cc-material-item <id> <form> <item>`, `/cc-material-item-reset <id> <form>` | `materials().setPreferredItem`, `materials().resetPreferredItem` |
 | Link an item or a liquid to a material | - | - (mods do this) | `materials().addItem`, `materials().addLiquid` |
+| See claims and whose land it is | - (not yet) | - (not yet) | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
+| Ask whether a player may build or use blocks | - | - (mods do this) | `claims().mayBuild`, `claims().mayUse` |
+| Claim land, add or give up a chunk, delete a claim | - (not yet) | - (not yet) | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
+| Rename a claim, trust players, open it to use | - (not yet) | - (not yet) | `claims().rename`, `claims().trust`, `claims().untrust`, `claims().setOpenToUse` |
+| Move a claim to another owner, set a player's limit | - (not yet) | - (not yet) | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
+| Work in others' claims as an admin | - (not yet) | - (not yet) | `claims().setAdminMode` |
+| See that the claims file could not be read, and accept what is left | - (not yet) | - (not yet) | `claims().problem`, `claims().acceptWhatIsLeft` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
 ## Automation

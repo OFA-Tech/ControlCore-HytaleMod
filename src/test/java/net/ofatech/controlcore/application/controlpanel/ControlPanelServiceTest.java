@@ -285,6 +285,26 @@ class ControlPanelServiceTest {
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 log);
+        var claims = new net.ofatech.controlcore.application.claims.ClaimService(
+                new net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile(
+                        java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json")),
+                saves,
+                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
+                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
+                new net.ofatech.controlcore.application.claims.ClaimSettings(registry),
+                policy,
+                directory,
+                new net.ofatech.controlcore.application.links.LinksService(
+                        registry,
+                        catalog,
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                        policy,
+                        texts,
+                        log),
+                changes,
+                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                new FakeClock(),
+                log);
         var history = new HistoryEditor(
                 changes,
                 registry,
@@ -302,7 +322,8 @@ class ControlPanelServiceTest {
                 announcements,
                 backups,
                 shortcuts,
-                materials);
+                materials,
+                claims);
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,

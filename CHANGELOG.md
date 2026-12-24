@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: 0.26.0
+
+API 2.10.0, additions only.
+
+### Added
+
+- **Land claims for mods** (`claims()`): claim land for a player or the server, trust players, and ask who may build or use
+  blocks where. Claims are kept in `claims.json` with a copy of the last version that could be read, and changes are in
+  History. Nothing stops players in the game yet, and there is no page or command yet.
+
 ## Unreleased: 0.25.0
 
 API 2.9.0, additions only.

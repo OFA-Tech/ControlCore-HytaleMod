@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.runtime;
 
 import net.ofatech.controlcore.api.AnnouncementsApi;
 import net.ofatech.controlcore.api.BackupsApi;
+import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.DefaultsApi;
 import net.ofatech.controlcore.api.HealthApi;
@@ -37,4 +38,5 @@ public record ServerApis(
         LinksApi links,
         HubApi hub,
         ThemesApi themes,
-        MaterialsApi materials) {}
+        MaterialsApi materials,
+        ClaimsApi claims) {}
