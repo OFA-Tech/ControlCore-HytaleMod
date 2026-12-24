@@ -44,6 +44,7 @@ class HubRuntimeTest extends RuntimeTestBase {
         assertThat(result.isSuccess()).isTrue();
         assertThat(HubMenu.tabs(platform.controlPanel.lastRequest, platform.controlPanel.lastContent))
                 .containsExactly(
+                        ControlPanelTab.HOME,
                         ControlPanelTab.PLAYER_PREFS,
                         ControlPanelTab.KEYMAPS,
                         ControlPanelTab.MODS,
@@ -96,7 +97,7 @@ class HubRuntimeTest extends RuntimeTestBase {
 
         platform.deniedNodesFor.put(admin.id(), platform.deniedNodesFor.get(guest.id()));
         platform.commands.run("cc-hub", admin, Map.of());
-        assertThat(shown()).isEqualTo(ControlPanelTab.PLAYER_PREFS);
+        assertThat(shown()).isEqualTo(ControlPanelTab.HOME);
     }
 
     @Test

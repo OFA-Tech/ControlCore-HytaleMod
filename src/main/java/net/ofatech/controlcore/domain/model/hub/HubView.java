@@ -55,6 +55,9 @@ public interface HubView {
      */
     Optional<View> click(String drawnPage, String drawnCard, String elementId, Optional<String> value);
 
+    /** How many things wait for this player's answer. */
+    int waiting();
+
     /** The pages an admin pinned to the menu and this player may see. */
     List<MenuEntry> pinned();
 }

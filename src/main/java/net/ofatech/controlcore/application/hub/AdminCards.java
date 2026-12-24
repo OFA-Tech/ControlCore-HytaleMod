@@ -1,0 +1,163 @@
+package net.ofatech.controlcore.application.hub;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.ofatech.controlcore.application.backups.BackupService;
+import net.ofatech.controlcore.application.controlpanel.ControlPanelSettings;
+import net.ofatech.controlcore.application.diagnostics.DiagnosticsService;
+import net.ofatech.controlcore.application.maintenance.MaintenanceService;
+import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.players.PlayersService;
+import net.ofatech.controlcore.application.restart.RestartService;
+import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
+import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HomeCard;
+import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.system.ServerHealth;
+
+/** ControlCore's own cards on Home. */
+public final class AdminCards {
+
+    private final ControlPanelSettings panel;
+    private final PlayersService players;
+    private final BackupService backups;
+    private final DiagnosticsService diagnostics;
+    private final RestartService restart;
+    private final MaintenanceService maintenance;
+    private final ServerConfigEditor serverConfig;
+    private final ModsEditor mods;
+    private final ServerHealth health;
+    private final Texts texts;
+
+    public AdminCards(
+            ControlPanelSettings panel,
+            PlayersService players,
+            BackupService backups,
+            DiagnosticsService diagnostics,
+            RestartService restart,
+            MaintenanceService maintenance,
+            ServerConfigEditor serverConfig,
+            ModsEditor mods,
+            ServerHealth health,
+            Texts texts) {
+        this.panel = panel;
+        this.players = players;
+        this.backups = backups;
+        this.diagnostics = diagnostics;
+        this.restart = restart;
+        this.maintenance = maintenance;
+        this.serverConfig = serverConfig;
+        this.mods = mods;
+        this.health = health;
+        this.texts = texts;
+    }
+
+    List<HomeCard> all() {
+        Predicate<PlayerId> always = who -> true;
+        Predicate<PlayerId> seesPlayers = who -> players.maySee(Optional.of(who));
+        Predicate<PlayerId> seesHealth = who -> diagnostics.maySee(Optional.of(who));
+        return List.of(
+                card(
+                        "players-online",
+                        -500,
+                        Text.key("controlcore.hub.home.players", "Players online"),
+                        seesPlayers,
+                        tr -> tr.t(
+                                "controlcore.hub.home.players_count",
+                                "online",
+                                health.playersOnline(),
+                                "max",
+                                health.maxPlayers()),
+                        ControlPanelTab.PLAYERS,
+                        always),
+                card(
+                        "last-backup",
+                        -400,
+                        Text.key("controlcore.hub.home.backup", "Last backup"),
+                        who -> backups.mayManage(Optional.of(who)),
+                        this::lastBackup,
+                        ControlPanelTab.SERVER_CONFIGS,
+                        always),
+                card(
+                        "server-health",
+                        -300,
+                        Text.key("controlcore.hub.home.health", "Server health"),
+                        seesHealth,
+                        this::warnings,
+                        ControlPanelTab.HEALTH,
+                        always),
+                card(
+                        "pending-restarts",
+                        -200,
+                        Text.key("controlcore.hub.home.restart", "Restart"),
+                        who -> restart.mayManage(Optional.of(who)),
+                        this::pendingRestarts,
+                        ControlPanelTab.HEALTH,
+                        seesHealth),
+                card(
+                        "maintenance-mode",
+                        -100,
+                        Text.key("controlcore.hub.home.maintenance", "Maintenance"),
+                        who -> maintenance.mayManage(Optional.of(who)),
+                        maintenance::status,
+                        ControlPanelTab.PLAYERS,
+                        seesPlayers));
+    }
+
+    /** @param mayOpen who gets the button to the page, for a card whose page needs another right than the card */
+    private HomeCard card(
+            String key,
+            int order,
+            Text title,
+            Predicate<PlayerId> maySee,
+            Function<Translator, String> body,
+            ControlPanelTab page,
+            Predicate<PlayerId> mayOpen) {
+        return HomeCard.of("controlcore:" + key, who -> {
+                    Card card = Card.of(key, title, Text.of(body.apply(texts.forPlayer(Optional.of(who)))));
+                    return mayOpen.test(who)
+                            ? card.withButton(HubButton.of("open", Text.key("controlcore.ui.hub.open", "Open")))
+                            : card;
+                })
+                .withOrder(order)
+                .onlyFor(who -> panel.panelEnabled() && maySee.test(who))
+                .onClick(click -> HubReply.none().opening(HubMenu.id(page)));
+    }
+
+    private String lastBackup(Translator tr) {
+        if (!backups.configured() || backups.running() || backups.preparingRestore()) {
+            return backups.status(tr);
+        }
+        return backups.list().stream()
+                .findFirst()
+                .map(file -> backups.describe(file, tr))
+                .orElseGet(() -> tr.t("controlcore.hub.home.no_backup"));
+    }
+
+    private String warnings(Translator tr) {
+        long warnings = diagnostics.sections(tr).stream()
+                .flatMap(section -> section.lines().stream())
+                .filter(line -> line.warning())
+                .count();
+        return warnings == 0
+                ? tr.t("controlcore.hub.home.healthy")
+                : tr.t("controlcore.hub.home.warnings", "count", warnings);
+    }
+
+    private String pendingRestarts(Translator tr) {
+        int waiting =
+                serverConfig.pendingRestart().size() + mods.pendingRestart().size();
+        String line = waiting == 0
+                ? tr.t("controlcore.hub.home.no_restart")
+                : tr.t("controlcore.hub.home.restart_needed", "count", waiting);
+        return restart.counting() ? restart.status(tr) + " " + line : line;
+    }
+}

@@ -1,0 +1,179 @@
+package net.ofatech.controlcore.application.hub;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import net.ofatech.controlcore.api.AddonTable;
+import net.ofatech.controlcore.api.HubHomeApi;
+import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.settings.ModNames;
+import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HomeCard;
+import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
+import net.ofatech.controlcore.domain.model.hub.HubElement;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.system.Log;
+
+/** The cards on Home, and what waits for the player's answer under them. */
+public final class HomePage implements HubHomeApi {
+
+    private record Owner(String modId, String cardId) {}
+
+    private record Added(String modId, HomeCard card, ModCode code) {}
+
+    /**
+     * Home for one player.
+     *
+     * @param onClick for what no extension put there
+     */
+    record Shown(List<HubElement> elements, Function<HubClick, HubReply> onClick) {}
+
+    private final AddonTable<Added> table;
+    private final ModNames modNames;
+    private final Log log;
+    private final Texts texts;
+    private final WaitingService waiting;
+    private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
+
+    public HomePage(
+            ClashesService clashes,
+            ModNames modNames,
+            Log log,
+            Texts texts,
+            WaitingService waiting,
+            AdminCards adminCards) {
+        this.table = clashes.table("controlcore:hub-home", Text.key("controlcore.hub.home.cards", "Cards on Home"));
+        this.modNames = modNames;
+        this.log = log;
+        this.texts = texts;
+        this.waiting = waiting;
+        adminCards.all().forEach(card -> register("controlcore", 0, card));
+    }
+
+    @Override
+    public Subscription register(String modId, int priority, HomeCard card) {
+        String mod = folded(Guard.notBlank(modId, "modId"));
+        String id = Guard.notNull(card, "card").id();
+        Owner owner = new Owner(mod, id);
+        Subscription entry = table.put(
+                modId, id, priority, new Added(mod, card, new ModCode("Home card " + id, mod, modNames, log)));
+        registered.put(owner, entry);
+        return () -> {
+            registered.remove(owner, entry);
+            entry.close();
+        };
+    }
+
+    @Override
+    public void unregister(String modId, String cardId) {
+        Subscription entry = registered.remove(new Owner(folded(modId), folded(cardId)));
+        if (entry != null) {
+            entry.close();
+        }
+    }
+
+    @Override
+    public List<HomeCard> visibleTo(PlayerId player) {
+        Guard.notNull(player, "player");
+        return seenBy(player).map(Added::card).toList();
+    }
+
+    private Stream<Added> seenBy(PlayerId player) {
+        return table.all().values().stream()
+                .filter(added -> added.code()
+                        .ask("visibleTo", () -> added.card().visibleTo().test(player))
+                        .orElse(false))
+                .sorted(Comparator.comparingInt((Added added) -> added.card().order())
+                        .thenComparing(added -> added.card().id()));
+    }
+
+    int waitingFor(PlayerId player) {
+        return waiting.of(player).size();
+    }
+
+    /** Two cards may use the same button id, so on the page a button's id has its card or item in front. */
+    Shown read(PlayerId player) {
+        Map<String, Function<HubClick, HubReply>> actions = new HashMap<>();
+        List<HubElement> elements = new ArrayList<>();
+        List<Card> cards =
+                seenBy(player).map(added -> draw(player, added, actions)).toList();
+        if (!cards.isEmpty()) {
+            elements.add(HubElement.CardGrid.of("cards", cards));
+        }
+        List<WaitingItem> items = waiting.of(player);
+        if (!items.isEmpty()) {
+            elements.add(HubElement.Heading.of("waiting", Text.key("controlcore.hub.home.waiting", "Waiting for you")));
+            items.forEach(item -> elements.addAll(draw(player, item, actions)));
+        }
+        if (elements.isEmpty()) {
+            elements.add(HubElement.Empty.of(
+                    "nothing", Text.key("controlcore.hub.home.empty", "Nothing here yet. The menu has your pages.")));
+        }
+        return new Shown(
+                List.copyOf(elements),
+                click -> Optional.ofNullable(actions.get(click.elementId()))
+                        .map(action -> action.apply(click))
+                        .orElseGet(HubReply::none));
+    }
+
+    private Card draw(PlayerId player, Added added, Map<String, Function<HubClick, HubReply>> actions) {
+        String id = added.card().id();
+        Card card = added.code()
+                .ask("card", () -> added.card().card().apply(player))
+                .orElseGet(() ->
+                        Card.of(id, modNames.of(added.modId()), added.code().problem()));
+        Optional<HubButton> button = card.button().map(own -> {
+            String onPage = id + "/" + own.id();
+            actions.put(onPage, click -> press(added, new HubClick(player, click.pageId(), own.id(), click.value())));
+            return new HubButton(onPage, own.label(), own.unavailable(), own.danger());
+        });
+        return new Card(id, card.title(), card.corner(), card.body(), card.mark(), card.state(), card.accent(), button);
+    }
+
+    private static HubReply press(Added added, HubClick click) {
+        return added.code()
+                .ask("onClick", () -> added.card().onClick().apply(click))
+                .orElseGet(() -> HubReply.of(added.code().problem()));
+    }
+
+    private List<HubElement> draw(
+            PlayerId player, WaitingItem item, Map<String, Function<HubClick, HubReply>> actions) {
+        String id = "waiting:" + item.id();
+        List<HubButton> answers = new ArrayList<>();
+        item.answers().forEach((answer, label) -> {
+            String onPage = id + "/" + answer;
+            answers.add(HubButton.of(onPage, label));
+            actions.put(onPage, click -> answer(player, item.id(), answer));
+        });
+        Card card = Card.of(id, item.title(), item.body());
+        return answers.isEmpty()
+                ? List.of(card)
+                : List.of(card, HubElement.Buttons.of(id + "/", answers.toArray(HubButton[]::new)));
+    }
+
+    private HubReply answer(PlayerId player, String itemId, String answer) {
+        return waiting.answer(player, itemId, answer)
+                .fold(
+                        done -> HubReply.none(),
+                        error -> HubReply.of(
+                                Text.of(texts.forPlayer(Optional.of(player)).error(error))));
+    }
+
+    private static String folded(String id) {
+        return id.strip().toLowerCase(Locale.ROOT);
+    }
+}

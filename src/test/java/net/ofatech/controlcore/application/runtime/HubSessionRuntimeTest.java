@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.hub.HomePage;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
 import net.ofatech.controlcore.domain.event.DomainEvent;
@@ -69,6 +70,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
         session = new HubSession(
                 player.id(),
                 pages,
+                (HomePage) ControlCoreApi.get().hub().home(),
                 builtIn::contains,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

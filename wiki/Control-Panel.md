@@ -32,6 +32,15 @@ under the name ends with the default value.
 
 The menu on the left lists the pages you may see. Click one to open it.
 
+### Home
+
+The page the hub opens on, unless you chose another start tab. It shows a card for each thing you have the right to
+manage: players online, the last backup, warnings on the Health tab, changes that wait for a restart, and maintenance.
+**Open** goes to the page of that card. Mods can add cards for everyone.
+
+Under **Waiting for you** are questions from mods, such as an invitation, with a button for each answer. The number next
+to Home in the menu says how many there are.
+
 ### Mod Hub
 
 The pages other mods add, with a card for each one under the name of its mod. Admins have **Pin to menu** on each card: a

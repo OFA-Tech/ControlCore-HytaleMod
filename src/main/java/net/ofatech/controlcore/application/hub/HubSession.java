@@ -30,6 +30,7 @@ import net.ofatech.controlcore.domain.result.Result;
 public final class HubSession implements HubView {
 
     static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
+    static final String HOME = HubMenu.id(ControlPanelTab.HOME);
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
@@ -44,6 +45,7 @@ public final class HubSession implements HubView {
 
     private final PlayerId player;
     private final HubPages pages;
+    private final HomePage home;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -57,12 +59,14 @@ public final class HubSession implements HubView {
     public HubSession(
             PlayerId player,
             HubPages pages,
+            HomePage home,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
             EventPublisher publisher) {
         this.player = player;
         this.pages = pages;
+        this.home = home;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -105,12 +109,17 @@ public final class HubSession implements HubView {
     @Override
     public boolean hasExtras(String id) {
         return HubMenu.tab(id)
-                .filter(tab -> tab != ControlPanelTab.MOD_HUB)
+                .filter(tab -> !isDrawnHere(tab))
                 // First, because mayOpen builds the whole panel content and nearly no page has extensions.
                 .filter(tab -> pages.extensions().anyActiveOn(HubMenu.id(tab)))
                 .filter(mayOpen)
                 .map(tab -> !extras(HubMenu.id(tab)).elements().isEmpty())
                 .orElse(false);
+    }
+
+    @Override
+    public int waiting() {
+        return home.waitingFor(player);
     }
 
     @Override
@@ -138,6 +147,11 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, MOD_HUB, overview());
             return Optional.of(new Page(nameOf(ControlPanelTab.MOD_HUB), Result.success(content), CLICK_NOTHING));
         }
+        if (pageId.equals(HOME)) {
+            HomePage.Shown shown = home.read(player);
+            HubContent content = pages.extensions().apply(player, HOME, shown.elements());
+            return Optional.of(new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick()));
+        }
         if (showsExtras()) {
             return HubMenu.tab(pageId)
                     .filter(tab -> hasExtras(pageId))
@@ -154,7 +168,12 @@ public final class HubSession implements HubView {
     }
 
     private boolean showsExtras() {
-        return !pageId.equals(MOD_HUB) && HubMenu.tab(pageId).isPresent();
+        return HubMenu.tab(pageId).filter(tab -> !isDrawnHere(tab)).isPresent();
+    }
+
+    /** Home and the Mod Hub are drawn from elements, so what mods add to them is on the page itself. */
+    private static boolean isDrawnHere(ControlPanelTab tab) {
+        return tab == ControlPanelTab.HOME || tab == ControlPanelTab.MOD_HUB;
     }
 
     private static Text nameOf(ControlPanelTab tab) {
@@ -237,8 +256,8 @@ public final class HubSession implements HubView {
         publisher.publish(new HubButtonPressed(player, clicked, elementId));
         Optional<ControlPanelTab> builtIn =
                 reply.openPage().flatMap(HubMenu::tab).filter(mayOpen);
-        if (builtIn.filter(tab -> tab == ControlPanelTab.MOD_HUB).isPresent()) {
-            open(MOD_HUB);
+        if (builtIn.filter(HubSession::isDrawnHere).isPresent()) {
+            open(HubMenu.id(builtIn.get()));
             return view(tr.translate(reply.notice()));
         }
         if (builtIn.isPresent()) {

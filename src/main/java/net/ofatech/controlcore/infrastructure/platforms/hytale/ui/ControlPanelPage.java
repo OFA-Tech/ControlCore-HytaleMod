@@ -63,6 +63,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private static final long PLAYERS_REFRESH_DELAY_MILLIS = 750;
 
     private enum Tab {
+        HOME(ControlPanelTab.HOME, "#HubPage"),
         SERVER(ControlPanelTab.SERVER_CONFIGS, "#ServerTab"),
         PLAYERS(ControlPanelTab.PLAYERS, "#PlayersPanel"),
         SETTINGS(ControlPanelTab.MOD_SETTINGS, "#SettingsTab"),
@@ -330,7 +331,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     private void buildMenu(UICommandBuilder commands, UIEventBuilder events) {
         menu = HubMenu.entries(
-                tabs.stream().map(tab -> HubMenu.entry(tab.tab, 0)).toList(), hub.pinned());
+                tabs.stream()
+                        .map(tab -> HubMenu.entry(tab.tab, tab == Tab.HOME ? hub.waiting() : 0))
+                        .toList(),
+                hub.pinned());
         commands.set("#Menu.Visible", menu.size() > 1);
         for (int index = 0; index < menu.size(); index++) {
             MenuEntry entry = menu.get(index);
@@ -403,7 +407,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             case SETTINGS -> PanelSection.SETTINGS;
             case PLAYER -> PanelSection.PREFS;
             case KEYMAP -> keys.keymapSection();
-            case PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB -> null;
+            case HOME, PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB -> null;
         };
         return key != null && sections.containsKey(key) ? Optional.of(key) : Optional.empty();
     }
@@ -560,6 +564,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             hubTab.openModHub();
             return;
         }
+        if (Tab.HOME.name().equals(tabName)) {
+            hubTab.open(HubMenu.id(ControlPanelTab.HOME));
+            return;
+        }
         for (Tab tab : tabs) {
             if (tab.name().equals(tabName) && tab != selected) {
                 selected = tab;
@@ -582,7 +590,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     private void showTab(UICommandBuilder commands) {
         for (Tab tab : Tab.values()) {
-            boolean on = tab == selected;
+            boolean on = tab.group.equals(selected.group);
             commands.set(tab.group + ".Visible", on);
         }
         String current = selected == Tab.MOD_HUB
@@ -633,7 +641,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         @Override
         public void showHub(UICommandBuilder commands, UIEventBuilder events) {
-            selected = Tab.MOD_HUB;
+            selected = HubMenu.id(ControlPanelTab.HOME).equals(hub.pageId()) ? Tab.HOME : Tab.MOD_HUB;
             commands.clear("#Menu");
             buildMenu(commands, events);
             showTab(commands);

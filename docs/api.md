@@ -511,6 +511,25 @@ Subscription extension = api.hub().extensions().register("wolves", 0, feud);
 - The higher priority comes first, then the mod id that comes first. When two mods replace the same element, that rule
   picks one and admins see the clash.
 - Admins can turn each extension off with `controlcore:hub-extension.<mod>.<key>.enabled`, or with `setEnabled`.
+
+### Cards on Home
+
+```java
+api.hub().home().register("vampires", 0, HomeCard.of(
+                "vampires:blood", player -> Card.of("blood", Text.of("Blood"), Text.of(bloodOf(player) + " / 100"))
+                        .withButton(HubButton.of("open", Text.of("Open"))))
+        .onlyFor(this::isVampire)
+        .onClick(click -> HubReply.none().opening("vampires:clan")));
+```
+
+- `card` and `visibleTo` are asked each time Home is drawn and again on every click, so keep them fast.
+- Button ids only have to be unique inside your card. The click has the id you gave.
+- A lower `order` comes first. ControlCore's cards use -500 to -100: `controlcore:players-online`, `last-backup`,
+  `server-health`, `pending-restarts` and `maintenance-mode`. Each is only shown to players with the right for it.
+- To replace a card, register the same id with a higher priority. Admins see that on the Health tab as a clash.
+- A card that fails shows an error of its own. The other cards stay.
+- `hub().extensions()` on `controlcore:home` adds other elements below the cards.
+
 ### Asking a player something (waiting items)
 
 `hub().waiting()` keeps questions for a player until they are answered, also while the player is offline and after a
@@ -536,6 +555,8 @@ api.events().subscribe(WaitingAnswered.class, answered -> {
 - An item is answered once. After that, `answer` gives `Hub.UnknownItem`.
 - When an item runs out, `WaitingRanOut` is sent once: within half a minute if the player is online, otherwise after the
   player joins again.
+- The player answers on Home, under "Waiting for you", or with `/cc-waiting-answer`. Home has the number of items in the
+  menu. A Home page that is already open shows a new item after `hub().refresh(player)` or the next click.
 - Items are a player save, so they reach the disk within 5 minutes or when the server stops. A crash can lose the newest.
 
 ## Using it from another mod

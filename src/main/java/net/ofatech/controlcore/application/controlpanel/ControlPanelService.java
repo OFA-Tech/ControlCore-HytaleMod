@@ -253,8 +253,12 @@ public final class ControlPanelService implements ControlPanelApi {
         }
         ControlPanelContent content = content(player, focus);
         Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
-                .flatMap(page ->
-                        view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId)));
+                .flatMap(page -> {
+                    if (page == ControlPanelTab.HOME) {
+                        content.hub().open(HubMenu.id(page));
+                    }
+                    return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));
+                });
         opened.onSuccess(nothing -> keyDetection.cancel(player));
         return opened;
     }

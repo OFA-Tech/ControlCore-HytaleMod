@@ -7,7 +7,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /**
  * The hub: the panel with the side menu that every player can open. Get it from {@link ControlCoreApi#hub()}.
  *
- * <p>ControlCore's own pages have the ids {@code controlcore:server-configs}, {@code controlcore:players},
+ * <p>ControlCore's own pages have the ids {@code controlcore:home}, {@code controlcore:server-configs}, {@code controlcore:players},
  * {@code controlcore:mod-settings}, {@code controlcore:player-prefs}, {@code controlcore:keymaps}, {@code controlcore:mods},
  * {@code controlcore:permissions}, {@code controlcore:history}, {@code controlcore:health} and
  * {@code controlcore:automation}. {@link net.ofatech.controlcore.domain.event.HubPageOpened} and
@@ -64,6 +64,13 @@ public interface HubApi {
      * @return the extensions API
      */
     HubExtensionsApi extensions();
+
+    /**
+     * The cards on Home.
+     *
+     * @return the Home API
+     */
+    HubHomeApi home();
 
     /**
      * What waits for a player's answer.

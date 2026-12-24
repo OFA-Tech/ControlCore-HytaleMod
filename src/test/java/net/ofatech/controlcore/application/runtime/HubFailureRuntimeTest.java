@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.hub.HomePage;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
 import net.ofatech.controlcore.domain.event.DomainEvent;
@@ -44,6 +45,7 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
         session = new HubSession(
                 player.id(),
                 pages,
+                (HomePage) ControlCoreApi.get().hub().home(),
                 tab -> false,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

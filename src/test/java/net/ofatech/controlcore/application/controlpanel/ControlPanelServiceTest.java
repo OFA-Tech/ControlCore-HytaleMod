@@ -321,8 +321,59 @@ class ControlPanelServiceTest {
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(
                 modNames, policy, TestTexts.of(registry, players), log);
+        var saves = new net.ofatech.controlcore.application.saves.SavesService(
+                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
+                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
+                playerData,
+                List::of,
+                log);
+        var diagnostics = new DiagnosticsService(
+                new FakeServerHealth(),
+                List::of,
+                new FakeReportWriter(),
+                mods,
+                new net.ofatech.controlcore.application.saves.SaveAdmin(saves, policy, changes, log),
+                new net.ofatech.controlcore.application.clashes.ClashesService(
+                        new net.ofatech.controlcore.application.settings.ModNames(),
+                        policy,
+                        TestTexts.of(registry, players),
+                        log),
+                new net.ofatech.controlcore.application.links.LinksService(
+                        registry,
+                        catalog,
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                        policy,
+                        TestTexts.of(registry, players),
+                        log),
+                policy,
+                TestTexts.of(registry, players),
+                new FakeClock(),
+                log);
+        var panelSettings = new ControlPanelSettings(registry, settings);
+        var home = new net.ofatech.controlcore.application.hub.HomePage(
+                clashes,
+                modNames,
+                log,
+                texts,
+                new net.ofatech.controlcore.application.hub.WaitingService(
+                        saves,
+                        new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText(),
+                        catalog,
+                        new FakeClock(),
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log)),
+                new net.ofatech.controlcore.application.hub.AdminCards(
+                        panelSettings,
+                        playerAdmin,
+                        backups,
+                        diagnostics,
+                        restart,
+                        maintenance,
+                        serverConfig,
+                        mods,
+                        new FakeServerHealth(),
+                        texts));
         return new ControlPanelService(
-                new ControlPanelSettings(registry, settings),
+                panelSettings,
                 players,
                 server,
                 builtIn,
@@ -340,37 +391,7 @@ class ControlPanelServiceTest {
                 history,
                 snapshots,
                 profiles,
-                new DiagnosticsService(
-                        new FakeServerHealth(),
-                        List::of,
-                        new FakeReportWriter(),
-                        mods,
-                        new net.ofatech.controlcore.application.saves.SaveAdmin(
-                                new net.ofatech.controlcore.application.saves.SavesService(
-                                        new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log),
-                                        new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText(),
-                                        playerData,
-                                        List::of,
-                                        log),
-                                policy,
-                                changes,
-                                log),
-                        new net.ofatech.controlcore.application.clashes.ClashesService(
-                                new net.ofatech.controlcore.application.settings.ModNames(),
-                                policy,
-                                TestTexts.of(registry, players),
-                                log),
-                        new net.ofatech.controlcore.application.links.LinksService(
-                                registry,
-                                catalog,
-                                new net.ofatech.controlcore.application.event.DomainEventBus(log),
-                                policy,
-                                TestTexts.of(registry, players),
-                                log),
-                        policy,
-                        TestTexts.of(registry, players),
-                        new FakeClock(),
-                        log),
+                diagnostics,
                 automation,
                 new DefaultsService(
                         registry,
@@ -394,7 +415,8 @@ class ControlPanelServiceTest {
                                 modNames,
                                 new net.ofatech.controlcore.application.hub.HubExtensions(
                                         clashes, registry, modNames, log),
-                                log)));
+                                log),
+                        home));
     }
 
     @Test

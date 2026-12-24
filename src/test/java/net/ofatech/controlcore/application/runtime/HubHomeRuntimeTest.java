@@ -1,0 +1,219 @@
+package net.ofatech.controlcore.application.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.HubHomeApi;
+import net.ofatech.controlcore.domain.event.WaitingAnswered;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HomeCard;
+import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
+import net.ofatech.controlcore.domain.model.hub.HubElement;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Buttons;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
+import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.hub.HubView;
+import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.text.Text;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HubHomeRuntimeTest extends RuntimeTestBase {
+
+    private static final String HOME = "controlcore:home";
+    private static final String BLOOD = "vampires:blood";
+    private static final String INVITE = "vampires:invite";
+    private static final String MOD = "Someone:Vampires";
+    private static final Text TEXT = Text.of("Blood");
+    private static final List<String> ALL_NODES =
+            List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart", "maintenance");
+
+    private final List<HubClick> clicks = new ArrayList<>();
+    private PlayerInfo admin;
+    private PlayerInfo guest;
+    private HubHomeApi home;
+
+    @BeforeEach
+    void start() {
+        platform.modCatalog.add(MOD, false);
+        runtime.setup();
+        runtime.start();
+        admin = platform.players.join("Admin");
+        guest = platform.players.join("Guest");
+        platform.deniedNodesFor.put(guest.id(), ALL_NODES);
+        home = ControlCoreApi.get().hub().home();
+    }
+
+    @Test
+    void theHubOpensOnHomeForEveryPlayer() {
+        HubView hub = open(guest);
+
+        assertThat(platform.controlPanel.lastTab).isEqualTo(ControlPanelTab.HOME);
+        assertThat(hub.current().pageId()).isEqualTo(HOME);
+        assertThat(hub.current().canGoBack()).isFalse();
+        assertThat(hub.hasExtras(HOME)).isFalse();
+    }
+
+    @Test
+    void adminsSeeTheFiveCardsAndPlayersWithoutRightsNone() {
+        assertThat(cardIds(open(admin)))
+                .containsExactly(
+                        "controlcore:players-online",
+                        "controlcore:last-backup",
+                        "controlcore:server-health",
+                        "controlcore:pending-restarts",
+                        "controlcore:maintenance-mode");
+        assertThat(cardIds(open(guest))).isEmpty();
+        assertThat(open(guest).current().elements()).singleElement().isInstanceOf(HubElement.Empty.class);
+    }
+
+    @Test
+    void aHelperOnlySeesTheCardOfTheRightTheyHave() {
+        platform.deniedNodesFor.put(guest.id(), without("backups"));
+        assertThat(cardIds(open(guest))).containsExactly("controlcore:last-backup");
+
+        platform.deniedNodesFor.put(guest.id(), without("restart"));
+        assertThat(cardIds(open(guest))).containsExactly("controlcore:pending-restarts");
+    }
+
+    @Test
+    void theAdminCardsAreGoneWhileThePanelIsSwitchedOff() {
+        platform.commands.run("cc-set", admin, Map.of("id", "controlcore:control-panel-enabled", "value", "false"));
+
+        assertThat(cardIds(open(admin))).isEmpty();
+    }
+
+    @Test
+    void aCardOpensItsPage() {
+        HubView hub = open(admin);
+
+        HubView.View next = click(hub, "controlcore:server-health/open");
+
+        assertThat(next.builtIn()).contains(ControlPanelTab.HEALTH);
+    }
+
+    @Test
+    void aModsCardComesAfterControlCoresAndGetsItsOwnButtonIds() {
+        home.register("vampires", 0, blood());
+        home.register(
+                "wolves",
+                0,
+                HomeCard.of("wolves:moon", who -> Card.of("any", TEXT, TEXT).withButton(HubButton.of("feed", TEXT))));
+
+        HubView hub = open(guest);
+
+        assertThat(cardIds(hub)).containsExactly(BLOOD, "wolves:moon");
+        assertThat(cardIds(open(admin))).hasSize(7).endsWith(BLOOD, "wolves:moon");
+        assertThat(click(hub, BLOOD + "/feed").notice()).isEqualTo("Fed");
+        assertThat(clicks).containsExactly(HubClick.of(guest.id(), HOME, "feed"));
+    }
+
+    @Test
+    void aCardThatThePlayerMayNoLongerSeeCannotBeClicked() {
+        List<PlayerInfo> allowed = new ArrayList<>(List.of(guest));
+        home.register("vampires", 0, blood().onlyFor(who -> !allowed.isEmpty()));
+        HubView hub = open(guest);
+        assertThat(home.visibleTo(guest.id())).extracting(HomeCard::id).containsExactly(BLOOD);
+
+        allowed.clear();
+
+        assertThat(click(hub, BLOOD + "/feed").notice()).isEqualTo("That is no longer available.");
+        assertThat(clicks).isEmpty();
+        assertThat(home.visibleTo(guest.id())).isEmpty();
+    }
+
+    @Test
+    void aCardThatFailsShowsItsOwnErrorAndTheOthersStay() {
+        home.register("vampires", 0, blood());
+        home.register("wolves", 0, HomeCard.of("wolves:moon", who -> {
+            throw new NoSuchMethodError("boom");
+        }));
+        home.register("tech", 0, HomeCard.of("tech:power", who -> null));
+
+        List<Card> cards = cards(open(guest));
+
+        assertThat(cards).extracting(Card::id).containsExactly("tech:power", BLOOD, "wolves:moon");
+        assertThat(cards.get(0).body().key()).contains("controlcore.errors.hub.page_failed");
+        assertThat(cards.get(1).title()).isEqualTo(TEXT);
+        assertThat(cards.get(2).body().key()).contains("controlcore.errors.hub.page_failed");
+    }
+
+    @Test
+    void unregisteringTakesTheCardAway() {
+        home.register("vampires", 0, blood());
+        home.unregister("vampires", BLOOD);
+
+        assertThat(cardIds(open(guest))).isEmpty();
+    }
+
+    @Test
+    void whatWaitsIsCountedInTheMenuAndAnsweredOnHome() {
+        List<WaitingAnswered> answered = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(WaitingAnswered.class, answered::add);
+        ControlCoreApi.get()
+                .hub()
+                .waiting()
+                .post(
+                        guest.id(),
+                        WaitingItem.of(INVITE, MOD, Text.of("Clan invite"), Text.of("Join us"))
+                                .withAnswer("yes", Text.of("Join"))
+                                .withAnswer("no", Text.of("Refuse")));
+        HubView hub = open(guest);
+        assertThat(hub.waiting()).isEqualTo(1);
+        assertThat(open(admin).waiting()).isZero();
+        Buttons answers = hub.current().elements().stream()
+                .filter(Buttons.class::isInstance)
+                .map(Buttons.class::cast)
+                .findFirst()
+                .orElseThrow();
+        assertThat(answers.buttons())
+                .extracting(button -> button.label().fallbackText())
+                .containsExactly("Join", "Refuse");
+
+        click(hub, answers.buttons().getFirst().id());
+
+        assertThat(answered).containsExactly(new WaitingAnswered(guest.id(), INVITE, "yes"));
+        assertThat(hub.waiting()).isZero();
+        assertThat(hub.current().elements()).noneMatch(Buttons.class::isInstance);
+    }
+
+    private HomeCard blood() {
+        return HomeCard.of(BLOOD, who -> Card.of(BLOOD, TEXT, TEXT).withButton(HubButton.of("feed", TEXT)))
+                .onClick(click -> {
+                    clicks.add(click);
+                    return HubReply.of(Text.of("Fed"));
+                });
+    }
+
+    private static List<String> without(String node) {
+        return ALL_NODES.stream().filter(denied -> !denied.equals(node)).toList();
+    }
+
+    private static HubView.View click(HubView hub, String elementId) {
+        return hub.click(HOME, "", elementId, Optional.empty()).orElseThrow();
+    }
+
+    private static List<Card> cards(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(CardGrid.class::isInstance)
+                .flatMap(grid -> ((CardGrid) grid).cards().stream())
+                .toList();
+    }
+
+    private static List<String> cardIds(HubView hub) {
+        return cards(hub).stream().map(Card::id).toList();
+    }
+
+    private HubView open(PlayerInfo player) {
+        assertThat(platform.commands.run("cc-hub", player, Map.of()).isSuccess())
+                .isTrue();
+        return platform.controlPanel.lastContent.hub();
+    }
+}

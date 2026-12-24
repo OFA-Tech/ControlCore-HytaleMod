@@ -52,8 +52,7 @@ public final class HubMenu {
                                 || content.announcements().isPresent());
             case PLAYER_PREFS -> request.includePlayerPreferences();
             case KEYMAPS -> request.includeRegisteredActions();
-            case MODS, MOD_HUB -> true;
-            case HOME -> false;
+            case HOME, MODS, MOD_HUB -> true;
         };
     }
 

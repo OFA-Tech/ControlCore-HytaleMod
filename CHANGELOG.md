@@ -13,6 +13,9 @@ API 2.8.0, additions only.
   is in everyone's menu.
 - **Mods can add to pages of other mods and of ControlCore** (`hub().extensions()`), and hide or replace parts of another
   mod's page. ControlCore's own pages can only be added to. Admins can turn each addition off.
+- **The hub opens on a Home page.** Admins see who is online, the last backup, warnings, changes that wait for a restart
+  and maintenance, each only with the right for it. Mods can add their own cards (`hub().home()`). What waits for your
+  answer is on Home too, with its number in the menu.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.
 - **Mods can ask a player something that waits for an answer**, such as an invitation. It is saved with the player and can
   run out. `/cc-waiting` lists what waits for you and `/cc-waiting-answer` answers it.

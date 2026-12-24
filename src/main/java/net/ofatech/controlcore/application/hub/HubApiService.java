@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.util.Optional;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
+import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
@@ -22,13 +23,16 @@ public final class HubApiService implements HubApi {
     private final HubSessions sessions;
     private final HubPages pages;
     private final WaitingService waiting;
+    private final HomePage home;
 
     public HubApiService(
             ControlPanelService panel,
             ControlPanelView view,
             HubSessions sessions,
             HubPages pages,
-            WaitingService waiting) {
+            WaitingService waiting,
+            HomePage home) {
+        this.home = home;
         this.waiting = waiting;
         this.pages = pages;
         this.panel = panel;
@@ -72,6 +76,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubExtensionsApi extensions() {
         return pages.extensions();
+    }
+
+    @Override
+    public HubHomeApi home() {
+        return home;
     }
 
     @Override
