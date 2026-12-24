@@ -67,6 +67,17 @@ public final class HytalePages {
         return Reopen.REOPENED;
     }
 
+    public static Optional<CustomUIPage> current(PlayerRef playerRef) {
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) {
+            return Optional.empty();
+        }
+        Player player = ref.getStore().getComponent(ref, Player.getComponentType());
+        return player == null
+                ? Optional.empty()
+                : Optional.ofNullable(player.getPageManager().getCustomPage());
+    }
+
     public static void closeIf(PlayerRef playerRef, Predicate<CustomUIPage> which) {
         Ref<EntityStore> ref = playerRef.getReference();
         if (ref == null || !ref.isValid()) {

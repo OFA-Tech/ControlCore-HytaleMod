@@ -1,0 +1,53 @@
+package net.ofatech.controlcore.api;
+
+import java.util.Optional;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.result.Result;
+
+/**
+ * The hub: the panel with the side menu that every player can open. Get it from {@link ControlCoreApi#hub()}.
+ *
+ * <p>ControlCore's own pages have the ids {@code controlcore:server-configs}, {@code controlcore:players},
+ * {@code controlcore:mod-settings}, {@code controlcore:player-prefs}, {@code controlcore:keymaps}, {@code controlcore:mods},
+ * {@code controlcore:permissions}, {@code controlcore:history}, {@code controlcore:health} and
+ * {@code controlcore:automation}. {@link net.ofatech.controlcore.domain.event.HubPageOpened} and
+ * {@link net.ofatech.controlcore.domain.event.HubPageClosed} tell when a player opens or leaves one.
+ *
+ * @since API 2.8.0
+ */
+public interface HubApi {
+
+    /**
+     * Opens a page for a player, with that player's own rights.
+     *
+     * @param player the online player who sees the page
+     * @param pageId the page's id, for example {@code controlcore:mods}; case does not matter
+     * @return success, or an error such as {@code Hub.UnknownPage} (also for a page the player may not see) or
+     *     {@code ControlPanel.PlayerNotFound}
+     */
+    Result<Void> open(PlayerId player, String pageId);
+
+    /**
+     * Draws the open page again with the latest values. Text the player typed but did not save is lost.
+     *
+     * @param player the player
+     * @return success, or {@code Hub.NotOpen}
+     */
+    Result<Void> refresh(PlayerId player);
+
+    /**
+     * Closes the hub for a player.
+     *
+     * @param player the player
+     * @return success, or {@code Hub.NotOpen}
+     */
+    Result<Void> close(PlayerId player);
+
+    /**
+     * The page a player has open.
+     *
+     * @param player the player
+     * @return the page's id; empty if the hub is not open
+     */
+    Optional<String> openPage(PlayerId player);
+}

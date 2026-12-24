@@ -2,6 +2,7 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
@@ -20,11 +21,16 @@ public final class HytaleControlPanelView implements ControlPanelView {
     }
 
     @Override
-    public Result<Void> open(PlayerId player, ControlPanelRequest request, ControlPanelContent content) {
+    public Result<Void> open(
+            PlayerId player,
+            ControlPanelRequest request,
+            ControlPanelContent content,
+            ControlPanelTab start,
+            Listener listener) {
         boolean opening = HytalePages.inWorld(player.value())
                 .map(playerRef -> HytalePages.open(
                         playerRef,
-                        ref -> new ControlPanelPage(Look.SLATE, ref, request, content, log),
+                        ref -> new ControlPanelPage(Look.SLATE, ref, request, content, start, listener, log),
                         log,
                         "the control panel",
                         () -> {}))
@@ -35,5 +41,23 @@ public final class HytaleControlPanelView implements ControlPanelView {
                     Text.key("controlcore.errors.controlpanel.player_not_in_world", "That player is not in a world.")));
         }
         return Result.success();
+    }
+
+    @Override
+    public void refresh(PlayerId player) {
+        HytalePages.inWorld(player.value())
+                .ifPresent(ref -> HytalePages.onWorldThread(
+                        ref,
+                        () -> HytalePages.current(ref)
+                                .filter(ControlPanelPage.class::isInstance)
+                                .map(ControlPanelPage.class::cast)
+                                .ifPresent(ControlPanelPage::rebuild)));
+    }
+
+    @Override
+    public void close(PlayerId player) {
+        HytalePages.inWorld(player.value())
+                .ifPresent(ref -> HytalePages.onWorldThread(
+                        ref, () -> HytalePages.closeIf(ref, ControlPanelPage.class::isInstance)));
     }
 }

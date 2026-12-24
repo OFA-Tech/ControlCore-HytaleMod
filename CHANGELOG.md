@@ -2,6 +2,14 @@
 
 ## Unreleased: 0.24.0
 
+API 2.8.0, additions only.
+
+### Added
+
+- **`/cc-hub` opens the panel for every player**, with the pages they may see, or one page with `--page=`. Mods can do the
+  same (`hub()`) and hear when a player opens or leaves a page.
+- **The panel can open on the last page you used**: Player Prefs, Panel start tab, "Last page used".
+
 ### Changed
 
 - **The panel has a menu on the left** instead of tabs along the top, with an icon for each page.

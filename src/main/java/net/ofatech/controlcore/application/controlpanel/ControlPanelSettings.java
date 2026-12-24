@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.application.controlpanel;
 
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -13,6 +14,7 @@ public final class ControlPanelSettings {
 
     static final String ENABLED_ID = "controlcore:control-panel-enabled";
     static final String START_TAB_ID = "controlcore:panel-start-tab";
+    static final String LAST_PAGE = "Last page used";
 
     private final Setting<Boolean> enabled;
     private final Setting<String> startTab;
@@ -32,11 +34,11 @@ public final class ControlPanelSettings {
         this.startTab = settings.register(SettingDefinition.player(
                                 "controlcore",
                                 "panel-start-tab",
-                                SettingType.choice(ControlPanelTab.labels().toArray(String[]::new)),
-                                ControlPanelTab.SERVER_CONFIGS.label())
+                                SettingType.choice(startPages()),
+                                ControlPanelTab.HOME.label())
                         .named(Text.key("controlcore.settings.panel_start_tab.name", "Panel start tab"))
-                        .describedAs(Text.key(
-                                "controlcore.settings.panel_start_tab.desc", "The tab the control panel opens on."))
+                        .describedAs(
+                                Text.key("controlcore.settings.panel_start_tab.desc", "The page the panel opens on."))
                         .optionsKey("controlcore.tabs"))
                 .value();
     }
@@ -45,7 +47,18 @@ public final class ControlPanelSettings {
         return enabled.get();
     }
 
+    public boolean startsOnLastPage(PlayerId player) {
+        return LAST_PAGE.equalsIgnoreCase(startTab.get(player));
+    }
+
     public ControlPanelTab startTab(PlayerId player) {
-        return ControlPanelTab.fromLabel(startTab.get(player)).orElse(ControlPanelTab.SERVER_CONFIGS);
+        return ControlPanelTab.fromLabel(startTab.get(player)).orElse(ControlPanelTab.HOME);
+    }
+
+    private static String[] startPages() {
+        Stream<String> pages =
+                ControlPanelTab.labels().stream().filter(label -> !label.equals(ControlPanelTab.HOME.label()));
+        return Stream.concat(Stream.of(ControlPanelTab.HOME.label(), LAST_PAGE), pages)
+                .toArray(String[]::new);
     }
 }

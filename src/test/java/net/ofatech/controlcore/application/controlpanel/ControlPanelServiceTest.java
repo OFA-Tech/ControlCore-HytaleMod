@@ -382,7 +382,9 @@ class ControlPanelServiceTest {
                 maintenance,
                 announcements,
                 backups,
-                restart);
+                restart,
+                new net.ofatech.controlcore.application.hub.HubSessions(
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log), playerData));
     }
 
     @Test

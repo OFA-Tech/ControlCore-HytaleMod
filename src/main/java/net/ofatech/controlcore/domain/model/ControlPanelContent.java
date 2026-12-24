@@ -31,7 +31,6 @@ public record ControlPanelContent(
         SettingsEditor settings,
         SettingsEditor keymaps,
         CustomKeyBindEditor customKeyBinds,
-        ControlPanelTab startTab,
         boolean manageKeys,
         Translator translator,
         Supplier<List<Text>> pendingRestart,
@@ -61,7 +60,6 @@ public record ControlPanelContent(
         Guard.notNull(settings, "settings");
         Guard.notNull(keymaps, "keymaps");
         Guard.notNull(customKeyBinds, "customKeyBinds");
-        Guard.notNull(startTab, "startTab");
         Guard.notNull(translator, "translator");
         Guard.notNull(pendingRestart, "pendingRestart");
         Guard.notNull(mods, "mods");

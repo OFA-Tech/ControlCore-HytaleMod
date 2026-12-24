@@ -14,7 +14,7 @@ import java.util.Optional;
 public interface ControlCoreApi {
 
     /** Version of this API contract (semantic versioning), for example {@code "2.0.0"}. */
-    String VERSION = "2.7.0";
+    String VERSION = "2.8.0";
 
     /**
      * Returns the running API; use it when ControlCore is a required dependency.
@@ -241,4 +241,12 @@ public interface ControlCoreApi {
      * @since API 2.7.0
      */
     LinksApi links();
+
+    /**
+     * The hub that every player can open: which page a player has open, and opening one for them.
+     *
+     * @return the hub API
+     * @since API 2.8.0
+     */
+    HubApi hub();
 }

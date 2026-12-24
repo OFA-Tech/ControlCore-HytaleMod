@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hub;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -54,11 +55,20 @@ public final class HubMenu {
         };
     }
 
+    public static String id(ControlPanelTab tab) {
+        return "controlcore:" + Text.slug(tab.label()).replace('_', '-');
+    }
+
+    public static Optional<ControlPanelTab> tab(String id) {
+        return ORDER.stream()
+                .filter(tab -> id(tab).equalsIgnoreCase(id.strip()))
+                .findFirst();
+    }
+
     public static MenuEntry entry(ControlPanelTab tab, int count) {
-        String slug = Text.slug(tab.label());
         return new MenuEntry(
-                "controlcore:" + slug.replace('_', '-'),
-                Text.key("controlcore.tabs." + slug, tab.label()),
+                id(tab),
+                Text.key("controlcore.tabs." + Text.slug(tab.label()), tab.label()),
                 "Pages/ControlCore/Icons/Menu" + tab.label().replace(" ", "") + ".png",
                 ORDER.indexOf(tab),
                 count);

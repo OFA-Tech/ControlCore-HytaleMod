@@ -11,6 +11,7 @@ import net.ofatech.controlcore.api.ControlPanelApi;
 import net.ofatech.controlcore.api.DefaultsApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.KeymapsApi;
 import net.ofatech.controlcore.api.LinksApi;
@@ -186,6 +187,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public LinksApi links() {
         return server.links();
+    }
+
+    @Override
+    public HubApi hub() {
+        return server.hub();
     }
 
     @Override

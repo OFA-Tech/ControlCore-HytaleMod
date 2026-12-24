@@ -4,12 +4,15 @@ import com.google.auto.service.AutoService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import net.ofatech.controlcore.api.ControlPanelApi;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.diagnostics.DiagnosticsService;
 import net.ofatech.controlcore.application.history.HistoryEditor;
+import net.ofatech.controlcore.application.hub.HubMenu;
+import net.ofatech.controlcore.application.hub.HubSessions;
 import net.ofatech.controlcore.application.hud.HudPrefs;
 import net.ofatech.controlcore.application.keymaps.InputProbeCommand;
 import net.ofatech.controlcore.application.keymaps.KeymapsEditor;
@@ -28,6 +31,7 @@ import net.ofatech.controlcore.application.snapshot.SnapshotService;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PanelRights;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
@@ -71,6 +75,7 @@ public final class ControlPanelService implements ControlPanelApi {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final RestartService restart;
+    private final HubSessions sessions;
 
     public ControlPanelService(
             ControlPanelSettings settings,
@@ -98,7 +103,9 @@ public final class ControlPanelService implements ControlPanelApi {
             MaintenanceService maintenance,
             AnnouncementService announcements,
             BackupService backups,
-            RestartService restart) {
+            RestartService restart,
+            HubSessions sessions) {
+        this.sessions = sessions;
         this.backups = backups;
         this.restart = restart;
         this.hudPrefs = hudPrefs;
@@ -148,11 +155,43 @@ public final class ControlPanelService implements ControlPanelApi {
 
     @Override
     public Result<Void> open(PlayerId player, ControlPanelRequest request) {
-        return open(player, request, Optional.empty());
+        return open(player, request, Optional.empty(), pages -> Result.success(ownPage(player, pages)));
     }
 
+    /** Opens the hub on the player's start page. */
     public Result<Void> openBestFor(PlayerId player) {
-        return open(player, bestRequest(player));
+        return open(player, bestRequest(player), Optional.empty(), pages -> Result.success(startPage(player, pages)));
+    }
+
+    /** Opens the hub on one page. A page the player may not see answers like one that does not exist. */
+    public Result<Void> openPage(PlayerId player, String pageId) {
+        return open(
+                player,
+                bestRequest(player),
+                Optional.empty(),
+                pages -> HubMenu.tab(pageId)
+                        .filter(pages::contains)
+                        .map(Result::success)
+                        .orElseGet(() -> Result.failure(Error.notFound(
+                                "Hub.UnknownPage",
+                                Text.key(
+                                                "controlcore.errors.hub.unknown_page",
+                                                "There is no page {page} that you can open.")
+                                        .with("page", pageId)))));
+    }
+
+    private ControlPanelTab startPage(PlayerId player, List<ControlPanelTab> pages) {
+        Optional<ControlPanelTab> wanted =
+                settings.startsOnLastPage(player) ? sessions.lastPage(player) : Optional.of(settings.startTab(player));
+        return wanted.filter(pages::contains).orElse(pages.getFirst());
+    }
+
+    // Home and "last page used" are about the hub. A command for one part of it opens that part.
+    private ControlPanelTab ownPage(PlayerId player, List<ControlPanelTab> pages) {
+        List<ControlPanelTab> own =
+                pages.stream().filter(page -> page != ControlPanelTab.HOME).toList();
+        ControlPanelTab saved = settings.startTab(player);
+        return own.contains(saved) ? saved : own.getFirst();
     }
 
     private ControlPanelRequest bestRequest(PlayerId player) {
@@ -172,10 +211,18 @@ public final class ControlPanelService implements ControlPanelApi {
                                                 "controlcore.errors.mods.no_settings",
                                                 "{name} has no settings in ControlCore.")
                                         .with("name", entry.mod().name())))
-                        : open(player, bestRequest(player), entry.namespace()));
+                        : open(
+                                player,
+                                bestRequest(player),
+                                entry.namespace(),
+                                pages -> Result.success(ownPage(player, pages))));
     }
 
-    private Result<Void> open(PlayerId player, ControlPanelRequest request, Optional<String> focus) {
+    private Result<Void> open(
+            PlayerId player,
+            ControlPanelRequest request,
+            Optional<String> focus,
+            Function<List<ControlPanelTab>, Result<ControlPanelTab>> start) {
         if (request.isEmpty()) {
             return Result.failure(Error.validation(
                     "ControlPanel.NothingToShow",
@@ -197,65 +244,55 @@ public final class ControlPanelService implements ControlPanelApi {
                     Text.key("controlcore.errors.controlpanel.player_offline", "That player is not online.")));
         }
         KeymapsEditor keys = keymaps.viewedBy(player, permissions);
-        Result<Void> opened = view.open(
-                player,
-                request,
-                new ControlPanelContent(
-                        server.read(),
-                        permitted(serverConfig, player),
-                        hudPrefs.around(permitted(registry, player)),
-                        keys,
-                        keys,
-                        settings.startTab(player),
-                        permissions.isAdmin(player),
-                        texts.forPlayer(Optional.of(player)),
-                        () -> {
-                            List<Text> names = new ArrayList<>(serverConfig.pendingRestart());
-                            names.addAll(mods.pendingRestart());
-                            return names;
-                        },
-                        mods.viewedBy(Optional.of(player)),
-                        permissions.isAdmin(player)
-                                ? Optional.of(permissionRules.viewedBy(
-                                        texts.forPlayer(Optional.of(player)), () -> permissions.isAdmin(player)))
-                                : Optional.empty(),
-                        history.maySee(Optional.of(player))
-                                ? Optional.of(history.viewedBy(player, nameOf(player)))
-                                : Optional.empty(),
-                        snapshots.mayUse(Optional.of(player))
-                                ? Optional.of(snapshots.viewedBy(player, nameOf(player)))
-                                : Optional.empty(),
-                        nodes.hasOwn(player, InputProbeCommand.PERMISSION) ? Optional.of(probe) : Optional.empty(),
-                        focus,
-                        serverConfig.worldNames(),
-                        playerAdmin.maySee(Optional.of(player))
-                                ? Optional.of(playerAdmin.viewedBy(player))
-                                : Optional.empty(),
-                        snapshots.mayUse(Optional.of(player))
-                                ? Optional.of(profiles.viewedBy(player, nameOf(player)))
-                                : Optional.empty(),
-                        diagnostics.maySee(Optional.of(player))
-                                ? Optional.of(diagnostics.viewedBy(player))
-                                : Optional.empty(),
-                        automation.mayManage(Optional.of(player))
-                                ? players.find(player).map(automation::viewedBy)
-                                : Optional.empty(),
-                        keyDetection.viewedBy(player),
-                        () -> rights(player),
-                        () -> permissions.isAdmin(player),
-                        defaults.viewedBy(player, nameOf(player)),
-                        maintenance.mayManage(Optional.of(player))
-                                ? Optional.of(maintenance.viewedBy(player))
-                                : Optional.empty(),
-                        announcements.mayManage(Optional.of(player))
-                                ? Optional.of(announcements.viewedBy(player))
-                                : Optional.empty(),
-                        backups.mayManage(Optional.of(player))
-                                ? Optional.of(backups.viewedBy(player))
-                                : Optional.empty(),
-                        restart.mayManage(Optional.of(player))
-                                ? Optional.of(restart.viewedBy(player))
-                                : Optional.empty()));
+        ControlPanelContent content = new ControlPanelContent(
+                server.read(),
+                permitted(serverConfig, player),
+                hudPrefs.around(permitted(registry, player)),
+                keys,
+                keys,
+                permissions.isAdmin(player),
+                texts.forPlayer(Optional.of(player)),
+                () -> {
+                    List<Text> names = new ArrayList<>(serverConfig.pendingRestart());
+                    names.addAll(mods.pendingRestart());
+                    return names;
+                },
+                mods.viewedBy(Optional.of(player)),
+                permissions.isAdmin(player)
+                        ? Optional.of(permissionRules.viewedBy(
+                                texts.forPlayer(Optional.of(player)), () -> permissions.isAdmin(player)))
+                        : Optional.empty(),
+                history.maySee(Optional.of(player))
+                        ? Optional.of(history.viewedBy(player, nameOf(player)))
+                        : Optional.empty(),
+                snapshots.mayUse(Optional.of(player))
+                        ? Optional.of(snapshots.viewedBy(player, nameOf(player)))
+                        : Optional.empty(),
+                nodes.hasOwn(player, InputProbeCommand.PERMISSION) ? Optional.of(probe) : Optional.empty(),
+                focus,
+                serverConfig.worldNames(),
+                playerAdmin.maySee(Optional.of(player)) ? Optional.of(playerAdmin.viewedBy(player)) : Optional.empty(),
+                snapshots.mayUse(Optional.of(player))
+                        ? Optional.of(profiles.viewedBy(player, nameOf(player)))
+                        : Optional.empty(),
+                diagnostics.maySee(Optional.of(player)) ? Optional.of(diagnostics.viewedBy(player)) : Optional.empty(),
+                automation.mayManage(Optional.of(player))
+                        ? players.find(player).map(automation::viewedBy)
+                        : Optional.empty(),
+                keyDetection.viewedBy(player),
+                () -> rights(player),
+                () -> permissions.isAdmin(player),
+                defaults.viewedBy(player, nameOf(player)),
+                maintenance.mayManage(Optional.of(player))
+                        ? Optional.of(maintenance.viewedBy(player))
+                        : Optional.empty(),
+                announcements.mayManage(Optional.of(player))
+                        ? Optional.of(announcements.viewedBy(player))
+                        : Optional.empty(),
+                backups.mayManage(Optional.of(player)) ? Optional.of(backups.viewedBy(player)) : Optional.empty(),
+                restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty());
+        Result<Void> opened = start.apply(HubMenu.tabs(request, content))
+                .flatMap(page -> view.open(player, request, content, page, sessions.follow(player)));
         opened.onSuccess(nothing -> keyDetection.cancel(player));
         return opened;
     }

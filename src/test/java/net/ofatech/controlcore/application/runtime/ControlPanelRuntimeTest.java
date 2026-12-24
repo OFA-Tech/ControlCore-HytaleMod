@@ -147,12 +147,12 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         PlayerInfo admin = platform.players.join("Admin");
 
         platform.commands.run(COMMAND, admin, Map.of());
-        var first = platform.controlPanel.lastContent.startTab();
+        var first = platform.controlPanel.lastTab;
         platform.commands.run("cc-pref", admin, Map.of("id", "controlcore:panel-start-tab", "value", "mod settings"));
         platform.commands.run(COMMAND, admin, Map.of());
 
         assertThat(first).isEqualTo(ControlPanelTab.SERVER_CONFIGS);
-        assertThat(platform.controlPanel.lastContent.startTab()).isEqualTo(ControlPanelTab.MOD_SETTINGS);
+        assertThat(platform.controlPanel.lastTab).isEqualTo(ControlPanelTab.MOD_SETTINGS);
         assertThat(platform.controlPanel.lastContent.settings().snapshot(SettingScope.SERVER, Optional.empty()))
                 .extracting(snapshot -> snapshot.id().toString())
                 .filteredOn(

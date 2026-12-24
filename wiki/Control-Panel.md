@@ -2,6 +2,8 @@
 
 `/open-admin-config` opens the panel. Admins see every tab; someone who may only see some settings (see
 [Permissions](Permissions)) sees only those. Players open their own part with `/prefs` (see [For players](For-Players)).
+`/cc-hub` opens it for everyone, with the pages each player may see. The page it opens on is the preference **Panel start
+tab**: a page, or **Last page used**.
 
 Panels update by themselves: when another admin, a command or a mod changes a value, every open panel shows the
 new value and the footer says "Changed elsewhere".

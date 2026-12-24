@@ -11,6 +11,7 @@ types, so the API survives Hytale updates.
 |---|---|
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
+| `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
@@ -106,6 +107,7 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-perm <target> <view\|edit\|both> <node\|everyone\|default>` | `<base>.settings` | who may see or change a setting (`homes:max-homes`), a category (`category:Homes`) or a mod (`mod:homes`); `default` removes the rule |
 | `/cc-perms` | `<base>.settings` | list admins' rules |
 | `/cc-perm-check <id>` | `<base>.settings` | who may see and change one setting, and which rule decides it |
+| `/cc-hub [--page=<page>]` | any player | open the hub with every page you may see |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -426,6 +428,22 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
 `CompletableFuture<Result<String>>` because the zip is copied in the background, `pendingRestore`, `cancelRestore`). `server()` also restarts: `restart(delay, reason)`, `cancelRestart()`,
 `restartStatus()`. Both have `actingFor(playerId)`; the nodes are `ofatech.controlcore.backups` and
 `ofatech.controlcore.restart`. `HistoryApi.Kind.BACKUP` is new.
+## The hub (API 2.8.0)
+
+`/cc-hub` opens the panel for every player, with the pages that player may see. `api.hub()` does the same from code:
+
+```java
+api.hub().open(player, "controlcore:mods");
+api.events().subscribe(HubPageOpened.class, event -> log(event.player() + " opened " + event.pageId()));
+```
+
+- `open` uses the player's own rights, unlike `ControlPanelApi.open`. A page they may not see answers `Hub.UnknownPage`,
+  the same as a page that does not exist.
+- `HubPageOpened` and `HubPageClosed` are sent once per page: changing the page sends a close, then an open.
+- `refresh` draws the page again. Text the player typed but did not save is lost, so call it after a change, not on a timer.
+- `refresh` and `close` answer `Hub.NotOpen` if the player does not have the hub open.
+- The page the hub opens on is the preference `controlcore:panel-start-tab`: `Home`, `Last page used` or one page.
+
 ## Using it from another mod
 
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public

@@ -41,6 +41,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
@@ -96,6 +97,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private final Look look;
+    private final ControlPanelView.Listener listener;
     private final Log log;
     private final Translator tr;
     private final List<Tab> tabs;
@@ -127,9 +129,17 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private boolean replied;
     private boolean playersStale;
 
-    ControlPanelPage(Look look, PlayerRef player, ControlPanelRequest request, ControlPanelContent content, Log log) {
+    ControlPanelPage(
+            Look look,
+            PlayerRef player,
+            ControlPanelRequest request,
+            ControlPanelContent content,
+            ControlPanelTab startTab,
+            ControlPanelView.Listener listener,
+            Log log) {
         super(player, CustomPageLifetime.CanDismiss, PanelAction.CODEC);
         this.look = look;
+        this.listener = listener;
         this.log = log;
         this.tr = content.translator();
         Hooks hooks = new Hooks();
@@ -190,7 +200,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 hooks);
         this.scope = new ServerScope(look, sections, content.worlds(), backupsTab.isPresent(), hooks);
         this.tabs = HubMenu.tabs(shownSections, content).stream().map(Tab::of).toList();
-        Tab start = Tab.of(content.startTab());
+        Tab start = Tab.of(startTab);
         this.selected = tabs.contains(start) ? start : tabs.getFirst();
         Optional<PlayerId> viewer = Optional.of(PlayerId.of(player.getUuid()));
         if (shownSections.includeServerSettings()) {
@@ -381,6 +391,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     @Override
     public void onDismiss(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
         stopListening();
+        listener.closed();
         super.onDismiss(ref, store);
     }
 
@@ -552,6 +563,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.set(row + " #Name.Style", Value.ref(look.kit(), on ? "MenuLabelOn" : "MenuLabel"));
         }
         search.showLegend(commands);
+        listener.shown(selected.tab);
     }
 
     static Anchor height(int pixels) {

@@ -15,6 +15,7 @@ does not search for both words.
 | Command | Who | Does |
 |---|---|---|
 | `/open-admin-config` | admins, and anyone allowed to see at least one server setting | open the control panel |
+| `/cc-hub [--page=<page>]` | any player | open the hub with every page you may see, on your start page or on `<page>`, e.g. `--page=controlcore:mods` |
 | `/prefs` | any player | open your preferences, key binds, HUD and the Mods tab (works even when the admin panel is off) |
 | `/cc-config <mod>` | any player | open the panel on one mod's settings; `<mod>` is its id (`Group:Name`), name or setting prefix, e.g. `controlcore` |
 

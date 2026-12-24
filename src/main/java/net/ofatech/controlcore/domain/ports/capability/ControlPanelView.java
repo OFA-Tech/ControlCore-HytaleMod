@@ -2,10 +2,28 @@ package net.ofatech.controlcore.domain.ports.capability;
 
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.result.Result;
 
 public interface ControlPanelView {
 
-    Result<Void> open(PlayerId player, ControlPanelRequest request, ControlPanelContent content);
+    /** Hears what happens to one opened panel. */
+    interface Listener {
+
+        void shown(ControlPanelTab tab);
+
+        void closed();
+    }
+
+    Result<Void> open(
+            PlayerId player,
+            ControlPanelRequest request,
+            ControlPanelContent content,
+            ControlPanelTab start,
+            Listener listener);
+
+    void refresh(PlayerId player);
+
+    void close(PlayerId player);
 }

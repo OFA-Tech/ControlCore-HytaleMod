@@ -255,6 +255,10 @@ the API acts with full rights or a player's through `actingFor`.
 | Is the panel available | — | — | `controlPanel().isAvailable` |
 | Open the admin panel | Ctrl + F (can be changed in Keymaps); CustomInventory: ControlCore button | `/open-admin-config` | `controlPanel().open` |
 | Open my preferences | Ctrl + F (players); CustomInventory: ControlCore button (players) | `/prefs` | `controlPanel().open` (preference tabs) |
+| Open the hub, or one page of it | Ctrl + F; the menu on the left | `/cc-hub [--page=<page>]` | `hub().open` |
+| See which page a player has open | - | - | `hub().openPage` |
+| Draw a player's page again | - | - | `hub().refresh` |
+| Close the hub | Close | - | `hub().close` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 
 ## Debug tools
