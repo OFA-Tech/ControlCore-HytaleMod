@@ -9,21 +9,27 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -31,17 +37,24 @@ public final class HubPages implements HubPagesApi {
 
     private record Owner(String modId, String pageId) {}
 
+    /** A page with the mod that added it, and which parts of its code failed the last time they ran. */
+    record Added(String modId, HubPage page, Set<String> failing) {}
+
     /** What admins decide about a page. */
     private record Switches(Setting<Boolean> enabled, Setting<Boolean> pinned, Setting<Integer> order) {}
 
-    private final AddonTable<HubPage> table;
+    private final AddonTable<Added> table;
     private final SettingsRegistry settings;
+    private final ModNames modNames;
+    private final Log log;
     private final Map<String, Switches> switches = new ConcurrentHashMap<>();
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
-    public HubPages(ClashesService clashes, SettingsRegistry settings) {
+    public HubPages(ClashesService clashes, SettingsRegistry settings, ModNames modNames, Log log) {
         this.table = clashes.table("controlcore:hub-pages", Text.key("controlcore.hub.pages", "Hub pages"));
         this.settings = settings;
+        this.modNames = modNames;
+        this.log = log;
     }
 
     @Override
@@ -49,7 +62,8 @@ public final class HubPages implements HubPagesApi {
         Owner owner =
                 new Owner(folded(Guard.notBlank(modId, "modId")), page(page).id());
         define(page);
-        Subscription entry = table.put(modId, page.id(), priority, page);
+        Subscription entry =
+                table.put(modId, page.id(), priority, new Added(owner.modId(), page, ConcurrentHashMap.newKeySet()));
         registered.put(owner, entry);
         defineWinner(page.id());
         return () -> {
@@ -70,17 +84,20 @@ public final class HubPages implements HubPagesApi {
 
     @Override
     public List<HubPage> all() {
+        return sorted().map(Added::page).toList();
+    }
+
+    private Stream<Added> sorted() {
         return table.all().values().stream()
-                .sorted(Comparator.comparingInt((HubPage page) ->
-                                switches.get(page.id()).order().get())
-                        .thenComparing(HubPage::id))
-                .toList();
+                .sorted(Comparator.comparingInt((Added added) ->
+                                switches.get(added.page().id()).order().get())
+                        .thenComparing(added -> added.page().id()));
     }
 
     @Override
     public List<HubPage> visibleTo(PlayerId player) {
         Guard.notNull(player, "player");
-        return all().stream().filter(page -> maySee(player, page)).toList();
+        return sorted().filter(added -> maySee(player, added)).map(Added::page).toList();
     }
 
     @Override
@@ -90,14 +107,14 @@ public final class HubPages implements HubPagesApi {
     }
 
     /** The page, if this player may see it now. */
-    Optional<HubPage> find(PlayerId player, String pageId) {
-        return table.find(pageId).filter(page -> maySee(player, page));
+    Optional<Added> find(PlayerId player, String pageId) {
+        return table.find(pageId).filter(added -> maySee(player, added));
     }
 
     @Override
     public boolean isEnabled(String pageId) {
         return table.find(pageId)
-                .map(page -> switches.get(page.id()).enabled().get())
+                .map(added -> switches.get(added.page().id()).enabled().get())
                 .orElse(false);
     }
 
@@ -109,7 +126,7 @@ public final class HubPages implements HubPagesApi {
     @Override
     public boolean isPinned(String pageId) {
         return table.find(pageId)
-                .map(page -> switches.get(page.id()).pinned().get())
+                .map(added -> switches.get(added.page().id()).pinned().get())
                 .orElse(false);
     }
 
@@ -123,12 +140,45 @@ public final class HubPages implements HubPagesApi {
         return change(pageId, page -> page.order().set(order));
     }
 
-    private boolean maySee(PlayerId player, HubPage page) {
-        return switches.get(page.id()).enabled().get() && page.visibleTo().test(player);
+    private boolean maySee(PlayerId player, Added added) {
+        return switches.get(added.page().id()).enabled().get()
+                && ask(added, "visibleTo", () -> added.page().visibleTo().test(player))
+                        .orElse(false);
     }
 
-    Result<List<HubElement>> read(PlayerId player, HubPage page) {
-        List<HubElement> elements = List.copyOf(page.content().apply(player));
+    Result<List<HubElement>> read(PlayerId player, Added added) {
+        return ask(added, "content", () -> List.copyOf(added.page().content().apply(player)))
+                .map(elements -> checked(added.page(), elements))
+                .orElseGet(() -> Result.failure(Error.unavailable("Hub.PageFailed", problem(added))));
+    }
+
+    HubReply click(Added added, HubClick click) {
+        return ask(added, "onClick", () -> added.page().onClick().apply(click))
+                .orElseGet(() -> HubReply.of(problem(added)));
+    }
+
+    /** Runs a mod's code. Empty if it failed or gave nothing; the log says so once, until that part works again. */
+    private <T> Optional<T> ask(Added added, String part, Supplier<T> code) {
+        try {
+            T answer = Guard.notNull(code.get(), part);
+            added.failing().remove(part);
+            return Optional.of(answer);
+        } catch (RuntimeException | LinkageError e) {
+            if (added.failing().add(part)) {
+                log.error("Hub page " + added.page().id() + " of " + added.modId() + " failed in " + part, e);
+            }
+            return Optional.empty();
+        }
+    }
+
+    private Text problem(Added added) {
+        return Text.key(
+                        "controlcore.errors.hub.page_failed",
+                        "{mod} has a problem with this page. The server log says more.")
+                .with("mod", modNames.of(added.modId()).fallbackText());
+    }
+
+    private static Result<List<HubElement>> checked(HubPage page, List<HubElement> elements) {
         return usedTwice(elements, new HashSet<>())
                 .<Result<List<HubElement>>>map(id -> Result.failure(Error.validation(
                         "Hub.DuplicateElement",
@@ -186,12 +236,12 @@ public final class HubPages implements HubPagesApi {
 
     private Result<Void> change(String pageId, Function<Switches, Result<Void>> change) {
         return table.find(pageId)
-                .map(page -> change.apply(switches.get(page.id())))
+                .map(added -> change.apply(switches.get(added.page().id())))
                 .orElseGet(() -> HubMenu.unknownPage(pageId));
     }
 
     private void defineWinner(String pageId) {
-        table.find(pageId).ifPresent(this::define);
+        table.find(pageId).map(Added::page).ifPresent(this::define);
     }
 
     private void define(HubPage page) {

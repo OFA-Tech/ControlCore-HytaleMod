@@ -3,15 +3,18 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.hub.HubPages;
 import net.ofatech.controlcore.application.hub.HubSession;
 import net.ofatech.controlcore.application.hub.HubSession.View;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
@@ -43,10 +46,12 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     private List<HubElement> elements = List.of(Buttons.of("row", HubButton.of("feed", TEXT)));
     private HubReply reply = HubReply.of(Text.of("Fed"));
     private boolean allowed = true;
+    private final Set<ControlPanelTab> builtIn = EnumSet.noneOf(ControlPanelTab.class);
 
     private PlayerInfo player;
     private HubPages pages;
     private HubSession session;
+    private View view;
 
     @BeforeEach
     void open() {
@@ -61,19 +66,19 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                     clicks.add(click);
                     return reply;
                 }));
-        session = new HubSession(player.id(), pages, TestTexts.english(), new EventPublisher() {
+        session = new HubSession(player.id(), pages, builtIn::contains, TestTexts.english(), new EventPublisher() {
             @Override
             public <E extends DomainEvent> E publish(E event) {
                 events.add(event);
                 return event;
             }
         });
-        session.open(CLAN);
+        view = session.open(CLAN);
     }
 
     @Test
     void aClickRunsThePagesCodeOnceAndShowsItsNotice() {
-        View view = session.click("feed", PRESS);
+        View view = click("feed", PRESS);
 
         assertThat(clicks).containsExactly(HubClick.of(player.id(), CLAN, "feed"));
         assertThat(view.notice()).isEqualTo("Fed");
@@ -85,7 +90,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     void aButtonThatIsGoneByNowDoesNothing() {
         elements = List.of();
 
-        assertThat(session.click("feed", PRESS).notice()).isEqualTo(GONE);
+        assertThat(click("feed", PRESS).notice()).isEqualTo(GONE);
         assertNothingRan();
     }
 
@@ -93,7 +98,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     void aPlayerWhoLostTheRightGetsTheSameAnswerAndThePageCloses() {
         allowed = false;
 
-        View view = session.click("feed", PRESS);
+        View view = click("feed", PRESS);
 
         assertThat(view.notice()).isEqualTo(GONE);
         assertThat(view.closed()).isTrue();
@@ -105,7 +110,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     void aPageAnAdminHidMeanwhileTakesNoClicks() {
         pages.setEnabled(CLAN, false);
 
-        assertThat(session.click("feed", PRESS).closed()).isTrue();
+        assertThat(click("feed", PRESS).closed()).isTrue();
         assertNothingRan();
     }
 
@@ -113,7 +118,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     void anUnavailableButtonGivesItsReason() {
         elements = List.of(Buttons.of("row", HubButton.of("feed", TEXT).unavailable(Text.of("Not hungry"))));
 
-        assertThat(session.click("feed", PRESS).notice()).isEqualTo("Not hungry");
+        assertThat(click("feed", PRESS).notice()).isEqualTo("Not hungry");
         assertNothingRan();
     }
 
@@ -122,16 +127,16 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
         elements = List.of(
                 Buttons.of("row", HubButton.of("leave", Text.of("Leave")).dangerous(), HubButton.of("feed", TEXT)));
 
-        assertThat(session.click("leave", PRESS).notice()).isEqualTo("Press Leave again to confirm.");
+        assertThat(click("leave", PRESS).notice()).isEqualTo("Press Leave again to confirm.");
         assertNothingRan();
         session.open(CLAN);
-        session.click("leave", PRESS);
+        click("leave", PRESS);
         assertNothingRan();
-        session.click("feed", PRESS);
-        session.click("leave", PRESS);
+        click("feed", PRESS);
+        click("leave", PRESS);
         assertThat(clicks).extracting(HubClick::elementId).containsExactly("feed");
 
-        session.click("leave", PRESS);
+        click("leave", PRESS);
         assertThat(clicks).extracting(HubClick::elementId).containsExactly("feed", "leave");
     }
 
@@ -144,18 +149,18 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                 Toggle.of("cape", TEXT, true));
 
         for (String size : List.of("11", "-1", "NaN", "big")) {
-            session.click("size", Optional.of(size));
+            click("size", Optional.of(size));
         }
-        session.click("look", Optional.of("wolf"));
-        session.click("name", Optional.of("Vlad"));
-        session.click("cape", Optional.of("maybe"));
-        assertThat(session.click("cape", PRESS).notice()).isEqualTo("That value is not allowed.");
+        click("look", Optional.of("wolf"));
+        click("name", Optional.of("Vlad"));
+        click("cape", Optional.of("maybe"));
+        assertThat(click("cape", PRESS).notice()).isEqualTo("That value is not allowed.");
         assertNothingRan();
 
-        session.click("size", Optional.of("10"));
-        session.click("look", Optional.of("bat"));
-        session.click("name", Optional.of("Vla"));
-        session.click("cape", Optional.of("false"));
+        click("size", Optional.of("10"));
+        click("look", Optional.of("bat"));
+        click("name", Optional.of("Vla"));
+        click("cape", Optional.of("false"));
         assertThat(clicks)
                 .extracting(click -> click.value().orElseThrow())
                 .containsExactly("10", "bat", "Vla", "false");
@@ -170,10 +175,10 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
         pages.register("vampires", 0, HubPage.of("vampires:shop", TEXT, who -> List.of()));
 
         reply = HubReply.none().opening("vampires:secret");
-        assertThat(session.click("feed", PRESS).pageId()).isEqualTo(CLAN);
+        assertThat(click("feed", PRESS).pageId()).isEqualTo(CLAN);
 
         reply = HubReply.none().opening("vampires:shop");
-        assertThat(session.click("feed", PRESS).pageId()).isEqualTo("vampires:shop");
+        assertThat(click("feed", PRESS).pageId()).isEqualTo("vampires:shop");
     }
 
     @Test
@@ -181,13 +186,13 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
         elements = List.of(CardGrid.of("grid", List.of(Card.of("fangs", TEXT, TEXT)))
                 .withDetails(Map.of("fangs", List.of(Buttons.of("row", HubButton.of("buy", TEXT))))));
 
-        assertThat(session.click("buy", PRESS).notice()).isEqualTo(GONE);
-        View details = session.click("fangs", PRESS);
+        assertThat(click("buy", PRESS).notice()).isEqualTo(GONE);
+        View details = click("fangs", PRESS);
         assertThat(details.elements()).extracting(HubElement::id).containsExactly("row");
         assertThat(details.canGoBack()).isTrue();
         assertNothingRan();
 
-        session.click("buy", PRESS);
+        click("buy", PRESS);
         assertThat(clicks).extracting(HubClick::elementId).containsExactly("buy");
 
         View back = session.back();
@@ -199,15 +204,73 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
     void detailsOfACardThatIsGoneFallBackToThePage() {
         elements = List.of(CardGrid.of("grid", List.of(Card.of("fangs", TEXT, TEXT)))
                 .withDetails(Map.of("fangs", List.of(Buttons.of("row", HubButton.of("buy", TEXT))))));
-        session.click("fangs", PRESS);
+        click("fangs", PRESS);
         elements = List.of(CardGrid.of("grid", List.of()));
 
-        View view = session.click("buy", PRESS);
+        View view = click("buy", PRESS);
 
         assertThat(view.notice()).isEqualTo(GONE);
         assertThat(view.elements()).extracting(HubElement::id).containsExactly("grid");
         assertThat(view.canGoBack()).isFalse();
         assertNothingRan();
+    }
+
+    @Test
+    void theSecondClickOfADoubleClickDoesNotReachThePageTheFirstOneOpened() {
+        List<String> bought = new ArrayList<>();
+        pages.register(
+                "vampires",
+                0,
+                HubPage.of("vampires:shop", TEXT, who -> elements).onClick(click -> {
+                    bought.add(click.elementId());
+                    return HubReply.none();
+                }));
+        reply = HubReply.of(Text.of("Welcome")).opening("vampires:shop");
+
+        View shop = session.click(CLAN, "", "feed", PRESS).orElseThrow();
+        assertThat(session.click(CLAN, "", "feed", PRESS)).isEmpty();
+
+        assertThat(shop.pageId()).isEqualTo("vampires:shop");
+        assertThat(shop.notice()).isEqualTo("Welcome");
+        assertThat(clicks).hasSize(1);
+        assertThat(bought).isEmpty();
+
+        session.click("vampires:shop", "", "feed", PRESS);
+        assertThat(bought).containsExactly("feed");
+    }
+
+    @Test
+    void aClickDrawnOnAnotherCardOrOnThePageBehindItIsIgnored() {
+        elements = List.of(CardGrid.of("grid", List.of(Card.of("fangs", TEXT, TEXT)))
+                .withDetails(Map.of("fangs", List.of(Buttons.of("row", HubButton.of("buy", TEXT))))));
+
+        assertThat(click("fangs", PRESS).cardId()).isEqualTo("fangs");
+        assertThat(session.click(CLAN, "", "buy", PRESS)).isEmpty();
+        assertThat(session.click(CLAN, "wings", "buy", PRESS)).isEmpty();
+        session.back();
+        assertThat(session.click(CLAN, "fangs", "buy", PRESS)).isEmpty();
+
+        assertNothingRan();
+    }
+
+    @Test
+    void aReplyOpensABuiltInPageOnlyIfThePlayerMaySeeIt() {
+        reply = HubReply.of(Text.of("Look")).opening("controlcore:health");
+
+        View refused = click("feed", PRESS);
+        assertThat(refused.pageId()).isEqualTo(CLAN);
+        assertThat(refused.builtIn()).isEmpty();
+
+        builtIn.add(ControlPanelTab.HEALTH);
+        View opened = click("feed", PRESS);
+        assertThat(opened.builtIn()).contains(ControlPanelTab.HEALTH);
+        assertThat(opened.closed()).isTrue();
+        assertThat(opened.notice()).isEqualTo("Look");
+    }
+
+    private View click(String elementId, Optional<String> value) {
+        view = session.click(view.pageId(), view.cardId(), elementId, value).orElseThrow();
+        return view;
     }
 
     private void assertNothingRan() {

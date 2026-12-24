@@ -1559,6 +1559,7 @@ hub.mark.live = Ativo
 hub.mark.done = Concluído
 hub.mark.locked = Bloqueado
 errors.hub.duplicate_element = A página {page} usa o id de elemento {element} mais de uma vez.
+errors.hub.page_failed = {mod} está com um problema nesta página. O log do servidor diz mais.
 hub.pages = Páginas do painel
 hub.page.enabled.name = Mostrar esta página
 hub.page.enabled.desc = Desligado esconde a página {page} de todos.

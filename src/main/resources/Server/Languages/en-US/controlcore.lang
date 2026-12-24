@@ -1559,6 +1559,7 @@ hub.mark.live = Active
 hub.mark.done = Done
 hub.mark.locked = Locked
 errors.hub.duplicate_element = Page {page} uses the element id {element} more than once.
+errors.hub.page_failed = {mod} has a problem with this page. The server log says more.
 hub.pages = Hub pages
 hub.page.enabled.name = Show this page
 hub.page.enabled.desc = Off hides the page {page} from everyone.

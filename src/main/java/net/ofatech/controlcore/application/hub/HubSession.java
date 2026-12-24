@@ -3,13 +3,16 @@ package net.ofatech.controlcore.application.hub;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
+import net.ofatech.controlcore.application.hub.HubPages.Added;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
-import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.result.Result;
@@ -23,10 +26,16 @@ public final class HubSession {
      * What to draw.
      *
      * @param pageId the page; empty if none is open any more
+     * @param cardId the card whose details these are; empty for the page itself
      * @param notice the answer to the last click; may be empty
-     * @param canGoBack whether these are the details of a card
+     * @param builtIn the built-in page to go to instead
      */
-    public record View(String pageId, List<HubElement> elements, String notice, boolean canGoBack) {
+    public record View(
+            String pageId, String cardId, List<HubElement> elements, String notice, Optional<ControlPanelTab> builtIn) {
+
+        public boolean canGoBack() {
+            return !cardId.isEmpty();
+        }
 
         public boolean closed() {
             return pageId.isEmpty();
@@ -35,15 +44,22 @@ public final class HubSession {
 
     private final PlayerId player;
     private final HubPages pages;
+    private final Predicate<ControlPanelTab> mayOpen;
     private final Translator tr;
     private final EventPublisher publisher;
     private final ConfirmGate confirm = new ConfirmGate(CONFIRM_MILLIS);
     private final List<String> openCards = new ArrayList<>();
     private String pageId = "";
 
-    public HubSession(PlayerId player, HubPages pages, Translator tr, EventPublisher publisher) {
+    public HubSession(
+            PlayerId player,
+            HubPages pages,
+            Predicate<ControlPanelTab> mayOpen,
+            Translator tr,
+            EventPublisher publisher) {
         this.player = player;
         this.pages = pages;
+        this.mayOpen = mayOpen;
         this.tr = tr;
         this.publisher = publisher;
     }
@@ -61,8 +77,23 @@ public final class HubSession {
         return view("");
     }
 
-    public View click(String elementId, Optional<String> value) {
-        Optional<HubPage> page = pages.find(player, pageId);
+    /**
+     * A click on something that was drawn on a page, or on a card's details.
+     *
+     * @return what to draw; empty if the player is somewhere else by now, as after a double click
+     */
+    public Optional<View> click(String drawnPage, String drawnCard, String elementId, Optional<String> value) {
+        return drawnPage.equals(pageId) && drawnCard.equals(openCard())
+                ? Optional.of(click(elementId, value))
+                : Optional.empty();
+    }
+
+    private String openCard() {
+        return openCards.isEmpty() ? "" : openCards.getLast();
+    }
+
+    private View click(String elementId, Optional<String> value) {
+        Optional<Added> page = pages.find(player, pageId);
         if (page.isEmpty()) {
             return close(gone());
         }
@@ -92,7 +123,7 @@ public final class HubSession {
         return view(gone());
     }
 
-    private View press(HubPage page, HubButton button) {
+    private View press(Added page, HubButton button) {
         if (button.unavailable().isPresent()) {
             confirm.disarm();
             return view(tr.translate(button.unavailable().get()));
@@ -105,9 +136,15 @@ public final class HubSession {
         return run(page, button.id(), Optional.empty());
     }
 
-    private View run(HubPage page, String elementId, Optional<String> value) {
-        HubReply reply = page.onClick().apply(new HubClick(player, page.id(), elementId, value));
-        publisher.publish(new HubButtonPressed(player, page.id(), elementId));
+    private View run(Added page, String elementId, Optional<String> value) {
+        HubReply reply = pages.click(page, new HubClick(player, page.page().id(), elementId, value));
+        publisher.publish(new HubButtonPressed(player, page.page().id(), elementId));
+        Optional<ControlPanelTab> builtIn =
+                reply.openPage().flatMap(HubMenu::tab).filter(mayOpen);
+        if (builtIn.isPresent()) {
+            show("");
+            return new View("", "", List.of(), tr.translate(reply.notice()), builtIn);
+        }
         reply.openPage().filter(next -> pages.find(player, next).isPresent()).ifPresent(this::show);
         return view(tr.translate(reply.notice()));
     }
@@ -120,20 +157,21 @@ public final class HubSession {
 
     private View close(String notice) {
         show("");
-        return new View("", List.of(), notice, false);
+        return new View("", "", List.of(), notice, Optional.empty());
     }
 
     private View view(String notice) {
-        Optional<HubPage> page = pages.find(player, pageId);
+        Optional<Added> page = pages.find(player, pageId);
         if (page.isEmpty()) {
             return close(notice.isEmpty() ? gone() : notice);
         }
         Result<List<HubElement>> content = pages.read(player, page.get());
         if (content.isFailure()) {
-            return new View(page.get().id(), List.of(), tr.error(content.error()), false);
+            HubElement error = HubElement.Empty.of("error", Text.of(tr.error(content.error())));
+            return new View(pageId, openCard(), List.of(error), "", Optional.empty());
         }
         List<HubElement> elements = shown(content.value());
-        return new View(page.get().id(), elements, notice, !openCards.isEmpty());
+        return new View(pageId, openCard(), elements, notice, Optional.empty());
     }
 
     /** The elements of the open card, or of the last one before it that is still there. */

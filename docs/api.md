@@ -447,6 +447,8 @@ api.events().subscribe(HubPageOpened.class, event -> log(event.player() + " open
 
 ### Pages from your mod
 
+**Not ready for use yet:** the panel does not draw these pages, so a player cannot open one.
+
 A mod says what is on its page and ControlCore draws it:
 
 ```java
@@ -473,6 +475,13 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
   `HubButtonPressed` is sent.
 - `onlyFor` covers the whole page. If one button needs more rights, leave it out of `content` for the players without
   them: a click on a button that is not in their page never reaches your code.
+- A click counts only on the page, and the opened card, it was drawn on. The second click of a double click never reaches
+  a button of the page the first one opened.
+- A reply can open another mod's page or a built-in one (`HubReply.none().opening("controlcore:health")`), if the player may see
+  it. If not, they stay where they are.
+- If your code throws, does not link or gives `null`, only your page is affected: `content` shows an error with your mod's
+  name (`Hub.PageFailed` from the API), `onClick` tells the player, and `onlyFor` hides the page. The server log has the
+  error once, until that part works again.
 - Two mods with the same page id follow the clash rule: the higher priority wins, then the mod id that comes first.
 - Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
   and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.
