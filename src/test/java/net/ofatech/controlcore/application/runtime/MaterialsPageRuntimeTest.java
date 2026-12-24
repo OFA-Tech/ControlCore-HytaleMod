@@ -135,6 +135,12 @@ class MaterialsPageRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aLiquidIdIsShownAsItWasWritten() {
+        assertThat(fact(opened(guest, "controlcore:water"), "liquids:controlcore:water"))
+                .contains("Water_Source");
+    }
+
+    @Test
     void anUnknownValueSaysSoAndIsNever0() {
         HubView hub = opened(guest, "controlcore:mithril");
 

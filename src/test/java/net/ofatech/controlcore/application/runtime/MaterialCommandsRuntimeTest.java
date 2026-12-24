@@ -51,6 +51,16 @@ class MaterialCommandsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aLiquidIdIsShownAsItWasWritten() {
+        materials.addLiquid("mymod", 0, " MyMod_Holy_Water ", "ControlCore:Water");
+
+        assertThat(text("cc-material", guest, Map.of("id", "controlcore:water")))
+                .contains("Water_Source")
+                .contains("MyMod_Holy_Water");
+        assertThat(materials.ofLiquid("mymod_holy_water")).contains("controlcore:water");
+    }
+
+    @Test
     void anAdminSetsAValueAndTakesItBack() {
         double before = materials.value(IRON, DENSITY).orElseThrow().low();
 

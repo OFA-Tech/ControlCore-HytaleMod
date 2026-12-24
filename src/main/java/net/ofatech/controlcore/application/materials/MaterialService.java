@@ -48,14 +48,16 @@ public final class MaterialService {
     private static final String SEPARATOR = "/";
     private static final String OURS = "controlcore";
 
-    /** The table folds ids, so the item id is kept here as it was written. */
+    /** The tables fold ids, so an item or liquid id is kept as it was written. */
     private record ItemLink(String itemId, String modId, MaterialForm of) {}
+
+    private record LiquidLink(String liquidId, String materialId) {}
 
     private final AddonTable<Material> materials;
     private final AddonTable<ValueKind> kinds;
     private final AddonTable<MaterialValue> changes;
     private final AddonTable<ItemLink> items;
-    private final AddonTable<String> liquids;
+    private final AddonTable<LiquidLink> liquids;
     private final SavesService saves;
     private final MaterialFile file;
     private final SettingPermissionPolicy policy;
@@ -98,7 +100,7 @@ public final class MaterialService {
         BuiltInMaterials.kinds().forEach(kind -> kinds.put(OURS, kind.id(), 0, kind));
         BuiltInMaterials.materials().forEach(material -> materials.put(OURS, material.id(), 0, material));
         game.items().forEach((item, of) -> items.put(OURS, item, 0, new ItemLink(item, OURS, of)));
-        game.liquids().forEach((liquid, material) -> liquids.put(OURS, liquid, 0, material));
+        game.liquids().forEach((liquid, material) -> liquids.put(OURS, liquid, 0, new LiquidLink(liquid, material)));
         game.markWith(this::ofItem);
     }
 
@@ -137,7 +139,9 @@ public final class MaterialService {
 
     public Subscription addLiquid(String modId, int priority, String liquidId, String materialId) {
         String material = SettingId.of(materialId).toString();
-        return linked(() -> ofLiquid(liquidId), () -> liquids.put(modId, liquidId, priority, material));
+        String liquid = Guard.notBlank(liquidId, "liquidId").strip();
+        return linked(
+                () -> ofLiquid(liquid), () -> liquids.put(modId, liquid, priority, new LiquidLink(liquid, material)));
     }
 
     /** Taking an item or a liquid over changes two materials: the one that loses it and the one that gets it. */
@@ -163,7 +167,7 @@ public final class MaterialService {
     }
 
     public Optional<String> ofLiquid(String liquidId) {
-        return liquids.find(liquidId);
+        return liquids.find(liquidId).map(LiquidLink::materialId);
     }
 
     /** The game's own items first, then by mod id: the order in which machines choose one. */
@@ -188,9 +192,9 @@ public final class MaterialService {
     }
 
     public List<String> liquids(String materialId) {
-        return liquids.all().entrySet().stream()
-                .filter(link -> link.getValue().equals(materialId))
-                .map(Map.Entry::getKey)
+        return liquids.all().values().stream()
+                .filter(link -> link.materialId().equals(materialId))
+                .map(LiquidLink::liquidId)
                 .toList();
     }
 
