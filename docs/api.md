@@ -761,7 +761,8 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
   and the game's own block events. A machine whose owner is offline or in another world changes blocks only inside the
   owner's claims, unless the admin chose otherwise. Without a player, the game can only be asked about breaking.
 - `Blocks.Busy`: try again in the next tick. After any other refusal wait at least a second.
-- Large blocks count as a whole: every part must be allowed. A block that holds something is left to players.
+- Large blocks count as a whole: every part must be allowed. A block that holds something is left to players. A growing crop
+  counts as holding nothing; breaking it drops what a hand breaking it would get, not what harvesting it gives.
 - `guard(modId, guard)` lets a mod refuse; it cannot allow what a claim forbids. It runs on the world's thread, so it
   must answer at once. `null` or an error refuses.
 - `current()` tells your block event listener that a change is a machine's, not the player's own work, so it should earn

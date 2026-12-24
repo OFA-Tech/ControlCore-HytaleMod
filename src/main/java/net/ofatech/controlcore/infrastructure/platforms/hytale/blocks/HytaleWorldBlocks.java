@@ -1,5 +1,9 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.blocks;
 
+import com.hypixel.hytale.builtin.adventure.farming.states.FarmingBlock;
+import com.hypixel.hytale.component.Archetype;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
@@ -10,6 +14,7 @@ import com.hypixel.hytale.server.core.blocktype.component.BlockPhysics;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
@@ -254,12 +259,30 @@ public final class HytaleWorldBlocks implements WorldBlocks {
         return ref == null ? null : ref.getStore().getComponent(ref, BlockSection.getComponentType());
     }
 
-    // shortcut: any state counts, so machines also leave crops alone. Look for items once that is too much.
+    // Another mod's state may hold items or energy we cannot see, so only a growing crop's own is let through.
+    static <T> boolean isCropOnly(Archetype<T> state, ComponentType<T, ?> crop, ComponentType<T, ?> position) {
+        for (int i = state.getMinIndex(); i < state.length(); i++) {
+            ComponentType<T, ?> part = state.get(i);
+            if (part != null && !part.equals(crop) && !part.equals(position)) {
+                return false;
+            }
+        }
+        return state.contains(crop);
+    }
+
     private static boolean hasState(BlockSpot at) {
         Ref<ChunkStore> ref = section(at);
         BlockComponentSection states = ref.getStore().getComponent(ref, BlockComponentSection.getComponentType());
         int index = ChunkUtil.indexBlock(at.x(), at.y(), at.z());
-        return states != null && (states.getBlockReference(index) != null || states.getBlockHolder(index) != null);
+        if (states == null) {
+            return false;
+        }
+        Ref<ChunkStore> entity = states.getBlockReference(index);
+        Holder<ChunkStore> stored = states.getBlockHolder(index);
+        Archetype<ChunkStore> state =
+                entity != null ? entity.getStore().getArchetype(entity) : stored == null ? null : stored.getArchetype();
+        return state != null
+                && !isCropOnly(state, FarmingBlock.getComponentType(), BlockModule.BlockStateInfo.getComponentType());
     }
 
     private static boolean isDeco(BlockSpot at) {

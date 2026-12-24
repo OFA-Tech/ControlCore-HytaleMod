@@ -206,7 +206,7 @@ One refusal is enough. The answer has a code and the name of the mod that refuse
 - **A refused `finish()` gives nothing.** It is refused when the block changed, the tick is over or it was already called. A
   machine keeps only what `finish()` returned, or items would be copied.
 - **Blocks with something inside,** such as chests, are refused for machines and nature in the first version
-  (`Blocks.HasContent`). Hytale throws the content out by itself when the block goes **[source]**, so it could be lost or doubled.
+  (`Blocks.HasContent`). Hytale throws the content out by itself when the block goes **[source]**, so it could be lost or doubled. A growing crop is the one exception (lead, after step 3): its state holds only growth.
 - `ask(actor, at, kind)` only asks. It is for a mod that makes the change itself, and it counts for the limit.
 - After a change, `BlockChanged` is sent with the actor.
 - A power that already breaks blocks through Hytale as the player, as HelixCore's flight does, is stopped by claims without
