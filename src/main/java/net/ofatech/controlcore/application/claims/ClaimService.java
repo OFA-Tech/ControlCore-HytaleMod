@@ -1,7 +1,12 @@
 package net.ofatech.controlcore.application.claims;
 
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,6 +58,8 @@ public final class ClaimService {
 
     private record Step<T>(Land land, String target, String before, String after, T value) {}
 
+    private static final Duration RETRY = Duration.ofSeconds(10);
+
     private final ClaimFile file;
     private final SavesService saves;
     private final SaveFiles files;
@@ -68,6 +75,8 @@ public final class ClaimService {
     private final Set<PlayerId> adminMode = ConcurrentHashMap.newKeySet();
 
     private volatile ClaimsState state;
+    // Set while a file could not be opened, so it is read again. A damaged file is not tried again.
+    private volatile Instant retryAt;
 
     public ClaimService(
             ClaimFile file,
@@ -342,7 +351,14 @@ public final class ClaimService {
     }
 
     private synchronized Result<Void> acceptNow() {
+        if (retryAt != null) {
+            retryAt = Instant.MIN;
+        }
         ClaimsState now = state();
+        // Going on without a file that is only locked would replace a good one.
+        if (retryAt != null) {
+            return Result.failure(unreadable());
+        }
         if (now.problem().isEmpty()) {
             return Result.success();
         }
@@ -571,26 +587,48 @@ public final class ClaimService {
 
     private ClaimsState state() {
         ClaimsState now = state;
-        return now != null ? now : load();
+        return now != null && !dueAgain() ? now : HeldChanges.during(this::load);
+    }
+
+    private boolean dueAgain() {
+        Instant again = retryAt;
+        return again != null && !clock.now().isBefore(again);
     }
 
     private synchronized ClaimsState load() {
-        if (state == null) {
+        if (state == null || dueAgain()) {
+            ClaimsState before = state;
             state = read();
+            if (before != null) {
+                announce(before.claims(), state.claims());
+            }
         }
         return state;
     }
 
+    /** Tells mods which claims protect something else now that a file could be read again. */
+    private void announce(Map<String, Claim> before, Map<String, Claim> after) {
+        Set<String> ids = new LinkedHashSet<>(before.keySet());
+        ids.addAll(after.keySet());
+        ids.stream()
+                .filter(id -> !Objects.equals(before.get(id), after.get(id)))
+                .forEach(id -> HeldChanges.send(() -> publisher.publish(new ClaimChanged(id))));
+    }
+
     private ClaimsState read() {
+        // Asked first: the save gives a file up until the next start once it could not open it.
+        boolean locked = files.read(file.path()) instanceof Stored.Unopened;
         Save save = save();
-        Optional<Land> land = save.read().flatMap(json -> understood(json, file.path()));
+        Optional<Land> land = locked ? Optional.empty() : save.read().flatMap(json -> understood(json, file.path()));
         if (land.isPresent()) {
+            retryAt = null;
             keepCopy(land.get());
             return ClaimsState.of(land.get(), Optional.empty());
         }
         // A damaged file is moved away, so after another restart it is missing. The copy tells that from a new server.
         Stored kept = files.read(copy());
-        if (kept instanceof Stored.Missing) {
+        retryAt = locked || kept instanceof Stored.Unopened ? clock.now().plus(RETRY) : null;
+        if (kept instanceof Stored.Missing && !locked) {
             if (save.state() == Save.State.EMPTY) {
                 return ClaimsState.of(Land.NONE, Optional.empty());
             }

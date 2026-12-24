@@ -111,6 +111,9 @@ public final class FakePlatform implements Platform {
     public final java.nio.file.Path shortcutFile =
             java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json");
     public final FakeGameItems gameItems = new FakeGameItems();
+    /** Names of save files another program holds open. */
+    public final Set<String> lockedFiles = ConcurrentHashMap.newKeySet();
+
     public java.nio.file.Path claimFile =
             java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json");
     public java.nio.file.Path materialFile =
@@ -168,7 +171,8 @@ public final class FakePlatform implements Platform {
         binder.bind(PlayerData.class, playerData);
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SaveFiles.class,
-                new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log));
+                new LockableSaveFiles(
+                        new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log), lockedFiles));
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SaveText.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());

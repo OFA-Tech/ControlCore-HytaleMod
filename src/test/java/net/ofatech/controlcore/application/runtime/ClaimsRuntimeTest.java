@@ -369,9 +369,47 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         assertThat(code(claims.actingFor(owner.id()).acceptWhatIsLeft())).isEqualTo("Claims.Forbidden");
         ok(claims.actingFor(admin.id()).acceptWhatIsLeft());
         assertThat(claims.problem()).isEmpty();
+        rights(stranger, false, false);
         ok(claims.rename(home.id(), "Base"));
         restart();
         assertThat(claims.find(home.id()).orElseThrow().name()).isEqualTo("Base");
+    }
+
+    @Test
+    void filesThatAreOnlyLockedAreTriedAgain() {
+        Claim home = home();
+        platform.lockedFiles.add(platform.claimFile.getFileName().toString());
+        platform.lockedFiles.add(copy().getFileName().toString());
+        FakePlatform server = restart();
+        List<ClaimChanged> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(ClaimChanged.class, heard::add);
+
+        assertThat(claims.problem()).contains(ClaimsApi.Problem.NOTHING_READABLE);
+        assertThat(code(claims.acceptWhatIsLeft())).isEqualTo("Claims.Unreadable");
+        server.lockedFiles.clear();
+        server.clock.now = server.clock.now.plusSeconds(11);
+
+        assertThat(claims.problem()).isEmpty();
+        rights(stranger, false, false);
+        assertThat(heard).containsExactly(new ClaimChanged(home.id()));
+        ok(claims.rename(home.id(), "Base"));
+    }
+
+    @Test
+    void acceptingNeverReplacesACopyThatIsOnlyLocked() throws IOException {
+        home();
+        String kept = Files.readString(copy());
+        Files.writeString(platform.claimFile, "{\"broken\":");
+        platform.lockedFiles.add(copy().getFileName().toString());
+        FakePlatform server = restart();
+
+        assertThat(code(claims.acceptWhatIsLeft())).isEqualTo("Claims.Unreadable");
+        assertThat(copy()).hasContent(kept);
+        server.lockedFiles.clear();
+        server.clock.now = server.clock.now.plusSeconds(11);
+
+        assertThat(claims.problem()).contains(ClaimsApi.Problem.USING_COPY);
+        rights(stranger, false, false);
     }
 
     @Test
@@ -555,10 +593,11 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         return platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".last-good");
     }
 
-    private void restart() {
+    private FakePlatform restart() {
         (next == null ? runtime : next).shutdown();
         FakePlatform again = new FakePlatform();
         again.claimFile = platform.claimFile;
+        again.lockedFiles.addAll(platform.lockedFiles);
         for (PlayerInfo player : List.of(admin, owner, friend, stranger)) {
             again.players.join(player.name());
         }
@@ -567,5 +606,6 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         next.setup();
         next.start();
         claims = ControlCoreApi.get().claims();
+        return again;
     }
 }
