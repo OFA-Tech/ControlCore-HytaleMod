@@ -4,12 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -32,6 +30,10 @@ final class JsonFile {
 
     Path path() {
         return file;
+    }
+
+    boolean writable() {
+        return !readOnly;
     }
 
     <T> Optional<T> read(Type type) {
@@ -64,10 +66,8 @@ final class JsonFile {
     }
 
     private String moveAside() {
-        Path broken = file.resolveSibling(file.getFileName() + ".broken-" + System.currentTimeMillis());
         try {
-            Files.move(file, broken);
-            return "moved it to " + broken + " and starting empty";
+            return "moved it to " + SafeFile.moveAside(file) + " and starting empty";
         } catch (IOException e) {
             readOnly = true;
             return "could not move it aside (" + e.getMessage() + "); starting empty, and changes to it are not saved"
@@ -84,12 +84,7 @@ final class JsonFile {
             return false;
         }
         try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer writer = Files.newBufferedWriter(temporary)) {
-                GSON.toJson(value, type, writer);
-            }
-            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            SafeFile.write(file, writer -> GSON.toJson(value, type, writer));
             return true;
         } catch (IOException e) {
             log.error("Could not save " + contents + " to " + file, e);

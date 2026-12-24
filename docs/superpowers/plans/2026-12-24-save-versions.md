@@ -55,7 +55,8 @@ or empty when damaged, `SaveText.isJson(String)`.
 
 **Files:** Create `J/domain/ports/config/SaveFiles.java`, `J/infrastructure/persistence/SafeFile.java`,
 `J/infrastructure/persistence/DiskSaveFiles.java`, `J/api/SavesApi.java`, `J/api/ProtectedSave.java`,
-`J/api/SaveCopy.java`, `J/application/saves/SavesService.java`, `J/application/saves/FileSave.java`. Modify `JsonFile.java`
+`J/api/SaveCopy.java`, `J/application/saves/SavesService.java`, `J/application/saves/StoredSave.java` (the rules, for files
+and player values) and `J/application/saves/SaveSlot.java` (where a save is kept). Modify `JsonFile.java`
 (uses `SafeFile`), `HytalePlatform.java`, `FakePlatform.java`. Test `T/application/saves/FileSaveTest.java`, on real files
 in a temporary folder.
 
@@ -69,7 +70,7 @@ in a temporary folder.
 
 ### Task 3: Player saves
 
-**Files:** Create `J/application/saves/PlayerSave.java`. Modify `SavesService.java`, `PlayerDataService.java`
+**Files:** Modify `SavesService.java`, `PlayerDataService.java`
 (`removeAll`), `PlayerData.java` (`writable()`), `JsonPlayerDataStore.java`. Test `T/application/saves/PlayerSaveTest.java`,
 `T/application/persistence/PlayerDataServiceTest.java`.
 

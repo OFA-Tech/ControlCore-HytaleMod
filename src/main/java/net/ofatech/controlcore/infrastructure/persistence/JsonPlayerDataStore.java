@@ -53,6 +53,11 @@ public final class JsonPlayerDataStore implements PlayerData {
     }
 
     @Override
+    public boolean writable() {
+        return file.writable();
+    }
+
+    @Override
     public synchronized void flush() {
         if (!dirty) {
             return;

@@ -31,6 +31,11 @@ public final class FakePlayerData implements PlayerData {
     }
 
     @Override
+    public boolean writable() {
+        return true;
+    }
+
+    @Override
     public void flush() {
         flushes++;
     }

@@ -12,6 +12,9 @@ public interface PlayerData {
 
     void remove(PlayerId player, String key);
 
+    /** False when the stored data could not be opened, so changes are not kept. */
+    boolean writable();
+
     void flush();
 
     Map<PlayerId, Map<String, String>> all();

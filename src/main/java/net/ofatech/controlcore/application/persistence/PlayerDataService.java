@@ -14,6 +14,11 @@ import net.ofatech.controlcore.domain.ports.game.PlayerData;
 @AutoService(PlayerDataApi.class)
 public final class PlayerDataService implements PlayerDataApi {
 
+    /** Start of the keys that hold copies made before an upgrade. */
+    public static final String COPIES = "save-copy:";
+    /** Start of the keys that hold damaged values. */
+    public static final String DAMAGED = "save-damaged:";
+
     private static final String MODS = "mod:";
 
     private final PlayerData data;
@@ -40,7 +45,7 @@ public final class PlayerDataService implements PlayerDataApi {
     @Override
     public void removeAll(PlayerId player) {
         data.all().getOrDefault(Guard.notNull(player, "player"), Map.of()).keySet().stream()
-                .filter(key -> key.startsWith(MODS))
+                .filter(key -> key.startsWith(MODS) || key.startsWith(COPIES) || key.startsWith(DAMAGED))
                 .forEach(key -> data.remove(player, key));
         data.flush();
     }
@@ -55,7 +60,7 @@ public final class PlayerDataService implements PlayerDataApi {
     }
 
     // The "mod:" prefix keeps mods out of ControlCore's own keys, and no ":" in the id keeps them out of each other's.
-    private static String stored(String modId, String key) {
+    public static String stored(String modId, String key) {
         String prefix = prefix(modId);
         Guard.notBlank(key, "key");
         return prefix + key.strip();
