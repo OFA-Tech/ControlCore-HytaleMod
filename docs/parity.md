@@ -270,6 +270,9 @@ the API acts with full rights or a player's through `actingFor`.
 | See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |
 | Run a shortcut | Home: Shortcuts | - (type the command itself) | `hub().shortcuts` |
 | Add, change or remove a shortcut | - | `/cc-shortcut-add <name> <command>`, `/cc-shortcut-edit <name> <command>`, `/cc-shortcut-remove <name>` | `hub().shortcuts` |
+| See your favourite settings | Home: Favourites | `/cc-favourites` | `hub().favourites` |
+| Add or remove a favourite | **Favourite** / **Unfavourite** on a setting's row | `/cc-favourite-add <setting>`, `/cc-favourite-remove <setting>` | `hub().favourites` |
+| Reorder favourites | - | - | `hub().favourites` |
 | See what mods show about a player | Players: Details: From other mods | `/cc-hub --page=controlcore:profile/<uuid>` | `hub().profile` |
 | Add facts or buttons about players, replace, move or remove them | - | - (mods do this) | `hub().profile` |
 | Ask a player something, change it or take it back | - | - (mods do this) | `hub().waiting` |

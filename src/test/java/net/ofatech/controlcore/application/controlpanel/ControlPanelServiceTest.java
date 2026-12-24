@@ -372,6 +372,8 @@ class ControlPanelServiceTest {
                         new FakeClock(),
                         new net.ofatech.controlcore.application.event.DomainEventBus(log)),
                 shortcuts,
+                new net.ofatech.controlcore.application.hub.FavouriteService(
+                        saves, registry, policy, new net.ofatech.controlcore.application.event.DomainEventBus(log)),
                 new net.ofatech.controlcore.application.hub.AdminCards(
                         panelSettings,
                         playerAdmin,

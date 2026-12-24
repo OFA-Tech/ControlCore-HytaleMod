@@ -34,6 +34,7 @@ final class SettingRowEditor {
     static final String RESTORE_DEFAULTS = "RestoreDefaults";
     static final String HISTORY_LINK = "HistoryOf";
     static final int BANNER_NAMES = 2;
+    private static final String FAVOURITE = "Favourite";
 
     interface Host {
         PlayerRef viewer();
@@ -55,6 +56,11 @@ final class SettingRowEditor {
         void worldChanged(SettingId changed);
 
         boolean hasHistory(SettingId id);
+
+        /** @return whether it is on Home; empty if this section's settings cannot be put there */
+        Optional<Boolean> favourite(PanelSection key, SettingId id);
+
+        void toggleFavourite(PanelSection key, SettingId id);
 
         boolean customBind(PanelSection key, SettingId id);
 
@@ -153,6 +159,7 @@ final class SettingRowEditor {
                     commands);
         }
         showHistoryLink(key, element, row.id(), commands, events);
+        showFavourite(key, element, row.id(), commands, events);
         if (SettingRows.canUndo(row)) {
             state.allowUndo(row.id());
         }
@@ -173,6 +180,30 @@ final class SettingRowEditor {
                 CustomUIEventBindingType.Activating,
                 element + " #History",
                 new EventData().append(PanelAction.KEY, HISTORY_LINK).append(PanelAction.ID, id.toString()));
+    }
+
+    private void showFavourite(
+            PanelSection key, String element, SettingId id, UICommandBuilder commands, UIEventBuilder events) {
+        host.favourite(key, id).ifPresent(on -> {
+            commands.set(element + " #Favourite.Visible", true);
+            commands.set(element + " #Favourite.Text", favouriteText(on));
+            events.addEventBinding(
+                    CustomUIEventBindingType.Activating,
+                    element + " #Favourite",
+                    SettingRows.event(FAVOURITE, key, id.toString()));
+        });
+    }
+
+    private String favouriteText(boolean on) {
+        return tr.t(on ? "controlcore.ui.unfavourite" : "controlcore.ui.favourite");
+    }
+
+    /** Brings one row's button up to date. */
+    void favouriteChanged(PanelSection key, SettingId id, UICommandBuilder update) {
+        Integer index = states.get(key).index(id);
+        if (index != null) {
+            host.favourite(key, id).ifPresent(on -> update.set(key.row(index) + " #Favourite.Text", favouriteText(on)));
+        }
     }
 
     private String headingCount(List<SettingsSection.Entry> entries, int heading) {
@@ -231,6 +262,13 @@ final class SettingRowEditor {
             }
             case SettingRows.TYPED -> {
                 typed(key, action);
+                return;
+            }
+            case FAVOURITE -> {
+                SettingSnapshot current = latestOf(key, action.id);
+                if (current != null) {
+                    host.toggleFavourite(key, current.id());
+                }
                 return;
             }
             case SettingRows.UNDO -> {

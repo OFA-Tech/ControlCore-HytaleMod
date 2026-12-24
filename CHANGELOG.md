@@ -19,6 +19,9 @@ API 2.8.0, additions only.
 - **Admins can put command buttons on Home**: `/cc-shortcuts`, `/cc-shortcut-add`, `/cc-shortcut-edit` and
   `/cc-shortcut-remove`, or `hub().shortcuts()`. A button runs its command as the admin who presses it and can ask for a
   second press. Changes are in History.
+- **Every player can keep up to 30 favourite settings on Home**, with their real controls: press **Favourite** on a setting
+  in Mod Settings or Player Prefs, or use `/cc-favourites`, `/cc-favourite-add` and `/cc-favourite-remove`. Mods can use
+  `hub().favourites()`.
 - **Mods can show facts and buttons about a player** (`hub().profile()`), behind **From other mods** on that player's
   Details.
 - **`/cc-hub-pages` and `/cc-hub-page`** list the pages of mods, and hide, pin or move one, from chat or the console.

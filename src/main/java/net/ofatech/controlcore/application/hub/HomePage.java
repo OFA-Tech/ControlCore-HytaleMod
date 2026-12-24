@@ -29,7 +29,7 @@ import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-/** The cards on Home, and under them the admins' shortcuts and what waits for the player's answer. */
+/** The cards on Home, and under them the admins' shortcuts, what waits for an answer and the player's favourites. */
 public final class HomePage implements HubHomeApi {
 
     private record Owner(String modId, String cardId) {}
@@ -49,6 +49,7 @@ public final class HomePage implements HubHomeApi {
     private final Texts texts;
     private final WaitingService waiting;
     private final ShortcutService shortcuts;
+    private final FavouriteService favourites;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
     public HomePage(
@@ -58,7 +59,9 @@ public final class HomePage implements HubHomeApi {
             Texts texts,
             WaitingService waiting,
             ShortcutService shortcuts,
+            FavouriteService favourites,
             AdminCards adminCards) {
+        this.favourites = favourites;
         this.shortcuts = shortcuts;
         this.table = clashes.table("controlcore:hub-home", Text.key("controlcore.hub.home.cards", "Cards on Home"));
         this.modNames = modNames;
@@ -105,6 +108,10 @@ public final class HomePage implements HubHomeApi {
                         .thenComparing(added -> added.card().id()));
     }
 
+    FavouriteService favourites() {
+        return favourites;
+    }
+
     int waitingFor(PlayerId player) {
         return waiting.of(player).size();
     }
@@ -129,6 +136,11 @@ public final class HomePage implements HubHomeApi {
         if (!items.isEmpty()) {
             elements.add(HubElement.Heading.of("waiting", Text.key("controlcore.hub.home.waiting", "Waiting for you")));
             items.forEach(item -> elements.addAll(draw(player, item, actions)));
+        }
+        List<String> kept = favourites.of(player);
+        if (!kept.isEmpty()) {
+            elements.add(HubElement.Heading.of("favourites", Text.key("controlcore.hub.favourites", "Favourites")));
+            kept.forEach(id -> elements.add(HubElement.SettingRow.of("favourite:" + id, id)));
         }
         if (elements.isEmpty()) {
             elements.add(HubElement.Empty.of(

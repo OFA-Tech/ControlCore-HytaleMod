@@ -114,6 +114,9 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-shortcut-add <name> <command> [--confirm=<value>]` | admins | add a button that runs a command as the admin who presses it, e.g. `/cc-shortcut-add "Set day" "time set day"`; use quotes when there are spaces; `--confirm=true` asks for a second press |
 | `/cc-shortcut-edit <name> <command> [--rename=<name>] [--confirm=<value>]` | admins | change one, e.g. `/cc-shortcut-edit "Set day" "time set noon" --rename=Noon` |
 | `/cc-shortcut-remove <name>` | admins | remove one |
+| `/cc-favourites` | any player | list the settings you keep on Home |
+| `/cc-favourite-add <setting>` | any player | keep a setting on Home, e.g. `/cc-favourite-add controlcore:language` |
+| `/cc-favourite-remove <setting>` | any player | take one off Home |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -568,6 +571,23 @@ api.hub().shortcuts().add(Shortcut.of("Stop", "stop").withConfirm());   // asks 
 - Every change is in History (`HistoryApi.Kind.SHORTCUT`), can be rolled back there, and sends `ShortcutsChanged`.
 - `run` does not ask for a second press; that is only for the button.
 - They are saved in `shortcuts.json` in ControlCore's folder.
+
+### Favourites
+
+`hub().favourites()` has the settings that each player keeps on Home.
+
+```java
+api.hub().favourites().add(player, "homes:max-homes");
+api.hub().favourites().move(player, "homes:max-homes", 0);   // first
+```
+
+- Home shows them as the real settings, so a change there is a change of the setting, with the player's own rights.
+- Only registered settings can be added, not keys of `config.json` and not key binds.
+- A favourite that no longer exists, or that the player may not see now, is left out of `of` and of Home, but kept. It is
+  back when the setting or the right is back.
+- A player can have 30. The next gives `Hub.TooManyFavourites`; hidden ones do not count.
+- Every change sends `FavouritesChanged`.
+- They are a player save, like waiting items below.
 
 ### Asking a player something (waiting items)
 

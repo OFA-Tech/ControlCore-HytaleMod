@@ -20,6 +20,7 @@ import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -128,6 +129,20 @@ public final class HubSession implements HubView {
     @Override
     public int waiting() {
         return home.waitingFor(player);
+    }
+
+    @Override
+    public boolean isFavourite(SettingId setting) {
+        return home.favourites().has(player, setting);
+    }
+
+    @Override
+    public String toggleFavourite(SettingId setting) {
+        FavouriteService favourites = home.favourites();
+        return (isFavourite(setting)
+                        ? favourites.remove(player, setting.toString())
+                        : favourites.add(player, setting.toString()))
+                .fold(done -> "", tr::error);
     }
 
     @Override

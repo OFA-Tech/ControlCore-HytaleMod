@@ -24,6 +24,9 @@ does not search for both words.
 | `/cc-shortcut-add <name> <command> [--confirm=<value>]` | admins | add a button that runs a command as the admin who presses it, e.g. `/cc-shortcut-add "Set day" "time set day"`; use quotes when there are spaces; `--confirm=true` asks for a second press |
 | `/cc-shortcut-edit <name> <command> [--rename=<name>] [--confirm=<value>]` | admins | change one, e.g. `/cc-shortcut-edit "Set day" "time set noon" --rename=Noon` |
 | `/cc-shortcut-remove <name>` | admins | remove one |
+| `/cc-favourites` | any player | list the settings you keep on Home |
+| `/cc-favourite-add <setting>` | any player | keep a setting on Home, e.g. `/cc-favourite-add controlcore:language` |
+| `/cc-favourite-remove <setting>` | any player | take one off Home |
 | `/prefs` | any player | open your preferences, key binds, HUD and the Mods tab (works even when the admin panel is off) |
 | `/cc-config <mod>` | any player | open the panel on one mod's settings; `<mod>` is its id (`Group:Name`), name or setting prefix, e.g. `controlcore` |
 

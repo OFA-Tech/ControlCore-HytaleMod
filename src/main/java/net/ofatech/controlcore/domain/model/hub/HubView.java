@@ -3,6 +3,7 @@ package net.ofatech.controlcore.domain.model.hub;
 import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 
 /** The Mod Hub and the pages of mods, as one player sees them in one opened panel. */
@@ -57,6 +58,16 @@ public interface HubView {
 
     /** How many things wait for this player's answer. */
     int waiting();
+
+    /** Whether this player keeps the setting on Home. */
+    boolean isFavourite(SettingId setting);
+
+    /**
+     * Puts a setting on this player's Home, or takes it off.
+     *
+     * @return why it could not be done; empty if it was
+     */
+    String toggleFavourite(SettingId setting);
 
     /** The pages an admin pinned to the menu and this player may see. */
     List<MenuEntry> pinned();

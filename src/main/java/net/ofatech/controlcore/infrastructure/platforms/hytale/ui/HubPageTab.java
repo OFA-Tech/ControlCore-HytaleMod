@@ -108,6 +108,11 @@ final class HubPageTab {
         return true;
     }
 
+    /** Draws the page again, with an answer in the footer. */
+    void redraw(String notice) {
+        show(hub.current(), notice);
+    }
+
     void openModHub() {
         open(MOD_HUB);
     }
@@ -117,13 +122,17 @@ final class HubPageTab {
     }
 
     private void show(HubView.View next) {
-        if (next.builtIn().isPresent() && host.showBuiltIn(next.builtIn().get(), next.notice())) {
+        show(next, next.notice());
+    }
+
+    private void show(HubView.View next, String notice) {
+        if (next.builtIn().isPresent() && host.showBuiltIn(next.builtIn().get(), notice)) {
             return;
         }
         UICommandBuilder commands = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
         draw(next.closed() ? hub.open(MOD_HUB) : next, commands, events);
-        SettingRowEditor.footer(commands, next.notice());
+        SettingRowEditor.footer(commands, notice);
         host.showHub(commands, events);
     }
 

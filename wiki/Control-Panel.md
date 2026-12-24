@@ -44,6 +44,10 @@ Admins also have **Shortcuts** there: buttons that run a command as the admin wh
 Under **Waiting for you** are questions from mods, such as an invitation, with a button for each answer. The number next
 to Home in the menu says how many there are.
 
+**Favourites** are the settings you use most, with their real controls. Press **Favourite** on a setting in Mod Settings or
+Player Prefs to put it there, and **Unfavourite** to take it off. You can have 30. Keys of Server Configs and key binds
+can't be favourites.
+
 ### Mod Hub
 
 The pages other mods add, with a card for each one under the name of its mod. Admins have **Pin to menu** on each card: a

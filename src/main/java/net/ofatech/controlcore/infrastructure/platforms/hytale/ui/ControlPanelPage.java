@@ -786,6 +786,29 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
 
         @Override
+        public Optional<Boolean> favourite(PanelSection key, SettingId id) {
+            return switch (key) {
+                case SETTINGS, PREFS, HUB_SERVER, HUB_PLAYER -> Optional.of(hub.isFavourite(id));
+                // A hub page cannot draw these rows, so Home cannot either.
+                case SERVER_CONFIG, KEYMAPS, SERVER_KEYMAPS, PERMISSIONS -> Optional.empty();
+            };
+        }
+
+        @Override
+        public void toggleFavourite(PanelSection key, SettingId id) {
+            String problem = hub.toggleFavourite(id);
+            if (key == PanelSection.HUB_SERVER || key == PanelSection.HUB_PLAYER) {
+                hubTab.redraw(problem);
+            }
+            UICommandBuilder update = new UICommandBuilder();
+            for (PanelSection shown : List.of(PanelSection.SETTINGS, PanelSection.PREFS)) {
+                rows.favouriteChanged(shown, id, update);
+            }
+            SettingRowEditor.footer(update, problem);
+            sendUpdate(update, false);
+        }
+
+        @Override
         public boolean customBind(PanelSection key, SettingId id) {
             return keys.customBind(key, id);
         }

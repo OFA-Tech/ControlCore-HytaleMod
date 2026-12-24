@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.util.Optional;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
+import net.ofatech.controlcore.api.HubFavouritesApi;
 import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.HubProfileApi;
@@ -29,6 +30,7 @@ public final class HubApiService implements HubApi {
     private final HomePage home;
     private final ProfileFactsService profiles;
     private final HubShortcuts shortcuts;
+    private final FavouriteService favourites;
 
     public HubApiService(
             ControlPanelService panel,
@@ -39,7 +41,9 @@ public final class HubApiService implements HubApi {
             HomePage home,
             ProfileFactsService profiles,
             ShortcutService shortcuts,
-            PlayerDirectory directory) {
+            PlayerDirectory directory,
+            FavouriteService favourites) {
+        this.favourites = favourites;
         this.shortcuts = new HubShortcuts(shortcuts, directory, Optional.empty());
         this.home = home;
         this.profiles = profiles;
@@ -101,6 +105,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubShortcutsApi shortcuts() {
         return shortcuts;
+    }
+
+    @Override
+    public HubFavouritesApi favourites() {
+        return favourites;
     }
 
     @Override

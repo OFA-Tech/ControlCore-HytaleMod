@@ -87,6 +87,13 @@ public interface HubApi {
     HubShortcutsApi shortcuts();
 
     /**
+     * The settings that each player keeps on Home.
+     *
+     * @return the favourites API
+     */
+    HubFavouritesApi favourites();
+
+    /**
      * What waits for a player's answer.
      *
      * @return the waiting API

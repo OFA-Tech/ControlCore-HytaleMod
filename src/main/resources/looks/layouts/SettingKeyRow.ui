@@ -84,6 +84,12 @@ Group {
       Visible: false;
     }
 
+    $C.@SmallTertiaryTextButton #Favourite {
+      @Text = %controlcore.ui.favourite;
+      Anchor: (Width: 140, Height: 26, Left: 8);
+      Visible: false;
+    }
+
     $C.@SmallTertiaryTextButton #History {
       @Text = %controlcore.ui.history.link;
       Anchor: (Width: 100, Height: 26, Left: 8);
