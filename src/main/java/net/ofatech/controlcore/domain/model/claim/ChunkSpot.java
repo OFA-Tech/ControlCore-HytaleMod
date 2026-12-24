@@ -1,5 +1,7 @@
 package net.ofatech.controlcore.domain.model.claim;
 
+import java.util.HashSet;
+import java.util.Set;
 import net.ofatech.controlcore.domain.guard.Guard;
 
 /**
@@ -34,5 +36,26 @@ public record ChunkSpot(String world, int x, int z) {
      */
     public static ChunkSpot ofBlock(String world, int blockX, int blockZ) {
         return new ChunkSpot(world, Math.floorDiv(blockX, SIZE), Math.floorDiv(blockZ, SIZE));
+    }
+
+    /**
+     * The chunks somebody can reach from where they stand. The corners are counted too, so it can name one chunk more.
+     *
+     * @param world the world's name
+     * @param x where they stand
+     * @param z where they stand
+     * @param reach how many blocks far they reach
+     * @return the chunks
+     */
+    public static Set<ChunkSpot> within(String world, double x, double z, double reach) {
+        ChunkSpot from = ofBlock(world, (int) Math.floor(x - reach), (int) Math.floor(z - reach));
+        ChunkSpot to = ofBlock(world, (int) Math.floor(x + reach), (int) Math.floor(z + reach));
+        Set<ChunkSpot> spots = new HashSet<>();
+        for (int chunkX = from.x; chunkX <= to.x; chunkX++) {
+            for (int chunkZ = from.z; chunkZ <= to.z; chunkZ++) {
+                spots.add(new ChunkSpot(world, chunkX, chunkZ));
+            }
+        }
+        return spots;
     }
 }

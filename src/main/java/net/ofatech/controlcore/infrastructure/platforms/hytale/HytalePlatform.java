@@ -39,6 +39,7 @@ import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.game.JoinGate;
 import net.ofatech.controlcore.domain.ports.game.KeyCapture;
+import net.ofatech.controlcore.domain.ports.game.LandGate;
 import net.ofatech.controlcore.domain.ports.game.Messenger;
 import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
@@ -92,6 +93,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleChatG
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleDeathGate;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleGameEvents;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleJoinGate;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.event.HytaleLandGate;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.i18n.HytaleTranslations;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleCommandRunner;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleEmptyHandInput;
@@ -195,6 +197,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(AccessLists.class, new HytaleAccessLists());
         binder.bind(ChatGate.class, new HytaleChatGate(plugin.getEventRegistry(), log));
         binder.bind(DeathGate.class, new HytaleDeathGate(plugin.getEntityStoreRegistry(), log));
+        binder.bind(LandGate.class, new HytaleLandGate(plugin.getEntityStoreRegistry(), log));
         binder.bind(JoinGate.class, new HytaleJoinGate(plugin.getEventRegistry(), log));
         binder.bind(ServerBackups.class, new HytaleServerBackups());
         binder.bind(ServerControl.class, new HytaleServerControl(plugin.getEventRegistry(), log));

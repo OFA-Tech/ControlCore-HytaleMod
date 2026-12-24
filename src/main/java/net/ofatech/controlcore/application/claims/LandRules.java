@@ -1,0 +1,90 @@
+package net.ofatech.controlcore.application.claims;
+
+import com.google.auto.service.AutoService;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.ofatech.controlcore.application.component.ModEventHandler;
+import net.ofatech.controlcore.application.players.PlayerDirectory;
+import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.event.PlayerLeft;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
+import net.ofatech.controlcore.domain.model.claim.Claim;
+import net.ofatech.controlcore.domain.model.claim.Trust;
+import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.game.LandGate;
+import net.ofatech.controlcore.domain.ports.game.Messenger;
+import net.ofatech.controlcore.domain.ports.system.Clock;
+
+/** Holds the hand of a player to the claims. */
+@SuppressWarnings("rawtypes")
+@AutoService(ModEventHandler.class)
+public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Rules {
+
+    // Hitting a block asks several times a second.
+    private static final Duration QUIET = Duration.ofSeconds(3);
+
+    private final ClaimService claims;
+    private final PlayerDirectory directory;
+    private final Texts texts;
+    private final Messenger messenger;
+    private final Clock clock;
+    private final Map<PlayerId, Instant> told = new ConcurrentHashMap<>();
+
+    public LandRules(
+            LandGate gate,
+            ClaimService claims,
+            PlayerDirectory directory,
+            Texts texts,
+            Messenger messenger,
+            Clock clock) {
+        this.claims = claims;
+        this.directory = directory;
+        this.texts = texts;
+        this.messenger = messenger;
+        this.clock = clock;
+        gate.listen(this);
+    }
+
+    @Override
+    public boolean mayChange(Optional<PlayerId> player, Set<ChunkSpot> spots) {
+        return spots.stream().allMatch(spot -> may(player, spot, Trust.BUILD));
+    }
+
+    @Override
+    public boolean mayUse(PlayerId player, ChunkSpot spot) {
+        return may(Optional.of(player), spot, Trust.USE);
+    }
+
+    private boolean may(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
+        Optional<Claim> refusing = claims.refusing(player, spot, needed);
+        refusing.ifPresent(claim -> player.ifPresent(id -> tell(id, claim)));
+        return refusing.isEmpty();
+    }
+
+    private void tell(PlayerId player, Claim claim) {
+        Instant now = clock.now();
+        Instant last = told.get(player);
+        if (last != null && now.isBefore(last.plus(QUIET))) {
+            return;
+        }
+        told.put(player, now);
+        Translator tr = texts.forPlayer(Optional.of(player));
+        String owner = claim.owner().map(directory::nameOf).orElseGet(() -> tr.t("controlcore.claims.server"));
+        messenger.send(player, tr.t("controlcore.claims.refused", "name", claim.name(), "owner", owner));
+    }
+
+    @Override
+    public Class<PlayerLeft> eventType() {
+        return PlayerLeft.class;
+    }
+
+    @Override
+    public void handle(PlayerLeft event) {
+        told.remove(event.player().id());
+    }
+}

@@ -1711,6 +1711,7 @@ settings.claim_count.desc = How many separate claims a player may have.
 settings.claim_closed_worlds.name = Worlds without player claims
 settings.claim_closed_worlds.desc = Names of worlds where players can't claim land. Claims that are already there stay.
 claims.server = Server
+claims.refused = {name} belongs to {owner}. You can't do that here.
 history.what.claim = Claim {name}
 history.what.claim_file = Land claims file
 history.what.claim_limit = Land limit of {player}

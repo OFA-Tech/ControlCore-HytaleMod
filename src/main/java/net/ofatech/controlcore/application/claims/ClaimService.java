@@ -126,14 +126,16 @@ public final class ClaimService {
 
     public boolean may(PlayerId player, ChunkSpot spot, Trust needed, Optional<PlayerId> who) {
         Guard.notNull(player, "player");
-        if (!mayAskAbout(player, who)) {
-            return false;
-        }
-        Optional<Claim> found = protecting(spot);
-        if (found.isEmpty()) {
-            return true;
-        }
-        Claim claim = found.get();
+        return mayAskAbout(player, who)
+                && refusing(Optional.of(player), spot, needed).isEmpty();
+    }
+
+    /** The claim that does not let this happen. {@code player} is empty when nobody caused it. */
+    Optional<Claim> refusing(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
+        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed));
+    }
+
+    private boolean lets(Claim claim, PlayerId player, Trust needed) {
         if (needed == Trust.USE && claim.openToUse()
                 || isOwner(claim, player)
                 || enough(claim.trusted().get(player), needed)

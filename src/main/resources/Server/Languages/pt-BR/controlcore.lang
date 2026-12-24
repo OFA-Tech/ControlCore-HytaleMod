@@ -1711,6 +1711,7 @@ settings.claim_count.desc = Quantos terrenos separados um jogador pode ter.
 settings.claim_closed_worlds.name = Mundos sem terrenos de jogadores
 settings.claim_closed_worlds.desc = Nomes dos mundos onde jogadores não podem reivindicar terrenos. Os que já existem lá ficam.
 claims.server = Servidor
+claims.refused = {name} pertence a {owner}. Você não pode fazer isso aqui.
 history.what.claim = Terreno {name}
 history.what.claim_file = Arquivo de terrenos
 history.what.claim_limit = Limite de terreno de {player}

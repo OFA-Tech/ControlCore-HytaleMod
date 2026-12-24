@@ -61,3 +61,17 @@ Rules: a guess sits behind one small class, so a wrong one costs that class. Com
 | 43 | A tag added after Hytale loaded its items counts at its own workbenches, also in what the player's screen shows as craftable (`AssetExtraInfo.Data.putTags`, read in the source) | With a test mod whose recipe has `"ItemTag": "Material=controlcore:iron/bar"`: an iron bar is taken and a gold bar is not | `HytaleGameItems`. If it does not work, take the tag out of `docs/api.md`: only mods' own machines then take any mod's bar |
 | 44 | An item file reloaded while the server runs keeps or gets its tag. An item whose `Parent` is a linked item would inherit the parent's tag then | Save an item file with `Ore_Iron` as its parent while the server runs, then try it in a recipe for `Material=controlcore:iron/ore`: it should not fit | `HytaleGameItems.markWith`. A restart always puts it right |
 | 45 | The Materials page draws 30 cards and a card with four values, fields and lists at a usable speed, and Hytale's font has the sign in `g/cm³` | As an admin, `/cc-hub --page=controlcore:materials`: search `iron`, open it, set a density, press Back to default. Then as a player: the same page without fields or buttons | `MaterialWords.MOST` for fewer cards; the unit in `BuiltInMaterials` |
+
+## 0.26.0
+
+Rows 46 to 52 need two players: one owns a claim, the other is a stranger without admin rights.
+
+| # | Guess | How to check | If it is wrong |
+|---|---|---|---|
+| 46 | Cancelling Hytale's block events stops a stranger from breaking, damaging and placing, and their screen shows the block again | As the stranger, inside the claim: hit a block, break one, place one. Nothing changes, also after joining again | `HytaleLandGate`: `BreakSystem`, `DamageSystem`, `PlaceSystem` |
+| 47 | Refusing `UseBlockEvent.Pre` keeps chests, doors and benches closed | As the stranger: open a chest, a door and a bench. Then let everybody use the claim and try again: they open | `HytaleLandGate.UseSystem`. If it does not work, use the event of row 48 |
+| 48 | Cancelling `InteractionChainStartEvent` stops buckets, hoes, watering cans and fertilizer, the item is kept, and the player's screen agrees | As the stranger: pour and take water inside the claim and just outside it. Both are refused. Far away both work | `HytaleLandGate.StartSystem`. If it does not work, buckets are a known gap, and the wiki and the Land page say so |
+| 49 | Eating, fighting and dodging still work next to somebody else's claim. An interaction that leads back to itself counts as one that changes the land; none of the items in the installed game does | As the stranger, inside the claim: eat, swing a sword, dodge, shoot a bow | `HytaleLandGate.LandChanges` |
+| 50 | Picking a ripe crop is refused, although Hytale calls it a use | As the stranger, in a claim everybody may use: pick a ripe crop. It stays | `HytaleLandGate.mayUse` |
+| 51 | A large block at the edge of a claim is refused when any part of it reaches in, in every rotation | As the stranger, outside: place a bed or a large door so that half of it would stand inside | `HytaleLandGate.spots`. If it does not work, refuse large blocks at the edge |
+| 52 | An explosion does no damage inside a claim, whether a player caused it or nobody did | Set off an explosive at the edge: only the outside is damaged | `HytaleLandGate`: `DamageSystem`, `NobodysDamageSystem` |
