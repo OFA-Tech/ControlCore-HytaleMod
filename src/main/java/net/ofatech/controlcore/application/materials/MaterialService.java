@@ -1,10 +1,16 @@
 package net.ofatech.controlcore.application.materials;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
@@ -15,10 +21,12 @@ import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.domain.event.MaterialChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.material.Material;
+import net.ofatech.controlcore.domain.model.material.MaterialForm;
 import net.ofatech.controlcore.domain.model.material.MaterialValue;
 import net.ofatech.controlcore.domain.model.material.MaterialValue.Basis;
 import net.ofatech.controlcore.domain.model.material.ValueKind;
@@ -28,6 +36,7 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.MaterialFile;
 import net.ofatech.controlcore.domain.ports.config.MaterialFile.Changes;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
+import net.ofatech.controlcore.domain.ports.game.GameItems;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -37,10 +46,16 @@ public final class MaterialService {
 
     // Ids cannot hold it, so it can join two of them.
     private static final String SEPARATOR = "/";
+    private static final String OURS = "controlcore";
+
+    /** The table folds ids, so the item id is kept here as it was written. */
+    private record ItemLink(String itemId, String modId, MaterialForm of) {}
 
     private final AddonTable<Material> materials;
     private final AddonTable<ValueKind> kinds;
     private final AddonTable<MaterialValue> changes;
+    private final AddonTable<ItemLink> items;
+    private final AddonTable<String> liquids;
     private final SavesService saves;
     private final MaterialFile file;
     private final SettingPermissionPolicy policy;
@@ -56,6 +71,7 @@ public final class MaterialService {
             ClashesService clashes,
             SavesService saves,
             MaterialFile file,
+            GameItems game,
             SettingPermissionPolicy policy,
             ChangeRecorder history,
             EventPublisher publisher,
@@ -67,14 +83,23 @@ public final class MaterialService {
         this.changes = clashes.table(
                 "controlcore:material-values",
                 Text.key("controlcore.materials.table_values", "Changed material values"));
+        this.items = clashes.table(
+                "controlcore:material-items",
+                Text.key("controlcore.materials.table_items", "Items and their materials"));
+        this.liquids = clashes.table(
+                "controlcore:material-liquids",
+                Text.key("controlcore.materials.table_liquids", "Liquids and their materials"));
         this.saves = saves;
         this.file = file;
         this.policy = policy;
         this.history = history;
         this.publisher = publisher;
         this.log = log;
-        BuiltInMaterials.kinds().forEach(kind -> kinds.put("controlcore", kind.id(), 0, kind));
-        BuiltInMaterials.materials().forEach(material -> materials.put("controlcore", material.id(), 0, material));
+        BuiltInMaterials.kinds().forEach(kind -> kinds.put(OURS, kind.id(), 0, kind));
+        BuiltInMaterials.materials().forEach(material -> materials.put(OURS, material.id(), 0, material));
+        game.items().forEach((item, of) -> items.put(OURS, item, 0, new ItemLink(item, OURS, of)));
+        game.liquids().forEach((liquid, material) -> liquids.put(OURS, liquid, 0, material));
+        game.markWith(this::ofItem);
     }
 
     public Subscription add(String modId, int priority, Material material) {
@@ -99,6 +124,75 @@ public final class MaterialService {
             added.close();
             publisher.publish(new MaterialChanged(materialId));
         };
+    }
+
+    public Subscription addItem(String modId, int priority, String itemId, String materialId, String form) {
+        MaterialForm of = new MaterialForm(materialId, form);
+        String item = Guard.notBlank(itemId, "itemId").strip();
+        String mod = Guard.notBlank(modId, "modId").strip().toLowerCase(Locale.ROOT);
+        return linked(
+                () -> ofItem(item).map(MaterialForm::materialId),
+                () -> items.put(mod, item, priority, new ItemLink(item, mod, of)));
+    }
+
+    public Subscription addLiquid(String modId, int priority, String liquidId, String materialId) {
+        String material = SettingId.of(materialId).toString();
+        return linked(() -> ofLiquid(liquidId), () -> liquids.put(modId, liquidId, priority, material));
+    }
+
+    /** Taking an item or a liquid over changes two materials: the one that loses it and the one that gets it. */
+    private Subscription linked(Supplier<Optional<String>> material, Supplier<Subscription> link) {
+        Optional<String> before = material.get();
+        Subscription added = link.get();
+        announce(before, material.get());
+        return () -> {
+            Optional<String> until = material.get();
+            added.close();
+            announce(until, material.get());
+        };
+    }
+
+    private void announce(Optional<String> before, Optional<String> now) {
+        Stream.concat(before.stream(), now.stream())
+                .distinct()
+                .forEach(material -> publisher.publish(new MaterialChanged(material)));
+    }
+
+    public Optional<MaterialForm> ofItem(String itemId) {
+        return items.find(itemId).map(ItemLink::of);
+    }
+
+    public Optional<String> ofLiquid(String liquidId) {
+        return liquids.find(liquidId);
+    }
+
+    /** The game's own items first, then by mod id: the order in which machines choose one. */
+    public List<String> items(String materialId, String form) {
+        return form(materialId, form).stream()
+                .flatMap(wanted ->
+                        items.all().values().stream().filter(link -> link.of().equals(wanted)))
+                .sorted(Comparator.comparing((ItemLink link) -> !link.modId().equals(OURS))
+                        .thenComparing(ItemLink::modId)
+                        .thenComparing(ItemLink::itemId))
+                .map(ItemLink::itemId)
+                .toList();
+    }
+
+    public Optional<String> preferredItem(String materialId, String form) {
+        List<String> all = items(materialId, form);
+        return form(materialId, form)
+                .map(of ->
+                        server().items().getOrDefault(of.materialId(), Map.of()).get(of.form()))
+                .filter(all::contains)
+                .or(() -> all.stream().findFirst());
+    }
+
+    private static Optional<MaterialForm> form(String materialId, String form) {
+        try {
+            return Optional.of(new MaterialForm(materialId, form));
+        } catch (DomainException e) {
+            return Optional.empty();
+        }
     }
 
     public List<Material> all() {
@@ -175,7 +269,7 @@ public final class MaterialService {
                     "Materials.BadNumber",
                     Text.key("controlcore.errors.materials.bad_number", "Write a number above 0.")));
         }
-        return change(material.get().id(), kind.get().id(), Optional.of(number));
+        return changeValue(material.get().id(), kind.get().id(), Optional.of(number));
     }
 
     public Result<Void> resetValue(String materialId, String kindId, Optional<PlayerId> who) {
@@ -186,17 +280,66 @@ public final class MaterialService {
         Optional<String> kind = id(kindId);
         return material.isEmpty() || kind.isEmpty()
                 ? Result.success()
-                : change(material.get(), kind.get(), Optional.empty());
+                : changeValue(material.get(), kind.get(), Optional.empty());
     }
 
-    private Result<Void> change(String material, String kind, Optional<Double> number) {
-        return HeldChanges.during(() -> changeNow(material, kind, number));
+    public Result<Void> setPreferredItem(String materialId, String form, String itemId, Optional<PlayerId> who) {
+        if (!mayChange(who)) {
+            return Result.failure(forbidden());
+        }
+        Optional<String> item = items(materialId, form).stream()
+                .filter(one -> one.equalsIgnoreCase(itemId.strip()))
+                .findFirst();
+        if (item.isEmpty()) {
+            return Result.failure(Error.validation(
+                    "Materials.NotThatItem",
+                    Text.key(
+                                    "controlcore.errors.materials.not_that_item",
+                                    "{item} isn't linked to {material} as {form}.")
+                            .with("item", itemId)
+                            .with("material", materialId)
+                            .with("form", form)));
+        }
+        return changeItem(new MaterialForm(materialId, form), item);
     }
 
-    private Result<Void> changeNow(String material, String kind, Optional<Double> number) {
+    public Result<Void> resetPreferredItem(String materialId, String form, Optional<PlayerId> who) {
+        if (!mayChange(who)) {
+            return Result.failure(forbidden());
+        }
+        return form(materialId, form)
+                .map(of -> changeItem(of, Optional.empty()))
+                .orElseGet(Result::success);
+    }
+
+    private Result<Void> changeValue(String material, String kind, Optional<Double> number) {
+        return change(material, kind, number, Changes::values, (now, values) -> new Changes(values, now.items()));
+    }
+
+    private Result<Void> changeItem(MaterialForm of, Optional<String> item) {
+        return change(
+                of.materialId(), of.form(), item, Changes::items, (now, items) -> new Changes(now.values(), items));
+    }
+
+    private <V> Result<Void> change(
+            String material,
+            String key,
+            Optional<V> to,
+            Function<Changes, Map<String, Map<String, V>>> part,
+            BiFunction<Changes, Map<String, Map<String, V>>, Changes> with) {
+        return HeldChanges.during(() -> changeNow(material, key, to, part, with));
+    }
+
+    private <V> Result<Void> changeNow(
+            String material,
+            String key,
+            Optional<V> to,
+            Function<Changes, Map<String, Map<String, V>>> part,
+            BiFunction<Changes, Map<String, Map<String, V>>, Changes> with) {
         synchronized (this) {
-            Map<String, Map<String, Double>> next = new TreeMap<>();
-            server().values().forEach((id, values) -> next.put(id, new TreeMap<>(values)));
+            Changes now = server();
+            Map<String, Map<String, V>> next = new TreeMap<>();
+            part.apply(now).forEach((id, kept) -> next.put(id, new TreeMap<>(kept)));
             if (unreadable) {
                 return Result.failure(Error.unavailable(
                         "Materials.Unreadable",
@@ -205,22 +348,21 @@ public final class MaterialService {
                                         "{file} has a mistake in it, so materials can't be changed. Fix or delete it and restart.")
                                 .with("file", file.path().getFileName().toString())));
             }
-            Map<String, Double> values = next.computeIfAbsent(material, key -> new TreeMap<>());
-            Optional<Double> before =
-                    Optional.ofNullable(number.isPresent() ? values.put(kind, number.get()) : values.remove(kind));
-            if (before.equals(number)) {
+            Map<String, V> mine = next.computeIfAbsent(material, id -> new TreeMap<>());
+            Optional<V> before = Optional.ofNullable(to.isPresent() ? mine.put(key, to.get()) : mine.remove(key));
+            if (before.equals(to)) {
                 return Result.success();
             }
-            if (values.isEmpty()) {
+            if (mine.isEmpty()) {
                 next.remove(material);
             }
-            Changes changed = new Changes(next);
+            Changes changed = with.apply(now, next);
             Result<Void> saved = save().write(file.write(changed));
             if (saved.isFailure()) {
                 return saved;
             }
             server = changed;
-            history.record(Kind.MATERIAL, target(material, kind), text(before), text(number), false);
+            history.record(Kind.MATERIAL, target(material, key), text(before), text(to), false);
         }
         publisher.publish(new MaterialChanged(material));
         return Result.success();
@@ -229,6 +371,11 @@ public final class MaterialService {
     /** Undoes one entry of History. */
     public Result<Void> rollback(String target, String before, Optional<PlayerId> who) {
         String[] ids = target.split(SEPARATOR);
+        if (isForm(ids[1])) {
+            return before.isEmpty()
+                    ? resetPreferredItem(ids[0], ids[1], who)
+                    : setPreferredItem(ids[0], ids[1], before, who);
+        }
         return before.isEmpty()
                 ? resetValue(ids[0], ids[1], who)
                 : setValue(ids[0], ids[1], Double.parseDouble(before), who);
@@ -236,10 +383,15 @@ public final class MaterialService {
 
     public String what(String target, Translator tr) {
         String[] ids = target.split(SEPARATOR);
+        String material =
+                materials.find(ids[0]).map(found -> tr.translate(found.name())).orElse(ids[0]);
+        if (isForm(ids[1])) {
+            return tr.t("controlcore.history.what.material_item", "material", material, "form", ids[1]);
+        }
         return tr.t(
                 "controlcore.history.what.material",
                 "material",
-                materials.find(ids[0]).map(found -> tr.translate(found.name())).orElse(ids[0]),
+                material,
                 "kind",
                 kinds.find(ids[1]).map(found -> tr.translate(found.name())).orElse(ids[1]));
     }
@@ -250,6 +402,11 @@ public final class MaterialService {
         }
         String kind = target.substring(target.indexOf(SEPARATOR) + 1);
         return (value + " " + kinds.find(kind).map(ValueKind::unit).orElse("")).strip();
+    }
+
+    /** Kinds of value are {@code modId:name}; a form cannot hold a colon. */
+    private static boolean isForm(String key) {
+        return key.indexOf(':') < 0;
     }
 
     private boolean mayChange(Optional<PlayerId> who) {
@@ -264,11 +421,13 @@ public final class MaterialService {
     private synchronized Changes load() {
         if (server == null) {
             try {
-                server = save().read().map(file::read).orElse(new Changes(Map.of()));
+                server = save().read().map(file::read).orElse(Changes.NONE);
             } catch (RuntimeException e) {
-                log.error("Could not understand " + file.path() + ", so this server's own material values are off", e);
+                log.error(
+                        "Could not understand " + file.path() + ", so this server's own changes to materials are off",
+                        e);
                 unreadable = true;
-                server = new Changes(Map.of());
+                server = Changes.NONE;
             }
         }
         return server;
@@ -293,8 +452,8 @@ public final class MaterialService {
         return material + SEPARATOR + kind;
     }
 
-    private static String text(Optional<Double> number) {
-        return number.map(String::valueOf).orElse("");
+    private static String text(Optional<?> value) {
+        return value.map(Object::toString).orElse("");
     }
 
     private static Error forbidden() {

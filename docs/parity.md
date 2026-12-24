@@ -135,6 +135,9 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | See the materials, their values and the kinds of value | - | - | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
 | Set a material's value for this server, or take it back | - | - | `materials().setValue`, `materials().resetValue` |
 | Add a material or a kind of value, or change another mod's value | - | - (mods do this) | `materials().add`, `materials().addKind`, `materials().changeValue` |
+| See which items and liquids are a material | - | - | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
+| Choose the item machines make, or take the choice back | - | - | `materials().setPreferredItem`, `materials().resetPreferredItem` |
+| Link an item or a liquid to a material | - | - (mods do this) | `materials().addItem`, `materials().addLiquid` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
 ## Automation

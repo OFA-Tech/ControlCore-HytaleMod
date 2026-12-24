@@ -9,6 +9,8 @@ API 2.9.0, additions only.
 - **One list of materials for all mods** (`materials()`): the 118 elements, water, lava, bronze and Hytale's four fantasy
   metals, which mods can add to. Mods and admins can change a value, such as the density. A value nobody knows is empty,
   never 0. Changes made for this server are kept in `materials.json` and are in History.
+- **Any mod's iron bar is an iron bar** (`materials().addItem`, `preferredItem`): mods say which material an item or a liquid
+  is, and admins choose which item machines make. Hytale's bars, plain ores, water and lava are linked already.
 - The elements come with atomic weight, density, melting point and boiling point, as far as they are known, from a public
   source named in `NOTICE`, which is now in the jar.
 

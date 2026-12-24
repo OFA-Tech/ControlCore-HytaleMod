@@ -280,6 +280,7 @@ class ControlPanelServiceTest {
                 saves,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile(
                         java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json")),
+                new net.ofatech.controlcore.fakes.FakeGameItems(),
                 policy,
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),

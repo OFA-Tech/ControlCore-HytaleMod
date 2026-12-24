@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.material.Material;
+import net.ofatech.controlcore.domain.model.material.MaterialForm;
 import net.ofatech.controlcore.domain.model.material.MaterialValue;
 import net.ofatech.controlcore.domain.model.material.ValueKind;
 import net.ofatech.controlcore.domain.result.Result;
@@ -29,8 +30,8 @@ public interface MaterialsApi {
      * The same API with one player's rights: everyone may look, only admins may set or reset, and History names the
      * player. Without it a mod acts with full rights and History says that a mod did it.
      *
-     * <p>It does not limit {@link #add}, {@link #addKind} and {@link #changeValue}. Those are the mod's own entries, as in
-     * the other tables, and must never be called because a player asked.
+     * <p>It does not limit {@link #add}, {@link #addKind}, {@link #changeValue}, {@link #addItem} and {@link #addLiquid}.
+     * Those are the mod's own entries, as in the other tables, and must never be called because a player asked.
      *
      * @param player the player to act for
      * @return the API limited to that player's rights
@@ -129,4 +130,87 @@ public interface MaterialsApi {
      * @return success, or an error such as {@code Materials.Forbidden}
      */
     Result<Void> resetValue(String materialId, String kindId);
+
+    /**
+     * Says that an item is a material in one form. Call it in your mod's {@code setup()}: Hytale's items are marked for
+     * recipes when the server has started. If two mods link one item to different materials, the rule for tables decides.
+     *
+     * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked.
+     *
+     * @param modId the mod that links it
+     * @param priority the higher one wins; use 0 unless it is meant to replace another mod's link
+     * @param itemId the item's id in Hytale
+     * @param materialId the material
+     * @param form the form: {@code ore}, {@code bar} or one of your own, such as {@code dust}
+     * @return close it to take the link out again
+     * @throws net.ofatech.controlcore.domain.guard.DomainException if an id or the form cannot be used
+     */
+    Subscription addItem(String modId, int priority, String itemId, String materialId, String form);
+
+    /**
+     * Says that a liquid of Hytale is a material.
+     *
+     * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked.
+     *
+     * @param modId the mod that links it
+     * @param priority the higher one wins
+     * @param liquidId the id of Hytale's fluid, for example {@code Water_Source}; each variant needs its own link
+     * @param materialId the material
+     * @return close it to take the link out again
+     * @throws net.ofatech.controlcore.domain.guard.DomainException if an id cannot be used
+     */
+    Subscription addLiquid(String modId, int priority, String liquidId, String materialId);
+
+    /**
+     * What an item is made of.
+     *
+     * @param itemId the item's id in Hytale
+     * @return the material and form, or empty if the item is not linked
+     */
+    Optional<MaterialForm> ofItem(String itemId);
+
+    /**
+     * What a liquid is.
+     *
+     * @param liquidId the id of Hytale's fluid
+     * @return the material's id, or empty if the liquid is not linked
+     */
+    Optional<String> ofLiquid(String liquidId);
+
+    /**
+     * Every item that is this material in this form.
+     *
+     * @param materialId the material
+     * @param form the form
+     * @return the item ids: Hytale's own first, then by the id of the mod that linked them
+     */
+    List<String> items(String materialId, String form);
+
+    /**
+     * The item a machine should make: the one an admin chose, or else the first of {@link #items}.
+     *
+     * @param materialId the material
+     * @param form the form
+     * @return the item's id, or empty if no item is linked
+     */
+    Optional<String> preferredItem(String materialId, String form);
+
+    /**
+     * Chooses the item machines make on this server, as an admin does. While that item is not linked, the default counts.
+     *
+     * @param materialId the material
+     * @param form the form
+     * @param itemId one of {@link #items}
+     * @return success, or an error such as {@code Materials.Forbidden} or {@code Materials.NotThatItem}
+     */
+    Result<Void> setPreferredItem(String materialId, String form, String itemId);
+
+    /**
+     * Takes this server's choice back. Does nothing if there is none.
+     *
+     * @param materialId the material
+     * @param form the form
+     * @return success, or an error such as {@code Materials.Forbidden}
+     */
+    Result<Void> resetPreferredItem(String materialId, String form);
 }

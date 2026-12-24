@@ -108,6 +108,7 @@ public final class FakePlatform implements Platform {
     public final FakeModCatalog modCatalog = new FakeModCatalog();
     public final java.nio.file.Path shortcutFile =
             java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json");
+    public final FakeGameItems gameItems = new FakeGameItems();
     public java.nio.file.Path materialFile =
             java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json");
     public final Map<PlayerId, Set<HudPart>> hiddenHud = new ConcurrentHashMap<>();
@@ -176,6 +177,7 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.MaterialFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile(materialFile));
+        binder.bind(net.ofatech.controlcore.domain.ports.game.GameItems.class, gameItems);
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(Scheduler.class, scheduler);

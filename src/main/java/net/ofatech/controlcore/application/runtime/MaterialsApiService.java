@@ -9,6 +9,7 @@ import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.material.Material;
+import net.ofatech.controlcore.domain.model.material.MaterialForm;
 import net.ofatech.controlcore.domain.model.material.MaterialValue;
 import net.ofatech.controlcore.domain.model.material.ValueKind;
 import net.ofatech.controlcore.domain.result.Result;
@@ -48,6 +49,46 @@ public final class MaterialsApiService implements MaterialsApi {
     @Override
     public Subscription changeValue(String modId, int priority, String materialId, String kindId, MaterialValue value) {
         return materials.changeValue(modId, priority, materialId, kindId, value);
+    }
+
+    @Override
+    public Subscription addItem(String modId, int priority, String itemId, String materialId, String form) {
+        return materials.addItem(modId, priority, itemId, materialId, form);
+    }
+
+    @Override
+    public Subscription addLiquid(String modId, int priority, String liquidId, String materialId) {
+        return materials.addLiquid(modId, priority, liquidId, materialId);
+    }
+
+    @Override
+    public Optional<MaterialForm> ofItem(String itemId) {
+        return materials.ofItem(itemId);
+    }
+
+    @Override
+    public Optional<String> ofLiquid(String liquidId) {
+        return materials.ofLiquid(liquidId);
+    }
+
+    @Override
+    public List<String> items(String materialId, String form) {
+        return materials.items(materialId, form);
+    }
+
+    @Override
+    public Optional<String> preferredItem(String materialId, String form) {
+        return materials.preferredItem(materialId, form);
+    }
+
+    @Override
+    public Result<Void> setPreferredItem(String materialId, String form, String itemId) {
+        return actor.run(() -> materials.setPreferredItem(materialId, form, itemId, actor.who()));
+    }
+
+    @Override
+    public Result<Void> resetPreferredItem(String materialId, String form) {
+        return actor.run(() -> materials.resetPreferredItem(materialId, form, actor.who()));
     }
 
     @Override

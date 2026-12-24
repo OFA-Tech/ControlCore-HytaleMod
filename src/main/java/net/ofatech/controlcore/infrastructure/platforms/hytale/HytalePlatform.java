@@ -33,6 +33,7 @@ import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.EmptyHandInput;
+import net.ofatech.controlcore.domain.ports.game.GameItems;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.game.JoinGate;
@@ -97,6 +98,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleKeyCa
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytalePlayerInput;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.InboundPacketHooks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.log.HytaleLog;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.materials.HytaleGameItems;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mods.HytaleModCatalog;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mods.HytaleModLookup;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytaleAccessLists;
@@ -149,6 +151,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 MaterialFile.class,
                 new GsonMaterialFile(plugin.getDataDirectory().resolve("materials.json")));
+        binder.bind(GameItems.class, new HytaleGameItems(plugin.getEventRegistry(), log));
         binder.bind(
                 OwnFiles.class,
                 () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());

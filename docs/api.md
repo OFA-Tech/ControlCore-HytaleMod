@@ -13,7 +13,7 @@ types, so the API survives Hytale updates.
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
 | `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
-| `MaterialsApi` (2.9.0) | the materials all mods share: `find(id)`, `value(id, kind)`, `add(modId, priority, material)`, `changeValue(..)`, `setValue(..)` |
+| `MaterialsApi` (2.9.0) | the materials all mods share: `find(id)`, `value(id, kind)`, `add(modId, priority, material)`, `changeValue(..)`, `setValue(..)`, `addItem(..)`, `preferredItem(id, form)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
@@ -408,6 +408,30 @@ Everyone may look. When a player asks for a change, use `setValue` or `resetValu
 get through (`Materials.Forbidden`), and History names them. **`add`, `addKind` and `changeValue` are your mod's own entries:
 `actingFor` does not limit them, so never call them because a player asked.** Without `actingFor` your mod acts with full rights. `MaterialChanged` says which
 material to read again.
+
+### Items and liquids
+
+```java
+materials.addItem("mymod", 0, "MyMod_Iron_Dust", "controlcore:iron", "dust");
+materials.addLiquid("mymod", 0, "MyMod_Diesel_Source", "mymod:diesel");
+
+Optional<MaterialForm> what = materials.ofItem("Ingredient_Bar_Iron"); // controlcore:iron, bar
+Optional<String> make = materials.preferredItem("controlcore:iron", "bar");
+```
+
+A machine asks for a material in a form instead of one item, so any mod's iron bar fits. ControlCore links Hytale's 11 bars
+(`bar`), its 10 plain ores (`ore`) and every kind of its water and lava. Ore inside a rock, such as `Ore_Iron_Stone`, is not
+linked. Other forms are yours to name: letters, digits, `-` and `_`. Item ids come back as you wrote them.
+
+`preferredItem` is the item a machine should make: the one an admin chose (`setPreferredItem`, `resetPreferredItem`), or else
+Hytale's own, or else the one of the first mod by id. A chosen item that is missing is remembered and skipped. Two mods that
+link one item to different materials follow the rule for tables, and Health > Clashes shows it. `addItem` and `addLiquid` are
+your mod's own entries, like `add`: never call them because a player asked.
+
+Call `addItem` in `setup()`. When the server has started, ControlCore gives every linked item a tag, so a recipe at Hytale's own
+workbenches can ask for a material with `"ItemTag": "Material=controlcore:iron/bar"`. **This was read in Hytale's code and not
+tried in the game yet.** A link made or closed later counts for machines at once, but the tag changes only at the next start.
+Hytale's `getKeysForTag` does not know the tag; use `items(materialId, form)` instead.
 
 ## Links between mods and services (API 2.7.0)
 
