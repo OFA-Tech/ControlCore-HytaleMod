@@ -7,6 +7,7 @@
 - [Permissions](Permissions)
 - [Key binds](Key-Binds)
 - [HUD](HUD)
+- [Land claims](Land-Claims)
 - [Mods tab](Mods-Tab)
 - [Backups and restarts](Backups-And-Restarts)
 - [Automation](Automation)
@@ -15,6 +16,7 @@
 
 **Players**
 - [For players](For-Players)
+- [Land claims](Land-Claims)
 
 **Mod authors**
 - [Quick start](Mod-Author-Quick-Start)
