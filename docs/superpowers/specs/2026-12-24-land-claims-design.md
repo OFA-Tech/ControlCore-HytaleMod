@@ -1,6 +1,6 @@
 # Land claims, block changes and frequencies: design
 
-Status: waiting for the lead. No code before approval.
+Status: approved by the lead on 2026-12-24, with six changes that are worked in below.
 
 Marks: **[source]** read in the 0.8.3 server source, **[test]** a guess to check in game, **[call]** my choice, easy to change.
 
@@ -57,6 +57,16 @@ belongs to one claim at most.
 - Lowering a limit takes nothing away. The player can only remove land until they are below it.
 - Server claims have no limit.
 
+### Turning player claims off
+
+The setting **"Player claims"** is on by default. It is for servers that use another claims mod.
+
+- Off: players cannot claim, and existing player claims protect nothing. They stay in the file and are back when it is on
+  again. Server claims go on working **[call]**.
+- The text of the setting says: "While this is off, nobody has a claim of their own. Machines of players who are away then
+  change no blocks, unless you set 'Machines of players who are away may change blocks' to everywhere. With everywhere, your
+  other claims mod may not be able to stop them."
+
 ### Pages and commands
 
 A new page **Land** in the hub, for everyone. Rights are checked again on every click.
@@ -91,9 +101,17 @@ Nothing is removed by itself. An admin deletes or transfers by hand, after a sec
 
 `claims.json`, with a save version, written on every change.
 
+The last version that could be read is kept beside it as a copy.
+
 **If the file cannot be read,** the usual rule would start with an empty list, and all land would be open. So claims are
-different **[call]**: until an admin accepts the empty list or puts a copy back, nobody can claim, and machines, powers and
-weather change nothing. Players can still build by hand. Admins see it on the Health page and when they join.
+different:
+
+1. **The copy can be read:** it goes on protecting the land. Nobody can change claims until an admin accepts the copy or
+   repairs the file.
+2. **The copy cannot be read either:** nobody can claim, and machines, powers and weather change nothing, until an admin
+   accepts the empty list or puts a file back. Players can still build by hand.
+
+In both cases the damaged file is kept, and admins see it on the Health page and when they join.
 
 ## 3. What Hytale lets us stop
 
@@ -114,7 +132,8 @@ player stands in, or within reach of, a claim where they may not build **[test]*
 a claim. That is the safe side, because the liquid would flow in. We need the list of interactions that pour, take or change;
 a mod can add its own. **If it does not work:** buckets are a known gap, and the wiki and the Land page say so.
 
-The three "No" rows are written in the wiki too.
+The wiki and the Land page say plainly what a claim does **not** cover: fighting, creatures, items on the ground, fire,
+flowing liquids and falling blocks.
 
 ## 4. May this block be changed here?
 
@@ -122,9 +141,11 @@ The three "No" rows are written in the wiki too.
 BlockActor drill = BlockActor.machine("mymod", owner, machinePosition);
 
 Result<BlockBreak> asked = api.blockChanges().prepareBreak(drill, at);
-if (asked.isSuccess() && fits(asked.value().drops())) {
-    save(asked.value().drops());
-    asked.value().finish();
+if (asked.isSuccess() && fits(asked.value().preview())) {
+    Result<List<BlockDrop>> drops = asked.value().finish();
+    if (drops.isSuccess()) {
+        store(drops.value());
+    }
 }
 Result<Void> placed = api.blockChanges().place(drill, at, "Rock_Stone", rotation);
 
@@ -165,6 +186,7 @@ One refusal is enough. The answer has a code and the name of the mod that refuse
 ### Limit per tick
 
 - 64 changes per world and 16 per owner in one tick **[call]**, both settings. The second keeps one player from using it all.
+- The nature of each mod counts like one owner, so a storm cannot use up what the machines need.
 - Questions count, not only changes, because asking is the expensive part.
 - Over the limit the answer is `Blocks.Busy`: try again next tick. It is not a refusal, and the machine does not stop.
 - After a real refusal a machine waits at least a second before it asks again. That is a rule in the docs, not in our code.
@@ -179,8 +201,10 @@ One refusal is enough. The answer has a code and the name of the mod that refuse
 
 ### The change itself
 
-- **Breaking:** `prepareBreak` rolls the drops once, and `finish` removes the block. The drops cannot differ between the two,
-  and nothing falls on the ground. It is good for the same tick only.
+- **Breaking:** `prepareBreak` rolls the drops once. `preview()` only shows them, so a machine can see whether they fit.
+  `finish()` removes the block and hands the same drops over. Nothing falls on the ground.
+- **A refused `finish()` gives nothing.** It is refused when the block changed, the tick is over or it was already called. A
+  machine keeps only what `finish()` returned, or items would be copied.
 - **Blocks with something inside,** such as chests, are refused for machines and nature in the first version
   (`Blocks.HasContent`). Hytale throws the content out by itself when the block goes **[source]**, so it could be lost or doubled.
 - `ask(actor, at, kind)` only asks. It is for a mod that makes the change itself, and it counts for the limit.
@@ -204,7 +228,7 @@ One refusal is enough. The answer has a code and the name of the mod that refuse
 - Hytale's own areas (trigger volumes) with "no build" and "no destroy" rules listen to the first two rows, so they work with
   machines of online owners. "No destroy" does not listen to the third.
 - **The other way round:** a protection mod's land is not a claim to us. If a server uses such a mod instead of ours, its
-  author adds a guard, or the admin chooses "nowhere".
+  author adds a guard, or the admin chooses "nowhere". The admin can also turn our player claims off (section 2).
 
 ## 6. A machine is not the player's own work
 
@@ -256,7 +280,7 @@ public interface ClaimsApi {
     List<Claim> all();
     List<Claim> of(PlayerId owner);
     Optional<Claim> find(String claimId);
-    Optional<Claim> at(String world, int blockX, int blockZ);
+    Optional<ClaimInfo> at(String world, int blockX, int blockZ);
     boolean mayBuild(PlayerId player, String world, int blockX, int blockZ);
     boolean mayUse(PlayerId player, String world, int blockX, int blockZ);
 
@@ -279,6 +303,10 @@ public interface ClaimsApi {
 ```
 
 - `actingFor(player)` has that player's rights, as in the other APIs. Without it a mod has full rights, and History says so.
+- **Privacy:** acting for a normal player, `all()`, `of()` and `find()` give only claims where they are owner or trusted, so
+  nobody can list where everybody lives. `mayBuild`, `mayUse` and `limit` answer only about that player.
+- `ClaimInfo` has the claim's name, its owner and whether it is open to use. Its `full()` has the whole claim, and is empty
+  for a stranger.
 - `ClaimChanged` is sent after a change, outside our locks.
 - Records have factory methods, so later fields break nobody. No Hytale class is in the API.
 
@@ -313,17 +341,22 @@ Afterwards, in the other mods: pipes ask the same question and `guardPipes` goes
 - Every cell of the table "Who may do what", by hand, page, command and API.
 - A chunk edge at 31/32 and at -1/0. A large block across two claims.
 - Limits: at the limit, over it after lowering, an own limit, a server claim.
+- Player claims off: nothing is protected or lost, server claims still work, and machines of players who are away stand still.
+- Privacy: a stranger, a trusted player, the owner and an admin, through every reading method of the API.
 - Offline rule: three values, with own claim, trusted claim, server claim, stranger's claim and free land.
 - Guards: refuses, throws, returns null, fails to link, asks us again, claims land while it is asked. No lock is held.
-- Limit per tick: one owner cannot use up the world's share, and `Busy` is not a refusal.
-- The block changes between question and answer. `finish` twice, and a tick later.
+- Limit per tick: neither one owner nor one mod's nature can use up the world's share, and `Busy` is not a refusal.
+- The block changes between question and answer. `finish` twice, and a tick later. A refused `finish` gives no drops.
 - `current()` is empty for a player's hand, set for a machine, and empty again after a listener failed.
-- Damaged, newer and hand-edited `claims.json`, and machines standing still until an admin decides.
+- Damaged, newer and hand-edited `claims.json`: the copy goes on protecting and claims cannot be changed. Without a readable
+  copy, machines stand still until an admin decides.
 - Frequencies: private and public, rename keeps the id, delete, same name with other capitals.
 
-## 12. Decisions for the lead
+## 12. Decisions
 
-| # | Question | My recommendation |
+The lead approved all eleven as recommended. Number 6 counts only when no copy can be read either.
+
+| # | Question | Decision |
 |---|---|---|
 | 1 | Whole chunks of 32 x 32, bottom to top? | Yes. Simple to check and to understand |
 | 2 | 16 chunks and 8 claims per player? | Yes, both settings |
