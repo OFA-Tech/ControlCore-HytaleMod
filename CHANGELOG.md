@@ -39,7 +39,9 @@ API 2.7.0, additions only.
 ### Fixed
 
 - Mods hear of a change only after ControlCore has finished it. Before, a mod that waited for another thread at that
-  moment could freeze the server.
+  moment could freeze the server. The same goes for a mod's automation action, and for players kicked by a ban,
+  maintenance mode or a restart.
+- A mod's automation action that fails no longer keeps the other timed rules from running in that second.
 - An event listener built against another version of a class no longer stops the other listeners. Its error is logged.
 - Button texts that were cut off in Portuguese, Spanish and, for one button, English now fit, such as
   "Pressione de novo" in History.

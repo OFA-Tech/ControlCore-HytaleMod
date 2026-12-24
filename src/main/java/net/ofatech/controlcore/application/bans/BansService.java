@@ -58,6 +58,7 @@ public final class BansService {
     private final Set<PlayerId> asked = ConcurrentHashMap.newKeySet();
     private final Map<PlayerId, Instant> notFound = new ConcurrentHashMap<>();
     private final Map<PlayerId, String> lastSeen = new ConcurrentHashMap<>();
+    private final Map<PlayerId, String> banning = new ConcurrentHashMap<>();
     private volatile boolean seen;
     private final Setting<Boolean> heads;
 
@@ -244,34 +245,22 @@ public final class BansService {
 
     private Result<String> commitBan(
             Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason, Translator tr) {
-        return HeldChanges.during(() -> commitBanLocked(who, target, length, reason, tr));
-    }
-
-    private synchronized Result<String> commitBanLocked(
-            Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason, Translator tr) {
-        if (who.isPresent() && who.get().equals(target)) {
-            return Result.failure(
-                    Error.validation("Bans.Self", Text.key("controlcore.errors.bans.self", "You can't ban yourself.")));
+        Result<Ban> planned = planBan(who, target, length, reason);
+        if (planned.isFailure()) {
+            return Result.failure(planned.error());
         }
-        if (who.isPresent() && !policy.isAdmin(who.get()) && policy.isAdmin(target)) {
-            return Result.failure(protectedAdmin(name(target)));
+        Ban ban = planned.value();
+        boolean done = false;
+        try {
+            done = bans.ban(ban);
+        } finally {
+            boolean banned = done;
+            HeldChanges.during(() -> finishBan(ban, banned));
         }
-        if (find(target).filter(ban -> ban.inEffect(clock.now())).isPresent()) {
-            return Result.failure(Error.validation(
-                    "Bans.AlreadyBanned",
-                    Text.key("controlcore.errors.bans.already", "{player} is already banned.")
-                            .with("player", name(target))));
-        }
-        Instant now = clock.now();
-        Ban ban = new Ban(target, who, now, length.map(now::plus), PlainText.oneLine(reason, PlainText.MAX_REASON));
-        String before = find(target).map(BansService::encode).orElse("");
-        if (!bans.ban(ban)) {
+        if (!done) {
             return Result.failure(Error.failure(
                     "Bans.Failed", Text.key("controlcore.errors.bans.failed", "The ban list could not be changed.")));
         }
-        String after = encode(ban);
-        lastSeen.put(target, after);
-        history.record(Kind.BAN, target(target), before, after, false);
         changed();
         return Result.success(tr.t(
                 "controlcore.bans.banned",
@@ -281,6 +270,41 @@ public final class BansService {
                 ban.expires()
                         .map(end -> tr.t("controlcore.bans.until", "when", when(end)))
                         .orElse(tr.t("controlcore.bans.permanent"))));
+    }
+
+    /**
+     * Hytale disconnects a banned player, and tells every mod, before its ban call returns. So that call is made outside
+     * the lock, and until {@link #finishBan} nothing else here touches the player's ban.
+     */
+    private synchronized Result<Ban> planBan(
+            Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason) {
+        if (who.isPresent() && who.get().equals(target)) {
+            return Result.failure(
+                    Error.validation("Bans.Self", Text.key("controlcore.errors.bans.self", "You can't ban yourself.")));
+        }
+        if (who.isPresent() && !policy.isAdmin(who.get()) && policy.isAdmin(target)) {
+            return Result.failure(protectedAdmin(name(target)));
+        }
+        if (banning.containsKey(target)
+                || find(target).filter(ban -> ban.inEffect(clock.now())).isPresent()) {
+            return Result.failure(Error.validation(
+                    "Bans.AlreadyBanned",
+                    Text.key("controlcore.errors.bans.already", "{player} is already banned.")
+                            .with("player", name(target))));
+        }
+        Instant now = clock.now();
+        banning.put(target, find(target).map(BansService::encode).orElse(""));
+        return Result.success(
+                new Ban(target, who, now, length.map(now::plus), PlainText.oneLine(reason, PlainText.MAX_REASON)));
+    }
+
+    private synchronized void finishBan(Ban ban, boolean done) {
+        String before = banning.remove(ban.target());
+        if (done) {
+            String after = encode(ban);
+            lastSeen.put(ban.target(), after);
+            history.record(Kind.BAN, target(ban.target()), before, after, false);
+        }
     }
 
     public Result<String> unban(Optional<PlayerId> who, String player, Translator tr) {
@@ -295,7 +319,7 @@ public final class BansService {
             return Result.failure(Error.validation(
                     "Bans.NoPlayer", Text.key("controlcore.errors.bans.no_player", "Type a player name first.")));
         }
-        Optional<Ban> found = matching(player);
+        Optional<Ban> found = matching(player).filter(ban -> !banning.containsKey(ban.target()));
         if (found.isEmpty()) {
             return Result.failure(Error.notFound(
                     "Bans.NotBanned",
@@ -367,6 +391,7 @@ public final class BansService {
                 changed.add(id);
             }
         });
+        changed.removeIf(banning::containsKey);
         for (PlayerId id : changed) {
             String before = lastSeen.getOrDefault(id, "");
             String after = now.getOrDefault(id, "");

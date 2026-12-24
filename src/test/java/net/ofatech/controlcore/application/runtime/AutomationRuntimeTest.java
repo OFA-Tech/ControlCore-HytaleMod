@@ -3,9 +3,12 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import net.ofatech.controlcore.api.ActionContext;
 import net.ofatech.controlcore.api.AutomationAction;
@@ -171,6 +174,70 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 .contains("arena:reward")
                 .contains("arena:won")
                 .contains("win");
+    }
+
+    @Test
+    void aModActionMayWaitForAnotherThreadThatRunsARule() {
+        ControlCoreApi api = ControlCoreApi.get();
+        List<Boolean> answers = new ArrayList<>();
+        api.actions().register(AutomationAction.of("arena", "count").run(context -> {}));
+        api.actions()
+                .register(AutomationAction.of("arena", "wait")
+                        .run(context -> answers.add(CompletableFuture.supplyAsync(() -> {
+                                    api.actions().fire("arena", "inner", Optional.empty(), Map.of());
+                                    return true;
+                                })
+                                .completeOnTimeout(false, 5, TimeUnit.SECONDS)
+                                .join())));
+        api.actions().registerTrigger("arena", "outer", "Outer");
+        api.actions().registerTrigger("arena", "inner", "Inner");
+        save(form("Outer", "mod-trigger", "arena:outer", "none", "", "mod-action", "arena:wait", "none", "", ""));
+        save(form("Inner", "mod-trigger", "arena:inner", "none", "", "mod-action", "arena:count", "none", "", ""));
+
+        api.actions().fire("arena", "outer", Optional.empty(), Map.of());
+
+        assertThat(answers).containsExactly(true);
+    }
+
+    @Test
+    void modActionsRunOutsideEveryLockWhateverSetsThemOff() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> {
+                    ran.add(context.rule());
+                    platform.noteLocks("mod action of " + context.rule());
+                }));
+        save(form("Timer", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Started", "restart-started", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Stopping", "server-stopping", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+        ControlCoreApi.get().server().restart(Duration.ofSeconds(10), "");
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Timer", "Started", "Stopping");
+    }
+
+    @Test
+    void aFailingModActionDoesNotCostTheOtherTimedRulesTheirTurn() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi api = ControlCoreApi.get();
+        api.actions().register(AutomationAction.of("arena", "broken").run(context -> {
+            throw new IllegalStateException("broken mod");
+        }));
+        api.actions().register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Broken", "every-minutes", "10", "none", "", "mod-action", "arena:broken", "none", "", ""));
+        save(form("Fine", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Fine");
     }
 
     @Test

@@ -115,6 +115,23 @@ public final class FakePlatform implements Platform {
             new ServerSettings("Test Server", "Welcome", false, 10, 5, java.time.Duration.ofMinutes(10)));
     public EventPublisher connectedPublisher;
 
+    public FakePlatform() {
+        admin.onKick = () -> noteLocks("kick");
+        bans.onBan = () -> noteLocks("ban");
+    }
+
+    /** Hytale tells every mod of a kicked or banned player before the call returns, so no lock may be held then. */
+    public void noteLocks(String what) {
+        MonitorInfo[] held = ManagementFactory.getThreadMXBean()
+                .getThreadInfo(new long[] {Thread.currentThread().threadId()}, true, false)[0]
+                .getLockedMonitors();
+        for (MonitorInfo lock : held) {
+            if (lock.getClassName().startsWith("net.ofatech.controlcore.")) {
+                locksHeldInListeners.add(what + " in " + lock.getLockedStackFrame());
+            }
+        }
+    }
+
     @Override
     public String name() {
         return "Fake";
@@ -209,15 +226,8 @@ public final class FakePlatform implements Platform {
     @Override
     public void connect(EventPublisher publisher) {
         connectedPublisher = publisher;
-        ((ControlCoreEvents) publisher).subscribe(DomainEvent.class, event -> {
-            MonitorInfo[] held = ManagementFactory.getThreadMXBean()
-                    .getThreadInfo(new long[] {Thread.currentThread().threadId()}, true, false)[0]
-                    .getLockedMonitors();
-            for (MonitorInfo lock : held) {
-                if (lock.getClassName().startsWith("net.ofatech.controlcore.")) {
-                    locksHeldInListeners.add(event.getClass().getSimpleName() + " in " + lock.getLockedStackFrame());
-                }
-            }
-        });
+        ((ControlCoreEvents) publisher)
+                .subscribe(
+                        DomainEvent.class, event -> noteLocks(event.getClass().getSimpleName()));
     }
 }

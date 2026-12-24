@@ -259,15 +259,25 @@ public final class AutomationService {
 
     public void tick() {
         asAutomation(() -> {
-            tickLocked();
+            for (Due next : due()) {
+                try {
+                    run(next.rule(), next.fired(), false);
+                } catch (RuntimeException | LinkageError e) {
+                    log.error("Automation rule " + next.rule().name() + " failed", e);
+                }
+            }
             return null;
         });
     }
 
-    private synchronized void tickLocked() {
+    private record Due(Rule rule, Fired fired) {}
+
+    /** Only decides. The rules run after the lock, because an action can be another mod's code. */
+    private synchronized List<Due> due() {
+        List<Due> due = new ArrayList<>();
         if (!settings.on()) {
             previousOnline = -1;
-            return;
+            return due;
         }
         Instant now = clock.now();
         LocalDateTime local = LocalDateTime.ofInstant(now, ZoneId.systemDefault());
@@ -283,7 +293,7 @@ public final class AutomationService {
                         Instant start = timerStart.computeIfAbsent(rule.id(), id -> now);
                         if (!now.isBefore(start.plus(Duration.ofMinutes(minutes)))) {
                             timerStart.put(rule.id(), now);
-                            run(rule, Fired.none(), false);
+                            due.add(new Due(rule, Fired.none()));
                         }
                     });
                 case DAILY_AT ->
@@ -294,7 +304,7 @@ public final class AutomationService {
                                 dailyDone.computeIfAbsent(rule.id(), id -> passed ? today : today.minusDays(1));
                         if (passed && done.isBefore(today)) {
                             dailyDone.put(rule.id(), today);
-                            run(rule, Fired.none(), false);
+                            due.add(new Due(rule, Fired.none()));
                         }
                     });
                 case CRON ->
@@ -302,7 +312,7 @@ public final class AutomationService {
                         LocalDateTime minute = local.truncatedTo(ChronoUnit.MINUTES);
                         if (cron.matches(minute) && !minute.equals(cronDone.get(rule.id()))) {
                             cronDone.put(rule.id(), minute);
-                            run(rule, Fired.none(), false);
+                            due.add(new Due(rule, Fired.none()));
                         }
                     });
                 case TPS_BELOW ->
@@ -312,13 +322,12 @@ public final class AutomationService {
                             String key = rule.id() + "@" + world.name();
                             if (world.ticking() && !world.paused() && tps < limit) {
                                 if (below.add(key)) {
-                                    run(
+                                    due.add(new Due(
                                             rule,
                                             new Fired(
                                                     Optional.empty(),
                                                     Optional.of(world.name()),
-                                                    Map.of("tps", Long.toString(tps))),
-                                            false);
+                                                    Map.of("tps", Long.toString(tps)))));
                                 }
                             } else {
                                 below.remove(key);
@@ -328,18 +337,19 @@ public final class AutomationService {
                 case ONLINE_REACHES ->
                     number(rule.triggerValue(), 1, 100_000).ifPresent(count -> {
                         if (previousOnline >= 0 && previousOnline < count && online >= count) {
-                            run(rule, Fired.none(), false);
+                            due.add(new Due(rule, Fired.none()));
                         }
                     });
                 case SERVER_EMPTY -> {
                     if (previousOnline > 0 && online == 0) {
-                        run(rule, Fired.none(), false);
+                        due.add(new Due(rule, Fired.none()));
                     }
                 }
                 default -> {}
             }
         }
         previousOnline = online;
+        return due;
     }
 
     void fire(
@@ -368,7 +378,7 @@ public final class AutomationService {
     }
 
     Result<String> run(Rule rule, Fired fired, boolean test) {
-        return asAutomation(() -> runLocked(rule, fired, test));
+        return asAutomation(() -> runNow(rule, fired, test));
     }
 
     /** Covers the events sent after the lock too, so a rule never sets off another by its own changes. */
@@ -382,23 +392,34 @@ public final class AutomationService {
         }
     }
 
-    private synchronized Result<String> runLocked(Rule rule, Fired fired, boolean test) {
+    /** Two threads never both get past the cooldown. */
+    private synchronized boolean claim(Rule rule, Fired fired, boolean test) {
         Instant now = clock.now();
         String cooldownKey =
                 rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
+        Instant last = lastRun.get(cooldownKey);
+        if (!test
+                && rule.cooldownSeconds() > 0
+                && last != null
+                && now.isBefore(last.plusSeconds(rule.cooldownSeconds()))) {
+            return false;
+        }
+        lastRun.put(cooldownKey, now);
+        lastRun.put(rule.id(), now);
+        return true;
+    }
+
+    private Result<String> runNow(Rule rule, Fired fired, boolean test) {
         if (!test) {
-            Instant last = lastRun.get(cooldownKey);
-            if (rule.cooldownSeconds() > 0 && last != null && now.isBefore(last.plusSeconds(rule.cooldownSeconds()))) {
-                return Result.success("");
-            }
             for (Rule.Condition condition : rule.conditions()) {
                 if (!passes(condition, fired)) {
                     return Result.success("");
                 }
             }
         }
-        lastRun.put(cooldownKey, now);
-        lastRun.put(rule.id(), now);
+        if (!claim(rule, fired, test)) {
+            return Result.success("");
+        }
         Map<String, String> values = placeholders(rule, fired);
         Translator tr = texts.forServer();
         Actor actor = Actor.console(tr.t("controlcore.automation.actor", "name", rule.name()));

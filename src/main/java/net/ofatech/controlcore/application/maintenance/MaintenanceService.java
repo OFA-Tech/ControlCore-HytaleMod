@@ -141,18 +141,22 @@ public final class MaintenanceService {
 
     public Result<String> turnOn(
             String message, String motd, Optional<Duration> offAfter, Optional<PlayerId> who, Translator tr) {
-        return HeldChanges.during(() -> turnOnLocked(message, motd, offAfter, who, tr));
+        boolean motdIgnored =
+                who.isPresent() && !policy.isAdmin(who.get()) && !clean(motd).isEmpty();
+        return HeldChanges.during(() -> turnOnLocked(message, motdIgnored ? "" : motd, offAfter, who)
+                .map(now -> {
+                    String done = kickOthers(now, tr);
+                    return motdIgnored ? done + " " + tr.t("controlcore.maintenance.motd_ignored") : done;
+                }));
     }
 
-    private synchronized Result<String> turnOnLocked(
-            String message, String motd, Optional<Duration> offAfter, Optional<PlayerId> who, Translator tr) {
+    private synchronized Result<MaintenanceState> turnOnLocked(
+            String message, String motd, Optional<Duration> offAfter, Optional<PlayerId> who) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
         }
         String text = clean(message);
-        boolean motdIgnored =
-                who.isPresent() && !policy.isAdmin(who.get()) && !clean(motd).isEmpty();
-        String newMotd = motdIgnored ? "" : clean(motd);
+        String newMotd = clean(motd);
         if (text.length() > MAX_TEXT || newMotd.length() > MAX_TEXT) {
             return Result.failure(Error.validation(
                     "Maintenance.InvalidText",
@@ -195,18 +199,22 @@ public final class MaintenanceService {
         }
         state = next;
         history.record(Kind.MAINTENANCE, TARGET, "off", "on", false);
+        return Result.success(next);
+    }
+
+    /** Outside the lock: Hytale tells every mod that a player left before the kick returns. */
+    private String kickOthers(MaintenanceState now, Translator tr) {
         int kicked = 0;
         int kept = 0;
         for (PlayerInfo player : List.copyOf(players.online())) {
             if (mayJoin(player.id())) {
                 kept++;
-            } else if (admin.kick(player.id(), messageFor(next, texts.forPlayer(Optional.of(player.id()))))) {
+            } else if (admin.kick(player.id(), messageFor(now, texts.forPlayer(Optional.of(player.id()))))) {
                 kicked++;
             }
         }
         log.info("Maintenance mode is on; " + kicked + " players kicked, " + kept + " kept");
-        String done = tr.t("controlcore.maintenance.turned_on", "kicked", kicked, "kept", kept);
-        return Result.success(motdIgnored ? done + " " + tr.t("controlcore.maintenance.motd_ignored") : done);
+        return tr.t("controlcore.maintenance.turned_on", "kicked", kicked, "kept", kept);
     }
 
     public Result<String> turnOff(Optional<PlayerId> who, Translator tr) {

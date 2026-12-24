@@ -11,6 +11,8 @@ import net.ofatech.controlcore.domain.ports.game.Bans;
 
 public final class FakeBans implements Bans {
 
+    Runnable onBan = () -> {};
+
     public final Map<PlayerId, Ban> bans = new ConcurrentHashMap<>();
     public final Map<String, PlayerId> known = new ConcurrentHashMap<>();
 
@@ -27,6 +29,7 @@ public final class FakeBans implements Bans {
 
     @Override
     public boolean ban(Ban ban) {
+        onBan.run();
         bans.put(ban.target(), ban);
         return true;
     }

@@ -18,6 +18,7 @@ import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.automation.NotificationService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -141,7 +142,11 @@ public final class RestartService {
         return reason;
     }
 
-    public synchronized Result<String> start(
+    public Result<String> start(Optional<Duration> delay, String why, Optional<PlayerId> who, Translator tr) {
+        return HeldChanges.during(() -> startLocked(delay, why, who, tr));
+    }
+
+    private synchronized Result<String> startLocked(
             Optional<Duration> delay, String why, Optional<PlayerId> who, Translator tr) {
         if (!mayManage(who)) {
             return Result.failure(forbidden());
@@ -173,6 +178,12 @@ public final class RestartService {
         announce(true);
         log.info("Restart in " + clockText(length) + (text.isEmpty() ? "" : ": " + text) + " (by "
                 + ChangeContext.current().actor().name() + ")");
+        HeldChanges.send(() -> tellStarted(length, text));
+        changed();
+        return Result.success(tr.t("controlcore.restart.started", "time", clockText(length)));
+    }
+
+    private void tellStarted(Duration length, String text) {
         for (Listener listener : listeners) {
             try {
                 listener.started(length, text);
@@ -180,8 +191,6 @@ public final class RestartService {
                 log.error("A restart listener failed", e);
             }
         }
-        changed();
-        return Result.success(tr.t("controlcore.restart.started", "time", clockText(length)));
     }
 
     public synchronized Result<String> cancel(Optional<PlayerId> who, Translator tr) {
@@ -211,15 +220,20 @@ public final class RestartService {
         return Result.success(tr.t("controlcore.restart.cancelled"));
     }
 
-    public synchronized void tick() {
+    public void tick() {
+        HeldChanges.during(this::tickLocked);
+    }
+
+    private synchronized void tickLocked() {
         Instant now = clock.now();
         if (counting() && (refreshed == null || !now.isBefore(refreshed.plus(STATUS_REFRESH)))) {
             changed();
         }
         if (finishing) {
             if (backupUntil != null && !now.isBefore(backupUntil)) {
+                backupUntil = null;
                 backupTimedOut();
-                proceed(attempt);
+                proceedAfterLock(attempt);
             }
             return;
         }
@@ -316,10 +330,15 @@ public final class RestartService {
                             Actor.console(texts.forServer().t("controlcore.restart.actor")), Source.AUTOMATION, 0),
                     () -> backups.create(Optional.empty(), texts.forServer()));
             backups.tellAdminsIfFailed(made, "controlcore.restart.backup_failed");
-            made.whenComplete((result, failure) -> proceed(mine));
+            made.whenComplete((result, failure) -> proceedAfterLock(mine));
             return;
         }
-        proceed(mine);
+        proceedAfterLock(mine);
+    }
+
+    /** Stopping runs rules and kicks players, and other mods hear of both at once. */
+    private void proceedAfterLock(long mine) {
+        HeldChanges.send(() -> proceed(mine));
     }
 
     private void backupTimedOut() {

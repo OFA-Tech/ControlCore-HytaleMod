@@ -6,7 +6,8 @@ import java.util.function.Supplier;
 
 /**
  * Lets a service make a change inside its lock, which keeps History in order, while other mods hear of it only after
- * this thread has left the lock. Otherwise a listener that waits for another thread could stop both for good.
+ * this thread has left the lock. Otherwise a listener that waits for another thread could stop both for good. The same
+ * goes for anything else that runs another mod's code, such as a rule's action.
  */
 public final class HeldChanges {
 
