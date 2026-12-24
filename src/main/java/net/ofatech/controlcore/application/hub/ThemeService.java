@@ -29,6 +29,9 @@ public final class ThemeService implements ThemesApi {
 
     private static final String SLATE = "slate";
     private static final Pattern DEFINED = Pattern.compile("(?m)^@(\\w+) = ");
+    private static final Pattern COMMENT = Pattern.compile("//[^\\n]*");
+    /** A picture in the look's own folder; one that starts with ../ is Hytale's. */
+    private static final Pattern OWN_PICTURE = Pattern.compile("\"(?!\\.\\./)([^\"\\n]+)\\.png\"");
 
     private final SettingsRegistry settings;
     private final LookRegistrar looks;
@@ -91,10 +94,35 @@ public final class ThemeService implements ThemesApi {
                     Text.key("controlcore.errors.themes.incomplete_kit", "The kit of the look {id} lacks: {names}.")
                             .with("id", theme.id(), "names", String.join(", ", missing))));
         }
+        Set<String> pictures = missingPictures(theme);
+        if (!pictures.isEmpty()) {
+            return Result.failure(Error.validation(
+                    "Themes.MissingPictures",
+                    Text.key(
+                                    "controlcore.errors.themes.missing_pictures",
+                                    "The kit of the look {id} names pictures that did not come with it: {names}.")
+                            .with("id", theme.id(), "names", String.join(", ", pictures))));
+        }
         looks.add(theme);
         themes.put(theme.id(), theme);
         define();
         return Result.success();
+    }
+
+    /** Hytale finds {@code panel@2x.png} when a kit says {@code panel.png}, so either name will do. */
+    private static Set<String> missingPictures(Theme theme) {
+        Set<String> missing = new TreeSet<>();
+        OWN_PICTURE
+                .matcher(COMMENT.matcher(theme.kit()).replaceAll(""))
+                .results()
+                .forEach(picture -> {
+                    String name = picture.group(1);
+                    if (!theme.sprites().containsKey(name + ".png")
+                            && !theme.sprites().containsKey(name + "@2x.png")) {
+                        missing.add(name + ".png");
+                    }
+                });
+        return missing;
     }
 
     @Override

@@ -1655,3 +1655,4 @@ settings.default_theme.desc = O visual de quem não escolheu nenhum.
 errors.themes.too_late = O visual {id} chegou depois que o servidor iniciou. Visuais são adicionados enquanto os mods são preparados.
 errors.themes.taken = Já existe um visual {id}.
 errors.themes.incomplete_kit = Faltam no kit do visual {id}: {names}.
+errors.themes.missing_pictures = O kit do visual {id} usa imagens que não vieram com ele: {names}.

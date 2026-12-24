@@ -647,10 +647,16 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
 - `kit` is the text of a `Kit.ui`. Start from `looks/Slate/Kit.ui` in ControlCore's jar and keep every name; a missing one
   is refused with `Themes.IncompleteKit`, which says which. A kit has colours, styles and pictures only: the pages stay the
   same in every look.
+- Every picture the kit names must be in `sprites`, as `panel.png` or `panel@2x.png`. Otherwise the look is refused with
+  `Themes.MissingPictures`, which lists them. Paths that start with `../`, such as Hytale's own
+  `../../../../Common/CheckBoxFrame.png`, are not checked.
 - An id is taken if another look has it, dashes left out: `look-2` and `look2` are the same.
 - The choice is the preference `controlcore:theme` and the server's default the setting `controlcore:default-theme`.
   `ThemeChosen` is sent when a player's choice changes, and an open page is opened again in the new look.
 - If a look is gone, its players see the server's default. Their choice is kept for when it returns.
+- ControlCore cannot tell whether a look can be read. The way out of one that cannot is chat:
+  `/cc-pref controlcore:theme slate` for yourself, and `/cc-set controlcore:default-theme slate` (admins, also from the
+  console) for everyone who did not choose.
 
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public

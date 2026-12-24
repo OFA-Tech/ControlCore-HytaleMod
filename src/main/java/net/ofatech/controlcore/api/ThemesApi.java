@@ -21,7 +21,8 @@ public interface ThemesApi {
      * @param modId your mod's id
      * @param theme the look
      * @return nothing, or a failure: {@code Themes.TooLate} once the server has started, {@code Themes.Taken} if the id is in
-     *     use, {@code Themes.IncompleteKit} if the kit lacks a name
+     *     use, {@code Themes.IncompleteKit} if the kit lacks a name, {@code Themes.MissingPictures} if the kit names a
+     *     picture that is not in the look's sprites
      */
     Result<Void> register(String modId, Theme theme);
 

@@ -58,6 +58,9 @@ Under **Player Prefs**, ControlCore, **Look** you choose the colours and frames 
 Grimoire, Blood Moon or Azure, and any that mods add. Admins set the look of everyone who did not choose under **Mod
 Settings**, ControlCore, **Default look**.
 
+If you cannot read the panel in a look, close it and type `/cc-pref controlcore:theme slate` in chat. If the server's
+default look is the problem, an admin types `/cc-set controlcore:default-theme slate`, in chat or in the console.
+
 ### Mod Hub
 
 The pages other mods add, with a card for each one under the name of its mod. Admins have **Pin to menu** on each card: a

@@ -155,6 +155,50 @@ class ThemesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aKitThatNamesAPictureItDoesNotBringIsRefusedWithEveryMissingName() {
+        String kit = KIT + """
+                @Box = PatchStyle(TexturePath: "panel.png", Border: 9);
+                @Edge = PatchStyle(TexturePath: "edge.png", Border: 9);
+                @List = (DefaultArrowTexturePath: "caret.png", Mark: "deep/mark.png");
+                """;
+
+        Result<Void> refused =
+                themes.register(MOD, Theme.of("crypt", Text.of("Crypt"), kit, Map.of("panel@2x.png", new byte[] {1})));
+
+        assertThat(refused.error().code()).isEqualTo("Themes.MissingPictures");
+        assertThat(refused.error().description())
+                .contains("caret.png, deep/mark.png, edge.png")
+                .doesNotContain("panel.png");
+        assertThat(platform.looks.added).extracting(Theme::id).doesNotContain("crypt");
+        assertThat(themes.all()).extracting(Theme::id).doesNotContain("crypt");
+    }
+
+    @Test
+    void aKitMayNameHytalesOwnPicturesPlainPicturesAndOnesInComments() {
+        String kit = KIT + """
+                @Frame = PatchStyle(TexturePath: "../../../../Common/CheckBoxFrame.png", Border: 7);
+                @Box = PatchStyle(TexturePath: "panel.png", Border: 9); // was "old.png"
+                """;
+
+        assertThat(themes.register(MOD, Theme.of("crypt", Text.of("Crypt"), kit, Map.of("panel.png", new byte[] {1})))
+                        .isSuccess())
+                .isTrue();
+    }
+
+    @Test
+    void commandsLeadOutOfALookThatCannotBeRead() {
+        themes.register(MOD, crypt());
+        themes.setServerDefault("crypt");
+        themes.choose(ana.id(), "crypt");
+
+        platform.commands.run("cc-pref", ana, Map.of("id", "controlcore:theme", "value", "slate"));
+        platform.commands.runAsConsole("cc-set", Map.of("id", "controlcore:default-theme", "value", "slate"));
+
+        assertThat(themes.of(ana.id()).id()).isEqualTo("slate");
+        assertThat(themes.serverDefault().id()).isEqualTo("slate");
+    }
+
+    @Test
     void aSpriteStaysInsideItsLook() {
         for (String name : List.of("../panel.png", "a/panel.png", "a\\panel.png", "panel.ui", "")) {
             assertThatThrownBy(() -> Theme.of("crypt", Text.of("Crypt"), KIT, Map.of(name, new byte[1])))

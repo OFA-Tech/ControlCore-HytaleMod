@@ -1655,3 +1655,4 @@ settings.default_theme.desc = The look of players who did not choose one.
 errors.themes.too_late = The look {id} came after the server started. Looks are added while mods are set up.
 errors.themes.taken = There already is a look {id}.
 errors.themes.incomplete_kit = The kit of the look {id} lacks: {names}.
+errors.themes.missing_pictures = The kit of the look {id} names pictures that did not come with it: {names}.

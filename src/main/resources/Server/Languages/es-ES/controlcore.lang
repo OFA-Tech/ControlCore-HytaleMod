@@ -1655,3 +1655,4 @@ settings.default_theme.desc = El aspecto de quienes no han elegido ninguno.
 errors.themes.too_late = El aspecto {id} llegó después de iniciar el servidor. Los aspectos se añaden mientras se preparan los mods.
 errors.themes.taken = Ya existe un aspecto {id}.
 errors.themes.incomplete_kit = Al kit del aspecto {id} le falta: {names}.
+errors.themes.missing_pictures = El kit del aspecto {id} usa imágenes que no vinieron con él: {names}.
