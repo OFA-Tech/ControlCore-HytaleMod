@@ -3,6 +3,8 @@ package net.ofatech.controlcore.application.history;
 import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -10,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -24,8 +27,8 @@ import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore.Removed;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.system.Clock;
+import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
-import net.ofatech.controlcore.domain.result.Result;
 
 @AutoService(ChangeRecorder.class)
 public final class ChangeHistory implements ChangeRecorder {
@@ -36,20 +39,24 @@ public final class ChangeHistory implements ChangeRecorder {
 
     static final int KEPT_PER_MOD = 200;
     static final int PER_MINUTE = 30;
+    static final int PER_DAY = 2000;
 
     private final ChangeLogStore store;
     private final Clock clock;
     private final EventPublisher publisher;
+    private final Log log;
     private final Deque<ChangeRecord> records = new ArrayDeque<>();
     private final Map<String, Integer> perMod = new HashMap<>();
     private final Map<String, Deque<Instant>> lately = new HashMap<>();
+    private final Map<String, Day> daily = new HashMap<>();
     private final ThreadLocal<Boolean> telling = ThreadLocal.withInitial(() -> false);
     private int ours;
     private int ofMods;
     private long lastId;
     private int keepDays = HistoryModule.DEFAULT_DAYS;
 
-    public ChangeHistory(ChangeLogStore store, Clock clock, EventPublisher publisher) {
+    public ChangeHistory(ChangeLogStore store, Clock clock, EventPublisher publisher, Log log) {
+        this.log = log;
         this.store = store;
         this.clock = clock;
         this.publisher = publisher;
@@ -95,30 +102,54 @@ public final class ChangeHistory implements ChangeRecorder {
         HeldChanges.send(() -> publisher.publish(new ChangeRecorded(record)));
     }
 
+    private record Day(LocalDate on, int recorded) {}
+
     /**
-     * Writes down what another mod did. The caller has checked the values. While listeners are told about such an entry,
-     * that thread may not record another, so a listener can't go round for ever.
+     * Counts a call against the mod's minute, whether it is refused later or not, and says why it may not record now.
+     *
+     * @param modId an installed mod, so the counts stay as few as the mods
      */
-    public Result<Long> recordFromMod(Actor actor, String target, String oldValue, String newValue, ModEntry entry) {
+    public synchronized Optional<Error> admit(String modId) {
+        String mod = modId.toLowerCase(Locale.ROOT);
+        Instant now = clock.now();
+        Deque<Instant> recent = lately.computeIfAbsent(mod, id -> new ArrayDeque<>());
+        recent.removeIf(at -> !at.isAfter(now.minus(Duration.ofMinutes(1))));
+        boolean often = recent.size() >= PER_MINUTE;
+        if (!often) {
+            recent.add(now);
+        }
         if (telling.get()) {
-            return Result.failure(Error.conflict(
+            return Optional.of(Error.conflict(
                     "History.Loop",
                     Text.key(
                             "controlcore.errors.history.loop",
                             "A mod can't record while being told about a mod's entry.")));
         }
+        if (often || recorded(mod, now) >= PER_DAY) {
+            return Optional.of(Error.conflict(
+                    "History.TooMany",
+                    Text.key("controlcore.errors.history.too_many", "{mod} records too often. Try again later.")
+                            .with("mod", modId)));
+        }
+        return Optional.empty();
+    }
+
+    private int recorded(String mod, Instant now) {
+        Day day = daily.get(mod);
+        return day != null && day.on().equals(LocalDate.ofInstant(now, ZoneOffset.UTC)) ? day.recorded() : 0;
+    }
+
+    /** Writes down what another mod did. The caller has asked {@link #admit} and checked the values. */
+    public long recordFromMod(Actor actor, String target, String oldValue, String newValue, ModEntry entry) {
         ChangeRecord record;
         synchronized (this) {
             Instant now = clock.now();
-            Deque<Instant> recent = lately.computeIfAbsent(entry.modId(), id -> new ArrayDeque<>());
-            recent.removeIf(at -> !at.isAfter(now.minus(Duration.ofMinutes(1))));
-            if (recent.size() >= PER_MINUTE) {
-                return Result.failure(Error.conflict(
-                        "History.TooMany",
-                        Text.key("controlcore.errors.history.too_many", "{mod} records too often. Try again later.")
-                                .with("mod", entry.modId())));
+            String mod = entry.modId().toLowerCase(Locale.ROOT);
+            int today = recorded(mod, now) + 1;
+            daily.put(mod, new Day(LocalDate.ofInstant(now, ZoneOffset.UTC), today));
+            if (today == PER_DAY) {
+                log.warn(entry.modId() + " reached " + PER_DAY + " History entries today and can record no more.");
             }
-            recent.add(now);
             record = new ChangeRecord(
                     ++lastId,
                     now,
@@ -143,7 +174,7 @@ public final class ChangeHistory implements ChangeRecorder {
                 telling.set(before);
             }
         });
-        return Result.success(record.id());
+        return record.id();
     }
 
     public synchronized Removed clearBefore(Instant before) {

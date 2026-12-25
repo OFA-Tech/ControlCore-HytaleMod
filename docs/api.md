@@ -530,15 +530,27 @@ ControlCoreApi.get().history().record(
 
 - Every entry shows your mod first ("MultiversalTale", or "MultiversalTale, for Bob"). Only a mod that is installed
   and running can record; `modId` is `Group:Name`.
+- **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id. ControlCore
+  does not try to tell who is calling. What it does prevent is a look-alike name: the id is shown beside the name
+  ("Name (Group:Name)") when two mods share it, when it is "ControlCore" or looks like an id, and the id alone when it
+  is blank. Text keys starting with `controlcore.` are refused.
+- A player's name in an entry that is not `adminOnly` is seen by everybody who may see History. So do not record
+  there what should not be known about that player.
+- `ChangeRecorded` carries admin-only entries too. Do not pass them on to players.
 - `before` may equal `after`, and both may be empty. There is no rollback.
 - You choose `adminOnly` on each call.
 - **Listeners of `ChangeRecorded` must leave out entries where `change.adminOnly()` is true** when they show changes to
   players. It is true for those you mark, and for claims, frequencies and slowdown protection.
 - Limits: `target` 100 characters; `before`, `after`, the text and its key 200; 8 text parameters of 100; no control,
   line break or text direction characters. A refused call records nothing.
-- Each mod may record 30 entries a minute (`History.TooMany`) and keeps its newest 200; all mods together keep 1000.
-  Your entries never push out ControlCore's own 5000. These counts are for what is listed; the files keep every line
-  for as long as History is kept.
+- Each mod may make 30 calls a minute, refused ones included, and record 2000 entries a day (UTC). Beyond either the
+  answer is `History.TooMany`, and the server log says once that a mod reached its day's limit. Both counts start again
+  after a restart.
+- A mod's newest 200 entries are listed, and 1000 of all mods together; they never push out ControlCore's own 5000.
+  The files on disk keep every line for as long as History is kept, so a mod at its limit still adds up to 2000 lines
+  a day.
+- Error codes: `History.UnknownMod` (not installed or not running), `History.BadEntry` (too long, hidden characters, a
+  `controlcore.` key), `History.Forbidden` (through `actingFor`, another player), `History.TooMany`, `History.Loop`.
 - While listeners are told about a mod's entry, that thread cannot record another (`History.Loop`).
 - When your mod is removed, its entries stay, with its id as its name and the English fallback as the text.
 - **Going back to a ControlCore older than 0.27.0:** it does not list these entries and says how many lines it skipped.
@@ -826,10 +838,12 @@ player ids only. A request the receiver ignores sends no event and is not in the
 
 - **A mod with its own travel rules (an arena, a jail, a quest area, a place behind a permission) must register a
   `guard`.** It is told where the traveller is and where they would arrive, at accept and again before the move. An
-  error counts as no. It cannot be registered through `actingFor`.
+  exception or an `Error` counts as no. It cannot be registered through `actingFor`.
 - Guards and listeners of the three events run on a world's thread or the shared timer. A slow one holds everything
   else up, so answer at once and never wait.
-- Nobody moves between worlds. A player's claim lets in only its owner's guests and those who may use it.
+- Nobody moves between worlds. A player's claim lets in only its owner's guests and those who may use it. A claim
+  without an owner (a server claim, such as a spawn) does not stop a request.
+- While the claims file is unreadable but its last good copy was read, the copy counts and requests go on.
 - `accept` succeeding means the place is being checked. A refused place is told to the player who accepted, or, at the
   move, to the player who was to travel. A check or move the game never answers ends the request after 10 seconds.
 - A dead or riding traveller is not moved, and nobody arrives beside a dead player, in fluid, on a block that hurts, or

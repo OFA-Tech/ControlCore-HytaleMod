@@ -31,7 +31,7 @@ public final class ModCode {
             T answer = Guard.notNull(code.get(), part);
             failing.remove(part);
             return Optional.of(answer);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | Error e) {
             if (failing.add(part)) {
                 log.error(what + " of " + modId + " failed in " + part, e);
             }

@@ -226,10 +226,8 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             return failure("NoRequest");
         }
         arrival(checking)
-                .thenCombine(admin.spot(checking.traveller()), (there, here) -> {
-                    accepted(request, checking, there, here);
-                    return null;
-                })
+                .thenCompose(there ->
+                        admin.spot(checking.traveller()).thenAccept(here -> accepted(request, checking, there, here)))
                 .whenComplete((done, failed) -> {
                     if (failed != null) {
                         log.error("Could not check a teleport request", failed);
@@ -327,7 +325,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
      * the move.
      */
     private CompletableFuture<Optional<PlayerAdmin.Spot>> arrival(Pending request) {
-        return admin.stance(request.other())
+        // Inside the chain, so a world that throws instead of answering fails the future.
+        return CompletableFuture.completedFuture(request)
+                .thenCompose(asked -> admin.stance(asked.other()))
                 .thenCompose(other -> admin.stance(request.traveller()).thenApply(self -> {
                     Optional<PlayerAdmin.Spot> start = self.filter(stance -> !stance.dead() && !stance.mounted())
                             .map(PlayerAdmin.Stance::spot);
@@ -390,14 +390,23 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         Instant now = clock.now();
         askAgain.values().removeIf(until -> !now.isBefore(until));
         for (Pending request : List.copyOf(pending.values())) {
-            Optional<String> no = settings.on() ? blocked(request) : Optional.of("Off");
-            if (no.isPresent()) {
-                stop(request, "controlcore.teleport.ended." + reason(no.get()));
-            } else if (!now.isBefore(request.ends())) {
-                stop(request, "controlcore.teleport.ended.ran_out");
-            } else if (request.stage() != Stage.MOVING) {
-                watch(request, now);
+            try {
+                look(request, now);
+            } catch (RuntimeException e) {
+                // One request's world must not keep the others from being looked at.
+                log.error("Could not look at a teleport request", e);
             }
+        }
+    }
+
+    private void look(Pending request, Instant now) {
+        Optional<String> no = settings.on() ? blocked(request) : Optional.of("Off");
+        if (no.isPresent()) {
+            stop(request, "controlcore.teleport.ended." + reason(no.get()));
+        } else if (!now.isBefore(request.ends())) {
+            stop(request, "controlcore.teleport.ended.ran_out");
+        } else if (request.stage() != Stage.MOVING) {
+            watch(request, now);
         }
     }
 
@@ -465,8 +474,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     }
 
     private void finish(Pending request, Optional<PlayerAdmin.Spot> there) {
-        there.map(spot -> admin.teleportTo(request.traveller(), spot))
-                .orElseGet(() -> CompletableFuture.completedFuture(false))
+        CompletableFuture.completedFuture(there)
+                .thenCompose(to -> to.map(spot -> admin.teleportTo(request.traveller(), spot))
+                        .orElseGet(() -> CompletableFuture.completedFuture(false)))
                 .whenComplete((done, failed) -> {
                     if (failed != null) {
                         log.error("Could not teleport for a request", failed);

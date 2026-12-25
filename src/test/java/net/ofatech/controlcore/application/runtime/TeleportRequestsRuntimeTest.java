@@ -385,6 +385,56 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aClosingWorldHoldsNobodyElseUp() {
+        List<PlayerInfo> askers = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            PlayerInfo asker = normal("Asker" + i);
+            PlayerInfo other = normal("Other" + i);
+            ask(asker, "Other" + i);
+            accept(other);
+            askers.add(asker);
+        }
+        ask(alice, "Bob");
+        accept(bob);
+        platform.admin.closing.add(bob.id());
+
+        tick(3);
+
+        assertThat(platform.admin.moved)
+                .extracting(Map.Entry::getKey)
+                .containsExactlyInAnyOrderElementsOf(
+                        askers.stream().map(PlayerInfo::id).toList());
+    }
+
+    @Test
+    void aMoveTheWorldRefusesIsStillToldAndEnded() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+        platform.admin.refusesMoves.add(alice.id());
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(alice)).isNotEmpty();
+        assertThat(events).contains(new TeleportRequestEnded(alice.id(), bob.id()));
+    }
+
+    @Test
+    void anErrorFromAGuardCountsAsNo() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("deep", (traveller, other, from, to) -> {
+            throw new StackOverflowError();
+        });
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(told(bob)).contains("You can't teleport there");
+    }
+
+    @Test
     void ignoringLooksToTheSenderExactlyLikeNotAnswering() {
         for (boolean here : new boolean[] {false, true}) {
             List<String> silent = seen(here, false);

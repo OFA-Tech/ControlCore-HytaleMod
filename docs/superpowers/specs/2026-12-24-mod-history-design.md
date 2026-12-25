@@ -12,7 +12,8 @@
 - **Limits:** `modId` 64 characters, `target` 100, `before`/`after`/fallback text 200, 8 parameters of 100. Control,
   line-break and text-direction characters are refused. Refusals are a failure result, never a cut.
 - **Room:** mod entries have their own 1000, at most 200 per mod, beside our 5000, which they cannot push out.
-  30 per mod per minute, so the files on disk cannot be flooded either.
+  30 calls per mod per minute and 2000 entries per mod per day, which bounds what a mod can add to the files (it does
+  not stop them growing).
 - **Mod removed:** the entry stays, with the mod's id as its name and the English fallback as its text.
 - **Loops:** while listeners are told about a `MOD_ACTION`, `record` on that thread is refused. A listener that records
   later from another thread is held by the 30 per minute.

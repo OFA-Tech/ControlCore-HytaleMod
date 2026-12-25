@@ -229,7 +229,11 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         onWorldThread(player, "teleport", done, false, (ref, store) -> {
             TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
             World here = store.getExternalData().getWorld();
-            if (transform == null || !here.getName().equals(spot.world())) {
+            // Dead or mounted is looked at again in the task that moves, so nothing can come in between.
+            if (transform == null
+                    || !here.getName().equals(spot.world())
+                    || store.getComponent(ref, DeathComponent.getComponentType()) != null
+                    || mounted(ref, store)) {
                 done.complete(false);
                 return;
             }
@@ -346,7 +350,12 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         if (world.isInThread()) {
             task.run();
         } else {
-            world.execute(task);
+            try {
+                world.execute(task);
+            } catch (RuntimeException e) {
+                // A world that is closing takes no more tasks.
+                done.complete(whenMissing);
+            }
         }
     }
 }

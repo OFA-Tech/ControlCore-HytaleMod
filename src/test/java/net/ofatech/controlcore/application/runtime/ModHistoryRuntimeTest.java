@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.application.event.DomainEventBus;
@@ -15,11 +16,10 @@ import net.ofatech.controlcore.domain.event.ChangeRecorded;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ModEntry;
+import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.FakeChangeLogStore;
-import net.ofatech.controlcore.fakes.FakeClock;
-import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -162,18 +162,118 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void modEntriesTakeNoRoomFromOurFiveThousand() {
-        var changes =
-                new ChangeHistory(new FakeChangeLogStore(), new FakeClock(), new DomainEventBus(new RecordingLog()));
+    void aThousandModEntriesAndAllOfOursStayAlsoAfterLoading() {
+        var store = new FakeChangeLogStore();
+        var changes = history(store);
+        for (int i = 0; i < 1206; i++) {
+            changes.recordFromMod(
+                    ChangeRecord.Actor.MOD, "a", "", "", new ModEntry("Many:Mod" + i % 6, STARTED, false));
+        }
         for (int i = 0; i < 5000; i++) {
             changes.record(ChangeRecord.Kind.SETTING, "ours" + i, "a", "b", false);
         }
-        changes.recordFromMod(ChangeRecord.Actor.MOD, "a", "", "", new ModEntry(ECLIPSE, STARTED, false));
+        var loaded = history(store);
+        loaded.load(90);
 
-        assertThat(changes.newestFirst())
-                .hasSize(5001)
-                .extracting(ChangeRecord::target)
-                .contains("ours0");
+        for (ChangeHistory each : List.of(changes, loaded)) {
+            assertThat(each.newestFirst()).hasSize(6000);
+            assertThat(each.newestFirst().stream().filter(record -> record.mod().isEmpty()))
+                    .hasSize(5000);
+        }
+    }
+
+    private ChangeHistory history(FakeChangeLogStore store) {
+        return new ChangeHistory(store, platform.clock, new DomainEventBus(platform.log), platform.log);
+    }
+
+    @Test
+    void aModNamedLikeUsOrLikeAnotherShowsItsIdToo() {
+        named("Evil:Us", " controlCORE ");
+        named("Evil:Copy", "eclipse");
+        named("Evil:Blank", " ");
+        named("Evil:Fine", "Fine");
+        for (String id : List.of("Evil:Us", "Evil:Copy", "Evil:Blank", "Evil:Fine", ECLIPSE)) {
+            ok(record(id, Optional.empty(), id, false));
+        }
+
+        assertThat(modEntries(history()))
+                .extracting(HistoryApi.Change::who)
+                .containsExactly(
+                        "Eclipse (OFATech:Eclipse)",
+                        "Fine",
+                        "Evil:Blank",
+                        "eclipse (Evil:Copy)",
+                        "controlCORE (Evil:Us)");
+    }
+
+    @Test
+    void aTextKeyOfOursIsRefused() {
+        Text ours = Text.key("ControlCore.history.cleared_all", "x");
+
+        assertThat(code(history().record(ECLIPSE, Optional.empty(), "a", ours, "", "", false)))
+                .isEqualTo("History.BadEntry");
+    }
+
+    @Test
+    void refusedCallsCountTowardsTheMinute() {
+        for (int i = 0; i < 30; i++) {
+            assertThat(code(record(ECLIPSE, Optional.empty(), "a\nb", false))).isEqualTo("History.BadEntry");
+        }
+
+        assertThat(code(record(ECLIPSE, Optional.empty(), "a", false))).isEqualTo("History.TooMany");
+    }
+
+    @Test
+    void aModRecordsTwoThousandADayAndTheLogSaysSoOnce() {
+        for (int i = 0; i < 2000; i++) {
+            record(i);
+        }
+
+        for (int i = 0; i < 2; i++) {
+            platform.clock.now = platform.clock.now.plusSeconds(3);
+            assertThat(code(record(ECLIPSE, Optional.empty(), "over", false))).isEqualTo("History.TooMany");
+        }
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains(ECLIPSE))
+                .hasSize(1);
+        platform.clock.now = platform.clock.now.plus(Duration.ofDays(1));
+        ok(record(ECLIPSE, Optional.empty(), "next day", false));
+    }
+
+    @Test
+    void theEntryAndTheClearingReadInThreeLanguages() {
+        ok(record(ECLIPSE, Optional.of(bob), "a", false));
+        List<String> who = new ArrayList<>();
+        for (String language : List.of("en-US", "es-ES", "pt-BR")) {
+            platform.players.languages.put(bob.id(), language);
+            who.add(modEntries(history().actingFor(bob.id())).get(0).who());
+        }
+
+        assertThat(who).containsExactly("Eclipse, for Bob", "Eclipse, para Bob", "Eclipse, para Bob");
+        platform.players.languages.put(admin.id(), "es-ES");
+        assertThat(history().actingFor(admin.id()).clearAll().value()).endsWith("1 de ellos los anotaron mods.");
+    }
+
+    private void named(String id, String name) {
+        ModInfo added = platform.modCatalog.add(id, false);
+        platform.modCatalog.mods.set(
+                platform.modCatalog.mods.indexOf(added),
+                new ModInfo(
+                        id,
+                        name,
+                        added.group(),
+                        added.version(),
+                        "",
+                        added.authors(),
+                        "",
+                        added.kind(),
+                        added.state(),
+                        false,
+                        true,
+                        Optional.empty(),
+                        List.of(),
+                        "",
+                        true));
     }
 
     @Test
@@ -181,7 +281,8 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
         ok(record(ECLIPSE, Optional.empty(), "a", false));
         run("cc-set", admin, Map.of("id", "controlcore:teleport-wait", "value", "0"));
 
-        assertThat(history().clearAll().value()).contains("2").contains("1 of them");
+        assertThat(history().clearAll().value())
+                .contains("Deleted the whole change history (2 change(s)). 1 of them were recorded by mods.");
     }
 
     @Test
@@ -203,9 +304,10 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     @Test
     void aListenerThatRecordsFromAnotherThreadIsStoppedByTheLimit() {
         List<String> answers = new ArrayList<>();
+        var heardTimes = new AtomicInteger();
         ControlCoreApi.get().events().subscribe(ChangeRecorded.class, event -> {
             // Stops by itself, so a missing limit fails on the count instead of hanging.
-            if (answers.size() >= 100) {
+            if (heardTimes.incrementAndGet() > 100) {
                 return;
             }
             Thread thread = new Thread(() -> answers.add(code(record(ECLIPSE, Optional.empty(), "again", false))));

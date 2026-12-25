@@ -111,9 +111,16 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     public final Set<PlayerId> stuck = new HashSet<>();
 
     public final List<Runnable> late = new ArrayList<>();
+    /** Players whose world is closing and throws on every task, and those where only the move is refused. */
+    public final Set<PlayerId> closing = new HashSet<>();
+
+    public final Set<PlayerId> refusesMoves = new HashSet<>();
 
     @Override
     public CompletableFuture<Optional<Stance>> stance(PlayerId player) {
+        if (closing.contains(player)) {
+            throw new IllegalStateException("World thread is not accepting tasks");
+        }
         if (stuck.contains(player)) {
             CompletableFuture<Optional<Stance>> answer = new CompletableFuture<>();
             late.add(() -> answer.complete(now(player)));
@@ -132,6 +139,9 @@ public final class FakePlayerAdmin implements PlayerAdmin {
 
     @Override
     public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot) {
+        if (refusesMoves.contains(player)) {
+            throw new IllegalStateException("World thread is not accepting tasks");
+        }
         moved.add(Map.entry(player, spot));
         return CompletableFuture.completedFuture(true);
     }

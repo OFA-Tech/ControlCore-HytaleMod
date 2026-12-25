@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +38,7 @@ import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
+import net.ofatech.controlcore.domain.model.text.Names;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
@@ -415,8 +417,24 @@ public final class HistoryEditor {
 
     /** Always the mod first, so its entry never reads as a player's own change or one of ours. */
     private static String recorder(ModEntry entry, Actor actor, Map<String, String> names, Translator tr) {
-        String mod = names.getOrDefault(entry.modId().toLowerCase(Locale.ROOT), entry.modId());
+        String id = entry.modId();
+        String mod = shownName(id, names.getOrDefault(id.toLowerCase(Locale.ROOT), id), names.values());
         return actor.player().isEmpty() ? mod : tr.t("controlcore.history.mod_for", "mod", mod, "player", actor.name());
+    }
+
+    /** A name that could be read as ours or another mod's gets the id beside it. */
+    private static String shownName(String id, String name, Collection<String> all) {
+        String shown = name.strip();
+        if (name.equals(id) || shown.isEmpty() || !Names.plain(shown)) {
+            return id;
+        }
+        boolean mistakable = shown.equalsIgnoreCase("ControlCore")
+                || shown.contains(":")
+                || all.stream()
+                                .filter(other -> other.strip().equalsIgnoreCase(shown))
+                                .count()
+                        > 1;
+        return mistakable ? shown + " (" + id + ")" : shown;
     }
 
     public String who(Actor actor, Translator tr) {

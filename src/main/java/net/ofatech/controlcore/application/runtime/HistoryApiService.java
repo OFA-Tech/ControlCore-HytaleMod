@@ -99,20 +99,20 @@ public final class HistoryApiService implements HistoryApi {
             String after,
             boolean adminOnly) {
         Objects.requireNonNull(player, "player");
+        // Cheap checks and the limits first; the list of all mods is only built for an entry that will be kept.
+        if (!installed(modId)) {
+            return unknownMod();
+        }
+        Optional<Error> refused = history.admit(modId);
+        if (refused.isPresent()) {
+            return Result.failure(refused.get());
+        }
         if (!actor.self(player)) {
             return Result.failure(Error.forbidden(
                     "History.Forbidden",
                     Text.key(
                             "controlcore.errors.history.record_forbidden",
                             "A player's entry can only name that player.")));
-        }
-        Optional<String> mod = running(modId);
-        if (mod.isEmpty()) {
-            return Result.failure(Error.validation(
-                    "History.UnknownMod",
-                    Text.key(
-                            "controlcore.errors.history.unknown_mod",
-                            "Only a mod that is installed and running can record.")));
         }
         String old = before == null ? "" : before;
         String now = after == null ? "" : after;
@@ -123,23 +123,34 @@ public final class HistoryApiService implements HistoryApi {
                             "controlcore.errors.history.bad_entry",
                             "That entry is too long or holds characters that can't be shown.")));
         }
+        Optional<String> mod = mods.mods().stream()
+                .map(ModInfo::id)
+                .filter(id -> id.equalsIgnoreCase(modId))
+                .findFirst();
+        if (mod.isEmpty()) {
+            return unknownMod();
+        }
         ChangeRecord.Actor by = actor.who()
                 .or(() -> player)
                 .map(id -> ChangeRecord.Actor.player(id, directory.nameOf(id)))
                 .orElse(ChangeRecord.Actor.MOD);
-        return history.recordFromMod(by, target, old, now, new ModEntry(mod.get(), what, adminOnly));
+        return Result.success(history.recordFromMod(by, target, old, now, new ModEntry(mod.get(), what, adminOnly)));
     }
 
-    /** The mod's id as the server writes it. No mod may record under our name. */
-    private Optional<String> running(String modId) {
-        if (modId == null || modId.length() > 64 || mods.running(modId).isEmpty()) {
-            return Optional.empty();
-        }
-        return mods.mods().stream()
-                .map(ModInfo::id)
-                .filter(id -> id.equalsIgnoreCase(modId))
-                .filter(id -> !id.substring(id.indexOf(':') + 1).equalsIgnoreCase("controlcore"))
-                .findFirst();
+    /** No mod may record under our name. */
+    private boolean installed(String modId) {
+        return modId != null
+                && modId.length() <= 64
+                && !modId.substring(modId.indexOf(':') + 1).equalsIgnoreCase("controlcore")
+                && mods.running(modId).isPresent();
+    }
+
+    private static Result<Long> unknownMod() {
+        return Result.failure(Error.validation(
+                "History.UnknownMod",
+                Text.key(
+                        "controlcore.errors.history.unknown_mod",
+                        "Only a mod that is installed and running can record.")));
     }
 
     private static boolean fits(String value, int most) {
@@ -151,6 +162,8 @@ public final class HistoryApiService implements HistoryApi {
                 && !what.fallback().isBlank()
                 && fits(what.fallback(), 200)
                 && fits(what.key().orElse(""), 200)
+                // Our own texts would let a mod speak as ControlCore.
+                && !what.key().orElse("").toLowerCase(Locale.ROOT).startsWith("controlcore.")
                 && what.params().size() <= 8
                 && what.params().entrySet().stream()
                         .allMatch(param -> fits(param.getKey(), 100) && fits(param.getValue(), 100));

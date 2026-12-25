@@ -70,8 +70,9 @@ public interface HistoryApi {
      * cannot be rolled back. {@code before} may equal {@code after}.
      *
      * <p>Limits: the mod must be installed and running; {@code target} at most 100 characters; {@code before},
-     * {@code after}, the text and its key at most 200; at most 8 text parameters of 100; no control, line break or text
-     * direction characters. Each mod may record 30 entries a minute and keeps its newest 200, all mods together 1000.
+     * {@code after}, the text and its key at most 200, and the key not one of {@code controlcore.}; at most 8 text
+     * parameters of 100; no control, line break or text direction characters. A mod may make 30 calls a minute and
+     * record 2000 entries a day; its newest 200 are listed, and 1000 of all mods together. The id is taken on trust.
      *
      * @param modId the recording mod, as {@code Group:Name}
      * @param player the player who did it, if one did; through {@link #actingFor} it is always that player

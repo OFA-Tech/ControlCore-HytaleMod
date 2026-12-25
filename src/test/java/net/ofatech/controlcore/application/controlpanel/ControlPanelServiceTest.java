@@ -116,7 +116,7 @@ class ControlPanelServiceTest {
         var serverConfig = new ServerConfigEditor(
                 server, Worlds.NONE, bus, bus, new net.ofatech.controlcore.fakes.FakeServerBackups(), log);
         var mods = new ModsEditor(catalog, registry, keyRegistry, modNames, policy, log, ChangeRecorder.NONE);
-        var changes = new ChangeHistory(new FakeChangeLogStore(), new FakeClock(), bus);
+        var changes = new ChangeHistory(new FakeChangeLogStore(), new FakeClock(), bus, log);
         var bans = new BansService(
                 Bans.NONE,
                 changes,
