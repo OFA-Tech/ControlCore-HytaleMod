@@ -358,6 +358,20 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void healthSaysSoWhenACheckFailsWhileItRuns() throws IOException {
+        ControlCoreApi.get().settingsCheck().check().join();
+        write("SettingValues.json", "{\"gonemod:speed\": 1}");
+
+        platform.modCatalog.listError = new OutOfMemoryError("no memory");
+        var failed = ControlCoreApi.get().settingsCheck().check();
+
+        assertThat(failed).isCompletedExceptionally();
+        // Health lists the mods too.
+        platform.modCatalog.listError = null;
+        assertThat(health()).contains("The last check failed").doesNotContain("No unknown keys");
+    }
+
+    @Test
     void theAnswerNamesTheFilesThatAreChecked() throws IOException {
         assertThat(check()).contains("Settings.json", "SettingValues.json", "SettingPermissions.json");
         write("SettingValues.json", "{\"controlcore:nothing-like-it\": 1}");

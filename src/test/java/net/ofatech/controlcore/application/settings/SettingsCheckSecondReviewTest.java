@@ -83,8 +83,10 @@ class SettingsCheckSecondReviewTest {
         Files.writeString(directory.resolve("SettingValues.json"), "{\"gonemod:a\": 1}");
 
         assertThat(check(List::of).check().issues())
-                .extracting(SettingsCheck.Issue::file)
-                .containsExactlyInAnyOrder(SettingsFiles.File.VALUES, SettingsFiles.File.SETTINGS);
+                .extracting(SettingsCheck.Issue::file, SettingsCheck.Issue::expected)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.api.Assertions.tuple(SettingsFiles.File.VALUES, "failed"),
+                        org.assertj.core.api.Assertions.tuple(SettingsFiles.File.SETTINGS, ""));
     }
 
     @Test

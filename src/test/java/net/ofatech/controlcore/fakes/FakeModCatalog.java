@@ -41,10 +41,14 @@ public final class FakeModCatalog implements ModCatalog {
 
     public int listed;
     public RuntimeException listThrows;
+    public java.lang.Error listError;
 
     @Override
     public List<ModInfo> mods() {
         listed++;
+        if (listError != null) {
+            throw listError;
+        }
         if (listThrows != null) {
             throw listThrows;
         }
