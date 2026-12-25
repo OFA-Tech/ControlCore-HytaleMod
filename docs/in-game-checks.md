@@ -21,6 +21,15 @@ One sitting on a server with no other mods. Admin rights are taken away from you
 
 | # | Since | Check in game | If it is wrong |
 |---|---|---|---|
+| 85 | 0.22.0 | Keep items. Be in Adventure (Creative never loses items) with a few stacks of stone and a tool, and note the amounts and the tool's durability. On your own Details page set **When this player dies** to **Keep items**, press **Save**, then die. Must see: Every stack and the durability are as before, and nothing lies where you died | `DeathRuleSystem` in `HytaleDeathGate` |
+| 86 | 0.22.0 | Drop everything: the same, with **Drop everything**. Must see: Everything that can drop is gone from your inventory and lies where you died. Gear wear is whatever the game does in that world | `DeathRuleSystem` in `HytaleDeathGate` |
+| 87 | 0.22.0 | Custom: the same, with **Custom**, items lost 30 and gear wear 40, and a stack of 100 and a single item among your things. Must see: About 30 of the 100 are lost, the single item is lost too (above 0, every stack that can drop loses at least 1), and the tool loses 40% durability | `DeathRuleSystem` in `HytaleDeathGate` |
+| 88 | 0.22.0 | Server level. Set your own rule to **Default** and the world's to **Default**. In Server Configs, config.json view, **On death**, set the server rule to **Keep items**, then die in an ordinary world. Must see: Nothing is lost, and your Details page says **Now: Keep items (server rule; places that keep items still do)** | `PlayerDeathRules.configured`, `DeathRules.resolve` |
+| 89 | 0.22.0 | World over server. Leave the server on **Keep items** and set this world's rule (Worlds, **On death**) to **Drop everything**, then die. Then die in another world that has no rule of its own. Must see: Everything drops in the first world and nothing is lost in the other. Details names the world's rule in the first | `PlayerDeathRules.configured`, `DeathRules.resolve` |
+| 90 | 0.22.0 | Player over world, and **Default** passing on. In that first world set your own rule to **Keep items** and die. Set it back to **Default** and die. Then set the world and the server to **Default** too and die. Must see: First nothing is lost (your rule), then everything drops (the world's), then the game's own penalty applies and Details says **Now: the game's own rule for the place** | `DeathRules.resolve` |
+
+| # | Since | Check in game | If it is wrong |
+|---|---|---|---|
 | 65 | 0.27.0 | Turn on slowdown protection, set `/world tps` high enough that the server cannot keep up: after a minute the view distance drops for players online, without a restart, and `config.json` still has your value | `HytaleLoadControl.setViewDistance` |
 | 66 | 0.27.0 | With "also stop creature spawning" on, no creatures, camps or bosses appear while lowered, and all come back after | `HytaleLoadControl.setSpawning` |
 | 69 | 0.27.0 | While lowered, the Health page shows Slowdown protection with its buttons on the rows, Restore now asks for a second press, and the view distance row in the server config says what it is normally | `HealthTab`, `ServerConfigEditor.note` |
