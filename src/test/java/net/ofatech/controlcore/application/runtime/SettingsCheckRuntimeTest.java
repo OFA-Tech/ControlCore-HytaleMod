@@ -190,6 +190,20 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         assertThat(api.actingFor(bob.id()).check().join().isFailure()).isTrue();
     }
 
+    @Test
+    void healthDoesNotCutOffAPermissionWarning() throws IOException {
+        write("SettingPermissions.json", "{\"setting:controlcore:teleport-wait\": {\"veiw\": \"a.b\"}}");
+        platform.scheduler.runAll();
+
+        List<String> values = ControlCoreApi.get().health().sections().stream()
+                .flatMap(section -> section.lines().stream())
+                .map(line -> line.value())
+                .toList();
+        // The page shows at most 150 characters of a value.
+        assertThat(values).allSatisfy(value -> assertThat(value).hasSizeLessThanOrEqualTo(150));
+        assertThat(values).anySatisfy(value -> assertThat(value).contains("less protected"));
+    }
+
     private String health() {
         return ControlCoreApi.get().health().sections().stream()
                 .flatMap(section -> section.lines().stream())

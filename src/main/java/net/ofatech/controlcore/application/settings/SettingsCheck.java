@@ -125,15 +125,27 @@ public final class SettingsCheck implements FeatureModule {
                 AGAIN,
                 tr.t("controlcore.settings_check.again")));
         if (found != null && !found.isEmpty()) {
-            describe(found, tr).forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
+            // A line per sentence: the page cuts long values.
+            describe(found, tr, false).forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
         }
         return new DiagnosticsView.Section(tr.t("controlcore.settings_check.title"), lines);
     }
 
     /** At most {@value #MOST_LINES} findings, then how many more, and how to edit the files. */
     public List<String> describe(List<Issue> issues, Translator tr) {
+        return describe(issues, tr, true);
+    }
+
+    private List<String> describe(List<Issue> issues, Translator tr, boolean joined) {
         List<String> lines = new ArrayList<>();
-        issues.stream().limit(MOST_LINES).forEach(issue -> lines.add(line(issue, tr)));
+        issues.stream().limit(MOST_LINES).forEach(issue -> {
+            List<String> sentences = sentences(issue, tr);
+            if (joined) {
+                lines.add(String.join(" ", sentences));
+            } else {
+                lines.addAll(sentences);
+            }
+        });
         if (issues.size() > MOST_LINES) {
             lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(issues.size() - MOST_LINES)));
         }
@@ -141,36 +153,47 @@ public final class SettingsCheck implements FeatureModule {
         return lines;
     }
 
-    private String line(Issue issue, Translator tr) {
+    private List<String> sentences(Issue issue, Translator tr) {
         String file = issue.file().fileName();
         String at = Integer.toString(issue.line());
         boolean rule = issue.file() == SettingsFiles.File.PERMISSIONS;
         if (!issue.unknownKey()) {
-            return rule
-                    ? tr.t("controlcore.settings_check.rule", "file", file, "line", at, "key", issue.key())
-                    : tr.t(
-                            "controlcore.settings_check.wrong",
-                            "file",
-                            file,
-                            "line",
-                            at,
-                            "key",
-                            issue.key(),
-                            "expected",
-                            issue.expected());
+            return List.of(
+                    rule
+                            ? tr.t("controlcore.settings_check.rule", "file", file, "line", at, "key", issue.key())
+                            : tr.t(
+                                    "controlcore.settings_check.wrong",
+                                    "file",
+                                    file,
+                                    "line",
+                                    at,
+                                    "key",
+                                    issue.key(),
+                                    "expected",
+                                    issue.expected()));
         }
         String mod = settings.modName(issue.namespace()).fallbackText();
-        String text = issue.key().isEmpty()
-                ? tr.t("controlcore.settings_check.unnamed", "file", file, "line", at)
-                : tr.t("controlcore.settings_check.unknown", "file", file, "line", at, "key", issue.key(), "mod", mod);
-        if (issue.suggestion().isPresent()) {
-            text += " "
-                    + tr.t(
-                            "controlcore.settings_check.suggest",
-                            "suggestion",
-                            issue.suggestion().get());
+        List<String> sentences = new ArrayList<>();
+        sentences.add(
+                issue.key().isEmpty()
+                        ? tr.t("controlcore.settings_check.unnamed", "file", file, "line", at)
+                        : tr.t(
+                                "controlcore.settings_check.unknown",
+                                "file",
+                                file,
+                                "line",
+                                at,
+                                "key",
+                                issue.key(),
+                                "mod",
+                                mod));
+        issue.suggestion()
+                .ifPresent(suggestion ->
+                        sentences.add(tr.t("controlcore.settings_check.suggest", "suggestion", suggestion)));
+        if (rule) {
+            sentences.add(tr.t("controlcore.settings_check.protection"));
         }
-        return rule ? text + " " + tr.t("controlcore.settings_check.protection") : text;
+        return sentences;
     }
 
     private void checkPermissions(List<Issue> issues) {
