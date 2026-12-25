@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -90,7 +91,7 @@ public final class HytaleChatGate implements ChatGate {
         try {
             event.setTargets(keeping(targets, target -> hearing.test(PlayerId.of(target.getUuid()), sender), log));
         } catch (RuntimeException e) {
-            log.error("Could not hide a chat message from players who ignore its sender", e);
+            log.error("Could not hide a chat message from players who ignore its sender", Failures.withoutText(e));
         }
     }
 
@@ -102,7 +103,7 @@ public final class HytaleChatGate implements ChatGate {
                     return false;
                 }
             } catch (RuntimeException e) {
-                log.error("A chat check failed", e);
+                log.error("A chat check failed", Failures.withoutText(e));
             }
         }
         return true;
@@ -113,7 +114,7 @@ public final class HytaleChatGate implements ChatGate {
             try {
                 observer.sent(sender, name, text);
             } catch (RuntimeException e) {
-                log.error("Could not keep a chat message", e);
+                log.error("Could not keep a chat message", Failures.withoutText(e));
             }
         }
     }
@@ -125,7 +126,9 @@ public final class HytaleChatGate implements ChatGate {
                     try {
                         return hears.test(listener);
                     } catch (RuntimeException e) {
-                        log.error("Could not hide a chat message from a player who may ignore its sender", e);
+                        log.error(
+                                "Could not hide a chat message from a player who may ignore its sender",
+                                Failures.withoutText(e));
                         return true;
                     }
                 })

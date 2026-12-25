@@ -79,7 +79,7 @@ class RepeatedFailureTest {
     }
 
     @Test
-    void twoErrorsOfOneClassFromTwoPlacesDoNotHideEachOther() {
+    void oneClassThrownFromTwoLinesIsLoggedInFullForEach() {
         failures.log(log, "Broken", new java.io.IOException("disk full"));
         failures.log(log, "Broken", new java.io.IOException("access denied"));
 

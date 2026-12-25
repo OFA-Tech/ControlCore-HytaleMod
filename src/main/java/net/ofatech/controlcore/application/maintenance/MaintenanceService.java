@@ -346,8 +346,25 @@ public final class MaintenanceService {
 
     private synchronized void restoreOnStartLocked() {
         MaintenanceState now = state();
-        if (!now.on() && now.savedMotd().isPresent()) {
+        if (now.savedMotd().isEmpty()) {
+            return;
+        }
+        if (!now.on()) {
             restoreMotd(now);
+        } else if (!now.motd().isEmpty()) {
+            setMotdNeverSet(now);
+        }
+    }
+
+    /** The run that turned maintenance on can end before its MOTD was set. */
+    private void setMotdNeverSet(MaintenanceState now) {
+        Result<SettingSnapshot> current = serverConfig.read(MOTD, Optional.empty());
+        if (current.isFailure()) {
+            log.warn("Could not check the maintenance MOTD: " + current.error().code());
+        } else if (current.value().value().equals(now.savedMotd().get())) {
+            writeMotd(now.motd(), ChangeContext.current());
+        } else if (!current.value().value().equals(now.motd())) {
+            log.info("The maintenance MOTD is not set: the server's MOTD was changed meanwhile and stays");
         }
     }
 
@@ -401,7 +418,10 @@ public final class MaintenanceService {
             found.add(tr.t("controlcore.saves.not_saved_yet"));
         }
         if (motdFailed) {
-            found.add(tr.t("controlcore.maintenance.motd_failed"));
+            found.add(tr.t(
+                    state().on()
+                            ? "controlcore.maintenance.motd_failed"
+                            : "controlcore.maintenance.motd_not_put_back"));
         }
         return found;
     }

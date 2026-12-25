@@ -1303,6 +1303,7 @@ maintenance.turned_off = Modo manutenção desligado. Todos podem entrar de novo
 maintenance.timer = Timer da manutenção
 saves.not_saved_yet = Ainda não foi salvo, tentando de novo.
 maintenance.motd_failed = Não foi possível definir o MOTD.
+maintenance.motd_not_put_back = Não foi possível restaurar o MOTD anterior.
 maintenance.label = Manutenção
 maintenance.status_off = Modo manutenção: desligado. Ligar desconecta quem não pode entrar durante a manutenção.
 maintenance.status_on = Manutenção ligada desde {time} - {kept} jogadores ficaram.

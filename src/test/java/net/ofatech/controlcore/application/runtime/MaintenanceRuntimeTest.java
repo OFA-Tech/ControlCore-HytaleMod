@@ -462,8 +462,8 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
         assertThat(statusFor(guest))
                 .contains("on")
                 .doesNotContain("Not saved yet")
-                .doesNotContain("MOTD could not be set");
-        assertThat(statusFor(admin)).contains("Not saved yet").contains("MOTD could not be set");
+                .doesNotContain("MOTD could not be put back");
+        assertThat(statusFor(admin)).contains("Not saved yet").contains("MOTD could not be put back");
         assertThat(platform.commands
                         .runAsConsole("cc-maintenance", Map.of("state", "status"))
                         .value()
@@ -504,7 +504,7 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
 
         assertThat(motd()).isEqualTo("Welcome");
         assertThat(platform.maintenance.state.savedMotd()).isEmpty();
-        assertThat(health()).doesNotContain("MOTD could not be set");
+        assertThat(health()).doesNotContain("MOTD could not be put back");
     }
 
     @Test
@@ -519,6 +519,16 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
         platform.scheduler.runAll();
 
         assertThat(motd()).isEqualTo("Theirs");
-        assertThat(health()).doesNotContain("MOTD could not be set");
+        assertThat(health()).doesNotContain("MOTD could not be put back");
+    }
+
+    @Test
+    void anOldMotdThatCannotBePutBackIsNotCalledOneThatCouldNotBeSet() {
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+        platform.serverConfig.failWrites = true;
+
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(statusFor(admin)).contains("MOTD could not be put back").doesNotContain("could not be set");
     }
 }
