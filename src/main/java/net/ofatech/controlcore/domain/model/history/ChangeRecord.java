@@ -33,7 +33,6 @@ public record ChangeRecord(
         BACKUP,
         SAVE,
         SHORTCUT,
-        MATERIAL,
         CLAIM,
         FREQUENCY,
         SLOWDOWN,

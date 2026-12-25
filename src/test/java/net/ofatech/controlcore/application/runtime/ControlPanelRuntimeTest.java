@@ -98,8 +98,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         ControlPanelTab.PLAYER_PREFS,
                         ControlPanelTab.KEYMAPS,
                         ControlPanelTab.MODS,
-                        ControlPanelTab.MOD_HUB,
-                        ControlPanelTab.MATERIALS);
+                        ControlPanelTab.MOD_HUB);
 
         pressPanelKey(helper);
         assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);

@@ -31,8 +31,7 @@ public final class HubMenu {
             ControlPanelTab.PERMISSIONS,
             ControlPanelTab.HISTORY,
             ControlPanelTab.HEALTH,
-            ControlPanelTab.AUTOMATION,
-            ControlPanelTab.MATERIALS);
+            ControlPanelTab.AUTOMATION);
 
     private enum Group {
         YOU("You"),
@@ -77,7 +76,7 @@ public final class HubMenu {
                                 || content.announcements().isPresent());
             case PLAYER_PREFS -> request.includePlayerPreferences();
             case KEYMAPS -> request.includeRegisteredActions();
-            case HOME, LAND, PEOPLE, MODS, MOD_HUB, MATERIALS -> true;
+            case HOME, LAND, PEOPLE, MODS, MOD_HUB -> true;
         };
     }
 
@@ -142,7 +141,7 @@ public final class HubMenu {
         return tab(entry.id())
                 .map(tab -> switch (tab) {
                     case HOME, LAND, PEOPLE, PLAYER_PREFS, KEYMAPS -> Group.YOU;
-                    case MODS, MOD_HUB, MATERIALS -> Group.MODS;
+                    case MODS, MOD_HUB -> Group.MODS;
                     case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION ->
                         Group.SERVER;
                 })

@@ -264,7 +264,6 @@ public final class ControlPanelService implements ControlPanelApi {
         Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
                 .flatMap(page -> {
                     if (page == ControlPanelTab.HOME
-                            || page == ControlPanelTab.MATERIALS
                             || page == ControlPanelTab.LAND
                             || page == ControlPanelTab.PEOPLE) {
                         content.hub().open(HubMenu.id(page));

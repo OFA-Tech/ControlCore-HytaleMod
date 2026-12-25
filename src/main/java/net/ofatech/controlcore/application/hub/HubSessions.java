@@ -7,7 +7,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
-import net.ofatech.controlcore.application.materials.MaterialService;
 import net.ofatech.controlcore.application.players.MessageService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
@@ -34,7 +33,6 @@ public final class HubSessions {
     private final HubPages pages;
     private final HomePage home;
     private final ProfileFactsService profiles;
-    private final MaterialService materials;
     private final ClaimDesk desk;
     private final FrequencyService frequencies;
     private final MessageService messages;
@@ -48,7 +46,6 @@ public final class HubSessions {
             HubPages pages,
             HomePage home,
             ProfileFactsService profiles,
-            MaterialService materials,
             ClaimDesk desk,
             FrequencyService frequencies,
             MessageService messages,
@@ -59,7 +56,6 @@ public final class HubSessions {
         this.players = players;
         this.desk = desk;
         this.frequencies = frequencies;
-        this.materials = materials;
         this.profiles = profiles;
         this.home = home;
         this.pages = pages;
@@ -82,7 +78,6 @@ public final class HubSessions {
                 pages,
                 home,
                 profiles,
-                new MaterialsPage(player, materials, tr),
                 new LandPage(player, desk, frequencies, tr),
                 new PeoplePage(player, messages, teleports, players, tr),
                 mayOpen,

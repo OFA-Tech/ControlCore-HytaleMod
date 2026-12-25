@@ -9,7 +9,7 @@
 
 **Tech Stack:** Java 25, Gson 2.14.0 (from Hytale), JUnit 5, AssertJ, Gradle.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-mod-links-and-materials-design.md`, build order steps 2 to 4.
+**Spec:** `docs/superpowers/specs/2026-12-23-mod-links-design.md`, build order steps 2 to 4.
 
 **Execution:** native, in one session, in the worktree `../ControlCore-HytaleMod-0.23` on `feature/0.23.0-saves-and-links`.
 

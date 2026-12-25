@@ -14,7 +14,7 @@ decides what is shown and what a click may do, and one Hytale class draws it.
 
 **Spec:** `docs/superpowers/specs/2026-12-23-shared-hub-design.md`
 
-**Needs first:** ControlCore 0.23.0 (`docs/superpowers/specs/2026-12-23-mod-links-and-materials-design.md`): `AddonTable`,
+**Needs first:** ControlCore 0.23.0 (`docs/superpowers/specs/2026-12-23-mod-links-design.md`): `AddonTable`,
 `SavesApi` and `events().publish`.
 
 ## Global Constraints

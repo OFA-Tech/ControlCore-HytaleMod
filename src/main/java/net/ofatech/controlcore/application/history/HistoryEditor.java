@@ -19,7 +19,6 @@ import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.hub.ShortcutService;
 import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
-import net.ofatech.controlcore.application.materials.MaterialService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.players.PlayerHistory;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
@@ -68,7 +67,6 @@ public final class HistoryEditor {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final ShortcutService shortcuts;
-    private final MaterialService materials;
     private final ClaimService claims;
     private final FrequencyService frequencies;
 
@@ -88,13 +86,11 @@ public final class HistoryEditor {
             AnnouncementService announcements,
             BackupService backups,
             ShortcutService shortcuts,
-            MaterialService materials,
             ClaimService claims,
             FrequencyService frequencies) {
         this.claims = claims;
         this.frequencies = frequencies;
         this.shortcuts = shortcuts;
-        this.materials = materials;
         this.history = history;
         this.settings = settings;
         this.serverConfig = serverConfig;
@@ -364,7 +360,6 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.rollback(record.target(), old, who);
             case BACKUP -> backups.rollback(record.target(), old, record.newValue(), who);
             case SHORTCUT -> shortcuts.rollback(old, record.newValue(), who);
-            case MATERIAL -> materials.rollback(record.target(), old, who);
             case MOD_ACTION ->
                 Result.failure(Error.conflict(
                         "History.NoRollback",
@@ -487,7 +482,6 @@ public final class HistoryEditor {
             case BACKUP -> backups.what(target, tr);
             case SAVE -> tr.t("controlcore.history.what.save_copy", "id", target);
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
-            case MATERIAL -> materials.what(target, tr);
             case CLAIM -> claims.what(target, tr);
             case MOD_ACTION -> target;
             case FREQUENCY -> frequencies.what(target, tr);
@@ -536,7 +530,6 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.shown(target, value, tr);
             case BACKUP -> backups.shown(value, tr);
             case SHORTCUT -> shortcuts.shown(value, tr);
-            case MATERIAL -> materials.shown(target, value, tr);
             case CLAIM -> claims.shown(target, value, tr);
             case FREQUENCY -> frequencies.shown(value, tr);
             case SLOWDOWN ->

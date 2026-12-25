@@ -124,7 +124,7 @@ tasks.named<Jar>("jar") {
     archiveVersion.set(prop("version"))
 }
 
-// The MIT license asks for its text in every copy, and so do the sources in NOTICE.
+// The MIT license asks for its text in every copy.
 tasks.withType<Jar>().configureEach {
     from(listOf("LICENSE", "NOTICE")) { into("META-INF") }
 }

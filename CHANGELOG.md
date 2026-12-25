@@ -14,7 +14,6 @@ API 2.13.0, additions only.
 
 ### Fixed
 
-- Machines and other mods can no longer break blocks a hand can't, such as portals.
 - A key press that cannot be read no longer puts what was typed into the server log.
 - Snapshots made at the same moment are listed by name, the same on every system.
 
@@ -35,8 +34,7 @@ API 2.11.0, additions only.
   The server log keeps commands, so whoever runs the server can read messages sent by command.
 - On the Land page: a name field for "Claim this chunk" (as `/cc-claim --name`, also to say which claim to grow), a search
   field for everybody's own claims, the public frequencies of other players to read, and for admins a player and a number
-  field to set a claim limit by name, also for a player with no claim. Materials is in the menu for everybody, under Mods,
-  with its list, search and cards but without the controls that change anything.
+  field to set a claim limit by name, also for a player with no claim.
 - Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash. Admins are told of each step, see it in History and on Health, and can restore or pause there or with `/cc-slowdown`, `/cc-slowdown-restore` and `/cc-slowdown-pause`; mods use `slowdown()`.
 
 - On the Players page, a ban or mute can take any length the command takes (a typed field beside the length list).
@@ -46,6 +44,7 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- Machines and other mods can no longer break blocks a hand can't, such as portals.
 - Somebody who holds only one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute` or `.freeze` can open
   the panel and use that action on the Players page, which no longer offers Details and Recent chat without the
   `players` node.
@@ -110,24 +109,6 @@ API 2.10.0, additions only.
   `/cc-claim` and its neighbours. Admins see every claim, move one to another owner, set limits and can switch player
   claims off. Before an admin takes something from another player (land, trust, the name, who may use it, the claim itself
   or part of the limit), the file is copied to `claims.json.before-admin-<time>`; the newest 10 copies are kept.
-
-## Unreleased: 0.25.0
-
-API 2.9.0, additions only.
-
-### Added
-
-- **One list of materials for all mods** (`materials()`): the 118 elements, water, lava, bronze and Hytale's four fantasy
-  metals, which mods can add to. Mods and admins can change a value, such as the density. A value nobody knows is empty,
-  never 0. Changes made for this server are kept in `materials.json` and are in History.
-- **Any mod's iron bar is an iron bar** (`materials().addItem`, `preferredItem`): mods say which material an item or a liquid
-  is, and admins choose which item machines make. Hytale's bars, plain ores, water and lava are linked already.
-- The elements come with atomic weight, density, melting point and boiling point, as far as they are known, from a public
-  source named in `NOTICE`, which is now in the jar.
-- **A Materials page** in the panel, for admins in the menu and for everyone with `/cc-hub --page=controlcore:materials`:
-  search, read values with their source, and as an admin change them or choose the item machines make. The same with
-  `/cc-materials`, `/cc-material`, `/cc-material-set`, `/cc-material-reset`, `/cc-material-item` and
-  `/cc-material-item-reset`.
 
 ## Unreleased: 0.24.0
 

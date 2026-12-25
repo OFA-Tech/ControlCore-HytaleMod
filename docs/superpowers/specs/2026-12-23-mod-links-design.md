@@ -1,4 +1,4 @@
-# Mod links and save versions (materials later)
+# Mod links and save versions
 
 Date: 2026-12-23, rewritten 2026-12-24 against ControlCore 0.22.2 (API 2.6.0). Status: **approved on 2026-12-24** by the
 lead session, for the owner, with the Health addition below. Save versions, events, clashes and links are
@@ -24,7 +24,6 @@ why something is off or which addon won.
 
 | First version | Later, each with its own design |
 |---|---|
-| Announcing events | Elements and materials (last section) |
 | Links, with the services they offer | Shared interfaces for radiation, build rights and similar |
 | The addon clash rule and list | Admins picking the winner of a clash |
 | Save versions | A Links page in the shared hub |
@@ -335,7 +334,6 @@ All seven were approved as recommended on 2026-12-24.
 
 1. **Release order.** The hub design also claims 0.23.0 and API 2.7.0. Recommendation: links and save versions take them,
    as in the plan's build order, and the hub becomes 0.24.0 and API 2.8.0.
-2. **Materials.** Recommendation: a later stage. None of the first TechnicalCore blocks needs them, and the source for the
    element values is not cleared for shipping yet.
 3. **Clash rule.** Recommendation: priority, then mod id in alphabetical order, with both names shown. Admins picking a
    winner by hand comes later, once real addons clash.
@@ -346,31 +344,3 @@ All seven were approved as recommended on 2026-12-24.
    starts empty and keeps nothing until the right version is installed.
 7. **Copies made before an upgrade.** Recommendation: keep them until an admin deletes them.
 
-## Later stage: elements and materials
-
-Replaced by `2026-12-24-materials-design.md`.
-
-Kept from the first draft so nothing is lost. It gets its own design. It should come before TechnicalCore's item and
-liquid lines and before any recipe that two mods share.
-
-- **Three layers.** Elements: all 118, as data only **[owner, 17]**. Materials: made from elements, such as water, steel
-  and fuels. Forms: the real items, ores and liquids, which exist only when a mod provides them.
-- **Values** come from real scientific sources. One we cannot source is marked unknown, never zero and never invented
-  **[owner, 21]**. Admins can change them in config, and addons can add to them.
-- **Source problem.** The draft used PubChem's table. `research/science/SOURCE-TERMS.md` now says it is not cleared for
-  shipping, because part of it may be under a licence that forbids changes and commercial use. Each value must be
-  sourced again from a cleared source.
-- **Hytale's own** metals and liquids are used as they are. The fantasy metals go in a separate group with no atomic
-  number **[call]**.
-- **Who defines what [call]:** ControlCore, the basics more than one mod needs. TechnicalCore, alloys, refined fuels and
-  waste. MultiversalTale, moon dust and meteorite metal. HelixCore, power crystals and blood.
-- **Same material, different mods.** Machines ask for a material and form, not an item, so any tagged titanium bar works.
-  Hytale's recipes accept an item tag (`MaterialQuantity`, `ItemTag`) **[test]**. The iron bar is not tagged as iron, so
-  our list adds that link and leaves Hytale's files alone. Items players already hold are never converted.
-- **Output [call]:** when several mods provide the same thing, the admin's choice is used, else Hytale's, then ours, then
-  the others by mod id.
-- **Two mods defining one material** follow the clash rule above. This replaces the draft's "the first one stays", which
-  depended on loading order.
-- **Radiation** is the worked example that the links are enough: MultiversalTale and TechnicalCore offer a radiation
-  service, ControlCore's `askAll` collects the answers, and HelixCore applies the total by race. Who applies it when
-  HelixCore is missing is decided in the radiation design.

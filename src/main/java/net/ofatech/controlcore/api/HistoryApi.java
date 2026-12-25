@@ -146,12 +146,6 @@ public interface HistoryApi {
          */
         SHORTCUT,
         /**
-         * A value of a material, set for this server.
-         *
-         * @since API 2.9.0
-         */
-        MATERIAL,
-        /**
          * A land claim, a player's limit, or an admin's right to work in all claims.
          *
          * @since API 2.10.0

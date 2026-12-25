@@ -16,7 +16,6 @@ import net.ofatech.controlcore.domain.ports.config.FrequencyFile;
 import net.ofatech.controlcore.domain.ports.config.KeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
-import net.ofatech.controlcore.domain.ports.config.MaterialFile;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
@@ -36,7 +35,6 @@ import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.EmptyHandInput;
-import net.ofatech.controlcore.domain.ports.game.GameItems;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.game.JoinGate;
@@ -73,7 +71,6 @@ import net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles;
 import net.ofatech.controlcore.infrastructure.persistence.FileReportWriter;
 import net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile;
-import net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonSaveText;
 import net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile;
 import net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText;
@@ -109,7 +106,6 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleKeyCa
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytalePlayerInput;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.input.InboundPacketHooks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.log.HytaleLog;
-import net.ofatech.controlcore.infrastructure.platforms.hytale.materials.HytaleGameItems;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mods.HytaleModCatalog;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mods.HytaleModLookup;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytaleAccessLists;
@@ -159,14 +155,10 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 ShortcutFile.class,
                 new GsonShortcutFile(plugin.getDataDirectory().resolve("shortcuts.json")));
-        binder.bind(
-                MaterialFile.class,
-                new GsonMaterialFile(plugin.getDataDirectory().resolve("materials.json")));
         binder.bind(ClaimFile.class, new GsonClaimFile(plugin.getDataDirectory().resolve("claims.json")));
         binder.bind(
                 FrequencyFile.class,
                 new GsonFrequencyFile(plugin.getDataDirectory().resolve("frequencies.json")));
-        binder.bind(GameItems.class, new HytaleGameItems(plugin.getEventRegistry(), log));
         binder.bind(
                 OwnFiles.class,
                 () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());

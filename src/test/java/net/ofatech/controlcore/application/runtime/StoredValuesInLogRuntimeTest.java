@@ -103,16 +103,6 @@ class StoredValuesInLogRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void aMaterialsFileThatCannotBeUnderstood() throws IOException {
-        write(platform.materialFile, "{\"values\":{\"s3cr3t bad\":{\"x\":1}}}");
-        startUp();
-
-        run("cc-materials", Map.of());
-
-        assertLogged("Could not understand");
-    }
-
-    @Test
     void aSnapshotValueThatCannotBeRestored() {
         startUp();
         platform.snapshots.snapshots.put(
