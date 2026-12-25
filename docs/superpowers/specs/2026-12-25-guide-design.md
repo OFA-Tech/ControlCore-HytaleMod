@@ -1,6 +1,6 @@
 # Guide in the hub, and a reason for a refused teleport
 
-Status: design only, waiting for the lead. Nothing is built. Not part of 0.28.0; it targets the next minor version
+Status: design only. The choices in section 12 are with the owner; nothing is built until his answer. Not part of 0.28.0; it targets the next minor version
 (ControlCore 0.29.0, API 2.13.0, additions only).
 
 ## 1. What exists today
@@ -61,13 +61,25 @@ Guide (chapters) → chapter (entries under group headings) → entry.
 - A locked part is left out, with one line "More to find." at the end of the entry.
 - An entry page has Previous and Next (within the chapter), Back, and Bookmark.
 - A chapter page shows at most 40 entries, then pages.
-- Every page opens at the top. **To check in game before building:** whether Hytale keeps the scroll position when a page
-  is rebuilt, and whether the text field can submit on Enter.
+- Every page opens at the top. **To check in game:** whether Hytale keeps the scroll position when a page is rebuilt,
+  and whether the text field can submit on Enter.
 - **No chapters:** the Guide is not in the side menu; `/cc-guide` answers "No mod has added a guide yet."
 
 **Search:** on submit, 2 or more characters, in the player's language, ignoring case and accents, at most 30 results.
 It looks only at what this player can read now: titles and parts of unlocked entries. Never at a locked title, a locked
 part or a hint.
+
+**Search cost:** a search runs on a click, so it must not translate the content there (500 entries of 40 parts per mod,
+over several mods). ControlCore keeps a prepared, lower-case, accent-free text per language, built away from the world
+threads and dropped when any chapter changes. The player's locks are applied to it at search time, part by part. A search
+that arrives while the text is being built is answered when it is ready. It may be left out only if a measurement at the
+total limit shows it is not needed.
+
+**A page that changes while open:** the page keeps ids, not content. If the entry or chapter was registered again, the
+next redraw shows the new content; if it was removed or locked, the page says "This page is no longer here." with Back.
+
+**The two things only the game can show** (top of page, Enter in the search field) do not block the build. Each sits in
+one small place, the search field also has a button, and each gets a row in the in-game checks.
 
 ## 6. Removed mods and changed content
 
@@ -89,6 +101,10 @@ A bookmark of an entry that is locked again is drawn as "???". Only an open entr
 One value per mod means a mod that reaches its limit blocks no other mod. A refused unlock returns a failure and is
 logged once. HelixCore's bestiary keeps its own storage; ControlCore stores only the keys HelixCore tells it.
 
+`unlock` and `lock` may be called from any thread, by any mod, many times a second. The change counts in memory at once,
+no ControlCore lock is held while events are told, an event is told only when something really changed, and many unlocks
+become one write (the existing latest-write saver). A failed write is shown on Health and tried again.
+
 The builder checks whether an offline player's data can be written. If not, `unlock` fails for an offline player and the
 mod sends it again at the next join.
 
@@ -102,6 +118,11 @@ Refused when registering, with a message that names the mod and the limit.
 | Entries per mod | 500 |
 | Parts per entry | 40 |
 | Id or unlock key | 64 characters |
+| Chapters, all mods together | 100 |
+| Entries, all mods together | 2,000 |
+
+The totals bound the prepared search text and the menu, which the per-mod limits alone do not. A mod that registers
+after a total is full is refused and named; the order mods load in decides which, so Health says that a total was reached.
 
 Text length is only known after translation: a title is cut at 100 characters and a paragraph at 2,000 when drawn.
 
@@ -128,6 +149,9 @@ sends unlock keys.
 
 **Later:** chapters written by server owners; pictures in entries; a "new" mark; links between entries; entries that are
 not listed at all until unlocked; opening an entry from something in the world.
+
+**Order of work:** (a) model, limits, unlocks and saving; (b) search; (c) reader page, commands and API; (d) the
+teleport reason, as its own commit. Failing test first, deliberate breaks after a, b and d.
 
 **Tests:** locks and search as pure tests (a locked word never matches, by title, part or hint); removal and return of a
 mod keeps bookmarks and unlocks; each limit; one mod at its limit does not block another; language fallback.
