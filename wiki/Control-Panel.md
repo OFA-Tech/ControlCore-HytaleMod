@@ -310,6 +310,11 @@ only after the mod has opened that file since the server started.
 the wrong version, an admin switched it off, or it failed. Each has a switch in Mod Settings under "Links between mods" that
 works at once. Turning a failed one off and on tries it again. From chat or the console: `/cc-links`.
 
+**Settings files** says when ControlCore last checked `Settings.json`, `SettingValues.json` and
+`SettingPermissions.json`, and lists what it does not understand (at most 30 findings, then how many more). **Check again**
+starts a new check; press **Refresh** to see the result. It changes no file and shows no value. From chat or the console:
+`/cc-settings-check`.
+
 **Clashes** lists what more than one mod added under the same id, with the mod whose version is used and why: the higher
 priority, or else the mod id that comes first in the alphabet. From chat or the console: `/cc-clashes`.
 

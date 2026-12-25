@@ -691,17 +691,6 @@ api.hub().profile().register("vampires", 0, ProfileFacts.of(
 `actingFor(player)` refuses anyone but an admin (`Slowdown.Forbidden`). `SlowdownChanged(status)` is sent after every
 change. Each step is also in History (`HistoryApi.Kind.SLOWDOWN`, admins only, no rollback).
 
-### Settings check
-
-`api.settingsCheck().check()` (API 2.12.0) reads `Settings.json`, `SettingValues.json` and `SettingPermissions.json`
-away from your thread and answers a future with a `SettingsIssue` for each unknown key or unreadable value: file,
-line, key, kind and suggestion, never a value. A file that cannot be read or is larger than 1 MB, or a
-`SettingPermissions.json` that could not be read at start, is one `UNREADABLE_FILE` with line 0. At most 100 findings
-are returned. A key written twice at the top of `SettingValues.json` or `SettingPermissions.json` is a
-`DUPLICATE_KEY`: the file is moved aside at the next start. Calls made while a check is running share one more check
-that starts after it. `actingFor(player)` refuses anyone but an admin (`Settings.Forbidden`), also one who stops being
-an admin before the answer is ready. It changes nothing.
-
 ### Shortcuts on Home
 
 `hub().shortcuts()` has the command buttons that admins see on Home.
@@ -868,6 +857,18 @@ player ids only. A request the receiver ignores sends no event and is not in the
   while the land claims cannot be read.
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
   moves a player who agreed to nothing.
+
+## Settings check (API 2.12.0)
+
+`api.settingsCheck().check()` reads `Settings.json`, `SettingValues.json` and `SettingPermissions.json` away from your
+thread and answers a future with a `SettingsIssue` for each finding: file, line, key, kind and suggestion, never a value.
+`kind` is `UNKNOWN_KEY` (a key or permission-rule field that does nothing), `WRONG_VALUE` (a value or rule that cannot be
+read), `DUPLICATE_KEY` or `UNREADABLE_FILE`. A file that cannot be read or is larger than 1 MB, a `SettingValues.json` or
+`SettingPermissions.json` that could not be read at start, or a file the check itself failed on, is one `UNREADABLE_FILE`
+with line 0. At most 100 findings are returned. A key written twice at the top of `SettingValues.json` or
+`SettingPermissions.json` is a `DUPLICATE_KEY`: the file is moved aside at the next start. Calls made while a check is
+running share one more check that starts after it. `actingFor(player)` refuses anyone but an admin
+(`Settings.Forbidden`), also one who stops being an admin before the answer is ready. It changes nothing.
 
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public
