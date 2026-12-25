@@ -120,7 +120,9 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
                 .doesNotContain("secret", "gonemod");
         assertThat(answer.lines())
                 .filteredOn(line -> line.startsWith("SettingPermissions.json"))
-                .hasSize(8);
+                .hasSize(8)
+                .anySatisfy(line -> assertThat(line)
+                        .contains("teleport-wiat is not known", "Did you mean setting:controlcore:teleport-wait?"));
         assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
                 .isEqualTo(rules);
     }
