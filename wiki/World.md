@@ -35,7 +35,7 @@ asking, so the screen asks. **Remove** asks the same way.
 A mod can protect a warp (an arena, a jail) so that it cannot be replaced or removed. Hytale's plain calls skip that
 protection, so ControlCore asks the protecting mod itself, as `/warp set` and `/warp remove` do. A protected warp stays,
 and you see "Another mod protects the warp <name>" with the mod's reason if it gave one. If the other mod's code fails
-while it is asked, the warp is treated as protected and the failure goes to the server log.
+while it is asked, Hytale logs the error and the change goes ahead, as with Hytale's own command.
 
 ## Going to a warp
 

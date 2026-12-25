@@ -1,7 +1,6 @@
 # Warps, spawn, time and weather: screens, API and History over Hytale's own (CC-116 to CC-119)
 
-Status: approved by the lead with changes (2026-12-25), folded in below. Weather and Time in MultiversalTale's worlds wait
-for an answer. No code.
+Status: approved by the lead with changes (2026-12-25), folded in below. The lead answered the Weather and Time questions.
 
 ControlCore keeps no storage and adds no commands: Hytale's `/warp`, `/spawn`, `/time` and `/weather` stay as they
 are. Everything below was read from the decompiled 0.8.3 source; nothing was run.
@@ -84,7 +83,12 @@ The two do not overwrite each other in a loop. The last row loses data: the scre
 the world and asks before replacing or clearing it.
 
 **Time.** In a place's world that follows the month (a moon facing its planet), MultiversalTale sets the time and the
-pause again on its own turn. An admin's time or pause there is undone. This is a fight: question sent to the lead.
+pause again on its own turn. An admin's time or pause there is undone.
+
+Answer: the world API gets one small, general call with which a mod says it keeps the time of a world (mod id, close
+handle). The screen names that mod and disables the Time buttons; our time and pause calls are refused there with a
+reason. ControlCore names no mod itself, and without a declaration nothing changes. For weather there, naming the saved
+sky and asking first is enough.
 
 ## Choices [call]
 

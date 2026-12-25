@@ -881,7 +881,8 @@ named next to it on the wiki page "World".
 - **Other mods' protection is honoured.** Hytale's plain add and remove skip the cancellable events that mods use to
   protect a warp (`ReplaceWarpEvent`, `RemoveWarpEvent`), so ControlCore fires them itself, as Hytale's command does,
   before replacing or removing a warp. A cancel refuses the call with `Warps.Protected` and the other mod's reason if it
-  gave one. A listener that throws counts as a cancel and is logged, since nobody can say the warp is unprotected.
+  gave one. A listener that throws has not cancelled: Hytale logs the error and the change goes ahead, as with
+  Hytale's own command.
 - **Going.** `go` moves the player to the warp and records the place they left, so `/back` works. It asks ControlCore's
   own Teleport checks and no mod's teleport guard: the Teleport permission, and a player cannot move an admin
   (`PlayerControl.teleport` rules). Warps are not a teleport request, so `teleportRequests().guard` is not asked. A

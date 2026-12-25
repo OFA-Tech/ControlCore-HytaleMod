@@ -18,7 +18,7 @@ public interface Warps {
     }
 
     /**
-     * Another mod that protects a warp, or code that failed while it was asked.
+     * Another mod that protects a warp, or a question that failed.
      *
      * @param reason what that mod said, if anything
      */
@@ -45,8 +45,8 @@ public interface Warps {
     List<Warp> all();
 
     /**
-     * Fires Hytale's replace or remove event, as Hytale's command does and the plain calls do not. A listener that
-     * fails counts as a veto: nobody can say the warp is unprotected.
+     * Fires Hytale's replace or remove event, as Hytale's command does and the plain calls do not. Hytale logs a
+     * listener that throws and goes on, so only a cancel, or a failure to ask at all, is a veto.
      *
      * @return empty if nobody objects
      */

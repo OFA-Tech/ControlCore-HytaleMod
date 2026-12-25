@@ -93,7 +93,7 @@ public final class HytaleWarps implements Warps {
                     .map(reason -> reason.getRawText() != null ? reason.getRawText() : reason.getMessageId())));
         } catch (RuntimeException e) {
             Failures.throwIfFatal(e);
-            // Another mod's code failed while it was asked: nobody can say the warp is unprotected.
+            // Hytale's bus catches a throwing listener itself; this is a failure to ask or to read the answer.
             log.error("A mod failed while it was asked whether the warp " + warp.id() + " may change", e);
             return Optional.of(new Veto(Optional.empty()));
         }
