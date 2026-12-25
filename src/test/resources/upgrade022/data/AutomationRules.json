@@ -1,0 +1,840 @@
+[
+  {
+    "id": "hello-n",
+    "name": "Hello ünï",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "message-player",
+        "value": "Hi {player}"
+      }
+    ],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "every-5",
+    "name": "Every 5",
+    "enabled": false,
+    "trigger": "every-minutes",
+    "triggerValue": "5",
+    "conditions": [
+      {
+        "kind": "in-world",
+        "value": "lobby"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "message-all",
+        "value": "tick"
+      },
+      {
+        "kind": "title-all",
+        "value": "T"
+      }
+    ],
+    "cooldownSeconds": 45
+  },
+  {
+    "id": "edge-join",
+    "name": "Edge join ünï",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "message-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éé"
+      },
+      {
+        "kind": "message-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éé"
+      }
+    ],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "edge-first-join",
+    "name": "Edge first-join ünï",
+    "enabled": false,
+    "trigger": "first-join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "lacks-permission",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "in-world",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "message-admins",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééé"
+      },
+      {
+        "kind": "title-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééé"
+      }
+    ],
+    "cooldownSeconds": 3600
+  },
+  {
+    "id": "edge-leave",
+    "name": "Edge leave ünï",
+    "enabled": true,
+    "trigger": "leave",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "in-world",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "online-between",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "time-between",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "title-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééé"
+      },
+      {
+        "kind": "toast-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééé"
+      }
+    ],
+    "cooldownSeconds": 7200
+  },
+  {
+    "id": "edge-world-enter",
+    "name": "Edge world-enter ünï",
+    "enabled": false,
+    "trigger": "world-enter",
+    "triggerValue": "world ü",
+    "conditions": [
+      {
+        "kind": "online-between",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "toast-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééé"
+      },
+      {
+        "kind": "warning-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééé"
+      }
+    ],
+    "cooldownSeconds": 10800
+  },
+  {
+    "id": "edge-combat-enter",
+    "name": "Edge combat-enter ünï",
+    "enabled": true,
+    "trigger": "combat-enter",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "time-between",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "has-permission",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "clear-warning",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééé"
+      },
+      {
+        "kind": "command-server",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééé"
+      }
+    ],
+    "cooldownSeconds": 14400
+  },
+  {
+    "id": "edge-combat-leave",
+    "name": "Edge combat-leave ünï",
+    "enabled": false,
+    "trigger": "combat-leave",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "lacks-permission",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "in-world",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "command-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééé"
+      },
+      {
+        "kind": "profile",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééé"
+      }
+    ],
+    "cooldownSeconds": 18000
+  },
+  {
+    "id": "edge-every-minutes",
+    "name": "Edge every-minutes ünï",
+    "enabled": true,
+    "trigger": "every-minutes",
+    "triggerValue": "90",
+    "conditions": [
+      {
+        "kind": "lacks-permission",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "set-setting",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééé"
+      },
+      {
+        "kind": "mod-action",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééé"
+      }
+    ],
+    "cooldownSeconds": 21600
+  },
+  {
+    "id": "edge-daily-at",
+    "name": "Edge daily-at ünï",
+    "enabled": false,
+    "trigger": "daily-at",
+    "triggerValue": "03:30",
+    "conditions": [
+      {
+        "kind": "in-world",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "online-between",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "maintenance-on",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé"
+      },
+      {
+        "kind": "maintenance-off",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé"
+      }
+    ],
+    "cooldownSeconds": 25200
+  },
+  {
+    "id": "edge-cron",
+    "name": "Edge cron ünï",
+    "enabled": true,
+    "trigger": "cron",
+    "triggerValue": "*/5 1-3 * * 1,3,5",
+    "conditions": [
+      {
+        "kind": "online-between",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "time-between",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "has-permission",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "backup",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééé"
+      },
+      {
+        "kind": "restart",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééé"
+      }
+    ],
+    "cooldownSeconds": 28800
+  },
+  {
+    "id": "edge-tps-below",
+    "name": "Edge tps-below ünï",
+    "enabled": false,
+    "trigger": "tps-below",
+    "triggerValue": "12.5",
+    "conditions": [
+      {
+        "kind": "time-between",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "message-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééé"
+      },
+      {
+        "kind": "message-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 32400
+  },
+  {
+    "id": "edge-online-reaches",
+    "name": "Edge online-reaches ünï",
+    "enabled": true,
+    "trigger": "online-reaches",
+    "triggerValue": "20",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "lacks-permission",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "message-admins",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééé"
+      },
+      {
+        "kind": "title-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 36000
+  },
+  {
+    "id": "edge-server-empty",
+    "name": "Edge server-empty ünï",
+    "enabled": false,
+    "trigger": "server-empty",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "lacks-permission",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "in-world",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "online-between",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "title-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééé"
+      },
+      {
+        "kind": "toast-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 39600
+  },
+  {
+    "id": "edge-setting-changed",
+    "name": "Edge setting-changed ünï",
+    "enabled": true,
+    "trigger": "setting-changed",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "in-world",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "toast-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééé"
+      },
+      {
+        "kind": "warning-all",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 43200
+  },
+  {
+    "id": "edge-mod-trigger",
+    "name": "Edge mod-trigger ünï",
+    "enabled": false,
+    "trigger": "mod-trigger",
+    "triggerValue": "mod:thing",
+    "conditions": [
+      {
+        "kind": "online-between",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "time-between",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "clear-warning",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééé"
+      },
+      {
+        "kind": "command-server",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 46800
+  },
+  {
+    "id": "edge-restart-started",
+    "name": "Edge restart-started ünï",
+    "enabled": true,
+    "trigger": "restart-started",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "time-between",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "has-permission",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "lacks-permission",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "command-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééé"
+      },
+      {
+        "kind": "profile",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 50400
+  },
+  {
+    "id": "edge-server-stopping",
+    "name": "Edge server-stopping ünï",
+    "enabled": false,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "set-setting",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééééé"
+      },
+      {
+        "kind": "mod-action",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 54000
+  },
+  {
+    "id": "cond-has-permission",
+    "name": "Cond has-permission",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "v-has-permission"
+      }
+    ],
+    "actions": [],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "cond-lacks-permission",
+    "name": "Cond lacks-permission",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "lacks-permission",
+        "value": "v-lacks-permission"
+      }
+    ],
+    "actions": [],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "cond-in-world",
+    "name": "Cond in-world",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "in-world",
+        "value": "v-in-world"
+      }
+    ],
+    "actions": [],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "cond-online-between",
+    "name": "Cond online-between",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "online-between",
+        "value": "v-online-between"
+      }
+    ],
+    "actions": [],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "cond-time-between",
+    "name": "Cond time-between",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "time-between",
+        "value": "v-time-between"
+      }
+    ],
+    "actions": [],
+    "cooldownSeconds": 0
+  },
+  {
+    "id": "act-message-player",
+    "name": "Act message-player",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "message-player",
+        "value": "a-message-player"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-message-all",
+    "name": "Act message-all",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "message-all",
+        "value": "a-message-all"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-message-admins",
+    "name": "Act message-admins",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "message-admins",
+        "value": "a-message-admins"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-title-player",
+    "name": "Act title-player",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "title-player",
+        "value": "a-title-player"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-title-all",
+    "name": "Act title-all",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "title-all",
+        "value": "a-title-all"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-toast-player",
+    "name": "Act toast-player",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "toast-player",
+        "value": "a-toast-player"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-toast-all",
+    "name": "Act toast-all",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "toast-all",
+        "value": "a-toast-all"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-warning-all",
+    "name": "Act warning-all",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "warning-all",
+        "value": "a-warning-all"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-clear-warning",
+    "name": "Act clear-warning",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "clear-warning",
+        "value": "a-clear-warning"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-command-server",
+    "name": "Act command-server",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "command-server",
+        "value": "a-command-server"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-command-player",
+    "name": "Act command-player",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "command-player",
+        "value": "a-command-player"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-profile",
+    "name": "Act profile",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "profile",
+        "value": "a-profile"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-set-setting",
+    "name": "Act set-setting",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "set-setting",
+        "value": "a-set-setting"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-mod-action",
+    "name": "Act mod-action",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "mod-action",
+        "value": "a-mod-action"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-maintenance-on",
+    "name": "Act maintenance-on",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "maintenance-on",
+        "value": "a-maintenance-on"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-maintenance-off",
+    "name": "Act maintenance-off",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "maintenance-off",
+        "value": "a-maintenance-off"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-backup",
+    "name": "Act backup",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "backup",
+        "value": "a-backup"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "act-restart",
+    "name": "Act restart",
+    "enabled": true,
+    "trigger": "server-stopping",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "restart",
+        "value": "a-restart"
+      }
+    ],
+    "cooldownSeconds": 2000000000
+  },
+  {
+    "id": "empty-both",
+    "name": "Nothing at all",
+    "enabled": false,
+    "trigger": "leave",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [],
+    "cooldownSeconds": 0
+  }
+]

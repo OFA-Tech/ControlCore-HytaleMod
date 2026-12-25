@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-18T12:00:00Z",
+  "createdBy": "",
+  "parts": [
+    "worlds"
+  ],
+  "mods": [],
+  "config": {
+    "world:default.death-gear-wear": "10",
+    "world:default.death-items-lost": "50",
+    "world:default.death-rule": "default",
+    "world:default.is-pvp-enabled": "false",
+    "world:default.jump-percent": "0",
+    "world:default.speed-percent": "0",
+    "world:default.tps": "30"
+  },
+  "settings": {},
+  "serverKeys": {},
+  "customBinds": [],
+  "permissions": {},
+  "modsEnabled": {},
+  "players": {},
+  "profile": false,
+  "partial": false
+}

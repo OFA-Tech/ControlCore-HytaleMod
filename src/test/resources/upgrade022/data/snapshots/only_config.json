@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-18T12:00:00Z",
+  "createdBy": "",
+  "parts": [
+    "config"
+  ],
+  "mods": [],
+  "config": {
+    "server:backup.directory": "",
+    "server:backup.enabled": "false",
+    "server:connection-timeouts.play-timeout": "600",
+    "server:death-gear-wear": "10",
+    "server:death-items-lost": "50",
+    "server:death-rule": "default",
+    "server:defaults.game-mode": "Creative",
+    "server:max-view-radius": "5",
+    "server:server-name": "Test Server",
+    "server:update.patchline": ""
+  },
+  "settings": {},
+  "serverKeys": {},
+  "customBinds": [],
+  "permissions": {},
+  "modsEnabled": {},
+  "players": {},
+  "profile": false,
+  "partial": false
+}

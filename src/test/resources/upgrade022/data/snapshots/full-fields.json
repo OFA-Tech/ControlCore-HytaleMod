@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-17T05:06:07.123456789Z",
+  "createdBy": "Creator ünï",
+  "parts": [
+    "config",
+    "worlds",
+    "settings",
+    "keys",
+    "permissions",
+    "mods",
+    "players",
+    "announcements"
+  ],
+  "mods": [
+    "latemod",
+    "mod-ü",
+    "upgmod"
+  ],
+  "config": {
+    "server:server-name": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééé",
+    "world:default.pvp": "false"
+  },
+  "settings": {
+    "controlcore:welcome-message": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé",
+    "upgmod:count": "-50",
+    "x:empty": ""
+  },
+  "serverKeys": {
+    "upgmod:home": "none",
+    "upgmod:warp": "ctrl+r | alt+3"
+  },
+  "customBinds": [
+    {
+      "name": "k1",
+      "keys": "ctrl+k",
+      "command": "say k1",
+      "runAsServer": true
+    },
+    {
+      "name": "k2",
+      "keys": "none",
+      "command": "say ünï",
+      "runAsServer": false
+    }
+  ],
+  "gameActions": {
+    "upgmod:home": "replace",
+    "upgmod:spawn": "server",
+    "upgmod:warp": "keep"
+  },
+  "permissions": {
+    "mod:upgmod": {
+      "view": "everyone",
+      "edit": "everyone"
+    },
+    "setting:upgmod:count": {
+      "view": "a",
+      "edit": "b"
+    },
+    "setting:upgmod:mode": {
+      "view": "only.view"
+    },
+    "setting:upgmod:on": {
+      "edit": "only.edit"
+    }
+  },
+  "modsEnabled": {
+    "latemod": false,
+    "upgmod": true
+  },
+  "players": {
+    "2fc1c0be-b992-3d70-9697-5cfebf9d5c3b": {},
+    "64489c85-dc2f-3078-bb85-cd87214b3810": {
+      "k": "",
+      "setting:upgmod:pcount": "9"
+    }
+  },
+  "announcements": {
+    "enabled": true,
+    "intervalMinutes": 77,
+    "order": "random",
+    "channel": "toast",
+    "minPlayers": 3,
+    "items": [
+      {
+        "id": "a1",
+        "text": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééé",
+        "enabled": true
+      },
+      {
+        "id": "a2",
+        "text": "",
+        "enabled": false
+      }
+    ]
+  },
+  "profile": true,
+  "partial": true
+}

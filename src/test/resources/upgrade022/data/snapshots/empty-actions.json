@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "createdAt": "2026-01-01T00:00:00Z",
+  "createdBy": "x",
+  "parts": [
+    "keys"
+  ],
+  "mods": [],
+  "config": {},
+  "settings": {},
+  "serverKeys": {},
+  "customBinds": [],
+  "gameActions": {},
+  "permissions": {},
+  "modsEnabled": {},
+  "players": {},
+  "announcements": {
+    "enabled": false,
+    "intervalMinutes": 10,
+    "order": "in-turn",
+    "channel": "chat",
+    "minPlayers": 0,
+    "items": []
+  },
+  "profile": false,
+  "partial": false
+}

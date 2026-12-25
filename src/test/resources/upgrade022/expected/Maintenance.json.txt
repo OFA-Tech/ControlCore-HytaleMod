@@ -1,0 +1,1 @@
+MaintenanceState(on=true, message="Back soon – ünï 🌍", motd="Closed ünï", since=Optional[2026-10-18T12:00:00Z], until=Optional[2026-10-18T14:00:00Z], savedMotd=Optional.empty)

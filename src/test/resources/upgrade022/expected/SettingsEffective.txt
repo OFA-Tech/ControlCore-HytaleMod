@@ -1,0 +1,394 @@
+controlcore:control-panel-enabled = false overridden=true
+controlcore:empty-hand-keys = false overridden=true
+controlcore:history-days = 3650 overridden=true
+controlcore:keys-keep-game-action = false overridden=true
+controlcore:welcome-message = Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé overridden=true
+controlcore:welcome-message-color = #12abef overridden=true
+controlcore:automation-enabled = false overridden=true
+controlcore:player-heads = false overridden=true
+controlcore:hud-context-rules = ünï, b, xxxxxxxxxx overridden=true
+controlcore:hud-rule.abilities = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.ammo-indicator = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.block-variant-selector = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.boss-bar = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.builder-tools-legend = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.chat = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.compass = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.event-title = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.health = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.hotbar = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.input-bindings = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.kill-feed = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.mana = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.notifications = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.objective-panel = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.oxygen = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.portal-panel = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.reticle = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.sleep = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.speedometer = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.stamina = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.status-icons = Hidden until a player turns it on overridden=true
+controlcore:hud-rule.utility-slot-selector = Hidden until a player turns it on overridden=true
+controlcore:all-keys-in-lists = true overridden=true
+controlcore:key-detect-mode = screen overridden=true
+controlcore:mods-hidden = ünï, b, xxxxxxxxxx overridden=true
+controlcore:player-jump = 500 overridden=true
+controlcore:player-speed = 500 overridden=true
+controlcore:chunk-sections-per-second = 2560 overridden=true
+controlcore:chunk-sections-per-tick = 256 overridden=true
+controlcore:pause-empty-worlds = true overridden=true
+controlcore:restart-backup-first = true overridden=true
+controlcore:restart-countdown = 600 overridden=true
+controlcore:restart-schedule = Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé overridden=true
+latemod:level = 99 overridden=true
+upgmod:count = -50 overridden=true
+upgmod:empty-text =  overridden=true
+upgmod:mode = three overridden=true
+upgmod:names = x, ünï, z overridden=true
+upgmod:no-names =  overridden=true
+upgmod:note = Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééé overridden=true
+upgmod:on = true overridden=true
+upgmod:ratio = 0.3333333333333333 overridden=true
+upgmod:tint = #0a1b2c overridden=true
+controlcore:panel-start-tab@e3afed00-47b0-3059-90fa-da10f400c1e5 = Health overridden=true
+controlcore:show-welcome-message@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.abilities@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.ammo-indicator@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.block-variant-selector@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.boss-bar@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.builder-tools-legend@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.chat@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.compass@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.event-title@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.health@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.hotbar@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.input-bindings@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.kill-feed@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.mana@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.notifications@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.objective-panel@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.oxygen@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.portal-panel@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.reticle@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.sleep@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.speedometer@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.stamina@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.status-icons@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.toasts@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:hud.utility-slot-selector@e3afed00-47b0-3059-90fa-da10f400c1e5 = false overridden=true
+controlcore:toast-position@e3afed00-47b0-3059-90fa-da10f400c1e5 = Top left overridden=true
+controlcore:warning-position@e3afed00-47b0-3059-90fa-da10f400c1e5 = Above the hotbar overridden=true
+upgmod:pcount@e3afed00-47b0-3059-90fa-da10f400c1e5 = 1 overridden=false
+upgmod:pflag@e3afed00-47b0-3059-90fa-da10f400c1e5 = true overridden=false
+upgmod:pnote@e3afed00-47b0-3059-90fa-da10f400c1e5 =  overridden=false
+controlcore:panel-start-tab@64489c85-dc2f-3078-bb85-cd87214b3810 = Mod Settings overridden=true
+controlcore:show-welcome-message@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.abilities@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.ammo-indicator@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.block-variant-selector@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.boss-bar@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.builder-tools-legend@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.chat@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.compass@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.event-title@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.health@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.hotbar@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.input-bindings@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.kill-feed@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.mana@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.notifications@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.objective-panel@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.oxygen@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.portal-panel@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.reticle@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.sleep@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.speedometer@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.stamina@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.status-icons@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.toasts@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:hud.utility-slot-selector@64489c85-dc2f-3078-bb85-cd87214b3810 = false overridden=true
+controlcore:toast-position@64489c85-dc2f-3078-bb85-cd87214b3810 = Top left overridden=true
+controlcore:warning-position@64489c85-dc2f-3078-bb85-cd87214b3810 = Above the hotbar overridden=true
+upgmod:pcount@64489c85-dc2f-3078-bb85-cd87214b3810 = 9 overridden=true
+upgmod:pflag@64489c85-dc2f-3078-bb85-cd87214b3810 = true overridden=false
+upgmod:pnote@64489c85-dc2f-3078-bb85-cd87214b3810 = Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééé overridden=true
+controlcore:panel-start-tab@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = Player Prefs overridden=true
+controlcore:show-welcome-message@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.abilities@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.ammo-indicator@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.block-variant-selector@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.boss-bar@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.builder-tools-legend@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.chat@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.compass@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.event-title@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.health@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.hotbar@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.input-bindings@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.kill-feed@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.mana@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.notifications@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.objective-panel@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.oxygen@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.portal-panel@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.reticle@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.sleep@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.speedometer@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.stamina@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.status-icons@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.toasts@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:hud.utility-slot-selector@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+controlcore:toast-position@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = Bottom right overridden=true
+controlcore:warning-position@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = Above the hotbar overridden=true
+upgmod:pcount@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = 1 overridden=false
+upgmod:pflag@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b = false overridden=true
+upgmod:pnote@2fc1c0be-b992-3d70-9697-5cfebf9d5c3b =  overridden=false
+controlcore:panel-start-tab@bafba651-f2e8-3368-b977-c4686c5759c6 = Keymaps overridden=true
+controlcore:show-welcome-message@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.abilities@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.ammo-indicator@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.block-variant-selector@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.boss-bar@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.builder-tools-legend@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.chat@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.compass@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.event-title@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.health@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.hotbar@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.input-bindings@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.kill-feed@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.mana@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.notifications@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.objective-panel@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.oxygen@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.portal-panel@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.reticle@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.sleep@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.speedometer@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.stamina@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.status-icons@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.toasts@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:hud.utility-slot-selector@bafba651-f2e8-3368-b977-c4686c5759c6 = false overridden=true
+controlcore:toast-position@bafba651-f2e8-3368-b977-c4686c5759c6 = Hytale notifications overridden=true
+controlcore:warning-position@bafba651-f2e8-3368-b977-c4686c5759c6 = Above the hotbar overridden=true
+upgmod:pcount@bafba651-f2e8-3368-b977-c4686c5759c6 = 1 overridden=false
+upgmod:pflag@bafba651-f2e8-3368-b977-c4686c5759c6 = true overridden=false
+upgmod:pnote@bafba651-f2e8-3368-b977-c4686c5759c6 =  overridden=false
+controlcore:panel-start-tab@affa5249-3639-31dd-a55e-5a7cfacb49e6 = Mods overridden=true
+controlcore:show-welcome-message@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.abilities@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.ammo-indicator@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.block-variant-selector@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.boss-bar@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.builder-tools-legend@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.chat@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.compass@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.event-title@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.health@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.hotbar@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.input-bindings@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.kill-feed@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.mana@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.notifications@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.objective-panel@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.oxygen@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.portal-panel@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.reticle@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.sleep@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.speedometer@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.stamina@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.status-icons@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.toasts@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:hud.utility-slot-selector@affa5249-3639-31dd-a55e-5a7cfacb49e6 = false overridden=true
+controlcore:toast-position@affa5249-3639-31dd-a55e-5a7cfacb49e6 = Top left overridden=true
+controlcore:warning-position@affa5249-3639-31dd-a55e-5a7cfacb49e6 = Above the hotbar overridden=true
+upgmod:pcount@affa5249-3639-31dd-a55e-5a7cfacb49e6 = 1 overridden=false
+upgmod:pflag@affa5249-3639-31dd-a55e-5a7cfacb49e6 = true overridden=false
+upgmod:pnote@affa5249-3639-31dd-a55e-5a7cfacb49e6 =  overridden=false
+controlcore:panel-start-tab@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = Permissions overridden=true
+controlcore:show-welcome-message@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.abilities@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.ammo-indicator@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.block-variant-selector@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.boss-bar@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.builder-tools-legend@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.chat@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.compass@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.event-title@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.health@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.hotbar@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.input-bindings@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.kill-feed@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.mana@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.notifications@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.objective-panel@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.oxygen@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.portal-panel@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.reticle@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.sleep@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.speedometer@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.stamina@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.status-icons@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.toasts@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:hud.utility-slot-selector@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = false overridden=true
+controlcore:toast-position@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = Bottom right overridden=true
+controlcore:warning-position@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = Above the hotbar overridden=true
+upgmod:pcount@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = 1 overridden=false
+upgmod:pflag@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 = true overridden=false
+upgmod:pnote@d3f791f5-9cbe-3f0e-806a-fb94bb23e772 =  overridden=false
+controlcore:panel-start-tab@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = History overridden=true
+controlcore:show-welcome-message@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.abilities@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.ammo-indicator@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.block-variant-selector@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.boss-bar@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.builder-tools-legend@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.chat@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.compass@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.event-title@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.health@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.hotbar@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.input-bindings@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.kill-feed@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.mana@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.notifications@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.objective-panel@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.oxygen@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.portal-panel@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.reticle@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.sleep@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.speedometer@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.stamina@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.status-icons@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.toasts@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:hud.utility-slot-selector@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = false overridden=true
+controlcore:toast-position@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = Hytale notifications overridden=true
+controlcore:warning-position@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = Above the hotbar overridden=true
+upgmod:pcount@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = 1 overridden=false
+upgmod:pflag@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 = true overridden=false
+upgmod:pnote@5ae7a60e-2b23-39c8-bae7-dbb67a394c90 =  overridden=false
+controlcore:panel-start-tab@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = Health overridden=true
+controlcore:show-welcome-message@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.abilities@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.ammo-indicator@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.block-variant-selector@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.boss-bar@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.builder-tools-legend@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.chat@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.compass@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.event-title@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.health@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.hotbar@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.input-bindings@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.kill-feed@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.mana@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.notifications@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.objective-panel@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.oxygen@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.portal-panel@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.reticle@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.sleep@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.speedometer@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.stamina@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.status-icons@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.toasts@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:hud.utility-slot-selector@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = false overridden=true
+controlcore:toast-position@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = Top left overridden=true
+controlcore:warning-position@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = Above the hotbar overridden=true
+upgmod:pcount@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = 1 overridden=false
+upgmod:pflag@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 = true overridden=false
+upgmod:pnote@5a4bcb09-5f39-36ba-9c27-e5d580dedd86 =  overridden=false
+controlcore:panel-start-tab@a9ac50f5-76aa-3816-a886-0c7808dee41c = Automation overridden=true
+controlcore:show-welcome-message@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.abilities@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.ammo-indicator@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.block-variant-selector@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.boss-bar@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.builder-tools-legend@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.chat@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.compass@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.event-title@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.health@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.hotbar@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.input-bindings@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.kill-feed@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.mana@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.notifications@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.objective-panel@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.oxygen@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.portal-panel@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.reticle@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.sleep@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.speedometer@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.stamina@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.status-icons@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.toasts@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:hud.utility-slot-selector@a9ac50f5-76aa-3816-a886-0c7808dee41c = false overridden=true
+controlcore:toast-position@a9ac50f5-76aa-3816-a886-0c7808dee41c = Bottom right overridden=true
+controlcore:warning-position@a9ac50f5-76aa-3816-a886-0c7808dee41c = Above the hotbar overridden=true
+upgmod:pcount@a9ac50f5-76aa-3816-a886-0c7808dee41c = 1 overridden=false
+upgmod:pflag@a9ac50f5-76aa-3816-a886-0c7808dee41c = true overridden=false
+upgmod:pnote@a9ac50f5-76aa-3816-a886-0c7808dee41c =  overridden=false
+controlcore:panel-start-tab@f372e525-ec64-352b-a234-4da7e3ba0465 = Mod Settings overridden=true
+controlcore:show-welcome-message@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.abilities@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.ammo-indicator@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.block-variant-selector@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.boss-bar@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.builder-tools-legend@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.chat@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.compass@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.event-title@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.health@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.hotbar@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.input-bindings@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.kill-feed@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.mana@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.notifications@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.objective-panel@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.oxygen@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.portal-panel@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.reticle@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.sleep@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.speedometer@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.stamina@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.status-icons@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.toasts@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:hud.utility-slot-selector@f372e525-ec64-352b-a234-4da7e3ba0465 = false overridden=true
+controlcore:toast-position@f372e525-ec64-352b-a234-4da7e3ba0465 = Hytale notifications overridden=true
+controlcore:warning-position@f372e525-ec64-352b-a234-4da7e3ba0465 = Above the hotbar overridden=true
+upgmod:pcount@f372e525-ec64-352b-a234-4da7e3ba0465 = 1 overridden=false
+upgmod:pflag@f372e525-ec64-352b-a234-4da7e3ba0465 = true overridden=false
+upgmod:pnote@f372e525-ec64-352b-a234-4da7e3ba0465 =  overridden=false
+controlcore:panel-start-tab@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = Player Prefs overridden=true
+controlcore:show-welcome-message@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.abilities@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.ammo-indicator@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.block-variant-selector@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.boss-bar@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.builder-tools-legend@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.chat@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.compass@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.event-title@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.health@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.hotbar@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.input-bindings@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.kill-feed@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.mana@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.notifications@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.objective-panel@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.oxygen@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.portal-panel@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.reticle@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.sleep@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.speedometer@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.stamina@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.status-icons@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.toasts@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:hud.utility-slot-selector@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = false overridden=true
+controlcore:toast-position@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = Top left overridden=true
+controlcore:warning-position@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = Above the hotbar overridden=true
+upgmod:pcount@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = 1 overridden=false
+upgmod:pflag@955b420f-d17f-3dcc-83b6-e9bec6a85e37 = true overridden=false
+upgmod:pnote@955b420f-d17f-3dcc-83b6-e9bec6a85e37 =  overridden=false

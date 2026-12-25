@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-18T12:00:00Z",
+  "createdBy": "",
+  "parts": [
+    "permissions"
+  ],
+  "mods": [],
+  "config": {},
+  "settings": {},
+  "serverKeys": {},
+  "customBinds": [],
+  "permissions": {
+    "category:combat": {
+      "edit": "staff.combat"
+    },
+    "mod:upgmod": {
+      "view": "staff.view"
+    },
+    "setting:controlcore:welcome-message": {
+      "view": "everyone",
+      "edit": "mods.welcome"
+    },
+    "setting:latemod:level": {
+      "view": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "edit": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "setting:upgmod:count": {
+      "view": "ünï.node",
+      "edit": "ünï.node"
+    },
+    "setting:upgmod:mode": {
+      "view": "only.view"
+    },
+    "setting:upgmod:on": {
+      "edit": "only.edit"
+    },
+    "setting:upgmod:ratio": {
+      "view": "a.b",
+      "edit": "c.d"
+    },
+    "setting:upgmod:tint": {
+      "view": "everyone",
+      "edit": "everyone"
+    }
+  },
+  "modsEnabled": {},
+  "players": {},
+  "profile": false,
+  "partial": false
+}

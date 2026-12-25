@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-18T12:00:00Z",
+  "createdBy": "",
+  "parts": [
+    "announcements"
+  ],
+  "mods": [],
+  "config": {},
+  "settings": {},
+  "serverKeys": {},
+  "customBinds": [],
+  "permissions": {},
+  "modsEnabled": {},
+  "players": {},
+  "announcements": {
+    "enabled": true,
+    "intervalMinutes": 1440,
+    "order": "random",
+    "channel": "warning",
+    "minPlayers": 7,
+    "items": [
+      {
+        "id": "1",
+        "text": "Welcome «ünï» 🌍",
+        "enabled": true
+      },
+      {
+        "id": "4",
+        "text": "last one",
+        "enabled": true
+      },
+      {
+        "id": "2",
+        "text": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééé",
+        "enabled": true
+      },
+      {
+        "id": "3",
+        "text": "plain \"quoted\" \\ back",
+        "enabled": false
+      }
+    ]
+  },
+  "profile": false,
+  "partial": false
+}

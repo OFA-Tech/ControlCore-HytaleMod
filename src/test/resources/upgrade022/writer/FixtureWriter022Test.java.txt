@@ -1,0 +1,686 @@
+package net.ofatech.controlcore.upgrade;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.ofatech.controlcore.api.AnnouncementsApi;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.RulesApi;
+import net.ofatech.controlcore.api.SnapshotsApi;
+import net.ofatech.controlcore.application.runtime.ModRuntime;
+import net.ofatech.controlcore.domain.event.PlayerJoined;
+import net.ofatech.controlcore.domain.event.PlayerLeft;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.automation.Announcements;
+import net.ofatech.controlcore.domain.model.automation.ActionKind;
+import net.ofatech.controlcore.domain.model.automation.ConditionKind;
+import net.ofatech.controlcore.domain.model.automation.Rule;
+import net.ofatech.controlcore.domain.model.automation.Trigger;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord;
+import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
+import net.ofatech.controlcore.domain.model.keys.GameActionMode;
+import net.ofatech.controlcore.domain.model.keys.KeyAction;
+import net.ofatech.controlcore.domain.model.server.MaintenanceState;
+import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingPermission;
+import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Throwaway: drives the 0.22.2 runtime and its real file stores so every file 0.22.2 writes exists with
+ * non-default content. Output goes to build/upgrade-out (data, expected) and is copied by hand to 0.28.0.
+ */
+class FixtureWriter022Test {
+
+    static final Path OUT = Path.of(System.getProperty("upgrade.out", "build/upgrade-out"));
+
+    static String longUnicode(int length) {
+        String unit = "Olá, 世界 🌍 «ünï» – ";
+        StringBuilder text = new StringBuilder();
+        while (text.length() + unit.length() <= length) {
+            text.append(unit);
+        }
+        while (text.length() < length) {
+            text.append('é');
+        }
+        return text.toString();
+    }
+
+    @Test
+    void writeEverything() throws Exception {
+        Path data = OUT.resolve("data");
+        deleteTree(OUT);
+        Files.createDirectories(data);
+        Path backups = OUT.resolve("outside-backups");
+        Path universe = OUT.resolve("outside-universe");
+        Files.createDirectories(universe.resolve("worlds/default"));
+        Files.writeString(universe.resolve("worlds/default/old.txt"), "old");
+
+        DiskPlatform disk = new DiskPlatform(data);
+        var fake = disk.fake;
+        fake.backups.universe = universe;
+        fake.backups.directory = Optional.of(backups);
+        ModRuntime runtime = new ModRuntime(disk, FixtureWriter022Test.class.getClassLoader());
+        runtime.setup();
+        runtime.start();
+        try {
+            ControlCoreApi api = ControlCoreApi.get();
+            PlayerInfo admin = fake.players.join("Admin");
+
+            settings(api, fake);
+            keymaps(api, disk);
+            players(api, disk, fake);
+            permissions(api, disk);
+            announcements(api);
+            rules(api, disk);
+            history(disk);
+            snapshots(api, disk);
+            maintenanceAndRestore(api, disk, fake);
+            fillOwnSettings(api, fake);
+            fillPlayerSettings(api, new ArrayList<>(fake.players.online()));
+            Files.createDirectories(OUT.resolve("expected"));
+            StringBuilder effective = new StringBuilder();
+            for (var row : api.settings().snapshot(net.ofatech.controlcore.domain.model.settings.SettingScope.SERVER, Optional.empty())) {
+                effective.append(row.id()).append(" = ").append(row.value()).append(" overridden=").append(row.overridden()).append('\n');
+            }
+            for (String name : List.of("Admin", "Alice", "Bob", "Çelik", "Dora", "Eve", "Finn", "Gus", "Hal", "Ivy", "Jo")) {
+                var id = PlayerId.of(UUID.nameUUIDFromBytes(name.getBytes()));
+                for (var row : api.settings().snapshot(net.ofatech.controlcore.domain.model.settings.SettingScope.PLAYER, Optional.of(id))) {
+                    effective.append(row.id()).append('@').append(id.value()).append(" = ").append(row.value())
+                            .append(" overridden=").append(row.overridden()).append('\n');
+                }
+            }
+            Files.writeString(OUT.resolve("expected/SettingsEffective.txt"), effective.toString(), StandardCharsets.UTF_8);
+            fillOwnSettings(api, fake);
+            fillPlayerSettings(api, new ArrayList<>(fake.players.online()));
+            worldSettings(data);
+            settingsJson(data);
+            diagnostics(data);
+            disk.flush();
+        } finally {
+            runtime.shutdown();
+        }
+        disk.flush();
+        dumpExpected(data, OUT.resolve("expected"));
+    }
+
+    private static void settings(ControlCoreApi api, net.ofatech.controlcore.fakes.FakePlatform fake) {
+        var settings = api.settings();
+        fillOwnSettings(api, fake);
+
+        var mod = "upgmod";
+        settings.setModName(mod, "Upgrade Mod ü");
+        settings.register(SettingDefinition.server(mod, "count", SettingType.integer(-50, 50), 3));
+        settings.register(SettingDefinition.server(mod, "ratio", SettingType.decimal(0, 1), 0.5));
+        settings.register(SettingDefinition.server(mod, "on", SettingType.bool(), false));
+        settings.register(SettingDefinition.server(mod, "note", SettingType.text(4000), "abc"));
+        settings.register(SettingDefinition.server(mod, "empty-text", SettingType.text(10), "abc"));
+        settings.register(SettingDefinition.server(mod, "tint", SettingType.color(), "#ffffff"));
+        settings.register(SettingDefinition.server(mod, "mode", SettingType.choice("one", "two", "three"), "one"));
+        settings.register(SettingDefinition.server(mod, "names", SettingType.textList(5, 20), List.of("a", "b")));
+        settings.register(SettingDefinition.server(mod, "no-names", SettingType.textList(5, 20), List.of("a", "b")));
+        settings.register(SettingDefinition.player(mod, "pcount", SettingType.integer(0, 9), 1));
+        settings.register(SettingDefinition.player(mod, "pnote", SettingType.text(300), ""));
+        settings.register(SettingDefinition.player(mod, "pflag", SettingType.bool(), true));
+        Map<String, String> modValues = new java.util.LinkedHashMap<>();
+        modValues.put("count", "-50");
+        modValues.put("ratio", "0.3333333333333333");
+        modValues.put("on", "true");
+        modValues.put("note", longUnicode(4000));
+        modValues.put("empty-text", "");
+        modValues.put("tint", "#0a1b2c");
+        modValues.put("mode", "three");
+        modValues.put("names", "x, ünï, z");
+        modValues.put("no-names", "");
+        modValues.forEach((key, value) -> {
+            var result = settings.write(SettingId.of(mod + ":" + key), Optional.empty(), value);
+            assertThat(result.isSuccess()).as(key + " -> " + result).isTrue();
+        });
+        // A mod that registers its setting only later: its value sits in the file with no definition.
+        var unknown = settings.write(SettingId.of("upgmod:count"), Optional.empty(), "7");
+        assertThat(unknown.isSuccess()).isTrue();
+        var late = SettingDefinition.server("latemod", "level", SettingType.integer(0, 100), 1);
+        settings.register(late);
+        settings.write(SettingId.of("latemod:level"), Optional.empty(), "99");
+        settings.write(SettingId.of("upgmod:count"), Optional.empty(), "-50");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static List<String> candidates(SettingDefinition<?> def, int variant) {
+        String standard = ((SettingType) def.type()).format(def.defaultValue());
+        List<String> options = new ArrayList<>();
+        var type = def.type();
+        if (type instanceof SettingType.BooleanType) {
+            options.add(String.valueOf(!(Boolean) def.defaultValue()));
+        } else if (type instanceof SettingType.IntegerType integer) {
+            options.add(String.valueOf(integer.max()));
+            options.add(String.valueOf(integer.min()));
+            options.add(String.valueOf(integer.min() + 1));
+        } else if (type instanceof SettingType.DecimalType decimal) {
+            options.add(String.valueOf(decimal.max()));
+            options.add(String.valueOf(decimal.min()));
+        } else if (type instanceof SettingType.TextType text) {
+            options.add(longUnicode(text.maxLength()));
+            options.add("Ünï 世界 🌍");
+            options.add("");
+        } else if (type instanceof SettingType.ChoiceType choice) {
+            List<String> others = choice.options().stream().filter(o -> !o.equals(standard)).toList();
+            for (int i = 0; i < others.size(); i++) {
+                options.add(others.get((variant + i) % others.size()));
+            }
+        } else if (type instanceof SettingType.ColorType) {
+            options.add("#12abef");
+        } else if (type instanceof SettingType.TextListType list) {
+            options.add("ünï, b, " + "x".repeat(Math.min(10, list.maxItemLength())));
+            options.add("one");
+        }
+        options.removeIf(standard::equals);
+        return options;
+    }
+
+    private static final java.util.Map<String, List<String>> WRITTEN = new java.util.TreeMap<>();
+
+    private static void fillOwnSettings(ControlCoreApi api, net.ofatech.controlcore.fakes.FakePlatform fake) {
+        for (SettingDefinition<?> def : api.settings().definitions()) {
+            if (!def.id().namespace().equals("controlcore") || def.scope() != net.ofatech.controlcore.domain.model.settings.SettingScope.SERVER) {
+                continue;
+            }
+            if (api.settings().read(def.id(), Optional.empty()).value().overridden()) {
+                System.out.println("SERVER " + def.id() + " already set");
+                continue;
+            }
+            boolean done = false;
+            for (String candidate : candidates(def, 0)) {
+                if (api.settings().write(def.id(), Optional.empty(), candidate).isSuccess()) {
+                    WRITTEN.computeIfAbsent(def.id().toString(), k -> new ArrayList<>()).add(candidate);
+                    done = true;
+                    break;
+                }
+            }
+            System.out.println("SERVER " + def.id() + (done ? " set" : " NOT SET (no non-default value accepted)"));
+        }
+    }
+
+    private static void fillPlayerSettings(ControlCoreApi api, List<PlayerInfo> players) {
+        for (SettingDefinition<?> def : api.settings().definitions()) {
+            if (!def.id().namespace().equals("controlcore") || def.scope() != net.ofatech.controlcore.domain.model.settings.SettingScope.PLAYER) {
+                continue;
+            }
+            int set = 0;
+            for (int i = 0; i < players.size(); i++) {
+                if (api.settings().read(def.id(), Optional.of(players.get(i).id())).value().overridden()) {
+                    set++;
+                    continue;
+                }
+                for (String candidate : candidates(def, i)) {
+                    if (api.settings().write(def.id(), Optional.of(players.get(i).id()), candidate).isSuccess()) {
+                        set++;
+                        break;
+                    }
+                }
+            }
+            System.out.println("PLAYER " + def.id() + " set for " + set + " players");
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void settingsJson(Path data) throws Exception {
+        Class<?> type = Class.forName(
+                "net.ofatech.controlcore.infrastructure.platforms.hytale.config.ControlCoreConfig");
+        var codecField = type.getDeclaredField("CODEC");
+        codecField.setAccessible(true);
+        var config = new com.hypixel.hytale.server.core.util.Config(
+                data, "Settings", (com.hypixel.hytale.codec.builder.BuilderCodec) codecField.get(null));
+        config.load().join();
+        Object value = config.get();
+        var field = type.getDeclaredField("controlPanelEnabled");
+        field.setAccessible(true);
+        field.setBoolean(value, false);
+        config.save().join();
+        assertThat(Files.readString(data.resolve("Settings.json"))).contains("false");
+    }
+
+    private static void worldSettings(Path data) {
+        var log = new net.ofatech.controlcore.fakes.RecordingLog();
+        var store = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore(
+                data.resolve("WorldSettings.json"), log);
+        var rows = new net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows(store, log);
+        for (String world : List.of("default", "Nether Ü world")) {
+            java.util.function.Function<String, SettingId> ids = path -> new SettingId(
+                    "world",
+                    world.toLowerCase(java.util.Locale.ROOT)
+                                    .replaceAll("[^a-z0-9_-]+", "-")
+                                    .replaceAll("^-+", "")
+                            + "."
+                            + path.toLowerCase(java.util.Locale.ROOT));
+            assertThat(rows.write(ids, "DeathRule", "custom").isSuccess()).isTrue();
+            assertThat(rows.write(ids, "DeathItemsLost", "37").isSuccess()).isTrue();
+            assertThat(rows.write(ids, "DeathGearWear", "100").isSuccess()).isTrue();
+            store.put(ids.apply("Tps"), "55");
+            store.put(ids.apply("SpeedPercent"), "250");
+            store.put(ids.apply("JumpPercent"), "10");
+        }
+        store.flush();
+    }
+
+    private static void diagnostics(Path data) {
+        var written = new net.ofatech.controlcore.infrastructure.persistence.FileReportWriter(
+                        data.resolve("diagnostics"), "mods/x/diagnostics", new net.ofatech.controlcore.fakes.RecordingLog())
+                .write("report-2026-10-18.txt", "ControlCore report ünï 🌍\nline 2\n");
+        assertThat(written.isSuccess()).isTrue();
+    }
+
+    private static void keymaps(ControlCoreApi api, DiskPlatform disk) {
+        var keys = api.keymaps();
+        for (String name : List.of("warp", "home", "spawn")) {
+            var registered = keys.register(KeyAction.of("upgmod", name).displayName("Ação " + name).command("say " + name));
+            assertThat(registered.isSuccess()).as(registered.toString()).isTrue();
+        }
+        var server = keys.bindServer(SettingId.of("upgmod:warp"), "ctrl+r | alt+3");
+        assertThat(server.isSuccess()).as(server.toString()).isTrue();
+        assertThat(keys.bindServer(SettingId.of("upgmod:home"), "none").isSuccess()).isTrue();
+        assertThat(keys.bindServer(SettingId.of("upgmod:spawn"), "shift+f5 | mouse_middle | ctrl+alt+x").isSuccess())
+                .isTrue();
+        int mode = 0;
+        for (String name : List.of("warp", "home", "spawn")) {
+            GameActionMode wanted = GameActionMode.values()[mode++];
+            var result = keys.setGameActionMode(SettingId.of("upgmod:" + name), wanted);
+            assertThat(result.isSuccess()).as(name + " " + result).isTrue();
+        }
+        var custom = keys.addCustom("warp-spawn", "ctrl+shift+w", "warp spawn", false);
+        assertThat(custom.isSuccess()).as(custom.toString()).isTrue();
+        assertThat(keys.addCustom("server-say", "alt+1 | alt+2", "say " + longUnicode(190), true).isSuccess())
+                .isTrue();
+        assertThat(keys.addCustom("unbound_thing", "none", "tp 0 100 0", true).isSuccess())
+                .isTrue();
+        assertThat(disk.customBinds.put(new CustomKeyBind("ünï", "F9", "say ünï 世界", false)))
+                .isTrue();
+    }
+
+    private static void players(ControlCoreApi api, DiskPlatform disk, net.ofatech.controlcore.fakes.FakePlatform fake) {
+        var data = api.playerData();
+        var settings = api.settings();
+        var keys = api.keymaps();
+        List<PlayerInfo> all = new ArrayList<>();
+        for (String name : List.of("Alice", "Bob", "Çelik", "Dora", "Eve", "Finn", "Gus", "Hal", "Ivy", "Jo")) {
+            all.add(fake.players.join(name));
+        }
+        PlayerInfo alice = all.get(0);
+        PlayerInfo bob = all.get(1);
+        data.put(alice.id(), "homes", "list", longUnicode(20000));
+        data.put(alice.id(), "homes", "empty", "");
+        data.put(alice.id(), "homes", "json", "{\"a\":[1,2,{\"b\":null}],\"q\":\"\\\"x\\\"\"}");
+        data.put(alice.id(), "warps", "multi\nline", "line1\nline2\ttab \\ backslash \"quote\" \u0000-low \u2028");
+        data.put(bob.id(), "homes", "list", "only bob");
+        data.put(bob.id(), "ünï", "k", "ünï 🌍");
+        var nameOnly = all.get(2);
+        data.put(nameOnly.id(), "w", "k", "v");
+        fillPlayerSettings(api, all);
+        assertThat(settings.write(SettingId.of("upgmod:pcount"), Optional.of(alice.id()), "9").isSuccess())
+                .isTrue();
+        assertThat(settings.write(SettingId.of("upgmod:pnote"), Optional.of(alice.id()), longUnicode(300)).isSuccess())
+                .isTrue();
+        assertThat(settings.write(SettingId.of("upgmod:pflag"), Optional.of(bob.id()), "false").isSuccess())
+                .isTrue();
+        assertThat(keys.bind(SettingId.of("upgmod:warp"), alice.id(), "ctrl+q | mouse_left").isSuccess())
+                .isTrue();
+        assertThat(keys.bind(SettingId.of("upgmod:home"), bob.id(), "none").isSuccess()).isTrue();
+
+        // Join and leave records: first join, last seen, name, playtime.
+        fake.clock.now = Instant.parse("2026-09-01T08:00:00Z");
+        fake.connectedPublisher.publish(new PlayerJoined(alice));
+        fake.clock.now = Instant.parse("2026-09-01T09:30:15Z");
+        fake.connectedPublisher.publish(new PlayerLeft(alice));
+        fake.clock.now = Instant.parse("2026-09-02T10:00:00Z");
+        fake.connectedPublisher.publish(new PlayerJoined(bob));
+        fake.clock.now = Instant.parse("2026-10-18T12:00:00Z");
+
+        // Moderation values.
+        var cmd = fake.commands;
+        var muted = cmd.runAsConsole("cc-mute", Map.of("player", "Bob", "length", "30d"));
+        assertThat(muted.isSuccess()).as(muted.toString()).isTrue();
+        var frozen = cmd.runAsConsole("cc-freeze", Map.of("player", "Dora"));
+        assertThat(frozen.isSuccess()).as(frozen.toString()).isTrue();
+        for (var entry : List.of(
+                Map.of("player", "Eve", "rule", "keep"),
+                Map.of("player", "Finn", "rule", "drop"),
+                Map.of("player", "Gus", "rule", "custom", "items", "37", "wear", "100"),
+                Map.of("player", "Hal", "rule", "keep"),
+                Map.of("player", "Hal", "rule", "custom", "items", "0", "wear", "0"))) {
+            Map<String, Object> args = new java.util.HashMap<>();
+            entry.forEach((key, value) ->
+                    args.put(key, key.equals("items") || key.equals("wear") ? (Object) Integer.valueOf(value) : value));
+            var rule = cmd.runAsConsole("cc-death-rule", args);
+            assertThat(rule.isSuccess()).as(entry + " " + rule).isTrue();
+        }
+    }
+
+    private static void permissions(ControlCoreApi api, DiskPlatform disk) {
+        var permissions = api.permissions();
+        assertThat(permissions.set("controlcore:welcome-message", "edit", "mods.welcome").isSuccess())
+                .isTrue();
+        assertThat(permissions.set("setting:controlcore:welcome-message", "view", "everyone").isSuccess())
+                .isTrue();
+        assertThat(permissions.set("upgmod:count", "both", "ünï.node").isSuccess()).isTrue();
+        assertThat(permissions.set("mod:upgmod", "view", "staff.view").isSuccess()).isTrue();
+        assertThat(permissions.set("category:combat", "edit", "staff.combat").isSuccess())
+                .isTrue();
+        var direct = disk.permissions;
+        assertThat(direct.put("setting:upgmod:ratio", SettingPermission.of("a.b", "c.d"))).isTrue();
+        assertThat(direct.put("setting:upgmod:on", SettingPermission.of(null, "only.edit"))).isTrue();
+        assertThat(direct.put("setting:upgmod:mode", SettingPermission.of("only.view", null))).isTrue();
+        assertThat(direct.put("setting:upgmod:tint", SettingPermission.of("everyone", "everyone"))).isTrue();
+        assertThat(direct.put("setting:latemod:level", SettingPermission.of("x".repeat(500)))).isTrue();
+    }
+
+    private static void announcements(ControlCoreApi api) {
+        var announcements = api.announcements();
+        List<String> ids = new ArrayList<>();
+        for (String text : List.of("Welcome «ünï» 🌍", longUnicode(256), "plain \"quoted\" \\ back", "last one")) {
+            var added = announcements.add(text);
+            assertThat(added.isSuccess()).as(added.toString()).isTrue();
+        }
+        announcements.list().forEach(item -> ids.add(item.id()));
+        assertThat(announcements.setEnabled(ids.get(2), false).isSuccess()).isTrue();
+        assertThat(announcements.move(ids.get(3), -2).isSuccess()).isTrue();
+        var set = announcements.setSettings(new AnnouncementsApi.Settings(true, 1440, "random", "warning", 7));
+        assertThat(set.isSuccess()).as(set.toString()).isTrue();
+    }
+
+    private static void rules(ControlCoreApi api, DiskPlatform disk) {
+        var rules = api.rules();
+        var saved = rules.save(Optional.empty(), new RulesApi.Form(
+                "Hello ünï", "join", "", "none", "", List.of(new RulesApi.Step("message-player", "Hi {player}")), "0"));
+        assertThat(saved.isSuccess()).as(saved.toString()).isTrue();
+        var second = rules.save(Optional.empty(), new RulesApi.Form(
+                "Every 5", "every-minutes", "5", "in-world", "lobby",
+                List.of(new RulesApi.Step("message-all", "tick"), new RulesApi.Step("title-all", "T")), "45"));
+        assertThat(second.isSuccess()).as(second.toString()).isTrue();
+        assertThat(rules.toggle(second.value()).isSuccess()).isTrue();
+
+        List<Rule> all = new ArrayList<>(disk.rules.all());
+        int n = 0;
+        ConditionKind[] kinds = ConditionKind.values();
+        ActionKind[] actionKinds = ActionKind.values();
+        for (Trigger trigger : Trigger.values()) {
+            String value = switch (trigger.value()) {
+                case NONE -> "";
+                case OPTIONAL -> n % 2 == 0 ? "" : "world ü";
+                case REQUIRED -> switch (trigger) {
+                    case EVERY_MINUTES -> "90";
+                    case DAILY_AT -> "03:30";
+                    case CRON -> "*/5 1-3 * * 1,3,5";
+                    case TPS_BELOW -> "12.5";
+                    case ONLINE_REACHES -> "20";
+                    default -> "mod:thing";
+                };
+            };
+            List<Rule.Condition> conditions = new ArrayList<>();
+            for (int i = 0; i <= n % 3; i++) {
+                conditions.add(new Rule.Condition(kinds[(n + i) % kinds.length], "value " + i + " ü"));
+            }
+            List<Rule.Action> actions = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                actions.add(new Rule.Action(actionKinds[(n * 2 + i) % actionKinds.length], longUnicode(40 + n)));
+            }
+            all.add(new Rule(
+                    "edge-" + trigger.id(),
+                    "Edge " + trigger.id() + " ünï",
+                    n % 2 == 0,
+                    trigger,
+                    value,
+                    conditions,
+                    actions,
+                    n * 3600));
+            n++;
+        }
+        for (ConditionKind kind : kinds) {
+            all.add(new Rule(
+                    "cond-" + kind.id(),
+                    "Cond " + kind.id(),
+                    true,
+                    Trigger.JOIN,
+                    "",
+                    List.of(new Rule.Condition(kind, "v-" + kind.id())),
+                    List.of(),
+                    0));
+        }
+        for (ActionKind kind : actionKinds) {
+            all.add(new Rule(
+                    "act-" + kind.id(),
+                    "Act " + kind.id(),
+                    true,
+                    Trigger.SERVER_STOPPING,
+                    "",
+                    List.of(),
+                    List.of(new Rule.Action(kind, "a-" + kind.id())),
+                    2_000_000_000));
+        }
+        all.add(new Rule("empty-both", "Nothing at all", false, Trigger.LEAVE, "", List.of(), List.of(), 0));
+        assertThat(disk.rules.saveAll(all)).isTrue();
+    }
+
+    private static void history(DiskPlatform disk) {
+        long id = 100_000;
+        List<ChangeRecord.Kind> kinds = List.of(ChangeRecord.Kind.values());
+        List<ChangeRecord.Source> sources = List.of(ChangeRecord.Source.values());
+        PlayerId who = PlayerId.of(UUID.nameUUIDFromBytes("Admin".getBytes()));
+        Instant[] months = {
+            Instant.parse("2026-07-31T23:59:59.999Z"),
+            Instant.parse("2026-08-15T12:00:00Z"),
+            Instant.parse("2026-09-15T00:00:00Z"),
+            Instant.parse("2026-10-01T00:00:00Z"),
+            Instant.parse("2026-10-17T05:06:07.123456789Z")
+        };
+        int n = 0;
+        for (ChangeRecord.Kind kind : kinds) {
+            for (ChangeRecord.Source source : sources) {
+                ChangeRecord.Actor actor =
+                        switch (n % 3) {
+                            case 0 -> ChangeRecord.Actor.player(who, "Admin ünï");
+                            case 1 -> ChangeRecord.Actor.console("Console");
+                            default -> ChangeRecord.Actor.MOD;
+                        };
+                disk.history.append(new ChangeRecord(
+                        id++,
+                        months[n % months.length].plusSeconds(n),
+                        actor,
+                        source,
+                        kind,
+                        "target:" + kind.name().toLowerCase() + "." + n,
+                        n % 4 == 0 ? "" : "old ünï \"" + n + "\"\nline2",
+                        n % 5 == 0 ? longUnicode(3000) : "new 世界 \\ " + n,
+                        n % 2 == 0,
+                        n % 7 == 0 ? 100_000 + n : 0));
+                n++;
+            }
+        }
+    }
+
+    private static void snapshots(ControlCoreApi api, DiskPlatform disk) {
+        var snaps = api.snapshots();
+        var all = snaps.save("all-parts", EnumSet.allOf(SnapshotsApi.Part.class), Optional.empty());
+        assertThat(all.isSuccess()).as(all.toString()).isTrue();
+        for (var part : SnapshotsApi.Part.values()) {
+            var one = snaps.save("only_" + part.name().toLowerCase(), EnumSet.of(part), Optional.empty());
+            assertThat(one.isSuccess()).as(part + " " + one).isTrue();
+        }
+        var withMod = snaps.save("one-mod", EnumSet.of(SnapshotsApi.Part.SETTINGS), Optional.of("upgmod"));
+        assertThat(withMod.isSuccess()).as(withMod.toString()).isTrue();
+        var profile = api.profiles().mark("only_settings");
+        assertThat(profile.isSuccess()).as(profile.toString()).isTrue();
+
+        // Snapshots with every field filled, and one that is empty.
+        var ann = new Announcements(
+                true,
+                77,
+                Announcements.Order.RANDOM,
+                Announcements.Channel.TOAST,
+                3,
+                List.of(
+                        new Announcements.Item("a1", longUnicode(500), true),
+                        new Announcements.Item("a2", "", false)));
+        var full = new Snapshot(
+                "full-fields",
+                Instant.parse("2026-10-17T05:06:07.123456789Z"),
+                "Creator ünï",
+                EnumSet.allOf(Snapshot.Part.class),
+                Set.of("upgmod", "latemod", "mod-ü"),
+                Map.of("server:server-name", longUnicode(200), "world:default.pvp", "false"),
+                Map.of("controlcore:welcome-message", longUnicode(256), "upgmod:count", "-50", "x:empty", ""),
+                Map.of("upgmod:warp", "ctrl+r | alt+3", "upgmod:home", "none"),
+                List.of(
+                        new CustomKeyBind("k1", "ctrl+k", "say k1", true),
+                        new CustomKeyBind("k2", "none", "say ünï", false)),
+                Optional.of(Map.of("upgmod:warp", "keep", "upgmod:home", "replace", "upgmod:spawn", "server")),
+                Map.of(
+                        "setting:upgmod:count", SettingPermission.of("a", "b"),
+                        "setting:upgmod:on", SettingPermission.of(null, "only.edit"),
+                        "setting:upgmod:mode", SettingPermission.of("only.view", null),
+                        "mod:upgmod", SettingPermission.of("everyone")),
+                Map.of("upgmod", true, "latemod", false),
+                Map.of(
+                        UUID.nameUUIDFromBytes("Alice".getBytes()).toString(), Map.of("setting:upgmod:pcount", "9", "k", ""),
+                        UUID.nameUUIDFromBytes("Bob".getBytes()).toString(), Map.of()),
+                Optional.of(ann),
+                true,
+                true);
+        assertThat(disk.snapshots.save(full).isSuccess()).isTrue();
+        var empty = new Snapshot(
+                "empty-one",
+                Instant.EPOCH,
+                "",
+                EnumSet.noneOf(Snapshot.Part.class),
+                Set.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                List.of(),
+                Optional.empty(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Optional.empty(),
+                false,
+                false);
+        assertThat(disk.snapshots.save(empty).isSuccess()).isTrue();
+        var emptyActions = new Snapshot(
+                "empty-actions",
+                Instant.parse("2026-01-01T00:00:00Z"),
+                "x",
+                EnumSet.of(Snapshot.Part.KEYS),
+                Set.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                List.of(),
+                Optional.of(Map.of()),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Optional.of(Announcements.DEFAULT),
+                false,
+                false);
+        assertThat(disk.snapshots.save(emptyActions).isSuccess()).isTrue();
+
+        var switched = api.profiles().switchTo("only_settings");
+        assertThat(switched.isSuccess()).as(switched.toString()).isTrue();
+    }
+
+    private static void maintenanceAndRestore(
+            ControlCoreApi api, DiskPlatform disk, net.ofatech.controlcore.fakes.FakePlatform fake) {
+        var backups = api.backups();
+        var created = backups.create().join();
+        assertThat(created.isSuccess()).as(created.toString()).isTrue();
+        var planned = backups.restoreOnNextStart(created.value().name()).join();
+        assertThat(planned.isSuccess()).as(planned.toString()).isTrue();
+
+        var maintenance = fake.commands.runAsConsole(
+                "cc-maintenance",
+                Map.of("state", "on", "message", "Back soon – ünï 🌍", "motd", "Closed ünï", "for", "2h"));
+        assertThat(maintenance.isSuccess()).as(maintenance.toString()).isTrue();
+    }
+
+    static void dumpExpected(Path data, Path expected) throws IOException {
+        Files.createDirectories(expected);
+        var log = new net.ofatech.controlcore.fakes.RecordingLog();
+        var players = new net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore(
+                data.resolve("players.json"), log);
+        var settings = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore(
+                data.resolve("SettingValues.json"), log);
+        var perms = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore(
+                data.resolve("SettingPermissions.json"), log);
+        var custom = new net.ofatech.controlcore.infrastructure.persistence.JsonCustomKeyBindStore(
+                data.resolve("CustomKeyBinds.json"), log);
+        var rules = new net.ofatech.controlcore.infrastructure.persistence.JsonAutomationRuleStore(
+                data.resolve("AutomationRules.json"), log);
+        var ann = new net.ofatech.controlcore.infrastructure.persistence.JsonAnnouncementStore(
+                data.resolve("Announcements.json"), log);
+        var maintenance = new net.ofatech.controlcore.infrastructure.persistence.JsonMaintenanceStore(
+                data.resolve("Maintenance.json"), log);
+        var pending = new net.ofatech.controlcore.infrastructure.persistence.JsonPendingRestoreStore(
+                data.resolve("PendingRestore.json"), data.resolve("pending-restore"), log);
+        var profile = new net.ofatech.controlcore.infrastructure.persistence.JsonActiveProfileStore(
+                data.resolve("ActiveProfile.json"), log);
+        var snapshots = new net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore(
+                data.resolve("snapshots"), log);
+        var history = new net.ofatech.controlcore.infrastructure.persistence.JsonLinesChangeLog(
+                data.resolve("history"), log);
+        var keyBinds = new net.ofatech.controlcore.infrastructure.persistence.JsonKeyBindStore(
+                data.resolve("KeyBinds.json"), log);
+        var actions = new net.ofatech.controlcore.infrastructure.persistence.JsonKeyGameActionStore(
+                data.resolve("KeyGameActions.json"), log);
+        var world = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore(
+                data.resolve("WorldSettings.json"), log);
+        write(expected, "WorldSettings.json", Canon.of(world.all()));
+        write(expected, "players.json", Canon.of(players.all()));
+        write(expected, "SettingValues.json", Canon.of(settings.all()));
+        write(expected, "SettingPermissions.json", Canon.of(perms.all()));
+        write(expected, "CustomKeyBinds.json", Canon.of(custom.all()));
+        write(expected, "AutomationRules.json", Canon.of(rules.all()));
+        write(expected, "Announcements.json", Canon.of(ann.load()));
+        write(expected, "Maintenance.json", Canon.of(maintenance.load()));
+        write(expected, "PendingRestore.json", Canon.of(pending.load()));
+        write(expected, "ActiveProfile.json", Canon.of(profile.get()));
+        write(expected, "snapshots", Canon.of(snapshots.all()));
+        write(expected, "history", Canon.of(history.since(Instant.EPOCH)));
+        StringBuilder keys = new StringBuilder();
+        for (String id : List.of("upgmod:warp", "upgmod:home", "upgmod:spawn")) {
+            keys.append(id).append(" keys=").append(keyBinds.get(SettingId.of(id)));
+            keys.append(" action=").append(actions.get(SettingId.of(id))).append('\n');
+        }
+        write(expected, "KeyBinds+KeyGameActions", keys.toString());
+        assertThat(log.lines).as("0.22.2 reads its own files without a word").isEmpty();
+    }
+
+    private static void write(Path folder, String name, String text) throws IOException {
+        Files.writeString(folder.resolve(name + ".txt"), text, StandardCharsets.UTF_8);
+        assertThat(text).as(name).isNotBlank().isNotEqualTo("[]").isNotEqualTo("{}");
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        if (!Files.exists(root)) {
+            return;
+        }
+        try (var walk = Files.walk(root)) {
+            for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(path);
+            }
+        }
+    }
+}

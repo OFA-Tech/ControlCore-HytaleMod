@@ -1,0 +1,3 @@
+upgmod:warp keys=Optional[CTRL + R | ALT + 3] action=Optional.empty
+upgmod:home keys=Optional[none] action=Optional[KEEP]
+upgmod:spawn keys=Optional[SHIFT + F5 | MOUSE_MIDDLE | CTRL + ALT + X] action=Optional[REPLACE]

@@ -1,0 +1,32 @@
+package net.ofatech.controlcore.upgrade;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+class ReverseTest {
+    @Test
+    void v022ReadsWhatV028Saved() throws Exception {
+        Path root = Path.of("build/upgrade-reverse");
+        Path data = root.resolve("data");
+        Path expected = root.resolve("expected");
+        FixtureWriter022Test.dumpExpected(data, expected);
+        Path original = Path.of("build/upgrade-out/expected");
+        StringBuilder diff = new StringBuilder();
+        try (Stream<Path> s = Files.list(original)) {
+            for (Path file : s.filter(p -> !p.getFileName().toString().startsWith("SettingsEffective") && !p.getFileName().toString().startsWith("PendingRestore")).toList()) {
+                String a = Files.readString(file);
+                String b = Files.readString(expected.resolve(file.getFileName()));
+                if (!a.equals(b)) diff.append("DIFFERS ").append(file.getFileName()).append('\n');
+            }
+        }
+        try (Stream<Path> s = Files.walk(data)) {
+            s.filter(p -> p.toString().contains(".broken-") || p.toString().contains(".edited-"))
+                    .forEach(p -> diff.append("MOVED ASIDE ").append(p).append('\n'));
+        }
+        assertThat(diff.toString()).isEmpty();
+    }
+}

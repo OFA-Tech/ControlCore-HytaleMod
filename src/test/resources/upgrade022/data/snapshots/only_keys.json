@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "createdAt": "2026-10-18T12:00:00Z",
+  "createdBy": "",
+  "parts": [
+    "keys"
+  ],
+  "mods": [],
+  "config": {},
+  "settings": {},
+  "serverKeys": {
+    "upgmod:home": "none",
+    "upgmod:spawn": "SHIFT + F5 | MOUSE_MIDDLE | CTRL + ALT + X",
+    "upgmod:warp": "CTRL + R | ALT + 3"
+  },
+  "customBinds": [
+    {
+      "name": "server-say",
+      "keys": "ALT + 1 | ALT + 2",
+      "command": "say Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» –",
+      "runAsServer": true
+    },
+    {
+      "name": "unbound_thing",
+      "keys": "none",
+      "command": "tp 0 100 0",
+      "runAsServer": true
+    },
+    {
+      "name": "warp-spawn",
+      "keys": "CTRL + SHIFT + W",
+      "command": "warp spawn",
+      "runAsServer": false
+    },
+    {
+      "name": "ünï",
+      "keys": "F9",
+      "command": "say ünï 世界",
+      "runAsServer": false
+    }
+  ],
+  "gameActions": {
+    "upgmod:home": "keep",
+    "upgmod:spawn": "replace"
+  },
+  "permissions": {},
+  "modsEnabled": {},
+  "players": {},
+  "profile": false,
+  "partial": false
+}

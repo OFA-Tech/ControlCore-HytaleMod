@@ -1,0 +1,14 @@
+{
+  "world:default.deathgearwear": "100",
+  "world:default.deathitemslost": "37",
+  "world:default.deathrule": "custom",
+  "world:default.jumppercent": "10",
+  "world:default.speedpercent": "250",
+  "world:default.tps": "55",
+  "world:nether-world.deathgearwear": "100",
+  "world:nether-world.deathitemslost": "37",
+  "world:nether-world.deathrule": "custom",
+  "world:nether-world.jumppercent": "10",
+  "world:nether-world.speedpercent": "250",
+  "world:nether-world.tps": "55"
+}
