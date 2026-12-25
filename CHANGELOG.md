@@ -2,9 +2,12 @@
 
 ## Unreleased: 0.28.0
 
-API 2.13.0, additions only.
+API 2.14.0, additions only.
 
 ### Added
+
+- `claims().mayBuildWithoutAdminMode(player, world, x, z)` for a mod's machines: `mayBuild` without the player's
+  admin mode.
 
 - Track on HUD: `hub().tracking()` lets a mod show the one goal a player chose as a small box on the screen, with a
   bar or a countdown. The player stops it on Home or with `/cc-untrack`, and can hide it like any HUD element.

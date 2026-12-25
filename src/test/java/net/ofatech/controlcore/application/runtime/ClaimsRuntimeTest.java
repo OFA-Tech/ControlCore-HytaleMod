@@ -95,6 +95,23 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theQuestionForMachinesIgnoresAdminModeAndNothingElse() {
+        Claim home = home();
+        ok(claims.actingFor(admin.id()).setAdminMode(admin.id(), true));
+        ok(claims.trust(home.id(), friend.id(), Trust.BUILD));
+
+        assertThat(claims.mayBuild(admin.id(), WORLD, 5, 5)).isTrue();
+        assertThat(claims.mayBuildWithoutAdminMode(admin.id(), WORLD, 5, 5)).isFalse();
+        assertThat(claims.mayBuildWithoutAdminMode(owner.id(), WORLD, 5, 5)).isTrue();
+        assertThat(claims.mayBuildWithoutAdminMode(friend.id(), WORLD, 5, 5)).isTrue();
+        assertThat(claims.mayBuildWithoutAdminMode(stranger.id(), WORLD, 5, 5)).isFalse();
+        assertThat(claims.mayBuildWithoutAdminMode(stranger.id(), WORLD, 32, 0)).isTrue();
+        // Asking about somebody else is refused, as with mayBuild.
+        assertThat(claims.actingFor(stranger.id()).mayBuildWithoutAdminMode(owner.id(), WORLD, 5, 5))
+                .isFalse();
+    }
+
+    @Test
     void landNobodyClaimedIsFree() {
         rights(stranger, true, true);
     }
@@ -297,6 +314,9 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         rights(stranger, false, false);
         assertThat(claims.mayBuild(friend.id(), WORLD, 32, 0)).isFalse();
 
+        assertThat(claims.mayBuildWithoutAdminMode(friend.id(), WORLD, 5, 5)).isTrue();
+        assertThat(claims.mayBuildWithoutAdminMode(stranger.id(), WORLD, 5, 5)).isFalse();
+
         failing.add(true);
         rights(friend, false, false);
         rights(owner, true, true);
@@ -472,6 +492,8 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
             restart();
             assertThat(claims.problem()).contains(ClaimsApi.Problem.NOTHING_READABLE);
             rights(stranger, true, true);
+            assertThat(claims.mayBuildWithoutAdminMode(stranger.id(), WORLD, 5, 5))
+                    .isTrue();
             assertThat(code(claims.create(stranger.id(), "Mine", HOME))).isEqualTo("Claims.Unreadable");
         }
 

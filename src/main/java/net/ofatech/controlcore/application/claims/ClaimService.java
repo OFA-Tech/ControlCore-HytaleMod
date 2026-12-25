@@ -142,9 +142,18 @@ public final class ClaimService {
                 && refusing(Optional.of(player), spot, needed).isEmpty();
     }
 
+    /** {@link #may} to build, with the player's admin mode left out. */
+    public boolean mayBuildWithoutAdminMode(PlayerId player, ChunkSpot spot, Optional<PlayerId> who) {
+        Guard.notNull(player, "player");
+        return mayAskAbout(player, who)
+                && protecting(spot)
+                        .filter(claim -> !lets(claim, player, Trust.BUILD, false))
+                        .isEmpty();
+    }
+
     /** The claim that does not let this happen. {@code player} is empty when nobody caused it. */
     public Optional<Claim> refusing(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
-        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed));
+        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed, true));
     }
 
     /** Whether this chunk is in a claim of this player that counts now. */
@@ -157,11 +166,11 @@ public final class ClaimService {
         return !state().problem().equals(Optional.of(Problem.NOTHING_READABLE));
     }
 
-    private boolean lets(Claim claim, PlayerId player, Trust needed) {
+    private boolean lets(Claim claim, PlayerId player, Trust needed, boolean adminModeCounts) {
         if (needed == Trust.USE && claim.openToUse()
                 || isOwner(claim, player)
                 || enough(claim.trusted().get(player), needed)
-                || adminMode.contains(player) && policy.isAdmin(player)) {
+                || adminModeCounts && adminMode.contains(player) && policy.isAdmin(player)) {
             return true;
         }
         return claim.owner().isPresent()

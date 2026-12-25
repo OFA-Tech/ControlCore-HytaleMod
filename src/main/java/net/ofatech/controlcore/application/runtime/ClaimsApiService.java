@@ -61,6 +61,11 @@ public final class ClaimsApiService implements ClaimsApi {
     }
 
     @Override
+    public boolean mayBuildWithoutAdminMode(PlayerId player, String world, int blockX, int blockZ) {
+        return claims.mayBuildWithoutAdminMode(player, ChunkSpot.ofBlock(world, blockX, blockZ), actor.who());
+    }
+
+    @Override
     public boolean mayUse(PlayerId player, String world, int blockX, int blockZ) {
         return claims.may(player, ChunkSpot.ofBlock(world, blockX, blockZ), Trust.USE, actor.who());
     }

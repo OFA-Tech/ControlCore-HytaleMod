@@ -89,6 +89,21 @@ public interface ClaimsApi {
     boolean mayBuild(PlayerId player, String world, int blockX, int blockZ);
 
     /**
+     * {@link #mayBuild} for a machine that works in a player's name: the player's admin mode does not count, so it never
+     * widens what the machine reaches. Ownership, trust and {@link ClaimFriends} count as they do there, and the answer
+     * is the same as {@code mayBuild}'s in every other case, including {@code true} while {@link #problem()} is
+     * {@link Problem#NOTHING_READABLE}.
+     *
+     * @param player the player
+     * @param world the world's name
+     * @param blockX the block's x
+     * @param blockZ the block's z
+     * @return whether they may; {@code false} if this API may not ask about that player
+     * @since API 2.14.0
+     */
+    boolean mayBuildWithoutAdminMode(PlayerId player, String world, int blockX, int blockZ);
+
+    /**
      * Whether a player may use chests, doors and other blocks here.
      *
      * @param player the player
