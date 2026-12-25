@@ -19,7 +19,7 @@ import net.ofatech.controlcore.domain.result.Result;
  *
  * <p>When two mods add the same id, the higher priority wins, then the mod id that comes first in the alphabet, and
  * admins see the clash on the Health tab. ControlCore's own entries have priority 0. Ids are {@code modId:name}; upper
- * and lower case are the same. Every change publishes
+ * and lower case are the same. Every change of a material, an item or a liquid publishes
  * {@link net.ofatech.controlcore.domain.event.MaterialChanged}.
  *
  * @since API 2.9.0

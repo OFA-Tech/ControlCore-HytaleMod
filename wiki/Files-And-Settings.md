@@ -16,6 +16,7 @@ ControlCore keeps its data in `mods/OFATech_ControlCore/`. Back up this folder b
 | `SettingPermissions.json` | admins' `/cc-perm` rules |
 | `snapshots/<name>.json` | snapshots; copy one to another server's folder to restore it there |
 | `AutomationRules.json` | automation rules |
+| `Slowdown.json` | the server's own values while slowdown protection has them lowered, so they come back after a crash |
 | `PendingRestore.json` | the backup to restore at the next start; deleted when the restore runs or is cancelled |
 | `ActiveProfile.json` | which profile was applied last |
 | `diagnostics/report-<date>-<time>.txt` | reports written by the Health tab or `/cc-diagnostics` |
@@ -78,6 +79,16 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:player-speed` | `100` | movement speed of every player in % (10 to 500); a world can override it |
 | `controlcore:player-jump` | `100` | jump strength of every player in % (10 to 500); a world can override it |
 | `controlcore:hud-rule.<part>` | Players choose | rule for each HUD part (see [HUD](HUD)) |
+| `controlcore:slowdown-protection` | `false` | while the server lags, lower the view distance, then put your own values back |
+| `controlcore:slowdown-below` | `65` | act below this percent of a world's target TPS (1 to 100, under `slowdown-above`) |
+| `controlcore:slowdown-above` | `75` | restore above this percent of the target TPS (1 to 100) |
+| `controlcore:slowdown-view-minimum` | `6` | the view distance is never lowered under this many chunks (1 to 64) |
+| `controlcore:slowdown-spawning` | `false` | also stop creature spawning while the server lags |
+| `controlcore:teleport-requests` | `true` | players can ask to teleport to each other inside one world |
+| `controlcore:teleport-closed-worlds` | empty | worlds without teleport requests |
+| `controlcore:teleport-wait` | `3` | seconds between accepting a request and the move (0 to 30) |
+| `controlcore:private-messages` | `true` | players can send each other private messages |
+| `controlcore:ignore-hides-chat` | `true` | players also stop seeing the public chat of players they ignore |
 
 ### Each player
 

@@ -14,6 +14,7 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | `ofatech.controlcore.history.rollback` | roll changes back; for settings it still needs the right to change that setting |
 | `ofatech.controlcore.snapshots` | save, restore and delete snapshots |
 | `ofatech.controlcore.players` | see the Players page |
+| `ofatech.controlcore.bans` | see and manage bans (Server Configs -> Bans, `/cc-bans`, `/cc-ban`, `/cc-unban`) |
 | `ofatech.controlcore.players.gamemode` | switch a player between Adventure and Creative |
 | `ofatech.controlcore.players.teleport` | teleport to a player or bring them to you |
 | `ofatech.controlcore.players.kick` | kick a player |
