@@ -18,6 +18,7 @@ public final class FakeLoadControl implements LoadControl {
 
     public final Set<String> gone = new HashSet<>();
     public boolean viewFails;
+    public final Set<String> spawningFails = new HashSet<>();
     public IntConsumer onView = chunks -> {};
     public final Map<String, Boolean> spawning = new LinkedHashMap<>();
 
@@ -50,6 +51,9 @@ public final class FakeLoadControl implements LoadControl {
 
     @Override
     public void setSpawning(String world, boolean on) {
+        if (spawningFails.contains(world)) {
+            throw new IllegalStateException("no spawning in " + world);
+        }
         spawning.replace(world, on);
     }
 }

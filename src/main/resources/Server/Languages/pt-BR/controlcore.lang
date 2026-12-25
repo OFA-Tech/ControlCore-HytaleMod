@@ -2098,3 +2098,4 @@ commands.cc-slowdown.desc = O que a proteção contra lentidão reduziu; só adm
 commands.cc-slowdown-restore.desc = Restaura o que a proteção reduziu; só administradores
 commands.cc-slowdown-pause.desc = Restaura tudo e não reduz nada por um tempo; só administradores
 commands.cc-slowdown-pause.arg.minutes = De 1 a 1440
+errors.slowdown.off = A proteção contra lentidão está desligada.

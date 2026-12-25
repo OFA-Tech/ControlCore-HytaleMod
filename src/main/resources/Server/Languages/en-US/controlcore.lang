@@ -2098,3 +2098,4 @@ commands.cc-slowdown.desc = What slowdown protection has lowered; admins only
 commands.cc-slowdown-restore.desc = Put back what slowdown protection lowered; admins only
 commands.cc-slowdown-pause.desc = Put everything back and lower nothing for a while; admins only
 commands.cc-slowdown-pause.arg.minutes = 1 to 1440
+errors.slowdown.off = Slowdown protection is off.

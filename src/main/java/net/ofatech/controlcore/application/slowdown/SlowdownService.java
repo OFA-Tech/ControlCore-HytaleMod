@@ -44,6 +44,7 @@ public final class SlowdownService {
     private static final Duration BEFORE_STEP_UP = Duration.ofMinutes(5);
     private static final Duration RELAPSE = Duration.ofMinutes(5);
     private static final Duration HOLD = Duration.ofMinutes(30);
+    private static final Duration SHORTEST_PAUSE = Duration.ofMinutes(1);
     private static final Duration LONGEST_PAUSE = Duration.ofHours(24);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -75,6 +76,7 @@ public final class SlowdownService {
     private boolean viewIsTheirs;
     private List<String> leftByACrash = List.of();
     private final Set<String> spawningIsTheirs = new HashSet<>();
+    private final Set<String> failing = new HashSet<>();
 
     public SlowdownService(
             LoadControl load,
@@ -221,10 +223,14 @@ public final class SlowdownService {
         if (!mayManage(who)) {
             return forbidden();
         }
-        if (time.isNegative() || time.isZero() || time.compareTo(LONGEST_PAUSE) > 0) {
+        if (time.compareTo(SHORTEST_PAUSE) < 0 || time.compareTo(LONGEST_PAUSE) > 0) {
             return Result.failure(Error.validation(
                     "Slowdown.Pause",
                     Text.key("controlcore.errors.slowdown.pause", "A pause is from 1 minute to 24 hours.")));
+        }
+        if (!settings.on()) {
+            return Result.failure(Error.conflict(
+                    "Slowdown.Off", Text.key("controlcore.errors.slowdown.off", "Slowdown protection is off.")));
         }
         change(() -> {
             restoreLocked();
@@ -463,29 +469,34 @@ public final class SlowdownService {
         if (leftByACrash.isEmpty()) {
             return;
         }
-        List<String> loaded = leftByACrash.stream()
-                .filter(world -> load.spawning(world).isPresent())
+        List<String> restored = leftByACrash.stream()
+                .filter(world -> load.spawning(world).isPresent() && turnSpawningOn(world))
                 .toList();
-        loaded.forEach(world -> {
-            setSpawning(world, true);
-            remember(state().withSpawningOff(without(world)));
-        });
+        restored.forEach(world -> remember(state().withSpawningOff(without(world))));
         leftByACrash =
-                leftByACrash.stream().filter(world -> !loaded.contains(world)).toList();
+                leftByACrash.stream().filter(world -> !restored.contains(world)).toList();
+    }
+
+    /** A world that fails is tried again on every tick, so it is logged only the first time. */
+    private boolean turnSpawningOn(String world) {
+        try {
+            setSpawning(world, true);
+            failing.remove(world);
+            return true;
+        } catch (RuntimeException e) {
+            if (failing.add(world)) {
+                log.error("Could not turn spawning back on in world " + world, e);
+            }
+            return false;
+        }
     }
 
     /** @return the worlds that are still to be restored: not loaded yet, or the change failed */
     private List<String> restoreSpawning() {
         List<String> later = new ArrayList<>();
         for (String world : state().spawningOff()) {
-            try {
-                if (load.spawning(world).isPresent()) {
-                    setSpawning(world, true);
-                } else if (load.exists(world)) {
-                    later.add(world);
-                }
-            } catch (RuntimeException e) {
-                log.error("Could not turn spawning back on in world " + world, e);
+            boolean loaded = load.spawning(world).isPresent();
+            if (loaded ? !turnSpawningOn(world) : load.exists(world)) {
                 later.add(world);
             }
         }

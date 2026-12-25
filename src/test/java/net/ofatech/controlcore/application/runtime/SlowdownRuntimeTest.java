@@ -176,6 +176,50 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aLateWorldThatFailsIsTriedAgainLoggedOnceAndHoldsNothingElseUp() {
+        set("controlcore:slowdown-spawning", "true");
+        platform.load.spawning.put("second", true);
+        lagIn("default", "second");
+        SlowdownState left = platform.slowdown.state;
+        FakePlatform server = new FakePlatform();
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        runtime.shutdown();
+        server.slowdown.state = left;
+        server.settingStore.values.putAll(platform.settingStore.values);
+        next.setup();
+        next.start();
+
+        server.load.spawning.put("default", false);
+        server.load.spawning.put("second", false);
+        server.load.spawningFails.add("default");
+        server.scheduler.runAll();
+        server.scheduler.runAll();
+
+        assertThat(server.load.spawning).containsEntry("second", true);
+        assertThat(server.slowdown.state.spawningOff()).containsExactly("default");
+        assertThat(server.log.lines)
+                .filteredOn(error -> error.startsWith("ERROR") && error.contains("spawning"))
+                .hasSize(1);
+        server.load.spawningFails.clear();
+        server.scheduler.runAll();
+        assertThat(server.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void aPauseWhileTheProtectionIsOffSaysSoAndOneUnderAMinuteIsRefused() {
+        assertThat(ControlCoreApi.get().slowdown().pause(Duration.ofSeconds(59)).isFailure())
+                .isTrue();
+        set("controlcore:slowdown-protection", "false");
+
+        var paused = ControlCoreApi.get().slowdown().pause(Duration.ofHours(1));
+
+        assertThat(paused.isFailure()).isTrue();
+        assertThat(paused.error().code()).isEqualTo("Slowdown.Off");
+        assertThat(ControlCoreApi.get().history().list(Optional.of(HistoryApi.Kind.SLOWDOWN), "", 9))
+                .isEmpty();
+    }
+
+    @Test
     void aValueSomebodyElseSetIsLeftAloneUntilTheServerWasHealthy() {
         lag();
         platform.load.view = 9;
