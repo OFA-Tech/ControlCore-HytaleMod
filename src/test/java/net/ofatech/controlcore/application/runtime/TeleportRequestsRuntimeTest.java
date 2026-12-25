@@ -435,6 +435,28 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aSeriousErrorReachesTheLogEveryTimeEvenAfterAnotherFailure() {
+        set("controlcore:teleport-wait", "0");
+        boolean[] outOfMemory = {false};
+        api().guard("events", (traveller, other, from, to) -> {
+            if (outOfMemory[0]) {
+                throw new OutOfMemoryError("heap");
+            }
+            throw new IllegalStateException("boom");
+        });
+        ask(alice, "Bob");
+        accept(bob);
+
+        outOfMemory[0] = true;
+        accept(bob);
+        accept(bob);
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("OutOfMemoryError"))
+                .hasSize(2);
+    }
+
+    @Test
     void ignoringLooksToTheSenderExactlyLikeNotAnswering() {
         for (boolean here : new boolean[] {false, true}) {
             List<String> silent = seen(here, false);

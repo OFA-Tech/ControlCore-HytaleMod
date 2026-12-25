@@ -32,7 +32,8 @@ public final class ModCode {
             failing.remove(part);
             return Optional.of(answer);
         } catch (RuntimeException | Error e) {
-            if (failing.add(part)) {
+            // Out of memory and the like is never only a quiet no: it is logged every time.
+            if (e instanceof VirtualMachineError | failing.add(part)) {
                 log.error(what + " of " + modId + " failed in " + part, e);
             }
             return Optional.empty();
