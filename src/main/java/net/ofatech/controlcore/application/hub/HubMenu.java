@@ -66,7 +66,11 @@ public final class HubMenu {
             case PERMISSIONS -> admin && content.permissions().isPresent();
             case HISTORY ->
                 admin && (content.history().isPresent() || content.snapshots().isPresent());
-            case HEALTH -> admin && content.diagnostics().isPresent();
+            case HEALTH ->
+                admin
+                        && (content.diagnostics().isPresent()
+                                || content.restart().isPresent()
+                                || content.maintenance().isPresent());
             case AUTOMATION ->
                 admin
                         && (content.automation().isPresent()

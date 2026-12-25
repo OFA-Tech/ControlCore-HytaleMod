@@ -253,10 +253,10 @@ public final class SnapshotService {
             }
 
             @Override
-            public Result<String> save(String snapshotName, Set<Part> parts, Optional<String> mod) {
+            public Result<String> save(String snapshotName, Set<Part> parts, Set<String> onlyMods) {
                 boolean replacing = exists(snapshotName);
                 return SnapshotService.this
-                        .save(snapshotName, parts, mod.map(Set::of).orElse(Set.of()), who, actor)
+                        .save(snapshotName, parts, onlyMods, who, actor)
                         .map(saved -> savedText(saved, replacing, tr));
             }
 

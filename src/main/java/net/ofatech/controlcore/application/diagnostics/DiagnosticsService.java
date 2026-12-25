@@ -121,12 +121,14 @@ public final class DiagnosticsService {
 
             @Override
             public Result<String> act(String action) {
+                if (action.equals(SlowdownService.PAUSE) || action.startsWith(SlowdownService.PAUSE + ":")) {
+                    long minutes = pauseMinutes(action.substring(SlowdownService.PAUSE.length()));
+                    return slowdown.pause(who, Duration.ofMinutes(minutes))
+                            .map(done -> tr.t("controlcore.slowdown.paused", "minutes", minutes));
+                }
                 return switch (action) {
                     case SlowdownService.RESTORE ->
                         slowdown.restoreNow(who).map(done -> tr.t("controlcore.slowdown.restored"));
-                    case SlowdownService.PAUSE ->
-                        slowdown.pause(who, Duration.ofHours(1))
-                                .map(done -> tr.t("controlcore.slowdown.paused", "minutes", 60));
                     default ->
                         Result.failure(Error.notFound(
                                 "Diagnostics.UnknownAction",
@@ -135,6 +137,19 @@ public final class DiagnosticsService {
                 };
             }
         };
+    }
+
+    /** Nothing after the action means an hour; a bad number becomes one the pause refuses with its own text. */
+    private static long pauseMinutes(String suffix) {
+        String text = suffix.replaceFirst("^:", "").strip();
+        if (text.isEmpty()) {
+            return 60;
+        }
+        try {
+            return Math.min(Long.parseLong(text), 100_000);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     public List<Section> sections(Translator tr) {

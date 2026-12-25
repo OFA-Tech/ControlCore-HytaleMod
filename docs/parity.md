@@ -91,19 +91,19 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| List the latest changes | History tab -> Changes | `/cc-history` | `history().list` |
+| List the latest changes | History tab -> Changes (newest 200, then "Show older changes") | `/cc-history` | `history().list` |
 | Search the changes, or one row's changes | History search; History button on a row | `/cc-history --filter=<text>` | `history().list` with a search |
 | Show one kind of change | History: kind dropdown | `/cc-history --kind=<kind>` | `history().list` with a kind |
-| Roll back a change | History row: Roll back | `/cc-rollback <number>` | `history().rollback` |
-| Delete changes older than N days | History: Clear dropdown (7, 30, 90 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
-| Delete every change | History: Clear dropdown (all) | `/cc-history-clear all` | `history().clearAll` |
+| Roll back a change | History row: Roll back; "Show 200 older changes" below the list reaches older rows | `/cc-rollback <number>` | `history().rollback` |
+| Delete changes older than N days | History: Clear field (1 to 3650 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
+| Delete every change | History: Clear field (`all`) | `/cc-history-clear all` | `history().clearAll` |
 | What a mod did | History tab -> Changes (rows written by mods) | `/cc-history` | `history().record` |
 
 ## Snapshots
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| Save a snapshot | History -> Snapshots: New snapshot | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
+| Save a snapshot | History -> Snapshots: New snapshot (mods field: `a/b`) | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
 | List the snapshots | History -> Snapshots | `/cc-snapshots` | `snapshots().list` |
 | Preview a restore | Snapshots row: Preview restore | `/cc-snapshot-diff <name>` | `snapshots().preview` |
 | Restore | Snapshots preview: Restore | `/cc-snapshot-restore <name>` | `snapshots().restore` |
@@ -176,7 +176,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | See what is lowered | Health | `/cc-slowdown` | `slowdown().status` |
 | Put everything back now | Health | `/cc-slowdown-restore` | `slowdown().restoreNow` |
-| Pause the protection | Health (1 hour) | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
+| Pause the protection | Health: minutes field (1 to 1440, empty is 1 hour), Pause | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
 
 ## Automation
 
@@ -184,13 +184,13 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | List the rules | Automation tab | `/cc-rules` | `rules().list` |
 | Read one rule | Automation row: Edit (opens the form) | `/cc-rules` (summary) | `rules().get` |
-| Create a rule | Automation: + New rule, Save | `/cc-rule-add <fields>` | `rules().save` (no `editing`) |
+| Create a rule | Automation: + New rule, "Turn the rule on when saved", Save | `/cc-rule-add <fields>` | `rules().save` (no `editing`) |
 | Change a rule | Automation row: Edit, Save | `/cc-rule-edit <id> <fields>` | `rules().save` (with `editing`) |
 | Turn a rule on or off | Automation row: toggle | `/cc-rule-toggle <id>` | `rules().toggle` |
 | Run a rule once now | Automation row: Test | `/cc-rule-test <id>` | `rules().test` |
 | Delete a rule | Automation row: Remove | `/cc-rule-remove <id>` | `rules().remove` |
 | Built-in triggers, conditions and actions | Rule form dropdowns | `/cc-rule-add` lists them for an unknown id | `rules().triggers`, `rules().conditions`, `rules().actions` |
-| Triggers and actions mods offer | Rule form dropdowns | `/cc-rules` | `rules().modTriggers`, `rules().modActions` |
+| Triggers and actions mods offer | Rule form: list of the ids mods offer | `/cc-rules` | `rules().modTriggers`, `rules().modActions` |
 
 ## Announcements
 
@@ -226,7 +226,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Cancel the planned restore | Backups: Cancel restore | `/cc-backup-restore-cancel` | `backups().cancelRestore` |
 | Restart after a countdown | Restart banner, Health tab: countdown, Restart (press twice) | `/cc-restart [--in=] [--reason=]` | `server().restart` |
 | Cancel the restart | Restart banner or Health tab: Cancel restart | `/cc-restart-cancel` | `server().cancelRestart` |
-| Restart countdown and next scheduled restart | Restart banner, Health tab | `/cc-restart-status` | `server().restartStatus` |
+| Restart countdown and next scheduled restart | Restart banner, Health tab (also for who holds only the restart right) | `/cc-restart-status` | `server().restartStatus` |
 | Countdown length, backup first, scheduled restarts | Mod Settings: Restarts | `/cc-set controlcore:restart-countdown <seconds>` | `settings().write` |
 ## Players & moderation
 
@@ -254,8 +254,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Add to or remove from the whitelist | + Player action | `/cc-whitelist-add <player>`, `/cc-whitelist-remove <player>` | `players().whitelist` |
 | List the whitelist | Players: Whitelisted filter | `/cc-whitelist` | `players().list` (`WHITELISTED`) |
 | Require the whitelist to join | Players, Whitelisted filter: Require whitelist / Stop requiring | `/cc-whitelist-require <on or off>` | `players().whitelistRequired`, `players().requireWhitelist` |
-| Maintenance mode status | Players, Whitelisted filter: maintenance bar | `/cc-maintenance status` | `server().maintenance` |
-| Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after, Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
+| Maintenance mode status | Players, Whitelisted filter: maintenance bar; Health tab for who holds only the maintenance right | `/cc-maintenance status` | `server().maintenance` |
+| Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after (any 30m, 2h, 1d, 1w), Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
 | Turn maintenance mode off | Players, Whitelisted filter: Maintenance off | `/cc-maintenance off` | `server().setMaintenance` (`false`) |
 | Make or remove an operator | + Player action: Make / Remove operator | `/cc-op <player>`, `/cc-deop <player>` | `players().operator` |
 | List groups and their permissions | + Player action: group dropdown | `/cc-groups` | `players().groups`, `players().groupPermissions` |

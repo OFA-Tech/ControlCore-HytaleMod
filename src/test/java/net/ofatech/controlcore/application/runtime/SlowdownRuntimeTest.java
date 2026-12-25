@@ -583,6 +583,22 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theHealthPageCanPauseForAnyNumberOfMinutes() {
+        lag();
+        platform.commands.run(COMMAND, admin, Map.of());
+        var health = platform.controlPanel.lastContent.diagnostics().orElseThrow();
+
+        assertThat(health.act("slowdown:pause:2000").error().code()).isEqualTo("Slowdown.Pause");
+        assertThat(health.act("slowdown:pause:soon").error().code()).isEqualTo("Slowdown.Pause");
+        assertThat(health.act("slowdown:pause:240").value()).contains("240");
+        pass(Duration.ofMinutes(239));
+        assertThat(platform.load.view).isEqualTo(12);
+        pass(Duration.ofMinutes(3));
+
+        assertThat(platform.load.view).isLessThan(12);
+    }
+
+    @Test
     void theApiTellsTheStateAndActsOnlyForAdmins() {
         set("controlcore:slowdown-spawning", "true");
         lag();

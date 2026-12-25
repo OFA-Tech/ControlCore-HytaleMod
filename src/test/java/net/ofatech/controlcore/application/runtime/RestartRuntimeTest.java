@@ -108,6 +108,35 @@ class RestartRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theScreenTakesAnyCountdownAndAReasonLikeTheCommand() {
+        platform.commands.run(COMMAND, player, Map.of());
+        var view = platform.controlPanel.lastContent.restart().orElseThrow();
+
+        assertThat(view.restart("soon", "").error().code()).isEqualTo("Restart.BadDelay");
+        assertThat(view.restart("1m", "x".repeat(300)).error().code()).isEqualTo("Restart.InvalidReason");
+        assertThat(view.restart("90s", " Update ").isSuccess()).isTrue();
+
+        assertThat(api().restartStatus().remaining()).contains(Duration.ofSeconds(90));
+        assertThat(chat()).containsExactly("Server restarting in 1:30: Update");
+    }
+
+    @Test
+    void theScreenStartsWithTheDefaultCountdownWhenTheFieldIsEmpty() {
+        platform.commands.runAsConsole("cc-set", Map.of("id", "controlcore:restart-countdown", "value", "120"));
+        platform.commands.run(COMMAND, player, Map.of());
+
+        assertThat(platform.controlPanel
+                        .lastContent
+                        .restart()
+                        .orElseThrow()
+                        .restart("", "")
+                        .isSuccess())
+                .isTrue();
+
+        assertThat(api().restartStatus().remaining()).contains(Duration.ofSeconds(120));
+    }
+
+    @Test
     void theDefaultCountdownComesFromTheSetting() {
         platform.commands.runAsConsole("cc-set", Map.of("id", "controlcore:restart-countdown", "value", "120"));
 

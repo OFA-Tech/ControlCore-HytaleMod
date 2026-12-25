@@ -266,6 +266,21 @@ final class PanelAction {
                     action -> action.form.get("MaintenanceOffAfter"))
             .add()
             .append(
+                    new KeyedCodec<>("@SlowdownMinutes", Codec.STRING),
+                    (action, value) -> action.form.put("SlowdownMinutes", value),
+                    action -> action.form.get("SlowdownMinutes"))
+            .add()
+            .append(
+                    new KeyedCodec<>("@RestartDelay", Codec.STRING),
+                    (action, value) -> action.form.put("RestartDelay", value),
+                    action -> action.form.get("RestartDelay"))
+            .add()
+            .append(
+                    new KeyedCodec<>("@RestartReason", Codec.STRING),
+                    (action, value) -> action.form.put("RestartReason", value),
+                    action -> action.form.get("RestartReason"))
+            .add()
+            .append(
                     new KeyedCodec<>("@AnnounceInterval", Codec.STRING),
                     (action, value) -> action.form.put("AnnounceInterval", value),
                     action -> action.form.get("AnnounceInterval"))

@@ -287,12 +287,7 @@ final class PlayersTab {
             return;
         }
         MaintenanceView shown = maintenance.get();
-        List<DropdownEntryInfo> choices = new ArrayList<>();
-        for (MaintenanceView.Choice choice : shown.offAfterChoices()) {
-            choices.add(new DropdownEntryInfo(LocalizableString.fromString(choice.label()), choice.id()));
-        }
-        commands.set("#MaintenanceOffAfter.Entries", choices);
-        commands.set("#MaintenanceOffAfter.Value", "never");
+        commands.set("#MaintenanceOffAfter.PlaceholderText", tr.t("controlcore.panel.maintenance.off_after_hint"));
         commands.set("#MaintenanceMessage.Value", shown.message());
         commands.set("#MaintenanceMotd.Value", shown.motd());
         commands.set("#MaintenanceMessage.PlaceholderText", tr.t("controlcore.panel.maintenance.message_hint"));

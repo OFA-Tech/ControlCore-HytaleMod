@@ -38,8 +38,18 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
     private static final String INVITE = "vampires:invite";
     private static final String MOD = "Someone:Vampires";
     private static final Text TEXT = Text.of("Blood");
-    private static final List<String> ALL_NODES = net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(
-            List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart", "maintenance"));
+    private static final List<String> ALL_NODES = net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(List.of(
+            "admin",
+            "settings",
+            "announcements",
+            "backups",
+            "bans",
+            "players",
+            "restart",
+            "maintenance",
+            "history",
+            "history.rollback",
+            "snapshots"));
 
     private final List<HubClick> clicks = new ArrayList<>();
     private PlayerInfo admin;

@@ -244,7 +244,18 @@ class MessagesRuntimeTest extends RuntimeTestBase {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(
                 player.id(),
-                java.util.List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                java.util.List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         return player;
     }
 

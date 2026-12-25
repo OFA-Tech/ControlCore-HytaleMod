@@ -124,6 +124,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final Optional<PlayersTab> playersTab;
     private final Optional<BackupsTab> backupsTab;
     private final RestartControls restart;
+    private final HealthMaintenance maintenance;
     private final HubView hub;
     private final HubPageTab hubTab;
     private final SettingRowEditor rows;
@@ -191,6 +192,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 : Optional.empty();
         this.restart = new RestartControls(
                 shownSections.includeServerSettings() ? content.restart() : Optional.empty(), tr, hooks);
+        this.maintenance = new HealthMaintenance(
+                shownSections.includeServerSettings() ? content.maintenance() : Optional.empty(), tr, hooks);
         this.viewerId = PlayerId.of(player.getUuid());
         this.viewerName = player.getUsername();
         this.stillAdmin = content.stillAdmin();
@@ -300,7 +303,14 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         playersTab.ifPresent(tab -> tab.build(commands, events));
         backupsTab.ifPresent(tab -> tab.build(commands, events));
         hubTab.build(commands, events);
-        restart.build(commands, events, healthTab.isPresent());
+        boolean health = tabs.contains(Tab.HEALTH);
+        restart.build(commands, events, health);
+        maintenance.build(commands, events, health, restart.present());
+        if (healthTab.isEmpty()) {
+            for (String element : List.of("#HealthRefresh", "#HealthReport", "#HealthPauseMinutes")) {
+                commands.set(element + ".Visible", false);
+            }
+        }
         rows.disarmDefaults();
         events.addEventBinding(
                 CustomUIEventBindingType.Activating,
@@ -489,7 +499,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 || playersTab.map(tab -> tab.handle(action)).orElse(false)
                 || backupsTab.map(tab -> tab.handle(action)).orElse(false)
                 || hubTab.handle(action)
-                || restart.handle(action)) {
+                || restart.handle(action)
+                || maintenance.handle(action)) {
             return;
         }
         if (CLOSE.equals(name)) {
@@ -655,6 +666,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                     BackupsTab.Host,
                     HubPageTab.Host,
                     RestartControls.Host,
+                    HealthMaintenance.Host,
                     PanelKeyDetect.Host,
                     SettingRowEditor.Host,
                     SectionSearch.Host,

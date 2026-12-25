@@ -1,8 +1,6 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
-import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
-import com.hypixel.hytale.server.core.ui.LocalizableString;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
@@ -20,8 +18,8 @@ final class RestartControls {
     static final String HEALTH = "HealthRestart";
 
     private static final long CONFIRM_MILLIS = 10_000;
-    private static final int HEALTH_LIST = 620;
-    private static final int HEALTH_ROW = 82;
+    static final int HEALTH_LIST = 620;
+    static final int HEALTH_ROW = 82;
 
     interface Host {
         void send(UICommandBuilder update);
@@ -44,6 +42,10 @@ final class RestartControls {
         this.host = host;
     }
 
+    boolean present() {
+        return view.isPresent();
+    }
+
     Optional<Subscription> listen() {
         return view.map(shown -> shown.onChange(() -> host.whileOpen(() -> {
             UICommandBuilder update = new UICommandBuilder();
@@ -59,19 +61,21 @@ final class RestartControls {
         if (view.isEmpty()) {
             return;
         }
-        List<DropdownEntryInfo> delays = view.get().delays().stream()
-                .map(choice -> new DropdownEntryInfo(LocalizableString.fromString(choice.label()), choice.id()))
-                .toList();
-        for (String[] place : List.of(
-                new String[] {"#RestartNow", "#RestartDelay", BANNER},
-                new String[] {"#HealthRestart", "#HealthRestartDelay", HEALTH})) {
-            commands.set(place[1] + ".Entries", delays);
-            commands.set(place[1] + ".Value", "default");
-            events.addEventBinding(
-                    CustomUIEventBindingType.Activating,
-                    place[0],
-                    new EventData().append(PanelAction.KEY, place[2]).append(PanelAction.VALUE, place[1] + ".Value"));
+        for (String field : List.of("#RestartDelay", "#HealthRestartDelay")) {
+            commands.set(field + ".PlaceholderText", tr.t("controlcore.panel.restart.delay_hint"));
         }
+        commands.set("#HealthRestartReason.PlaceholderText", tr.t("controlcore.panel.restart.reason_hint"));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                "#RestartNow",
+                new EventData().append(PanelAction.KEY, BANNER).append("@RestartDelay", "#RestartDelay.Value"));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                "#HealthRestart",
+                new EventData()
+                        .append(PanelAction.KEY, HEALTH)
+                        .append("@RestartDelay", "#HealthRestartDelay.Value")
+                        .append("@RestartReason", "#HealthRestartReason.Value"));
         if (health) {
             host.resize("#HealthList", HEALTH_LIST - HEALTH_ROW, commands);
             showHealth(commands);
@@ -101,6 +105,7 @@ final class RestartControls {
         boolean counting = view.get().counting();
         commands.set("#HealthRestartText.Text", view.get().status());
         commands.set("#HealthRestartDelay.Visible", !counting);
+        commands.set("#HealthRestartReason.Visible", !counting);
         commands.set("#HealthRestart.Text", label(counting));
     }
 
@@ -128,7 +133,7 @@ final class RestartControls {
             host.send(update);
             return true;
         }
-        show(view.get().restart(action.value == null ? "" : action.value));
+        show(view.get().restart(action.form("RestartDelay"), action.form("RestartReason")));
         return true;
     }
 

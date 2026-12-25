@@ -45,8 +45,18 @@ class MaterialsPageRuntimeTest extends RuntimeTestBase {
         guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
                 guest.id(),
-                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(
-                        List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart")));
+                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots")));
         materials = ControlCoreApi.get().materials();
     }
 

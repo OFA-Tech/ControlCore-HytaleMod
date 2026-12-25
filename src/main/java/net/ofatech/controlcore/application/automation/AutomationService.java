@@ -763,8 +763,20 @@ public final class AutomationService {
             }
 
             @Override
-            public Result<String> save(Optional<String> editing, Form form) {
-                return AutomationService.this.save(editing, form, who, tr);
+            public Result<String> save(Optional<String> editing, Form form, Optional<Boolean> enabled) {
+                return AutomationService.this.save(editing, form, enabled, who, tr);
+            }
+
+            @Override
+            public List<String> modOffers() {
+                List<String> lines = new ArrayList<>();
+                modActions()
+                        .forEach((id, name) ->
+                                lines.add(tr.t("controlcore.automation.list.action", "id", id, "name", name)));
+                modTriggers()
+                        .forEach((id, name) ->
+                                lines.add(tr.t("controlcore.automation.list.trigger", "id", id, "name", name)));
+                return lines;
             }
 
             @Override

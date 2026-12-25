@@ -47,7 +47,7 @@ public final class ClearHistoryCommand implements ModCommand {
                 });
     }
 
-    static Result<Optional<Duration>> age(String text) {
+    public static Result<Optional<Duration>> age(String text) {
         String value = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
         if (value.equals("all")) {
             return Result.success(Optional.empty());

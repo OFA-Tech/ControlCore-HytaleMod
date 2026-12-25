@@ -221,7 +221,19 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(
-                player.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                player.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         return player;
     }
 
