@@ -116,6 +116,15 @@ class HytaleCallsTest {
         return sources.entrySet();
     }
 
+    // later() needs a live player, so no test can call it.
+    @Test
+    void workForLaterIsDrawnOnlyWhileThePageIsOpen() throws IOException {
+        String page = Files.readString(Path.of(
+                "src/main/java/net/ofatech/controlcore/infrastructure/platforms/hytale/ui/ControlPanelPage.java"));
+
+        assertThat(page.replaceAll("\\s+", "")).contains("onlyWhileOpen(()->isOpen(ref,store),work)");
+    }
+
     @Test
     void everyAdapterSomebodyWaitsForPassesADropOn() throws IOException {
         Map<String, String> passesOn = Map.of(

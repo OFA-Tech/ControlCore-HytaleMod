@@ -390,7 +390,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
 
         assertThat(ran).containsExactly("Fine");
-        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("old mod"));
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("NoSuchMethodError"));
         assertThat(reply("cc-rule-test", Map.of("rule", "broken"))).contains("0/1");
     }
 
@@ -431,5 +431,41 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 .isInstanceOf(OutOfMemoryError.class);
 
         assertThat(platform.log.lines).anyMatch(line -> line.contains("mod heap"));
+    }
+
+    @Test
+    void aTimedRuleThatFailsOutsideAModActionDoesNotCostTheOthersTheirTurn() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Talks", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        save(form("Fine", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.messenger.failsBroadcast = true;
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines)
+                .anyMatch(line -> line.startsWith("ERROR") && line.contains("Talks"))
+                .noneMatch(line -> line.contains("cannot send"));
+    }
+
+    @Test
+    void theLogOfAFailedModActionDoesNotQuoteItsMessage() {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "leak").run(context -> {
+                    throw new IllegalStateException("bad value s3cr3t");
+                }));
+        save(form("Leak", "join", "", "none", "", "mod-action", "arena:leak", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(platform.log.lines)
+                .anyMatch(line -> line.contains("arena:leak") && line.contains("IllegalStateException"))
+                .noneMatch(line -> line.contains("s3cr3t"));
     }
 }

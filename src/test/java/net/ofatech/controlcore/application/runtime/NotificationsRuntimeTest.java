@@ -386,7 +386,6 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     void aNoticeForAPlayerWhoIsLeavingIsNotKeptOrShown() {
         var notices = ControlCoreApi.get().notifications();
         platform.connectedPublisher.publish(new PlayerLeft(admin));
-        int shown = 0;
         var before = java.util.Map.copyOf(platform.overlay.shown);
 
         notices.toastAll("Restart", "soon", ToastLevel.INFO, 10);

@@ -24,4 +24,21 @@ class HytaleCommandRunnerTest {
                 .noneMatch(line -> line.contains("s3cr3t"))
                 .anyMatch(line -> line.contains("/login"));
     }
+
+    @Test
+    void theMessageOfTheExceptionIsNotLogged() throws InterruptedException {
+        try (HytaleCommandRunner runner = new HytaleCommandRunner(log)) {
+            runner.runInBackground("the test", () -> {
+                throw new IllegalStateException("bad argument s3cr3t");
+            });
+            for (int wait = 0; wait < 500 && log.lines.isEmpty(); wait++) {
+                Thread.sleep(10);
+            }
+        }
+
+        assertThat(log.lines)
+                .isNotEmpty()
+                .noneMatch(line -> line.contains("s3cr3t"))
+                .anyMatch(line -> line.contains("IllegalStateException"));
+    }
 }

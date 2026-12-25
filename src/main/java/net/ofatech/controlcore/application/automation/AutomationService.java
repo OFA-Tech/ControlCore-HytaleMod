@@ -369,7 +369,7 @@ public final class AutomationService {
         try {
             run(rule, fired, false);
         } catch (Throwable e) {
-            log.error("Automation rule " + rule.name() + " failed", e);
+            log.error("Automation rule " + rule.name() + " failed", Failures.withoutText(e));
             Failures.throwIfFatal(e);
         }
     }
@@ -539,7 +539,7 @@ public final class AutomationService {
                             .work()
                             .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
                 } catch (Throwable e) {
-                    log.error("The automation action " + parts[0] + " of a mod failed", e);
+                    log.error("The automation action " + parts[0] + " of a mod failed", Failures.withoutText(e));
                     Failures.throwIfFatal(e);
                     return failure(
                             "Automation.ActionFailed",

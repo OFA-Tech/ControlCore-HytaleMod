@@ -23,13 +23,13 @@ public final class HytaleScheduler implements Scheduler {
     @Override
     public ScheduledTask schedule(Duration initialDelay, Duration period, Runnable work) {
         var future = tasks.scheduleAtFixedRate(
-                safe(work), initialDelay.toMillis(), period.toMillis(), TimeUnit.MILLISECONDS);
+                safe(work, true), initialDelay.toMillis(), period.toMillis(), TimeUnit.MILLISECONDS);
         return () -> future.cancel(false);
     }
 
     @Override
     public ScheduledTask runLater(Duration delay, Runnable work) {
-        var future = tasks.schedule(safe(work), delay.toMillis(), TimeUnit.MILLISECONDS);
+        var future = tasks.schedule(safe(work, false), delay.toMillis(), TimeUnit.MILLISECONDS);
         return () -> future.cancel(false);
     }
 
@@ -45,15 +45,17 @@ public final class HytaleScheduler implements Scheduler {
         });
     }
 
-    Runnable safe(Runnable work) {
+    Runnable safe(Runnable work, boolean repeating) {
         return () -> {
             turn.lock();
             try {
                 work.run();
             } catch (Throwable e) {
-                // Hytale never runs a repeating task again after a run that threw.
                 log.error("A scheduled task failed", e);
-                Failures.throwIfFatal(e);
+                // Hytale never runs a repeating task again after a run that threw, so even a fatal error stays here.
+                if (!repeating) {
+                    Failures.throwIfFatal(e);
+                }
             } finally {
                 turn.unlock();
             }

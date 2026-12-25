@@ -98,9 +98,11 @@ class HytaleSchedulerTest {
     @Test
     void anErrorInOneRunDoesNotEndARepeatingTask() {
         for (Throwable thrown : new Throwable[] {new StackOverflowError("deep"), new NoSuchMethodError("old mod")}) {
-            Runnable safe = scheduler.safe(() -> {
-                throw (Error) thrown;
-            });
+            Runnable safe = scheduler.safe(
+                    () -> {
+                        throw (Error) thrown;
+                    },
+                    false);
 
             assertThatCode(safe::run).doesNotThrowAnyException();
             assertThat(log.contains(thrown.getMessage())).isTrue();
@@ -125,10 +127,24 @@ class HytaleSchedulerTest {
     }
 
     @Test
-    void outOfMemoryIsNotSwallowed() {
-        Runnable safe = scheduler.safe(() -> {
-            throw new OutOfMemoryError("full");
+    void aRepeatingTaskThatRunsOutOfMemoryIsLoggedAndRunsAgain() throws InterruptedException {
+        CountDownLatch runs = new CountDownLatch(2);
+        scheduler.schedule(Duration.ZERO, Duration.ofMillis(20), () -> {
+            runs.countDown();
+            throw new OutOfMemoryError("deliberate");
         });
+
+        assertThat(runs.await(10, TimeUnit.SECONDS)).isTrue();
+        assertThat(log.contains("deliberate")).isTrue();
+    }
+
+    @Test
+    void outOfMemoryInAOneTimeTaskIsNotSwallowed() {
+        Runnable safe = scheduler.safe(
+                () -> {
+                    throw new OutOfMemoryError("full");
+                },
+                false);
 
         assertThatThrownBy(safe::run).isInstanceOf(OutOfMemoryError.class);
     }

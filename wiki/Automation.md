@@ -77,7 +77,7 @@ Placeholders work in every value: `{player}`, `{world}`, `{online}`, `{max}`, `{
 
 A mod's action that fails, with an exception or an error, stops only its own rule: the rule counts as failed
 (`/cc-rule-test` shows it), the server log names the action and the other rules still run. Running out of memory is
-also logged, but is not contained.
+logged too; a timed rule then still runs at its next turn.
 
 Actions that need a player (message the player, title for the player, command as the player) only work with
 player triggers (joins, leaves, enters a world) or a mod's trigger; saving such a rule with a timer is refused.

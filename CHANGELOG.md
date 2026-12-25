@@ -18,6 +18,10 @@ API 2.11.0, additions only.
 
 - A value from a wrongly shaped or unreadable settings file could reach the server log.
 - A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
+- Of those kept versions, the newest 10 of each file stay; older ones are deleted.
+- A permission rule that can't be read now leaves the setting to admins until it is repaired.
+- Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
+- A player who rejoined quickly could lose their HUD and notices until the next reconnect.
 - Half a character written as an escape in a settings file no longer stops every later save.
 - The Players page and its buttons no longer stay stuck after a world closes.
 - A mod that failed to start was kept in memory.

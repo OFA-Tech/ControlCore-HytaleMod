@@ -9,11 +9,13 @@ import com.hypixel.hytale.server.core.event.events.player.AddPlayerToWorldEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.event.ServerStarted;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Ids;
 
@@ -64,7 +66,17 @@ public final class HytaleGameEvents {
     private void onDisconnect(PlayerDisconnectEvent event) {
         PlayerRef ref = event.getPlayerRef();
         if (ref != null) {
-            publisher.publish(new PlayerLeft(Ids.player(ref)));
+            left(publisher, Ids.player(ref), ref, Universe.get().getPlayer(ref.getUuid()));
+        }
+    }
+
+    /**
+     * Hytale can remove the same connection twice. Once the player is back, a late event of the old one must not wipe
+     * the new session.
+     */
+    static void left(EventPublisher publisher, PlayerInfo player, Object gone, Object present) {
+        if (present == null || present == gone) {
+            publisher.publish(new PlayerLeft(player));
         }
     }
 }

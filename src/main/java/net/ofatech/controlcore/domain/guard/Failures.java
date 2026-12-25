@@ -14,4 +14,15 @@ public final class Failures {
             throw fatal;
         }
     }
+
+    /** For a log that must not quote values: the kind of failure and where it happened, without any message. */
+    public static Throwable withoutText(Throwable failure) {
+        Throwable root = failure;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        RuntimeException safe = new RuntimeException(root.getClass().getName());
+        safe.setStackTrace(root.getStackTrace());
+        return safe;
+    }
 }

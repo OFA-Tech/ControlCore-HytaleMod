@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -47,7 +48,7 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
                 try {
                     work.run();
                 } catch (RuntimeException e) {
-                    log.error("Failed to run " + description, withoutText(e));
+                    log.error("Failed to run " + description, Failures.withoutText(e));
                 }
             });
         } catch (RejectedExecutionException e) {
@@ -58,17 +59,6 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
     /** The arguments may hold a secret; only the command's name is logged. */
     private static String name(String command) {
         return command.strip().split("\\s+", 2)[0];
-    }
-
-    /** A failure's message may quote what was typed or saved: keeps its kind and where it happened. */
-    public static Throwable withoutText(Throwable failure) {
-        Throwable root = failure;
-        while (root.getCause() != null && root.getCause() != root) {
-            root = root.getCause();
-        }
-        RuntimeException safe = new RuntimeException(root.getClass().getName());
-        safe.setStackTrace(root.getStackTrace());
-        return safe;
     }
 
     @Override
