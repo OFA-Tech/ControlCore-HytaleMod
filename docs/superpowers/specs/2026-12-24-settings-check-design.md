@@ -1,6 +1,6 @@
 # Settings check: design
 
-Status: draft, not yet sent for approval. No code yet. Source: FRAMEWORK-PLAN.md section 2.
+Status: waiting for approval. No code yet. Source: FRAMEWORK-PLAN.md section 2.
 
 ## What exists today
 
