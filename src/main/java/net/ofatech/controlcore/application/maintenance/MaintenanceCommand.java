@@ -42,7 +42,7 @@ public final class MaintenanceCommand implements ModCommand {
         Translator tr = texts.forSender(context.sender());
         String state = context.string("state").strip().toLowerCase(Locale.ROOT);
         return switch (state) {
-            case "status" -> Result.success(Reply.of(maintenance.status(tr)));
+            case "status" -> Result.success(Reply.of(maintenance.status(who, tr)));
             case "off" -> maintenance.turnOff(who, tr).map(Reply::of);
             case "on" ->
                 MaintenanceService.offAfter(text(context, "for"))

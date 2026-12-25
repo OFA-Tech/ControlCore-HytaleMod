@@ -100,7 +100,7 @@ The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` n
 | `/cc-whitelist` | `ofatech.controlcore.players.whitelist` | list the whitelist, 20 at most |
 | `/cc-whitelist-add <player>` / `/cc-whitelist-remove <player>` | `ofatech.controlcore.players.whitelist` | add a player to the whitelist or remove one |
 | `/cc-whitelist-require <on\|off>` | `ofatech.controlcore.players.whitelist` | whether joining needs the whitelist (config.json `RequireJoinPermission`, live, in History) |
-| `/cc-maintenance <on\|off\|status> [--message=] [--motd=] [--for=]` | `ofatech.controlcore.maintenance` (`status`: anyone) | maintenance mode: `on` kicks every online player who isn't an admin and lacks `ofatech.controlcore.maintenance.join` and `ofatech.controlcore.maintenance` and refuses them until it is off; `--message=` is what they see (one word, see the top; empty for the default; shown in the server's language, because Hytale gives no language before a player joins), `--motd=` replaces the MOTD while it is on (admins and the console only; ignored for others), `--for=` turns it off by itself (`30m`, `2h`, `never`). In History |
+| `/cc-maintenance <on\|off\|status> [--message=] [--motd=] [--for=]` | `ofatech.controlcore.maintenance` (`status`: anyone) | maintenance mode: `on` kicks every online player who isn't an admin and lacks `ofatech.controlcore.maintenance.join` and `ofatech.controlcore.maintenance` and refuses them until it is off; `--message=` is what they see (one word, see the top; empty for the default; shown in the server's language, because Hytale gives no language before a player joins), `--motd=` replaces the MOTD while it is on (admins and the console only; ignored for others), `--for=` turns it off by itself (`30m`, `2h`, `never`). In History. The state is written after the switch takes effect, so a crash right after it can lose it; who may manage maintenance also sees in `status` when it is not saved yet or the MOTD could not be changed |
 | `/cc-op <player>` / `/cc-deop <player>` | admins | make or remove an operator |
 | `/cc-group <add\|remove> <player> <group>` | admins | add a player to a permission group or remove them |
 | `/cc-group set <player> <group>` | admins | make that group the player's only group (one History line per group changed) |
@@ -320,6 +320,10 @@ must be in the same world, and the place must be safe to stand on.
 | `/cc-slowdown` | admins | What is lowered now |
 | `/cc-slowdown-restore` | admins | Put everything back now |
 | `/cc-slowdown-pause <minutes>` | admins | Put everything back and lower nothing for 1 to 1440 minutes |
+
+What is lowered is written down first, so a restart after a crash puts your values back. A crash right after they were
+put back can lose only that note, and they are put back again. When the note cannot be saved, `/cc-slowdown` and Health
+say "Not saved yet".
 
 ## Mods
 

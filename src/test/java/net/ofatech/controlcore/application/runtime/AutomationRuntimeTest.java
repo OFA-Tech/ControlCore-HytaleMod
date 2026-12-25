@@ -430,7 +430,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThatThrownBy(() -> platform.connectedPublisher.publish(new PlayerJoined(bob)))
                 .isInstanceOf(OutOfMemoryError.class);
 
-        assertThat(platform.log.lines).anyMatch(line -> line.contains("mod heap"));
+        assertThat(platform.log.lines).anyMatch(line -> line.contains("OutOfMemoryError"));
     }
 
     @Test

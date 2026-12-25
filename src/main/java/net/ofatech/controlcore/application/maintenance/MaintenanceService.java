@@ -50,6 +50,7 @@ public final class MaintenanceService {
 
     private static final SettingId MOTD = ServerConfigEditor.idOf("MOTD");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Duration MOTD_RETRY_AFTER = Duration.ofMinutes(1);
     private static final String TRY_LATER = "The server can't check who may join right now. Please try again later.";
 
     private final MaintenanceStore store;
@@ -65,6 +66,7 @@ public final class MaintenanceService {
     private final LatestWrite<MaintenanceState> file;
     private final PlayersChanges changes;
     private volatile boolean motdFailed;
+    private long motdFailedAt;
     private volatile MaintenanceState state;
 
     public MaintenanceService(
@@ -164,7 +166,7 @@ public final class MaintenanceService {
                 who.isPresent() && !policy.isAdmin(who.get()) && !clean(motd).isEmpty();
         return HeldChanges.during(() -> turnOnLocked(message, motdIgnored ? "" : motd, offAfter, who)
                 .map(now -> {
-                    String done = kickOthers(now, tr);
+                    String done = kickOthers(now, who, tr);
                     return motdIgnored ? done + " " + tr.t("controlcore.maintenance.motd_ignored") : done;
                 }));
     }
@@ -226,14 +228,18 @@ public final class MaintenanceService {
         HeldChanges.during(() -> {
             synchronized (this) {
                 if (state.on() && state.motd().equals(motd)) {
-                    motdFailed = true;
-                    Result<SettingSnapshot> written =
-                            ChangeContext.as(by, () -> serverConfig.write(MOTD, Optional.empty(), motd));
-                    motdFailed = written.isFailure();
-                    changes.fire();
-                    if (written.isFailure()) {
-                        log.warn("Could not set the maintenance MOTD: "
-                                + written.error().code());
+                    boolean set = false;
+                    try {
+                        Result<SettingSnapshot> written =
+                                ChangeContext.as(by, () -> serverConfig.write(MOTD, Optional.empty(), motd));
+                        set = written.isSuccess();
+                        if (!set) {
+                            log.warn("Could not set the maintenance MOTD: "
+                                    + written.error().code());
+                        }
+                    } finally {
+                        motdFailed = !set;
+                        changes.fire();
                     }
                 }
             }
@@ -245,7 +251,7 @@ public final class MaintenanceService {
      * Outside the lock: Hytale tells every mod that a player left before the kick returns. So maintenance can be
      * turned off meanwhile, and then the rest stay.
      */
-    private String kickOthers(MaintenanceState now, Translator tr) {
+    private String kickOthers(MaintenanceState now, Optional<PlayerId> who, Translator tr) {
         int kicked = 0;
         int kept = 0;
         for (PlayerInfo player : List.copyOf(players.online())) {
@@ -260,7 +266,7 @@ public final class MaintenanceService {
         if (!state().equals(now)) {
             log.info("Maintenance mode was turned off during the kicks; " + kicked + " players kicked");
             // Somebody may have turned it on again since, so the answer ends with how it is now.
-            return tr.t("controlcore.maintenance.turned_off_meanwhile", "kicked", kicked) + " " + status(tr);
+            return tr.t("controlcore.maintenance.turned_off_meanwhile", "kicked", kicked) + " " + status(who, tr);
         }
         log.info("Maintenance mode is on; " + kicked + " players kicked, " + kept + " kept");
         return tr.t("controlcore.maintenance.turned_on", "kicked", kicked, "kept", kept);
@@ -304,18 +310,29 @@ public final class MaintenanceService {
 
     private synchronized void tickLocked() {
         MaintenanceState now = state();
+        if (!now.on()
+                && motdFailed
+                && now.savedMotd().isPresent()
+                && clock.nanos() - motdFailedAt >= MOTD_RETRY_AFTER.toNanos()) {
+            ChangeContext.as(timer(texts.forServer()), () -> {
+                restoreMotd(now);
+                return null;
+            });
+        }
         if (now.on()
                 && now.until().filter(until -> !clock.now().isBefore(until)).isPresent()) {
             Translator tr = texts.forServer();
-            Result<String> done = ChangeContext.as(
-                    new ChangeContext.Attribution(
-                            Actor.console(tr.t("controlcore.maintenance.timer")), Source.AUTOMATION, 0),
-                    () -> turnOff(Optional.empty(), tr));
+            Result<String> done = ChangeContext.as(timer(tr), () -> turnOff(Optional.empty(), tr));
             if (done.isFailure()) {
                 log.warn("Could not turn maintenance mode off on time: "
                         + done.error().description());
             }
         }
+    }
+
+    private static ChangeContext.Attribution timer(Translator tr) {
+        return new ChangeContext.Attribution(
+                Actor.console(tr.t("controlcore.maintenance.timer")), Source.AUTOMATION, 0);
     }
 
     /** The server is stopping: what is not yet on disk is written now. */
@@ -345,19 +362,31 @@ public final class MaintenanceService {
             return;
         }
         Result<SettingSnapshot> current = serverConfig.read(MOTD, Optional.empty());
-        if (current.isSuccess() && current.value().value().equals(now.motd())) {
+        if (current.isFailure()) {
+            motdNotPutBack(current.error().code());
+            return;
+        }
+        if (current.value().value().equals(now.motd())) {
             Result<SettingSnapshot> written =
                     serverConfig.write(MOTD, Optional.empty(), now.savedMotd().get());
-            motdFailed = written.isFailure();
             if (written.isFailure()) {
-                changes.fire();
-                log.warn("Could not put the MOTD back after maintenance: "
-                        + written.error().code());
+                motdNotPutBack(written.error().code());
                 return;
             }
         }
+        motdFailed = false;
         state = now.withoutSavedMotd();
         file.later(state);
+    }
+
+    /** Kept in the state, and tried again on a later tick. */
+    private void motdNotPutBack(String code) {
+        motdFailedAt = clock.nanos();
+        if (!motdFailed) {
+            log.warn("Could not put the MOTD back after maintenance: " + code);
+        }
+        motdFailed = true;
+        changes.fire();
     }
 
     public int kept() {
@@ -377,10 +406,13 @@ public final class MaintenanceService {
         return found;
     }
 
-    public String status(Translator tr) {
+    /** Anyone may ask; what went wrong is for those who can do something about it. */
+    public String status(Optional<PlayerId> who, Translator tr) {
         List<String> parts = new ArrayList<>();
         parts.add(state(tr));
-        parts.addAll(problems(tr));
+        if (mayManage(who)) {
+            parts.addAll(problems(tr));
+        }
         return String.join(" ", parts);
     }
 
@@ -434,7 +466,7 @@ public final class MaintenanceService {
 
             @Override
             public String status() {
-                return MaintenanceService.this.status(tr);
+                return MaintenanceService.this.status(who, tr);
             }
 
             @Override

@@ -21,8 +21,23 @@ public final class Failures {
         while (root.getCause() != null && root.getCause() != root) {
             root = root.getCause();
         }
-        RuntimeException safe = new RuntimeException(root.getClass().getName());
+        RuntimeException safe = new Unquoted(root.getClass().getName());
         safe.setStackTrace(root.getStackTrace());
         return safe;
+    }
+
+    /** The name of a failure's class, also of one that was stripped of its text. */
+    static String kind(Throwable failure) {
+        return failure instanceof Unquoted
+                ? failure.getMessage()
+                : failure.getClass().getName();
+    }
+
+    private static final class Unquoted extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        private Unquoted(String kind) {
+            super(kind);
+        }
     }
 }

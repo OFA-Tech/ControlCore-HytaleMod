@@ -114,7 +114,7 @@ public final class AdminCards {
                         -100,
                         Text.key("controlcore.hub.home.maintenance", "Maintenance"),
                         who -> maintenance.mayManage(Optional.of(who)),
-                        maintenance::status,
+                        tr -> maintenance.status(Optional.empty(), tr), // Seen by managers only.
                         ControlPanelTab.PLAYERS,
                         seesPlayers));
     }

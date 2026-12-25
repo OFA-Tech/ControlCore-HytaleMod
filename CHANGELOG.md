@@ -40,12 +40,15 @@ API 2.11.0, additions only.
 - A leave rule no longer runs twice for one leave.
 - Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
 - Pages and joins no longer wait while maintenance or slowdown protection write their file; a failed write is tried again. A crash right after a
-  change can lose it.
-- A maintenance or slowdown change that is not saved yet is shown on Health, and on the maintenance page; so is a
-  MOTD that could not be set. A server stop waits at most 3 seconds for each of the two files and logs what was not
-  written.
+  change can lose it: a maintenance switch, or for slowdown protection only the record that a value was put back.
+  Nothing is lowered before it is written down.
+- A maintenance or slowdown change that is not saved yet, or a MOTD that could not be set or put back, is shown to
+  those who may manage it: on Health, on the maintenance page, its Home card and in `/cc-maintenance status`
+  (slowdown: on Health and in `/cc-slowdown`). A MOTD that could not be put back is tried again every minute. A server
+  stop waits at most 3 seconds for each of the two files and logs what was not written.
+- A damaged slowdown record no longer switches slowdown protection off without a word.
 - A failure that comes back is logged in full at most once a minute, or once for each new kind of error.
-- Failures of mods' setting listeners and of panel refreshes are logged without the error's text.
+- Failures of mods' listeners and offered services, and of panel refreshes, are logged without the error's text.
 - A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
 - A player who rejoined quickly could lose their HUD and notices until the next reconnect.
 - Half a character written as an escape in a settings file no longer stops every later save.

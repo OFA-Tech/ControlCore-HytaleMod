@@ -82,4 +82,16 @@ class DomainEventBusTest {
         assertThat(log.contains("IllegalArgumentException")).isTrue();
         assertThat(log.contains("s3cr3t")).isFalse();
     }
+
+    @Test
+    void noFailedListenerIsQuoted() {
+        bus.subscribe(Eclipse.class, event -> {
+            throw new IllegalStateException("typed s3cr3t");
+        });
+
+        bus.publish(new Eclipse("default"));
+
+        assertThat(log.contains("IllegalStateException")).isTrue();
+        assertThat(log.contains("s3cr3t")).isFalse();
+    }
 }

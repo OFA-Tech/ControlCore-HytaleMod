@@ -344,7 +344,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void aDamagedRecordFileMeansNothingIsChanged(@TempDir Path folder) throws IOException {
+    void aDamagedRecordFileIsMovedAsideAndProtectionGoesOn(@TempDir Path folder) throws IOException {
         Path file = folder.resolve("slowdown.json");
         Files.writeString(file, "not json");
         runtime.shutdown();
@@ -361,7 +361,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
             server.scheduler.runAll();
         }
 
-        assertThat(server.load.view).isEqualTo(12);
+        assertThat(server.load.view).isLessThan(12);
     }
 
     @Test
@@ -916,5 +916,55 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
         assertThat(platform.load.view).isEqualTo(12);
         assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void theTimersDoNotWaitForTheDiskBeforeALowering() throws Exception {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        platform.scheduler.apartOnThreads = true;
+
+        Thread tick = Thread.ofVirtual().start(this::lag);
+
+        assertThat(tick.join(Duration.ofSeconds(3))).isTrue();
+        assertThat(platform.load.view).isEqualTo(12);
+        disk.countDown();
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+        assertThat(platform.load.view).isEqualTo(10);
+    }
+
+    @Test
+    void aStepThatAnAdminOvertookIsNeverOnDisk() {
+        platform.scheduler.holdApart = true;
+        lag();
+        List<Runnable> steps = List.copyOf(platform.scheduler.held);
+        assertThat(steps).hasSize(1);
+        run("cc-slowdown-restore", admin, Map.of());
+
+        steps.forEach(Runnable::run);
+
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+        assertThat(platform.load.view).isEqualTo(12);
+    }
+
+    @Test
+    void aDamagedRecordFileCanStillBeWritten(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("slowdown.json");
+        Files.writeString(file, "not json");
+        JsonSlowdownStore store = new JsonSlowdownStore(file, platform.log);
+
+        store.load();
+
+        assertThat(store.usable()).isTrue();
+        Path blocked = file.resolve("under-a-file.json");
+        Files.writeString(file, "{}");
+        JsonSlowdownStore unwritable = new JsonSlowdownStore(blocked, platform.log);
+        assertThat(unwritable.save(SlowdownState.NONE)).isFalse();
+        assertThat(unwritable.save(SlowdownState.NONE)).isFalse();
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("ERROR") && line.contains("Could not save"))
+                .hasSize(1);
     }
 }

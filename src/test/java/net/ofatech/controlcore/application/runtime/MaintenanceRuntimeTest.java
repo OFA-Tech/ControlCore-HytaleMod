@@ -451,4 +451,74 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
     private String health() {
         return ControlCoreApi.get().health().sections().toString();
     }
+
+    @Test
+    void onlyWhoMayManageHearsWhatWentWrong() {
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+        platform.serverConfig.failWrites = true;
+        platform.maintenance.failWrites = true;
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(statusFor(guest))
+                .contains("on")
+                .doesNotContain("Not saved yet")
+                .doesNotContain("MOTD could not be set");
+        assertThat(statusFor(admin)).contains("Not saved yet").contains("MOTD could not be set");
+        assertThat(platform.commands
+                        .runAsConsole("cc-maintenance", Map.of("state", "status"))
+                        .value()
+                        .text()
+                        .orElseThrow())
+                .contains("Not saved yet");
+    }
+
+    private String statusFor(PlayerInfo sender) {
+        return platform.commands
+                .run("cc-maintenance", sender, Map.of("state", "status"))
+                .value()
+                .text()
+                .orElseThrow();
+    }
+
+    @Test
+    void theMotdIsNotCalledFailedWhileItIsBeingWritten() {
+        StringBuilder during = new StringBuilder();
+        platform.serverConfig.onWrite = () -> during.append(health());
+
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+
+        assertThat(during).isNotEmpty().doesNotContain("MOTD could not be set");
+    }
+
+    @Test
+    void aMotdThatCouldNotBePutBackIsTriedAgainAMinuteLater() {
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+        platform.serverConfig.failWrites = true;
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+        platform.serverConfig.failWrites = false;
+
+        platform.scheduler.runAll();
+        assertThat(motd()).isEqualTo("Closed");
+        platform.clock.now = platform.clock.now.plusSeconds(61);
+        platform.scheduler.runAll();
+
+        assertThat(motd()).isEqualTo("Welcome");
+        assertThat(platform.maintenance.state.savedMotd()).isEmpty();
+        assertThat(health()).doesNotContain("MOTD could not be set");
+    }
+
+    @Test
+    void aMotdSomebodyElseChangedSinceIsNotPutBack() {
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+        platform.serverConfig.failWrites = true;
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+        platform.serverConfig.failWrites = false;
+        platform.serverConfig.write("MOTD", "Theirs");
+
+        platform.clock.now = platform.clock.now.plusSeconds(61);
+        platform.scheduler.runAll();
+
+        assertThat(motd()).isEqualTo("Theirs");
+        assertThat(health()).doesNotContain("MOTD could not be set");
+    }
 }

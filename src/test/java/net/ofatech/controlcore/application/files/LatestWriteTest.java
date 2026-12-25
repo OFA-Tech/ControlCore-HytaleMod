@@ -135,7 +135,7 @@ class LatestWriteTest {
     void aThrowingSaveNowAnswersNo() {
         broken = new IllegalStateException("disk");
 
-        assertThat(file().now("x")).isFalse();
+        assertThat(file().now("x", () -> true)).isFalse();
     }
 
     @Test
@@ -186,5 +186,93 @@ class LatestWriteTest {
         assertThat(Duration.ofNanos(System.nanoTime() - before)).isLessThan(Duration.ofSeconds(4));
         assertThat(log.lines).anyMatch(line -> line.startsWith("WARN") && line.contains("The thing"));
         disk.countDown();
+    }
+
+    @Test
+    void aClockSetBackDoesNotHoldUpTheRetry() {
+        LatestWrite<String> file = file();
+        broken = new IllegalStateException("disk");
+        file.later("x");
+        broken = null;
+
+        clock.setBack(Duration.ofHours(2));
+        clock.now = clock.now.plusSeconds(61);
+        file.retry();
+
+        assertThat(disk).containsExactly("x");
+    }
+
+    @Test
+    void aRetryDoesNotWriteOnTheCallersThreadNorTwiceAtOnce() {
+        LatestWrite<String> file = file();
+        broken = new IllegalStateException("disk");
+        file.later("x");
+        broken = null;
+        scheduler.holdApart = true;
+
+        anHourLater(file);
+        anHourLater(file);
+
+        assertThat(disk).isEmpty();
+        assertThat(scheduler.held).hasSize(1);
+        scheduler.held.getFirst().run();
+        assertThat(disk).containsExactly("x");
+    }
+
+    @Test
+    void theOldInstancesHungWriteNeverLandsOnTheNewOne() throws Exception {
+        aReload(true);
+    }
+
+    @Test
+    void theOldInstancesHungWriteThatFailsIsNotTriedAgain() throws Exception {
+        aReload(false);
+    }
+
+    private void aReload(boolean hungWriteSucceeds) throws Exception {
+        CountDownLatch hung = new CountDownLatch(1);
+        CountDownLatch writing = new CountDownLatch(1);
+        scheduler.apartOnThreads = true;
+        LatestWrite<String> old = new LatestWrite<>(
+                "Shared",
+                value -> {
+                    if (value.equals("old")) {
+                        writing.countDown();
+                        try {
+                            hung.await(5, TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            throw new IllegalStateException(e);
+                        }
+                        return hungWriteSucceeds && disk.add(value);
+                    }
+                    return disk.add(value);
+                },
+                scheduler,
+                clock,
+                log);
+        old.later("old");
+        assertThat(writing.await(5, TimeUnit.SECONDS)).isTrue();
+        old.later("waiting at the stop");
+        old.stop(Duration.ofMillis(100));
+
+        LatestWrite<String> next = new LatestWrite<>("Shared", disk::add, scheduler, clock, log);
+        next.later("new");
+        scheduler.threads.getLast().join(Duration.ofMillis(200));
+        assertThat(disk).isEmpty();
+
+        hung.countDown();
+        for (Thread thread : scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+        old.later("late");
+        old.now("late", () -> true);
+        anHourLater(old);
+        old.flush();
+        for (Thread thread : scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+
+        List<String> expected = hungWriteSucceeds ? List.of("old", "new") : List.of("new");
+        assertThat(disk).containsExactlyElementsOf(expected);
     }
 }

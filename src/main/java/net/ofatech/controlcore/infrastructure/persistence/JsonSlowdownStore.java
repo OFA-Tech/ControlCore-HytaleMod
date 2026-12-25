@@ -23,7 +23,7 @@ public final class JsonSlowdownStore implements SlowdownStore, OwnFile {
 
     @Override
     public boolean usable() {
-        return file.problem().isEmpty();
+        return file.writable();
     }
 
     @Override

@@ -1,7 +1,7 @@
 package net.ofatech.controlcore.application.files;
 
 import java.time.Duration;
-import java.time.Instant;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.RepeatedFailure;
@@ -21,14 +21,19 @@ public final class LatestWrite<T> {
     private final Scheduler scheduler;
     private final Clock clock;
     private final Log log;
-    /** Held across a write. The monitor of this object is not. */
-    private final Object writing = new Object();
+    /**
+     * Held across a write. The monitor of this object is not. An interned string, so that a reloaded mod, whose classes
+     * are new ones, waits for a write its old instance still has under way.
+     */
+    private final Object writing;
 
-    private final RepeatedFailure failures = new RepeatedFailure(System::nanoTime);
+    private final RepeatedFailure failures;
+    private volatile boolean stopped;
+    private volatile long stopBy;
 
     private T pending;
     private Runnable then;
-    private Instant failedAt;
+    private Long failedAt;
     private boolean failing;
     private Runnable unsavedChanged = () -> {};
 
@@ -38,6 +43,8 @@ public final class LatestWrite<T> {
         this.scheduler = scheduler;
         this.clock = clock;
         this.log = log;
+        this.writing = ("net.ofatech.controlcore.write:" + what).intern();
+        this.failures = new RepeatedFailure(clock::nanos);
     }
 
     /** Whether a save failed and the newest value is not on disk yet. */
@@ -55,6 +62,10 @@ public final class LatestWrite<T> {
 
     /** {@code after} runs once this value, or a newer one, is on disk. */
     public void later(T value, Runnable after) {
+        if (stopped) {
+            log.warn(what + " changed after the stop and was not written");
+            return;
+        }
         synchronized (this) {
             pending = value;
             failedAt = null;
@@ -62,6 +73,10 @@ public final class LatestWrite<T> {
                 then = after;
             }
         }
+        writeApart();
+    }
+
+    private void writeApart() {
         boolean started = false;
         try {
             scheduler.runApart(this::flush);
@@ -79,7 +94,7 @@ public final class LatestWrite<T> {
         boolean was;
         synchronized (this) {
             was = unsaved();
-            failedAt = clock.now();
+            failedAt = clock.nanos();
             failing = true;
         }
         tell(was);
@@ -113,10 +128,16 @@ public final class LatestWrite<T> {
         return pending;
     }
 
-    /** Writes on this thread, for what must be on disk before the caller goes on. */
-    public boolean now(T value) {
+    /**
+     * Writes on this thread, for what must be on disk before the caller goes on. {@code stillWanted} is asked once no
+     * other write is under way, so that a value which is out of date by then never lands on a newer one.
+     */
+    public boolean now(T value, BooleanSupplier stillWanted) {
         boolean was;
         synchronized (writing) {
+            if (stopped || !stillWanted.getAsBoolean()) {
+                return false;
+            }
             T older = pendingValue();
             if (!write(value)) {
                 return false;
@@ -134,18 +155,22 @@ public final class LatestWrite<T> {
         return true;
     }
 
+    /** Off the caller's thread; the next retry waits until this one has failed. */
     public void retry() {
         synchronized (this) {
-            if (failedAt == null || clock.now().isBefore(failedAt.plus(RETRY_AFTER))) {
+            if (stopped || failedAt == null || clock.nanos() - failedAt < RETRY_AFTER.toNanos()) {
                 return;
             }
+            failedAt = null;
         }
-        flush();
+        writeApart();
     }
 
     /** At shutdown: a disk that hangs must not hang the stop. */
     public void stop(Duration limit) {
-        Thread last = Thread.ofVirtual().start(this::flush);
+        stopBy = System.nanoTime() + limit.toNanos();
+        stopped = true;
+        Thread last = Thread.ofVirtual().start(() -> flush(true));
         try {
             last.join(limit);
         } catch (InterruptedException e) {
@@ -158,9 +183,17 @@ public final class LatestWrite<T> {
 
     /** Writes on this thread what is still waiting. */
     public void flush() {
+        flush(false);
+    }
+
+    /** After the stop only the stop's own write starts, and only within its time limit. */
+    private void flush(boolean atStop) {
         Runnable after = null;
         boolean was = false;
         synchronized (writing) {
+            if (stopped && !(atStop && System.nanoTime() - stopBy < 0)) {
+                return;
+            }
             T next = pendingValue();
             if (next == null) {
                 return;

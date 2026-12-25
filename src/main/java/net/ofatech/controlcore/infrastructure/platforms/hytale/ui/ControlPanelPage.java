@@ -553,14 +553,6 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 });
     }
 
-    static void quietly(Log log, String what, Runnable work) {
-        try {
-            work.run();
-        } catch (RuntimeException e) {
-            log.error(what, Failures.withoutText(e));
-        }
-    }
-
     static Runnable onlyWhileOpen(BooleanSupplier open, Runnable work) {
         return () -> {
             if (open.getAsBoolean()) {
