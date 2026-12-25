@@ -36,6 +36,7 @@ public final class FakeScheduler implements Scheduler {
 
     public boolean holdApart;
     public Error cancelThrows;
+    public Error apartThrows;
     public final List<Runnable> held = new CopyOnWriteArrayList<>();
     public boolean apartOnThreads;
     public final List<Thread> threads = new CopyOnWriteArrayList<>();
@@ -43,6 +44,11 @@ public final class FakeScheduler implements Scheduler {
 
     @Override
     public void runApart(Runnable work) {
+        Error refused = apartThrows;
+        if (refused != null) {
+            apartThrows = null;
+            throw refused;
+        }
         if (apartOnThreads) {
             threads.add(Thread.ofVirtual().start(work));
         } else if (holdApart) {

@@ -286,7 +286,17 @@ public final class AutomationService {
             working |= begin;
         }
         if (begin) {
-            scheduler.runApart(this::work);
+            boolean started = false;
+            try {
+                scheduler.runApart(this::work);
+                started = true;
+            } finally {
+                if (!started) {
+                    synchronized (this) {
+                        working = false;
+                    }
+                }
+            }
         }
     }
 
@@ -303,7 +313,6 @@ public final class AutomationService {
             }
             done = true;
         } finally {
-            step = null;
             if (!done) {
                 synchronized (this) {
                     working = false;
@@ -521,18 +530,23 @@ public final class AutomationService {
         int done = 0;
         List<String> failures = new ArrayList<>();
         for (Rule.Action action : rule.actions()) {
-            Supplier<Result<Boolean>> once = () -> ChangeContext.as(
+            Supplier<Result<Boolean>> perform = () -> ChangeContext.as(
                     new ChangeContext.Attribution(actor, Source.AUTOMATION, 0),
                     () -> perform(rule, action, fired, values, actor, tr));
-            if (timed) {
-                step = new Step(rule.name(), action.kind().id(), clock.now());
-            }
+            // Timed from here, not from the wait for the turn.
+            Supplier<Result<Boolean>> once = !timed
+                    ? perform
+                    : () -> {
+                        step = new Step(rule.name(), action.kind().id(), clock.now());
+                        try {
+                            return perform.get();
+                        } finally {
+                            step = null;
+                        }
+                    };
             // A mod's action takes no turn: it may wait, and nothing else must wait with it.
             Result<Boolean> result =
                     timed && action.kind() != ActionKind.MOD_ACTION ? scheduler.inTurn(once) : once.get();
-            if (timed) {
-                step = null;
-            }
             if (result.isSuccess()) {
                 done++;
             } else {

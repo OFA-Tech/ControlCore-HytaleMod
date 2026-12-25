@@ -476,6 +476,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         waitingRule(release, waitedOut);
         platform.scheduler.apartOnThreads = true;
         tickAfterTenMinutes();
+        awaitStarted();
 
         ControlCoreApi.get().server().restart(Duration.ofSeconds(10), "");
         platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(10));
@@ -493,6 +494,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         waitingRule(release, new java.util.concurrent.atomic.AtomicBoolean());
         platform.scheduler.apartOnThreads = true;
         tickAfterTenMinutes();
+        awaitStarted();
 
         for (int i = 0; i < 4; i++) {
             platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(5));
@@ -572,12 +574,15 @@ class AutomationRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aWaitingRuleDoesNotStartAfterShutdown() {
-        List<String> ran = heldRule();
+        // A built-in action: a mod's is gone after shutdown whether or not the rule is dropped.
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
 
         runtime.shutdown();
         runHeld();
 
-        assertThat(ran).isEmpty();
+        assertThat(platform.messenger.broadcasts).isEmpty();
     }
 
     @Test
@@ -606,6 +611,126 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.broadcasts).hasSize(1);
     }
 
+    @Test
+    void aWorkerThatCannotBeStartedIsTriedAgainAtTheNextTick() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        InternalError refused = new InternalError("no thread");
+        platform.scheduler.apartThrows = refused;
+
+        assertThatThrownBy(this::tickAfterTenMinutes).isSameAs(refused);
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Often");
+    }
+
+    @Test
+    void aBuiltInActionWaitingForItsTurnIsNotCalledUnfinished() throws InterruptedException {
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        platform.scheduler.turn.lock();
+        Thread worker = Thread.ofVirtual().start(this::runHeld);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!platform.scheduler.turn.hasQueuedThread(worker) && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(20));
+        platform.scheduler.runAll();
+        platform.scheduler.turn.unlock();
+        worker.join(Duration.ofSeconds(10));
+
+        assertThat(platform.messenger.broadcasts).hasSize(1);
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("has not finished"));
+    }
+
+    @Test
+    void anActionThatThrewIsNotCalledUnfinished() {
+        save(form("Toast", "every-minutes", "10", "none", "", "toast-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+        platform.overlay.toastFails = true;
+        platform.log.onError = () -> {
+            platform.log.onError = () -> {};
+            platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(20));
+            platform.scheduler.runAll();
+        };
+
+        runHeld();
+
+        assertThat(platform.log.contains("Automation rule Toast failed")).isTrue();
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("has not finished"));
+    }
+
+    @Test
+    void rulesThatFallDueWhileAnotherRunsRunOnceAfterIt() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        waitingRule(release, new java.util.concurrent.atomic.AtomicBoolean());
+        List<String> ran = noting();
+        String later = java.time.LocalTime.ofInstant(
+                        platform.clock.now.plus(Duration.ofMinutes(15)), java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        save(form("Later", "every-minutes", "15", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Daily", "daily-at", later, "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+        awaitStarted();
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(6));
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        assertThat(ran).isEmpty();
+        release.countDown();
+        joinApart();
+
+        assertThat(ran).containsExactlyInAnyOrder("Later", "Daily");
+    }
+
+    @Test
+    void aRuleDisabledWhileItWaitsDoesNotStart() {
+        List<String> ran = heldRule();
+
+        run("cc-rule-toggle", Map.of("rule", "often"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void timedRulesRunAgainAfterAutomationWasOffAndOn() {
+        List<String> ran = heldRule();
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "false"));
+        runHeld();
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "true"));
+
+        tickAfterTenMinutes();
+        runHeld();
+
+        assertThat(ran).containsExactly("Often");
+    }
+
+    @Test
+    void aFatalErrorInOneTimedRuleDoesNotKeepTheNextFromRunning() {
+        OutOfMemoryError full = new OutOfMemoryError("heap");
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "die").run(context -> {
+                    throw full;
+                }));
+        List<String> ran = noting();
+        save(form("First", "every-minutes", "10", "none", "", "mod-action", "arena:die", "none", "", ""));
+        save(form("Next", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        assertThatThrownBy(this::runHeld).isSameAs(full);
+        platform.scheduler.runAll();
+        runHeld();
+
+        assertThat(ran).containsExactly("Next");
+    }
+
     private List<String> noting() {
         List<String> ran = new java.util.concurrent.CopyOnWriteArrayList<>();
         ControlCoreApi.get()
@@ -622,11 +747,18 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         return ran;
     }
 
+    private final java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+
+    private void awaitStarted() throws InterruptedException {
+        assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+    }
+
     private void waitingRule(
             java.util.concurrent.CountDownLatch release, java.util.concurrent.atomic.AtomicBoolean waitedOut) {
         ControlCoreApi.get()
                 .actions()
                 .register(AutomationAction.of("arena", "wait").run(context -> {
+                    started.countDown();
                     try {
                         waitedOut.set(!release.await(5, TimeUnit.SECONDS));
                     } catch (InterruptedException e) {
