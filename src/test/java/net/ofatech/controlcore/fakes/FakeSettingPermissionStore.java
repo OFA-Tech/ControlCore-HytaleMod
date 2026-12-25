@@ -9,6 +9,12 @@ public final class FakeSettingPermissionStore implements SettingPermissionStore 
 
     public final Map<String, SettingPermission> rules = new TreeMap<>();
     public boolean failWrites;
+    public boolean unreadable;
+
+    @Override
+    public boolean unreadable() {
+        return unreadable;
+    }
 
     @Override
     public synchronized Map<String, SettingPermission> all() {
@@ -17,7 +23,7 @@ public final class FakeSettingPermissionStore implements SettingPermissionStore 
 
     @Override
     public synchronized boolean put(String target, SettingPermission rule) {
-        if (failWrites) {
+        if (failWrites || unreadable) {
             return false;
         }
         if (rule.isInherit()) {

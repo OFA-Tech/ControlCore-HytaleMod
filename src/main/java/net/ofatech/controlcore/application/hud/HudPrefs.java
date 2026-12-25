@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import net.ofatech.controlcore.application.settings.GatedSettingsEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -27,7 +28,12 @@ public final class HudPrefs {
     }
 
     public SettingsEditor around(SettingsEditor inner) {
-        return new SettingsEditor() {
+        return new GatedSettingsEditor() {
+            @Override
+            public Optional<Text> closed() {
+                return inner instanceof GatedSettingsEditor gated ? gated.closed() : Optional.empty();
+            }
+
             @Override
             public List<SettingSnapshot> snapshot(SettingScope scope, Optional<PlayerId> player) {
                 List<SettingSnapshot> snapshots = inner.snapshot(scope, player);

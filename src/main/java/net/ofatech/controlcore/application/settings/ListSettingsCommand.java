@@ -35,6 +35,9 @@ public final class ListSettingsCommand implements ModCommand {
 
     @Override
     public Result<Reply> execute(CommandContext context) {
+        if (permissions.locked(context.sender().player().map(PlayerInfo::id))) {
+            return Result.failure(SettingPermissionPolicy.unreadableError());
+        }
         SettingsEditor visible = permitted(context);
         var serverSettings = visible.snapshot(SettingScope.SERVER, Optional.empty());
         if (serverSettings.isEmpty()

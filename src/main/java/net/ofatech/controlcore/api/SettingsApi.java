@@ -123,6 +123,9 @@ public interface SettingsApi extends SettingsEditor {
      * change. Registering settings, mod names and category rules are not restricted: they describe the calling
      * mod's own settings.
      *
+     * <p>While the permission rules cannot be read, a player who is not an admin is shown nothing and is answered
+     * {@code Settings.PermissionsUnreadable}.
+     *
      * @param player the player whose rights apply
      * @return the settings API restricted to {@code player}'s rights
      * @throws NullPointerException if {@code player} is {@code null}

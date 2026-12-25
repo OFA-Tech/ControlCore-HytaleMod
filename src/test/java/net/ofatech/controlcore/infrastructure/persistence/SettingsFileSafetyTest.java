@@ -176,7 +176,8 @@ class SettingsFileSafetyTest {
         JsonSettingPermissionStore store = new JsonSettingPermissionStore(damaged, log);
         assertThat(store.all()).isEmpty();
         assertThat(store.problem()).isPresent();
-        assertThat(damaged).doesNotExist();
+        // Left in place, so the next start is locked too.
+        assertThat(damaged).hasContent("{ broken");
 
         Path locked = Files.createDirectories(directory.resolve("Locked.json"));
         JsonSettingPermissionStore unopened = new JsonSettingPermissionStore(locked, log);

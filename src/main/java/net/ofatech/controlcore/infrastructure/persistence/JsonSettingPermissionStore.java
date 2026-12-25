@@ -27,7 +27,11 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
     private final Map<String, JsonElement> entries = new TreeMap<>();
 
     public JsonSettingPermissionStore(Path file, Log log) {
-        this.file = new JsonFile(file, log, "setting permissions");
+        this.file = new JsonFile(
+                file,
+                log,
+                "setting permissions",
+                "Until it is repaired and the server restarted, only admins can see and change settings");
         this.log = log;
         load();
     }
@@ -38,13 +42,18 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
     }
 
     @Override
+    public boolean unreadable() {
+        return file.problem().isPresent();
+    }
+
+    @Override
     public synchronized Map<String, SettingPermission> all() {
         return Map.copyOf(new TreeMap<>(rules));
     }
 
     @Override
     public synchronized boolean put(String target, SettingPermission rule) {
-        if (rule.isInherit() && !rules.containsKey(target)) {
+        if (rule.isInherit() && !rules.containsKey(target) && !unreadable()) {
             return true;
         }
         Map<String, JsonElement> updated = new TreeMap<>(entries);

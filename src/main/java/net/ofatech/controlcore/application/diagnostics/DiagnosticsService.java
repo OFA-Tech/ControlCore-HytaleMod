@@ -365,6 +365,12 @@ public final class DiagnosticsService {
             lines.add(new Line(
                     save.modId(), saves.describe(save, fileName(save.save()), fileName(save.keptAs()), tr), true));
         }
+        if (policy.unreadable()) {
+            lines.add(new Line(
+                    tr.t("controlcore.diagnostics.permissions"),
+                    tr.t("controlcore.diagnostics.value.permissions_unreadable"),
+                    true));
+        }
         for (String problem : maintenance.problems(tr)) {
             lines.add(new Line(tr.t("controlcore.maintenance.label"), problem, true));
         }
