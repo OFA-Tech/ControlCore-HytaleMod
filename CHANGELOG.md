@@ -18,6 +18,7 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A private message with joined emoji (a family, a profession) is no longer refused.
 - An admin with only `ofatech.controlcore.admin` could not run the permission rule, key bind and `/cc-mods` commands.
 - A maintenance MOTD that was never set because the server stopped is set at the next start.
 - A failing chat check or mod page click no longer puts what was typed into the log.
