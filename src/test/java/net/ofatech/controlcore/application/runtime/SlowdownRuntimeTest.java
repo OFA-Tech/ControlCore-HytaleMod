@@ -534,6 +534,8 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         assertThat(asPlayer.pause(Duration.ofHours(1)).isFailure()).isTrue();
         assertThat(ControlCoreApi.get().slowdown().pause(Duration.ZERO).isFailure())
                 .isTrue();
+        assertThat(ControlCoreApi.get().slowdown().pause(Duration.ofHours(25)).isFailure())
+                .isTrue();
         assertThat(platform.load.view).isEqualTo(10);
         assertThat(ControlCoreApi.get().slowdown().pause(Duration.ofHours(1)).isSuccess())
                 .isTrue();
@@ -563,6 +565,16 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         assertThat(platform.load.view).isEqualTo(10);
         assertThat(platform.messenger.textsTo(admin.id())).anyMatch(text -> text.contains("from 12 to 10"));
         assertThat(platform.messenger.textsTo(player.id())).isEmpty();
+        assertThat(ControlCoreApi.get()
+                        .history()
+                        .actingFor(player.id())
+                        .list(Optional.of(HistoryApi.Kind.SLOWDOWN), "", 9))
+                .isEmpty();
+        assertThat(ControlCoreApi.get()
+                        .history()
+                        .actingFor(admin.id())
+                        .list(Optional.of(HistoryApi.Kind.SLOWDOWN), "", 9))
+                .hasSize(2);
         assertThat(heard).isNotEmpty();
         assertThat(heard.getLast().status().viewDistance()).isEqualTo(10);
     }
