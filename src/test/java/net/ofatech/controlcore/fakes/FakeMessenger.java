@@ -7,6 +7,8 @@ import net.ofatech.controlcore.domain.ports.game.Messenger;
 
 public final class FakeMessenger implements Messenger {
 
+    public boolean failsBroadcast;
+
     public record Sent(PlayerId to, String text) {}
 
     public final List<Sent> sent = new CopyOnWriteArrayList<>();
@@ -25,6 +27,9 @@ public final class FakeMessenger implements Messenger {
 
     @Override
     public void broadcast(String text) {
+        if (failsBroadcast) {
+            throw new IllegalStateException("cannot send");
+        }
         broadcasts.add(text);
     }
 

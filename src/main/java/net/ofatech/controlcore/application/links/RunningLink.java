@@ -11,6 +11,7 @@ import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.LinkContext;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -38,7 +39,8 @@ final class RunningLink implements LinkContext {
             try {
                 work.run();
                 succeeded();
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
                 failed(e);
             }
         }
@@ -143,8 +145,9 @@ final class RunningLink implements LinkContext {
         for (Runnable step : undo) {
             try {
                 step.run();
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
                 log.error("Link " + id + " did not clean up everything", e);
+                Failures.throwIfFatal(e);
             }
         }
     }

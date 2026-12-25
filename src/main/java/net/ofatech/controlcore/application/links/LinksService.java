@@ -20,6 +20,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.mods.ModInfo;
@@ -233,8 +234,9 @@ public final class LinksService {
                 return;
             }
             entry.link.start().accept(run);
-        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+        } catch (Throwable e) {
             log.error("Link " + entry.link.id() + " could not start", e);
+            Failures.throwIfFatal(e);
             finish(
                     entry,
                     run,
@@ -344,7 +346,8 @@ public final class LinksService {
             R answer = question.apply(service.cast(offer.provider()));
             offer.part().succeeded();
             return Optional.ofNullable(answer);
-        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+        } catch (Throwable e) {
+            Failures.throwIfFatal(e);
             failed.add(offer.link().id());
             offer.part().failed(e);
             return Optional.empty();

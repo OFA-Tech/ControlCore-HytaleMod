@@ -22,6 +22,7 @@ import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.CronExpression;
@@ -187,8 +188,9 @@ public final class RestartService {
         for (Listener listener : listeners) {
             try {
                 listener.started(length, text);
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 log.error("A restart listener failed", e);
+                Failures.throwIfFatal(e);
             }
         }
     }
@@ -398,8 +400,9 @@ public final class RestartService {
         for (Listener listener : listeners) {
             try {
                 listener.stopping();
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 log.error("A server stopping listener failed", e);
+                Failures.throwIfFatal(e);
             }
         }
     }
@@ -527,8 +530,9 @@ public final class RestartService {
         for (Runnable watcher : watchers) {
             try {
                 watcher.run();
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 log.error("A restart watcher failed", e);
+                Failures.throwIfFatal(e);
             }
         }
     }

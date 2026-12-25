@@ -89,4 +89,18 @@ class PluginSnapshotTest {
             reading.join(5000);
         }
     }
+
+    @Test
+    void aPluginAddedAgainUnderTheSameIdWhileItReadsIsKept() {
+        AtomicReference<PluginSnapshot<String>> reading = new AtomicReference<>();
+        reading.set(new PluginSnapshot<>(() -> {
+            reading.get().add("b", "second");
+            return new HashMap<>();
+        }));
+        reading.get().add("b", "first");
+
+        reading.get().renew();
+
+        assertThat(reading.get().get()).containsEntry("b", "second");
+    }
 }

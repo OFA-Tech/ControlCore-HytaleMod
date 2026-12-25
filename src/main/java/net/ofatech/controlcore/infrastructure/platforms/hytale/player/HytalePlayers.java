@@ -30,6 +30,11 @@ public final class HytalePlayers implements Players {
     }
 
     @Override
+    public Optional<Object> connection(PlayerId id) {
+        return Optional.ofNullable(Universe.get().getPlayer(id.value()));
+    }
+
+    @Override
     public Collection<PlayerInfo> online() {
         return Universe.get().getPlayers().stream().map(Ids::player).toList();
     }

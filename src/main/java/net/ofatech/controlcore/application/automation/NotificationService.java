@@ -11,9 +11,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
-import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.api.Setting;
+import net.ofatech.controlcore.application.hud.HudService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
@@ -58,7 +58,7 @@ public final class NotificationService implements NotificationsApi {
     private final SettingPermissionPolicy policy;
     private final OverlayDisplay display;
     private final Scheduler scheduler;
-    private final HudApi huds;
+    private final HudService huds;
     private final Setting<String> toastPosition;
     private final Setting<String> warningPosition;
     private final HudElement element;
@@ -77,7 +77,7 @@ public final class NotificationService implements NotificationsApi {
             OverlayDisplay display,
             Scheduler scheduler,
             SettingsRegistry settings,
-            HudApi huds) {
+            HudService huds) {
         this.messenger = messenger;
         this.players = players;
         this.policy = policy;
@@ -223,7 +223,7 @@ public final class NotificationService implements NotificationsApi {
 
     @Override
     public void warning(PlayerId player, String id, String text, ToastLevel level, int seconds) {
-        if (player == null || id == null || id.isBlank()) {
+        if (player == null || id == null || id.isBlank() || !huds.isHere(player)) {
             return;
         }
         Entry entry = new Entry(sequence.incrementAndGet(), line("", text, level));
@@ -338,7 +338,8 @@ public final class NotificationService implements NotificationsApi {
     }
 
     private boolean visible(PlayerId player) {
-        return huds.isVisible(player, element.id());
+        // Hytale still lists a player who is leaving.
+        return huds.isHere(player) && huds.isVisible(player, element.id());
     }
 
     private void render(PlayerId player) {

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
@@ -110,8 +111,9 @@ public final class HytalePages {
                 } else {
                     failed.run();
                 }
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
                 log.error("Could not open " + what + " for " + playerRef.getUsername(), e);
+                Failures.throwIfFatal(e);
                 failed.run();
             }
         };

@@ -13,6 +13,7 @@ import net.ofatech.controlcore.application.history.HistoryValues;
 import net.ofatech.controlcore.application.text.CommonErrors;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
@@ -334,8 +335,9 @@ public final class KeymapRegistry {
         for (Consumer<? super SettingChanged> listener : listeners) {
             try {
                 listener.accept(event);
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 log.error("A key binding listener failed", e);
+                Failures.throwIfFatal(e);
             }
         }
     }

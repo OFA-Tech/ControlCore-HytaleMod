@@ -505,7 +505,7 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
         accept(bob);
 
         assertThat(platform.log.lines)
-                .filteredOn(line -> line.contains("OutOfMemoryError"))
+                .filteredOn(line -> line.contains("teleport guard") && line.contains("OutOfMemoryError"))
                 .hasSize(2);
     }
 

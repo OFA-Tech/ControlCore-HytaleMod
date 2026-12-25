@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
@@ -57,7 +58,8 @@ public final class HytaleHudDisplay implements HudDisplay {
                     component.getHudManager().hideHudComponents(playerRef, components(hide));
                 }
                 done.complete(true);
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
                 done.completeExceptionally(e);
             }
         };

@@ -45,8 +45,8 @@ class MessagesRuntimeTest extends RuntimeTestBase {
         assertThat(msg(alice, "Bob", "one")).contains("server's log keeps commands");
         assertThat(msg(alice, "Bob", "two")).doesNotContain("log");
 
-        platform.players.leave(alice);
         platform.connectedPublisher.publish(new PlayerLeft(alice));
+        platform.players.leave(alice);
         platform.players.join("Alice");
 
         assertThat(msg(alice, "Bob", "three")).contains("server's log keeps commands");
@@ -194,8 +194,8 @@ class MessagesRuntimeTest extends RuntimeTestBase {
         for (int i = 0; i < 5; i++) {
             api().send(alice.id(), bob.id(), "n" + i);
         }
-        platform.players.leave(alice);
         platform.connectedPublisher.publish(new PlayerLeft(alice));
+        platform.players.leave(alice);
         alice = normal("Alice");
 
         assertThat(code(api().send(alice.id(), bob.id(), "again"))).isEqualTo("Messages.TooFast");

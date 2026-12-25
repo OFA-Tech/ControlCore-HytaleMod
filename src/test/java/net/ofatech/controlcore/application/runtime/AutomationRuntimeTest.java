@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -48,8 +49,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.textsTo(bob.id())).contains("Hi Bob, 2 online");
         assertThat(platform.messenger.broadcasts).containsExactly("Welcome Bob!");
 
-        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.players.leave(bob);
         platform.players.join("Bob");
         platform.connectedPublisher.publish(new PlayerJoined(bob));
 
@@ -122,8 +123,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.textsTo(bob.id())).doesNotContain("Hi staff");
 
         platform.deniedNodes.remove("staff");
-        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerJoined(bob));
         platform.connectedPublisher.publish(new PlayerLeft(bob));
         platform.connectedPublisher.publish(new PlayerJoined(bob));
@@ -391,5 +392,44 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(ran).containsExactly("Fine");
         assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("old mod"));
         assertThat(reply("cc-rule-test", Map.of("rule", "broken"))).contains("0/1");
+    }
+
+    @Test
+    void anyFailureOfOneRulesActionStopsNoOtherRuleOnAnEvent() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi api = ControlCoreApi.get();
+        api.actions().register(AutomationAction.of("arena", "assert").run(context -> {
+            throw new AssertionError("mod assert");
+        }));
+        api.actions().register(AutomationAction.of("arena", "deep").run(context -> {
+            throw new StackOverflowError("mod deep");
+        }));
+        api.actions().register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Assert", "join", "", "none", "", "mod-action", "arena:assert", "none", "", ""));
+        save(form("Deep", "join", "", "none", "", "mod-action", "arena:deep", "none", "", ""));
+        save(form("Talks", "join", "", "none", "", "message-all", "hello", "none", "", ""));
+        save(form("Fine", "join", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.messenger.failsBroadcast = true;
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("Talks"));
+    }
+
+    @Test
+    void outOfMemoryInAnActionIsLoggedAndThrownOn() {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "full").run(context -> {
+                    throw new OutOfMemoryError("mod heap");
+                }));
+        save(form("Full", "join", "", "none", "", "mod-action", "arena:full", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+
+        assertThatThrownBy(() -> platform.connectedPublisher.publish(new PlayerJoined(bob)))
+                .isInstanceOf(OutOfMemoryError.class);
+
+        assertThat(platform.log.lines).anyMatch(line -> line.contains("mod heap"));
     }
 }

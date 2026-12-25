@@ -309,8 +309,8 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
         var huds = ControlCoreApi.get().huds();
         platform.hudLater = true;
         huds.setHidden(admin.id(), true);
-        platform.players.leave(admin);
         platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.players.leave(admin);
         platform.hudAnswers.getLast().complete(true);
         int sent = platform.hudShown.size();
 
@@ -345,5 +345,59 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
         platform.clock.now = platform.clock.now.plus(java.time.Duration.ofSeconds(11));
         platform.scheduler.runAll();
         assertThat(platform.hudAnswers).hasSize(waiting + 2);
+    }
+
+    @Test
+    void afterLeavingNothingIsKeptSentOrCalledUntilThePlayerIsBack() {
+        var huds = ControlCoreApi.get().huds();
+        List<String> calls = new java.util.ArrayList<>();
+        // Hytale says the player left while it still lists them.
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), true);
+        huds.register(net.ofatech.controlcore.domain.model.hud.HudElement.of("minimap", "map")
+                .onShow(player -> calls.add("show"))
+                .onHide(player -> calls.add("hide")));
+
+        assertThat(platform.hudShown).hasSize(sent);
+        assertThat(calls).isEmpty();
+        assertThat(huds.isHidden(admin.id())).isFalse();
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+        // As from a mod's own join listener that runs before ControlCore's.
+        huds.setHidden(admin.id(), true);
+        assertThat(huds.isHidden(admin.id())).isTrue();
+    }
+
+    @Test
+    void aChangedUpdateGoesOutWhileAnOlderOneIsWaiting() {
+        var huds = ControlCoreApi.get().huds();
+        platform.hudLater = true;
+        huds.setHidden(admin.id(), true);
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), false);
+
+        assertThat(platform.hudShown).hasSize(sent + 1);
+    }
+
+    @Test
+    void aNoticeForAPlayerWhoIsLeavingIsNotKeptOrShown() {
+        var notices = ControlCoreApi.get().notifications();
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        int shown = 0;
+        var before = java.util.Map.copyOf(platform.overlay.shown);
+
+        notices.toastAll("Restart", "soon", ToastLevel.INFO, 10);
+        notices.warningAdmins("disk", "full", ToastLevel.WARNING, 10);
+
+        assertThat(platform.overlay.shown).isEqualTo(before);
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+        notices.warning(admin.id(), "new", "back", ToastLevel.INFO, 10);
+        assertThat(platform.overlay.shown.get(admin.id()).warnings())
+                .extracting(net.ofatech.controlcore.domain.model.hud.Overlay.Line::text)
+                .containsExactly("back");
     }
 }

@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -11,12 +12,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hud.HudElement;
@@ -62,7 +66,8 @@ public final class HudService implements HudApi {
     private final Map<PlayerId, Set<HudPart>> unconfirmed = new ConcurrentHashMap<>();
     private final Map<PlayerId, Sent> latest = new ConcurrentHashMap<>();
     // Held while an update is worked out and handed over, never by the answer.
-    private final Map<PlayerId, Object> order = new ConcurrentHashMap<>();
+    // Keyed by the connection, so it goes when Hytale drops that: nothing stays for players who left.
+    private final Map<Object, Session> sessions = Collections.synchronizedMap(new WeakHashMap<>());
     private final Clock clock;
     private final Set<PlayerId> unshown = ConcurrentHashMap.newKeySet();
     private final Map<PlayerId, Map<SettingId, Boolean>> shownElements = new ConcurrentHashMap<>();
@@ -188,8 +193,9 @@ public final class HudService implements HudApi {
 
     @Override
     public void setHidden(PlayerId player, boolean hidden) {
-        boolean changed = hidden ? hiddenAll.add(player) : hiddenAll.remove(player);
-        if (changed) {
+        boolean[] changed = {false};
+        whileHere(player, session -> changed[0] = hidden ? hiddenAll.add(player) : hiddenAll.remove(player));
+        if (changed[0]) {
             apply(player);
         }
     }
@@ -206,8 +212,9 @@ public final class HudService implements HudApi {
             players.online().forEach(player -> {
                 try {
                     applyParts(player.id());
-                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                } catch (Throwable e) {
                     log.error("Could not update the HUD of " + player.name(), e);
+                    Failures.throwIfFatal(e);
                 }
             });
         } else if (NAMESPACE.equals(id.namespace()) && id.key().startsWith(PART_PREFIX)) {
@@ -218,26 +225,56 @@ public final class HudService implements HudApi {
         }
     }
 
+    /** Called while Hytale still lists the player: from now until they connect again, nothing is done for them. */
     void forget(PlayerId player) {
-        synchronized (order.computeIfAbsent(player, key -> new Object())) {
-            // First, so that an answer arriving now finds nothing to write back.
-            latest.remove(player);
-            hiddenAll.remove(player);
-            hiddenByUs.remove(player);
-            unconfirmed.remove(player);
-            unshown.remove(player);
-            shownElements.remove(player);
-        }
-        order.remove(player);
+        players.connection(player).ifPresent(connection -> {
+            Session session = session(connection);
+            synchronized (session) {
+                session.left = true;
+                // First, so that an answer arriving now finds nothing to write back.
+                latest.remove(player);
+                hiddenAll.remove(player);
+                hiddenByUs.remove(player);
+                unconfirmed.remove(player);
+                unshown.remove(player);
+                shownElements.remove(player);
+            }
+        });
+    }
+
+    private Session session(Object connection) {
+        return sessions.computeIfAbsent(connection, key -> new Session());
+    }
+
+    /**
+     * Runs {@code work} if the player is connected and not leaving, one at a time for each player. It must not wait for
+     * a world or call a mod.
+     */
+    private void whileHere(PlayerId player, Consumer<Session> work) {
+        players.connection(player).ifPresent(connection -> {
+            Session session = session(connection);
+            synchronized (session) {
+                if (!session.left) {
+                    work.accept(session);
+                }
+            }
+        });
+    }
+
+    /** Connected and not leaving: only then may anything be kept or shown for the player. */
+    public boolean isHere(PlayerId player) {
+        boolean[] here = {false};
+        whileHere(player, session -> here[0] = true);
+        return here[0];
     }
 
     private void applyParts(PlayerId player) {
-        // One at a time for each player, so that the world gets the updates in the order they were made.
-        synchronized (order.computeIfAbsent(player, key -> new Object())) {
-            if (players.find(player).isPresent()) {
-                sendParts(player);
-            }
-        }
+        // In order, so that the world gets the updates as they were made.
+        whileHere(player, session -> sendParts(player));
+    }
+
+    private static final class Session {
+        private volatile boolean left;
     }
 
     private void sendParts(PlayerId player) {
@@ -271,7 +308,8 @@ public final class HudService implements HudApi {
         CompletableFuture<Boolean> answer;
         try {
             answer = display.update(player, hide, show);
-        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+        } catch (Throwable e) {
+            Failures.throwIfFatal(e);
             mine.answered = true;
             throw e;
         }
@@ -314,20 +352,27 @@ public final class HudService implements HudApi {
     }
 
     private void applyElements(PlayerId player) {
-        Map<SettingId, Boolean> shown = shownElements.computeIfAbsent(player, key -> new HashMap<>());
         for (HudElement element : elements()) {
-            boolean visible = isVisible(player, element.id());
-            Boolean before = shown.put(element.id(), visible);
-            if (before != null && before == visible) {
-                continue;
-            }
-            if (before == null && !visible) {
+            Session[] here = {null};
+            boolean[] visible = {false};
+            whileHere(player, session -> {
+                visible[0] = isVisible(player, element.id());
+                Boolean before = shownElements
+                        .computeIfAbsent(player, key -> new HashMap<>())
+                        .put(element.id(), visible[0]);
+                if (before == null ? visible[0] : before != visible[0]) {
+                    here[0] = session;
+                }
+            });
+            // The mod is called outside the lock: it may wait for a world that waits for this player.
+            if (here[0] == null || here[0].left) {
                 continue;
             }
             try {
-                (visible ? element.onShow() : element.onHide()).accept(player);
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
-                log.error("The HUD " + element.id() + " failed to " + (visible ? "show" : "hide"), e);
+                (visible[0] ? element.onShow() : element.onHide()).accept(player);
+            } catch (Throwable e) {
+                log.error("The HUD " + element.id() + " failed to " + (visible[0] ? "show" : "hide"), e);
+                Failures.throwIfFatal(e);
             }
         }
     }

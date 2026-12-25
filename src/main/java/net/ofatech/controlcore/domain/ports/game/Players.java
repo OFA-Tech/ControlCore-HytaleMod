@@ -13,6 +13,12 @@ public interface Players {
 
     Collection<PlayerInfo> online();
 
+    /**
+     * One object for each time a player is connected, the same one from joining until they are gone from
+     * {@link #online()}. It is still found while the others are told that the player left.
+     */
+    Optional<Object> connection(PlayerId id);
+
     default Optional<String> language(PlayerId id) {
         return Optional.empty();
     }

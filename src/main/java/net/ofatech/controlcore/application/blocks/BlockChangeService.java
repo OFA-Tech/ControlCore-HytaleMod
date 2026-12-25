@@ -15,6 +15,7 @@ import net.ofatech.controlcore.application.hub.ModCode;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.domain.event.BlockChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.block.BlockActor;
@@ -294,8 +295,9 @@ public final class BlockChangeService {
     private boolean othersAllow(BlockChange change, int rotation) {
         try {
             return blocks.othersAllow(change, rotation, change.actor().player().filter(player -> isHere(change)));
-        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+        } catch (Throwable e) {
             log.error("Could not ask other mods about a block; refused", e);
+            Failures.throwIfFatal(e);
             return false;
         }
     }

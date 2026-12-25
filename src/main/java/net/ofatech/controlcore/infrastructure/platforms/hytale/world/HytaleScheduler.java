@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.task.TaskRegistry;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -39,9 +40,7 @@ public final class HytaleScheduler implements Scheduler {
                 work.run();
             } catch (Throwable e) {
                 log.error("A mod's scheduled task failed", e);
-                if (e instanceof OutOfMemoryError full) {
-                    throw full;
-                }
+                Failures.throwIfFatal(e);
             }
         });
     }
@@ -51,9 +50,10 @@ public final class HytaleScheduler implements Scheduler {
             turn.lock();
             try {
                 work.run();
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
                 // Hytale never runs a repeating task again after a run that threw.
                 log.error("A scheduled task failed", e);
+                Failures.throwIfFatal(e);
             } finally {
                 turn.unlock();
             }

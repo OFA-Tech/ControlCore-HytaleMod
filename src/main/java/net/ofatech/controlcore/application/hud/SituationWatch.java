@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModuleContext;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
@@ -60,12 +61,13 @@ public final class SituationWatch implements FeatureModule {
             PlayerContext.Context now;
             try {
                 now = context.current(player.id());
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
                 // One player's world must not keep the others from being looked at.
                 if (before != null) {
                     seen.put(player.id(), before);
                 }
                 log.error("Could not look at the situation of " + player.name(), e);
+                Failures.throwIfFatal(e);
                 continue;
             }
             seen.put(player.id(), now);
@@ -73,17 +75,19 @@ public final class SituationWatch implements FeatureModule {
             if (changed && before.inCombat() != now.inCombat()) {
                 try {
                     automation.onCombat(player, now.inCombat());
-                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                } catch (Throwable e) {
                     log.error("Could not run the combat rules of " + player.name(), e);
+                    Failures.throwIfFatal(e);
                 }
             }
             if (hud.unshown(player.id()) || ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules())) {
                 try {
                     hud.contextChanged(player.id());
                     hudBehind.remove(player.id());
-                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                } catch (Throwable e) {
                     if (hudBehind.add(player.id())) {
                         log.error("Could not update the HUD of " + player.name(), e);
+                        Failures.throwIfFatal(e);
                     }
                 }
             }

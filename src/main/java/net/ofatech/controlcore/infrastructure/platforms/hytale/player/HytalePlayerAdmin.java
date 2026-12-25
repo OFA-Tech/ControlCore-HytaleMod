@@ -35,6 +35,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.Footing;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
@@ -354,8 +355,9 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
                     return;
                 }
                 work.accept(ref, store);
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
                 log.error("Could not " + doing + " " + playerRef.getUsername(), e);
+                Failures.throwIfFatal(e);
                 done.complete(whenMissing);
             }
         };

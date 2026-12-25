@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class PlayersChanges {
@@ -25,8 +26,9 @@ public final class PlayersChanges {
         for (Runnable listener : listeners) {
             try {
                 listener.run();
-            } catch (RuntimeException failed) {
+            } catch (Throwable failed) {
                 log.warn("A Players listener failed and was removed: " + failed);
+                Failures.throwIfFatal(failed);
                 listeners.remove(listener);
             }
         }

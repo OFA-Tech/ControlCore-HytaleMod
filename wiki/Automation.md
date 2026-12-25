@@ -75,6 +75,10 @@ The value field shows what it expects for the option you picked.
 Placeholders work in every value: `{player}`, `{world}`, `{online}`, `{max}`, `{tps}`, `{time}`, `{rule}`, plus
 `{setting}`, `{old}` and `{value}` for "A setting changes" and whatever a mod's trigger adds.
 
+A mod's action that fails, with an exception or an error, stops only its own rule: the rule counts as failed
+(`/cc-rule-test` shows it), the server log names the action and the other rules still run. Running out of memory is
+also logged, but is not contained.
+
 Actions that need a player (message the player, title for the player, command as the player) only work with
 player triggers (joins, leaves, enters a world) or a mod's trigger; saving such a rule with a timer is refused.
 

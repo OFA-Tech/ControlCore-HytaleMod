@@ -32,6 +32,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.snapshot.ProfileService;
 import net.ofatech.controlcore.application.text.CommonErrors;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.ActionKind;
@@ -260,11 +261,7 @@ public final class AutomationService {
     public void tick() {
         asAutomation(() -> {
             for (Due next : due()) {
-                try {
-                    run(next.rule(), next.fired(), false);
-                } catch (RuntimeException | LinkageError | StackOverflowError e) {
-                    log.error("Automation rule " + next.rule().name() + " failed", e);
-                }
+                runAlone(next.rule(), next.fired());
             }
             return null;
         });
@@ -363,8 +360,17 @@ public final class AutomationService {
         }
         for (Rule rule : store.all()) {
             if (rule.enabled() && rule.trigger() == trigger && matches(rule, subject)) {
-                run(rule, new Fired(player, world, variables), false);
+                runAlone(rule, new Fired(player, world, variables));
             }
+        }
+    }
+
+    private void runAlone(Rule rule, Fired fired) {
+        try {
+            run(rule, fired, false);
+        } catch (Throwable e) {
+            log.error("Automation rule " + rule.name() + " failed", e);
+            Failures.throwIfFatal(e);
         }
     }
 
@@ -532,8 +538,9 @@ public final class AutomationService {
                     found.get()
                             .work()
                             .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
-                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                } catch (Throwable e) {
                     log.error("The automation action " + parts[0] + " of a mod failed", e);
+                    Failures.throwIfFatal(e);
                     return failure(
                             "Automation.ActionFailed",
                             Text.key("controlcore.errors.automation.action_failed", "The action {id} failed.")

@@ -7,6 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.UnaryOperator;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.SaveFiles.Stored;
 import net.ofatech.controlcore.domain.ports.config.SaveText;
@@ -189,7 +190,8 @@ final class StoredSave implements Save {
             }
             try {
                 body = step.get().apply(body);
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
                 return stepFailed(from, text, e);
             }
             if (!saveText.isJson(body)) {

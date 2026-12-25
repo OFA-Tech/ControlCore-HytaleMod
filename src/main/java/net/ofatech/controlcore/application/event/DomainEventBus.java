@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -47,11 +48,9 @@ public final class DomainEventBus implements ControlCoreEvents, EventPublisher {
     private void deliver(Consumer<Object> listener, DomainEvent event) {
         try {
             listener.accept(event);
-        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+        } catch (Throwable e) {
             log.error("A listener of " + event.getClass().getSimpleName() + " failed", e);
-        } catch (VirtualMachineError e) {
-            log.error("A listener of " + event.getClass().getSimpleName() + " failed", e);
-            throw e;
+            Failures.throwIfFatal(e);
         }
     }
 }
