@@ -54,7 +54,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
         } catch (IOException e) {
             log.error("Could not list snapshots in " + folder, e);
         }
-        snapshots.sort(Comparator.comparing(Snapshot::createdAt).reversed());
+        snapshots.sort(Comparator.comparing(Snapshot::createdAt).reversed().thenComparing(Snapshot::name));
         return snapshots;
     }
 
