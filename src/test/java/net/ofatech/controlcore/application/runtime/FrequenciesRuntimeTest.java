@@ -235,6 +235,32 @@ class FrequenciesRuntimeTest extends RuntimeTestBase {
         assertThat(frequencies.all()).isEmpty();
     }
 
+    @Test
+    void anOrdinaryPlayerSeesOthersPublicOnesOnThePageAndCannotChangeThem() {
+        Frequency ores = make("Ores", false);
+        Frequency gate = make("Gate", true);
+        HubView hub = open(stranger);
+
+        assertThat(ids(hub)).contains("public-frequencies").doesNotContain("all-frequencies", "frequencies");
+        assertThat(cards(hub)).containsExactly(gate.id());
+        click(stranger, hub, gate.id(), null);
+        assertThat(ids(hub))
+                .contains("frequency-owner:" + gate.id())
+                .doesNotContain(
+                        "frequency-rename:" + gate.id(),
+                        "frequency-public:" + gate.id(),
+                        "frequency-delete:" + gate.id());
+
+        click(stranger, hub, "frequency-rename:" + gate.id(), "Mine");
+        click(stranger, hub, "frequency-public:" + gate.id(), "false");
+        click(stranger, hub, "frequency-delete:" + gate.id(), null);
+        click(stranger, hub, "frequency-delete:" + gate.id(), null);
+
+        assertThat(frequencies.all()).containsExactlyInAnyOrder(ores, gate);
+        assertThat(ids(open(owner))).doesNotContain("public-frequencies");
+        assertThat(ids(open(admin))).contains("all-frequencies").doesNotContain("public-frequencies");
+    }
+
     private Frequency make(String name, boolean open) {
         Result<Frequency> made = frequencies.create(owner.id(), name, open);
         ok(made);
@@ -288,6 +314,14 @@ class FrequenciesRuntimeTest extends RuntimeTestBase {
 
     private static List<String> ids(HubView hub) {
         return hub.current().elements().stream().map(HubElement::id).toList();
+    }
+
+    private static List<String> cards(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(HubElement.CardGrid.class::isInstance)
+                .flatMap(grid -> ((HubElement.CardGrid) grid).cards().stream())
+                .map(HubElement.Card::id)
+                .toList();
     }
 
     private static void ok(Result<?> result) {

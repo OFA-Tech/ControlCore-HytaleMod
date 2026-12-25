@@ -79,8 +79,8 @@ number comes from, and which items are made of them. "unknown" means that nobody
 the page shows 30 at a time.
 
 Admins can change a value for this server and choose which mod's item machines make. **Back to default** undoes a value, and
-every change is in History. Only admins have the page in the menu; everyone can open it with
-`/cc-hub --page=controlcore:materials`, without the controls. The same with commands: [Commands](Commands).
+every change is in History. Everybody has the page in the menu, under Mods. Other players see the list, the search, the
+sort and each material, without the controls, as the commands show them: [Commands](Commands).
 
 ### Server Configs
 

@@ -20,7 +20,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
 
-/** The frequencies on the Land page: the player's own, and for an admin everybody else's. */
+/** The frequencies on the Land page: the player's own, and everybody else's for an admin or the public ones to read. */
 final class FrequencyPart {
 
     private static final int MOST = 30;
@@ -43,7 +43,7 @@ final class FrequencyPart {
                 .filter(one -> one.owner().equals(player))
                 .toList();
         if (!mine.isEmpty()) {
-            elements.add(grid("frequencies", mine, actions));
+            elements.add(grid("frequencies", mine, true, actions));
         }
         elements.add(HubElement.Field.of(
                 "frequency-new", Text.key("controlcore.land.new_frequency", "New frequency"), "", Frequency.MAX_NAME));
@@ -52,8 +52,16 @@ final class FrequencyPart {
                 click -> reply(frequencies.create(player, click.value().orElse(""), false, who)));
     }
 
-    /** For admins. The search is the one that also narrows the claims. */
-    void addOthers(String search, List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {
+    /**
+     * Everybody else's for an admin, and for the rest the public ones, which they may only read. The search is the one
+     * that also narrows the claims.
+     */
+    void addOthers(
+            boolean admin,
+            String search,
+            List<HubElement> elements,
+            Map<String, Function<HubClick, HubReply>> actions) {
+        String part = admin ? "all" : "public";
         String wanted = search.toLowerCase(Locale.ROOT);
         List<Frequency> others = frequencies.all(Optional.of(player)).stream()
                 .filter(one -> !one.owner().equals(player))
@@ -65,7 +73,10 @@ final class FrequencyPart {
             return;
         }
         elements.add(HubElement.Heading.of(
-                "all-frequencies-heading", Text.key("controlcore.land.all_frequencies", "All frequencies")));
+                part + "-frequencies-heading",
+                admin
+                        ? Text.key("controlcore.land.all_frequencies", "All frequencies")
+                        : Text.key("controlcore.land.public_frequencies", "Public frequencies")));
         if (others.size() > MOST) {
             elements.add(HubElement.Paragraph.of(
                     "more-frequencies",
@@ -73,12 +84,13 @@ final class FrequencyPart {
                             .with("shown", MOST)
                             .with("all", others.size())));
         }
-        elements.add(grid("all-frequencies", others.subList(0, Math.min(MOST, others.size())), actions));
+        elements.add(grid(part + "-frequencies", others.subList(0, Math.min(MOST, others.size())), admin, actions));
     }
 
-    private CardGrid grid(String id, List<Frequency> shown, Map<String, Function<HubClick, HubReply>> actions) {
+    private CardGrid grid(
+            String id, List<Frequency> shown, boolean change, Map<String, Function<HubClick, HubReply>> actions) {
         Map<String, List<HubElement>> details = new LinkedHashMap<>();
-        shown.forEach(one -> details.put(one.id(), details(one, actions)));
+        shown.forEach(one -> details.put(one.id(), details(one, change, actions)));
         return CardGrid.of(
                         id,
                         shown.stream()
@@ -87,7 +99,7 @@ final class FrequencyPart {
                 .withDetails(details);
     }
 
-    private List<HubElement> details(Frequency one, Map<String, Function<HubClick, HubReply>> actions) {
+    private List<HubElement> details(Frequency one, boolean change, Map<String, Function<HubClick, HubReply>> actions) {
         Optional<PlayerId> who = Optional.of(player);
         String id = one.id();
         List<HubElement> elements = new ArrayList<>();
@@ -96,6 +108,9 @@ final class FrequencyPart {
                 "frequency-owner:" + id,
                 Text.key("controlcore.land.owner", "Owner"),
                 Text.of(frequencies.ownerName(one))));
+        if (!change) {
+            return elements;
+        }
         elements.add(HubElement.Field.of(
                 "frequency-rename:" + id, Text.key("controlcore.land.name", "Name"), one.name(), Frequency.MAX_NAME));
         actions.put(

@@ -49,13 +49,14 @@ class MaterialsPageRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void adminsHaveItInTheMenuAndOthersCanStillOpenIt() {
+    void everyoneHasItInTheMenu() {
         open(admin);
         assertThat(tabs()).contains(ControlPanelTab.MATERIALS);
         assertThat(platform.controlPanel.lastTab).isEqualTo(ControlPanelTab.MATERIALS);
 
         HubView hub = open(guest);
-        assertThat(tabs()).doesNotContain(ControlPanelTab.MATERIALS);
+        assertThat(tabs()).contains(ControlPanelTab.MATERIALS);
+        assertThat(platform.controlPanel.lastTab).isEqualTo(ControlPanelTab.MATERIALS);
         assertThat(hub.current().pageId()).isEqualTo(PAGE);
         assertThat(cards(hub)).isNotEmpty();
     }
@@ -162,6 +163,22 @@ class MaterialsPageRuntimeTest extends RuntimeTestBase {
         assertThat(fact(hub, "items:" + IRON + "/bar")).contains("Ingredient_Bar_Iron");
 
         assertThat(all(opened(admin, IRON), Field.class)).isNotEmpty();
+    }
+
+    @Test
+    void aPlayerWhoPressesAHiddenControlChangesNothing() {
+        materials.addItem("mymod", 0, "MyMod_Iron_Bar", IRON, "bar");
+        double before = materials.value(IRON, DENSITY).orElseThrow().low();
+        HubView hub = opened(guest, IRON);
+
+        press(hub, "set:" + IRON + "/" + DENSITY, "9.5");
+        press(hub, "reset:" + IRON + "/" + DENSITY, null);
+        press(hub, "item:" + IRON + "/bar", "MyMod_Iron_Bar");
+
+        assertThat(materials.value(IRON, DENSITY).orElseThrow().low()).isEqualTo(before);
+        assertThat(materials.preferredItem(IRON, "bar")).contains("Ingredient_Bar_Iron");
+        assertThat(ControlCoreApi.get().history().list(Optional.of(HistoryApi.Kind.MATERIAL), "", 5))
+                .isEmpty();
     }
 
     @Test
