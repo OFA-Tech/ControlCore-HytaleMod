@@ -20,6 +20,14 @@ API 2.14.0, additions only.
 - A settings check: `/cc-settings-check`, a "Settings files" part on the Health page and `settingsCheck()` for mods
   list unknown keys, wrong values and permission rules that do nothing, and say when a file could not be checked. It
   never changes a file or shows a value.
+- A **World** tab with Hytale's own warps, and `world().warps()` (`actingFor` as on the other sections): list, go, set
+  where you stand, replace and remove. ControlCore keeps no warps and adds no command; Hytale's `/warp list`, `go`,
+  `set` and `remove` stay, and each button asks Hytale for that command's permission, so an ordinary player sees nothing
+  until it is granted. A permission that cannot be found or resolved hides the button and refuses the call. Hytale's
+  plain add and remove skip the events other mods use to protect a warp, so ControlCore fires them itself, and a
+  protected warp is left alone. Replacing a warp asks first. Going and sending a player use ControlCore's Teleport
+  checks only. History records who set or removed which warp, before and after, for changes made on the screen or
+  through the API (kind `WARP`, no Roll back). Spawn, time and weather come later.
 
 ### Fixed
 

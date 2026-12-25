@@ -161,6 +161,23 @@ public final class PlayerControl {
         });
     }
 
+    /**
+     * What Teleport asks before it moves somebody, for moves that do not end at a player: the Teleport right, and that
+     * a player may not move an admin. No mod's teleport guard is asked, as for Teleport and Bring.
+     *
+     * @return why not; empty if the move is allowed
+     */
+    public Optional<Error> teleportRefusal(Optional<PlayerId> who, PlayerId mover) {
+        if (!guard.may(who, PlayerGuard.TELEPORT)) {
+            return Optional.of(PlayerErrors.forbidden());
+        }
+        String name = directory.nameOf(mover);
+        if (!directory.online(mover)) {
+            return Optional.of(PlayerErrors.notOnline(name));
+        }
+        return who.filter(mover::equals).isPresent() ? Optional.empty() : guard.protects(who, mover, name);
+    }
+
     CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {
         String name = directory.nameOf(owner);
         if (!directory.online(owner)) {

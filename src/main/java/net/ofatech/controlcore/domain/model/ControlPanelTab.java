@@ -18,7 +18,8 @@ public enum ControlPanelTab {
     PLAYERS("Players"),
     MOD_HUB("Mod Hub"),
     LAND("Land"),
-    PEOPLE("People");
+    PEOPLE("People"),
+    WORLD("World");
 
     private final String label;
 

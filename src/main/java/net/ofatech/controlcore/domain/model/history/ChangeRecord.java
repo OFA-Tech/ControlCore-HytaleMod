@@ -36,6 +36,7 @@ public record ChangeRecord(
         CLAIM,
         FREQUENCY,
         SLOWDOWN,
+        WARP,
         MOD_ACTION
     }
 

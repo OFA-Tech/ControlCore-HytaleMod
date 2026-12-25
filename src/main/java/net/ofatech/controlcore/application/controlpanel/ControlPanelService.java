@@ -30,6 +30,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.snapshot.ProfileService;
 import net.ofatech.controlcore.application.snapshot.SnapshotService;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -77,6 +78,7 @@ public final class ControlPanelService implements ControlPanelApi {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final RestartService restart;
+    private final WarpService warps;
     private final HubSessions sessions;
 
     private final ActingPlayers acting;
@@ -108,8 +110,10 @@ public final class ControlPanelService implements ControlPanelApi {
             AnnouncementService announcements,
             BackupService backups,
             RestartService restart,
+            WarpService warps,
             HubSessions sessions,
             ActingPlayers acting) {
+        this.warps = warps;
         this.acting = acting;
         this.sessions = sessions;
         this.backups = backups;
@@ -211,8 +215,10 @@ public final class ControlPanelService implements ControlPanelApi {
     // Home, Land and "last page used" are about the hub. A command for one part of it opens that part.
     private ControlPanelTab ownPage(PlayerId player, List<ControlPanelTab> pages) {
         List<ControlPanelTab> own = pages.stream()
-                .filter(page ->
-                        page != ControlPanelTab.HOME && page != ControlPanelTab.LAND && page != ControlPanelTab.PEOPLE)
+                .filter(page -> page != ControlPanelTab.HOME
+                        && page != ControlPanelTab.LAND
+                        && page != ControlPanelTab.PEOPLE
+                        && page != ControlPanelTab.WORLD)
                 .toList();
         ControlPanelTab saved = settings.startTab(player);
         if (own.contains(saved)) {
@@ -275,7 +281,8 @@ public final class ControlPanelService implements ControlPanelApi {
                 .flatMap(page -> {
                     if (page == ControlPanelTab.HOME
                             || page == ControlPanelTab.LAND
-                            || page == ControlPanelTab.PEOPLE) {
+                            || page == ControlPanelTab.PEOPLE
+                            || page == ControlPanelTab.WORLD) {
                         content.hub().open(HubMenu.id(page));
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));
@@ -341,6 +348,7 @@ public final class ControlPanelService implements ControlPanelApi {
                         : Optional.empty(),
                 backups.mayManage(Optional.of(player)) ? Optional.of(backups.viewedBy(player)) : Optional.empty(),
                 restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty(),
+                warps.mayOpen(Optional.of(player)),
                 sessions.start(
                         player,
                         tab -> maySee(player, tab),

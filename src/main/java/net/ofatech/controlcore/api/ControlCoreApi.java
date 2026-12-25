@@ -306,4 +306,12 @@ public interface ControlCoreApi {
 
     /** Teleport requests between players. */
     TeleportRequestsApi teleportRequests();
+
+    /**
+     * Hytale's own warps, spawn, time and weather.
+     *
+     * @return the world API
+     * @since API 2.14.0
+     */
+    WorldApi world();
 }

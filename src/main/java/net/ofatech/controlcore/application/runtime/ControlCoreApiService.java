@@ -243,6 +243,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     }
 
     @Override
+    public net.ofatech.controlcore.api.WorldApi world() {
+        return server.world();
+    }
+
+    @Override
     public PlayerDataApi playerData() {
         return playerData;
     }

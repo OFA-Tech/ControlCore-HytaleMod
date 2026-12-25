@@ -115,7 +115,7 @@ public final class PlayerDirectory {
                 || bans.knownName(id).isPresent();
     }
 
-    boolean online(PlayerId id) {
+    public boolean online(PlayerId id) {
         return players.find(id).isPresent();
     }
 

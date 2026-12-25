@@ -329,7 +329,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         return done;
     }
 
-    private <T> void onWorldThread(
+    <T> void onWorldThread(
             PlayerId player,
             String doing,
             CompletableFuture<T> done,

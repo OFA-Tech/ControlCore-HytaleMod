@@ -8,6 +8,7 @@
 - [Key binds](Key-Binds)
 - [HUD](HUD)
 - [Land claims](Land-Claims)
+- [World](World)
 - [Mods tab](Mods-Tab)
 - [Backups and restarts](Backups-And-Restarts)
 - [Automation](Automation)

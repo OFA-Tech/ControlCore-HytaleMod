@@ -34,6 +34,7 @@ public final class HubSession implements HubView {
     static final String HOME = HubMenu.id(ControlPanelTab.HOME);
     private static final String LAND = HubMenu.id(ControlPanelTab.LAND);
     private static final String PEOPLE = HubMenu.id(ControlPanelTab.PEOPLE);
+    private static final String WORLD = HubMenu.id(ControlPanelTab.WORLD);
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
@@ -52,6 +53,7 @@ public final class HubSession implements HubView {
     private final ProfileFactsService profiles;
     private final LandPage land;
     private final PeoplePage people;
+    private final WorldPage world;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -69,6 +71,7 @@ public final class HubSession implements HubView {
             ProfileFactsService profiles,
             LandPage land,
             PeoplePage people,
+            WorldPage world,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
@@ -79,6 +82,7 @@ public final class HubSession implements HubView {
         this.profiles = profiles;
         this.land = land;
         this.people = people;
+        this.world = world;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -203,6 +207,15 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, PEOPLE, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.PEOPLE), Result.success(content), shown.onClick()));
         }
+        if (pageId.equals(WORLD)) {
+            // The right is Hytale's, asked again on each draw and each click.
+            if (!world.mayOpen()) {
+                return Optional.empty();
+            }
+            HomePage.Shown shown = world.read();
+            HubContent content = pages.extensions().apply(player, WORLD, shown.elements());
+            return Optional.of(new Page(nameOf(ControlPanelTab.WORLD), Result.success(content), shown.onClick()));
+        }
         Optional<PlayerId> profile = HubMenu.profileOf(pageId);
         if (profile.isPresent()) {
             return profiles.find(player, profile.get())
@@ -240,7 +253,8 @@ public final class HubSession implements HubView {
         return tab == ControlPanelTab.HOME
                 || tab == ControlPanelTab.MOD_HUB
                 || tab == ControlPanelTab.LAND
-                || tab == ControlPanelTab.PEOPLE;
+                || tab == ControlPanelTab.PEOPLE
+                || tab == ControlPanelTab.WORLD;
     }
 
     private static Text nameOf(ControlPanelTab tab) {
@@ -329,7 +343,10 @@ public final class HubSession implements HubView {
         }
         Optional<ControlPanelTab> builtIn = reply.openPage()
                 .flatMap(HubMenu::tab)
-                .filter(tab -> tab == ControlPanelTab.LAND || tab == ControlPanelTab.PEOPLE || mayOpen.test(tab));
+                .filter(tab -> tab == ControlPanelTab.LAND
+                        || tab == ControlPanelTab.PEOPLE
+                        || tab == ControlPanelTab.WORLD
+                        || mayOpen.test(tab));
         if (builtIn.filter(HubSession::isDrawnHere).isPresent()) {
             open(HubMenu.id(builtIn.get()));
             return view(tr.translate(reply.notice()));

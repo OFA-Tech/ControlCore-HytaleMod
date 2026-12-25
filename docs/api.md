@@ -861,6 +861,44 @@ player ids only. A request the receiver ignores sends no event and is not in the
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
   moves a player who agreed to nothing.
 
+## World: Hytale's warps (API 2.14.0)
+
+`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()` is here so far; spawn, time and
+weather come later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
+commands (`/warp list`, `go`, `set`, `remove`) stay as they are. Each method below is the same action as the command
+named next to it on the wiki page "World".
+
+- `available()` is false while Hytale's Teleport plugin is off or has not loaded the warps; every call then answers
+  `Warps.Unavailable` and `list()` is empty.
+- `list()` gives `Warp(id, world, x, y, z, creator)`.
+- `go(player, warp)`, `set(player, warp, replace)` and `remove(warp)` answer a future with the warp's name or an error.
+  The error codes are `Warps.Forbidden`, `Warps.PermissionUnknown`, `Warps.Unknown`, `Warps.Exists`, `Warps.Reserved`,
+  `Warps.BadName`, `Warps.Protected`, `Warps.Unavailable` and `Warps.Failed`, and `Players.Forbidden`,
+  `Players.ProtectedAdmin` and `Players.NotOnline` from the Teleport checks.
+- **`set` without `replace` refuses a name that is in use.** Hytale's own `addWarp` with replace overwrites without
+  asking, so the check is ours. The name is 1 to 64 characters without spaces, and `go`, `list`, `remove`, `reload` and
+  `set` are refused, as Hytale's command refuses them. Names are not case sensitive.
+- **Other mods' protection is honoured.** Hytale's plain add and remove skip the cancellable events that mods use to
+  protect a warp (`ReplaceWarpEvent`, `RemoveWarpEvent`), so ControlCore fires them itself, as Hytale's command does,
+  before replacing or removing a warp. A cancel refuses the call with `Warps.Protected` and the other mod's reason if it
+  gave one. A listener that throws counts as a cancel and is logged, since nobody can say the warp is unprotected.
+- **Going.** `go` moves the player to the warp and records the place they left, so `/back` works. It asks ControlCore's
+  own Teleport checks and no mod's teleport guard: the Teleport permission, and a player cannot move an admin
+  (`PlayerControl.teleport` rules). Warps are not a teleport request, so `teleportRequests().guard` is not asked. A
+  mod that protects an area must protect it another way.
+- **History.** `set` and `remove` through this API or the World tab are recorded in History (kind `WARP`): who, which
+  warp, where it was before and where it is now. Changes made by Hytale's commands or by other mods are not. A warp
+  record has no Roll back (`Warps.NoRollback`).
+- **`actingFor(player)`** on `world()` and on `warps()` asks Hytale, at every call, whether the player may run the
+  matching command (`warp list`, `go`, `set`, `remove`), from the registered command itself, so the node names are
+  Hytale's. A permission that cannot be found or resolved refuses the call (`Warps.PermissionUnknown`), never allows it,
+  and `list()` is then empty. Through `actingFor`, `set` is only for the player acting (`Warps.Forbidden` for anyone
+  else, since it uses that player's place). `go` for another player also needs Hytale's `warp go` right for the one
+  acting, and passes the Teleport checks above, which refuse a protected admin.
+- Calls may come from any thread. Reading a player's place and moving them happen on the player's world thread; the
+  other mods' events and the History write happen off it. Nothing waits on a world thread.
+- Without `actingFor` a mod can change any warp in anybody's name. Use `actingFor` for anything a player asked for.
+
 ## Settings check (API 2.12.0)
 
 `api.settingsCheck().check()` reads `Settings.json`, `SettingValues.json` and `SettingPermissions.json` away from your

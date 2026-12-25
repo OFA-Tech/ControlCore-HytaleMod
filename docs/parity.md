@@ -174,6 +174,19 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Put everything back now | Health | `/cc-slowdown-restore` | `slowdown().restoreNow` |
 | Pause the protection | Health: minutes field (1 to 1440, empty is 1 hour), Pause | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
 
+## World: Hytale's own warps
+
+ControlCore adds no command here and keeps no warps of its own: Hytale holds them and its commands stay as they are.
+The Command column names Hytale's own command. Each right is Hytale's permission for that command, asked again at
+every press or call; a permission that cannot be found or resolved hides the button and refuses the call.
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| See the warps | World: Warps | Hytale's own: warp list | `world().warps`, then `list` |
+| Go to a warp (or send another player, by API) | World: Warps, card Go | Hytale's own: warp go | `world().warps`, then `go` |
+| Set a warp where you stand, or replace one | World: Name of the new warp, Set here or Replace | Hytale's own: warp set | `world().warps`, then `set` |
+| Remove a warp | World: Warps, card Remove | Hytale's own: warp remove | `world().warps`, then `remove` |
+
 ## Automation
 
 | Operation | Panel (where) | Command | API method |

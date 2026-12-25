@@ -499,6 +499,14 @@ class ControlPanelServiceTest {
                 announcements,
                 backups,
                 restart,
+                new net.ofatech.controlcore.application.world.WarpService(
+                        new net.ofatech.controlcore.fakes.FakeWarps(),
+                        new net.ofatech.controlcore.fakes.FakeCommandPermissions(),
+                        control,
+                        directory,
+                        changes,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log),
                 new net.ofatech.controlcore.application.hub.HubSessions(
                         new net.ofatech.controlcore.application.event.DomainEventBus(log),
                         playerData,
@@ -513,6 +521,9 @@ class ControlPanelServiceTest {
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
                                 clashes, modNames, log, guard, directory, null),
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null,

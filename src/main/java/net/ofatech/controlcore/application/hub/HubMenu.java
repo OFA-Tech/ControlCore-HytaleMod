@@ -21,6 +21,7 @@ public final class HubMenu {
             ControlPanelTab.HOME,
             ControlPanelTab.LAND,
             ControlPanelTab.PEOPLE,
+            ControlPanelTab.WORLD,
             ControlPanelTab.PLAYER_PREFS,
             ControlPanelTab.KEYMAPS,
             ControlPanelTab.MODS,
@@ -76,6 +77,8 @@ public final class HubMenu {
                                 || content.announcements().isPresent());
             case PLAYER_PREFS -> request.includePlayerPreferences();
             case KEYMAPS -> request.includeRegisteredActions();
+            // Only for somebody whom Hytale lets use its warp commands, whoever they are.
+            case WORLD -> content.showsWorld();
             case HOME, LAND, PEOPLE, MODS, MOD_HUB -> true;
         };
     }
@@ -140,7 +143,7 @@ public final class HubMenu {
     private static Group groupOf(MenuEntry entry) {
         return tab(entry.id())
                 .map(tab -> switch (tab) {
-                    case HOME, LAND, PEOPLE, PLAYER_PREFS, KEYMAPS -> Group.YOU;
+                    case HOME, LAND, PEOPLE, WORLD, PLAYER_PREFS, KEYMAPS -> Group.YOU;
                     case MODS, MOD_HUB -> Group.MODS;
                     case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION ->
                         Group.SERVER;

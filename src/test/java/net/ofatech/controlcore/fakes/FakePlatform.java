@@ -107,6 +107,8 @@ public final class FakePlatform implements Platform {
     public final List<Set<HudPart>> hudShown = new CopyOnWriteArrayList<>();
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
+    public final FakeWarps warps = new FakeWarps();
+    public final FakeCommandPermissions commandPermissions = new FakeCommandPermissions();
     public final FakeAccessLists access = new FakeAccessLists();
     public final FakeChatGate chat = new FakeChatGate();
     public final FakeDeathGate deaths = new FakeDeathGate();
@@ -283,6 +285,8 @@ public final class FakePlatform implements Platform {
         });
         binder.bind(net.ofatech.controlcore.domain.ports.game.OverlayDisplay.class, overlay);
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerAdmin.class, admin);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.Warps.class, warps);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.CommandPermissions.class, commandPermissions);
         binder.bind(net.ofatech.controlcore.domain.ports.game.AccessLists.class, access);
         binder.bind(net.ofatech.controlcore.domain.ports.game.ChatGate.class, chat);
         binder.bind(net.ofatech.controlcore.domain.ports.game.DeathGate.class, deaths);

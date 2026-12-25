@@ -54,6 +54,7 @@ public record ControlPanelContent(
         Optional<AnnouncementsView> announcements,
         Optional<BackupsView> backups,
         Optional<RestartView> restart,
+        boolean showsWorld,
         HubView hub) {
 
     public ControlPanelContent {

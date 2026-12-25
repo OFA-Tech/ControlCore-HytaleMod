@@ -24,6 +24,7 @@ import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.api.ThemesApi;
+import net.ofatech.controlcore.api.WorldApi;
 
 public record ServerApis(
         PermissionsApi permissions,
@@ -49,4 +50,5 @@ public record ServerApis(
         FrequenciesApi frequencies,
         MessagesApi messages,
         SlowdownApi slowdown,
-        SettingsCheckApi settingsCheck) {}
+        SettingsCheckApi settingsCheck,
+        WorldApi world) {}

@@ -9,6 +9,7 @@ import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.players.MessageService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
+import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -18,8 +19,10 @@ import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
+import net.ofatech.controlcore.domain.ports.game.Messenger;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
 import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.system.Log;
 
 /** Which page each player has open, and the one they used last. */
 public final class HubSessions {
@@ -38,6 +41,9 @@ public final class HubSessions {
     private final MessageService messages;
     private final TeleportRequestService teleports;
     private final Players players;
+    private final WarpService warps;
+    private final Messenger messenger;
+    private final Log log;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
     public HubSessions(
@@ -50,7 +56,13 @@ public final class HubSessions {
             FrequencyService frequencies,
             MessageService messages,
             TeleportRequestService teleports,
-            Players players) {
+            Players players,
+            WarpService warps,
+            Messenger messenger,
+            Log log) {
+        this.warps = warps;
+        this.messenger = messenger;
+        this.log = log;
         this.messages = messages;
         this.teleports = teleports;
         this.players = players;
@@ -80,6 +92,7 @@ public final class HubSessions {
                 profiles,
                 new LandPage(player, desk, frequencies, tr),
                 new PeoplePage(player, messages, teleports, players, tr),
+                new WorldPage(player, warps, messenger, log, tr),
                 mayOpen,
                 settings,
                 tr,
