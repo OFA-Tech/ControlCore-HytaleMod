@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.ports.game.PlayerInput;
@@ -77,7 +78,7 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
                 default -> false;
             };
         } catch (RuntimeException e) {
-            log.error("Could not read key input of " + player.getUsername(), e);
+            log.error("Could not read key input of " + player.getUsername(), Failures.withoutText(e));
             return false;
         }
     }

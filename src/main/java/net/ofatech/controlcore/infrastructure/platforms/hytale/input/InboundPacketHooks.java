@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class InboundPacketHooks {
@@ -122,7 +123,7 @@ public final class InboundPacketHooks {
             try {
                 blocked |= filter.test(player, packet);
             } catch (RuntimeException e) {
-                log.error("Could not read the input of " + player.getUsername(), e);
+                log.error("Could not read the input of " + player.getUsername(), Failures.withoutText(e));
             }
         }
         return blocked;
