@@ -507,9 +507,9 @@ history.onRollback("Group:Name", request -> eclipses.undo(request.undo()));
   History as a rollback. A failure leaves the entry as it was and shows your error's text; so do `null` and an
   exception, with a general text.
 - Refused without calling you: `History.ModGone` (no handler, or your mod is not running), `History.Changed` (a newer
-  entry of your mod with the same target and an undo still stands) and `History.Busy` (being rolled back now).
-- ControlCore cannot see changes made outside History. Check in the handler that what you would undo is still as the
-  entry left it, and answer a failure if it is not.
+  entry of your mod with the same target that can itself be undone still stands) and `History.Busy` (being rolled back now).
+- A newer entry without an undo does not block, and ControlCore cannot see changes made outside History. Check the
+  current value in the handler, and answer a failure if it is no longer as the entry left it.
 - The undo data is at most 1000 characters. It is never shown, but `ChangeRecorded` listeners can read it: put nothing
   secret in it.
 - Closing the handler's subscription removes it. A newer handler replaces the older one.
@@ -786,6 +786,8 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 - Who is asked, in order: the admin's switches, the limit per tick, the claims, the guards of other mods, then the world
   and the game's own block events. A machine whose owner is offline or in another world changes blocks only inside the
   owner's claims, unless the admin chose otherwise. Without a player, the game can only be asked about breaking.
+- Admin mode never widens what a machine reaches (2.14.0): a `machine` actor is judged by its owner's own claims, trust
+  and `ClaimFriends` groups only. A `player` actor, a player's own tool, keeps admin mode.
 - `Blocks.Busy`: try again in the next tick. After any other refusal wait at least a second.
 - What a hand can't break (portals, for one) is refused with `Blocks.Refused`.
 - Large blocks count as a whole: every part must be allowed. A block that holds something is left to players. A growing crop

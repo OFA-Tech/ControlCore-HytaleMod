@@ -146,9 +146,13 @@ public final class ClaimService {
     public boolean mayBuildWithoutAdminMode(PlayerId player, ChunkSpot spot, Optional<PlayerId> who) {
         Guard.notNull(player, "player");
         return mayAskAbout(player, who)
-                && protecting(spot)
-                        .filter(claim -> !lets(claim, player, Trust.BUILD, false))
+                && refusingWithoutAdminMode(Optional.of(player), spot, Trust.BUILD)
                         .isEmpty();
+    }
+
+    /** {@link #refusing} for what a machine does: admin mode never widens what a machine reaches. */
+    public Optional<Claim> refusingWithoutAdminMode(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
+        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed, false));
     }
 
     /** The claim that does not let this happen. {@code player} is empty when nobody caused it. */

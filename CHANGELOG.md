@@ -20,6 +20,8 @@ API 2.14.0, additions only.
 ### Fixed
 
 - A key press that cannot be read no longer puts what was typed into the server log.
+- A machine's block change no longer goes through a claim because its owner has admin mode on. It is judged by the
+  owner's own claims, trust and groups; what a player does by hand keeps admin mode.
 - Snapshots made at the same moment are listed by name, the same on every system.
 
 ## Unreleased: 0.27.0

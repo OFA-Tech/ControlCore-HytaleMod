@@ -122,6 +122,27 @@ class BlockChangesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void adminModeNeverWidensWhatAMachineReaches() {
+        BlockSpot free = new BlockSpot("default", 6, 60, 5);
+        assertThat(claims.setAdminMode(stranger.id(), true).isSuccess()).isTrue();
+        assertThat(claims.setAdminMode(owner.id(), true).isSuccess()).isTrue();
+
+        assertThat(refusal(machine(stranger), IN)).isEqualTo("Blocks.Claimed");
+        assertThat(code(blocks.place(machine(stranger), free, STONE, 0))).isEqualTo("Blocks.Claimed");
+        assertThat(refusal(machine(owner), IN)).isEmpty();
+        assertThat(blocks.place(machine(owner), free, STONE, 0).isSuccess()).isTrue();
+        // By hand admin mode still counts.
+        BlockActor byHand = BlockActor.player("mymod", stranger.id());
+        assertThat(refusal(byHand, IN)).isEmpty();
+        assertThat(blocks.place(byHand, new BlockSpot("default", 7, 60, 5), STONE, 0)
+                        .isSuccess())
+                .isTrue();
+
+        claims.trust(home.id(), stranger.id(), Trust.BUILD);
+        assertThat(refusal(machine(stranger), IN)).isEmpty();
+    }
+
+    @Test
     void aMachineWhoseOwnerIsAwayWorksOnlyOnTheOwnersLand() {
         claims.trust(home.id(), stranger.id(), Trust.BUILD);
         platform.players.leave(owner);

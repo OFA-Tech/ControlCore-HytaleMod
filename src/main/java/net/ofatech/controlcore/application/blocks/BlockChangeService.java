@@ -236,7 +236,10 @@ public final class BlockChangeService {
             Optional<Claim> claim = change.cells().stream()
                     .map(BlockSpot::chunk)
                     .distinct()
-                    .flatMap(chunk -> claims.refusing(actor.player(), chunk, Trust.BUILD).stream())
+                    .flatMap(chunk -> (actor.kind() == BlockActor.Kind.MACHINE
+                                    ? claims.refusingWithoutAdminMode(actor.player(), chunk, Trust.BUILD)
+                                    : claims.refusing(actor.player(), chunk, Trust.BUILD))
+                            .stream())
                     .findFirst();
             if (claim.isPresent()) {
                 return Optional.of(Error.forbidden(

@@ -49,7 +49,8 @@ public record BlockActor(Kind kind, String modId, Optional<PlayerId> player, Opt
     }
 
     /**
-     * A machine that works by itself.
+     * A machine that works by itself. In claims it is judged by its owner's own claims, trust and groups; the owner's
+     * admin mode does not count.
      *
      * @param modId your mod's id
      * @param owner the player who owns it. Without an owner every change is refused.
