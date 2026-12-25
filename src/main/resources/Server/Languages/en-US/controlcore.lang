@@ -2279,6 +2279,7 @@ settings_check.none = No unknown keys or wrong values in ControlCore's settings 
 settings_check.unknown = {file} line {line}: {key} is not known to this version of {mod}.
 settings_check.unnamed = {file} line {line}: an entry here is not a setting.
 settings_check.suggest = Did you mean {suggestion}?
+settings_check.wrong_settings = {file} line {line}: the value of {key} is not a valid {expected}, so none of this file is used and all its settings are on their defaults.
 settings_check.wrong = {file} line {line}: the value of {key} is not a valid {expected}, so the default is used.
 settings_check.more = {count} more.
 settings_check.stopped = ControlCore keeps these files in memory: stop the server before you edit them.

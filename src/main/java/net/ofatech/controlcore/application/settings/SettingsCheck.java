@@ -41,6 +41,7 @@ public final class SettingsCheck implements FeatureModule {
     private static final Set<String> SIDES = Set.of("view", "edit");
     private static final int MOST_LINES = 30;
     private static final int MOST_KEPT = 100;
+    private static final int MOST_SHOWN = 150;
     private static final String TOO_LARGE = "too-large";
     private static final String NOT_LOADED = "not-loaded";
     private static final String BROKEN = "broken";
@@ -186,8 +187,9 @@ public final class SettingsCheck implements FeatureModule {
                 AGAIN,
                 tr.t("controlcore.settings_check.again")));
         if (found != null && found.total() > 0) {
-            // A line per sentence: the page cuts long values.
-            describe(found, tr, false).forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
+            describe(found, tr, false).stream()
+                    .flatMap(sentence -> wrapped(sentence).stream())
+                    .forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
         }
         return new DiagnosticsView.Section(tr.t("controlcore.settings_check.title"), lines);
     }
@@ -232,19 +234,21 @@ public final class SettingsCheck implements FeatureModule {
                             file));
         }
         if (!issue.unknownKey()) {
-            return List.of(
-                    rule
-                            ? tr.t("controlcore.settings_check.rule", "file", file, "line", at, "key", issue.key())
-                            : tr.t(
-                                    "controlcore.settings_check.wrong",
-                                    "file",
-                                    file,
-                                    "line",
-                                    at,
-                                    "key",
-                                    issue.key(),
-                                    "expected",
-                                    issue.expected()));
+            if (rule) {
+                return List.of(tr.t("controlcore.settings_check.rule", "file", file, "line", at, "key", issue.key()));
+            }
+            // Hytale reads Settings.json as a whole, so one bad value costs all of them.
+            String sentence = issue.file() == SettingsFiles.File.SETTINGS ? "wrong_settings" : "wrong";
+            return List.of(tr.t(
+                    "controlcore.settings_check." + sentence,
+                    "file",
+                    file,
+                    "line",
+                    at,
+                    "key",
+                    issue.key(),
+                    "expected",
+                    expected(issue, tr)));
         }
         String mod = settings.modName(issue.namespace()).fallbackText();
         List<String> sentences = new ArrayList<>();
@@ -270,6 +274,28 @@ public final class SettingsCheck implements FeatureModule {
         return sentences;
     }
 
+    private String expected(Issue issue, Translator tr) {
+        Optional<SettingType<?>> type = issue.file() == SettingsFiles.File.SETTINGS
+                ? Optional.ofNullable(files.settingsKeys().get(issue.key()))
+                : SettingId.parse(issue.key())
+                        .fold(id -> settings.definition(id).map(SettingDefinition::type), none -> Optional.empty());
+        return type.map(found -> tr.translate(found.describeText())).orElse(issue.expected());
+    }
+
+    /** The page cuts a long value, so a long sentence goes over several lines. */
+    private static List<String> wrapped(String sentence) {
+        List<String> lines = new ArrayList<>();
+        String rest = sentence;
+        while (rest.length() > MOST_SHOWN) {
+            int cut = rest.lastIndexOf(' ', MOST_SHOWN);
+            cut = cut > 0 ? cut : MOST_SHOWN;
+            lines.add(rest.substring(0, cut));
+            rest = rest.substring(cut).strip();
+        }
+        lines.add(rest);
+        return lines;
+    }
+
     private void checkPermissions(List<Issue> issues) {
         String permissions = SettingsFiles.File.PERMISSIONS.fileName();
         // Moved aside or left closed at start: the rules in it are not in use.
@@ -281,8 +307,10 @@ public final class SettingsCheck implements FeatureModule {
         } else {
             entries = read(SettingsFiles.File.PERMISSIONS, issues);
         }
-        Set<String> present =
-                entries.stream().map(entry -> normalized(entry.key())).collect(Collectors.toSet());
+        Set<String> present = entries.stream()
+                .filter(entry -> !entry.absent())
+                .map(entry -> normalized(entry.key()))
+                .collect(Collectors.toSet());
         Set<String> namespaces = settings.definitions().stream()
                 .map(definition -> definition.id().namespace())
                 .collect(Collectors.toSet());
@@ -322,7 +350,9 @@ public final class SettingsCheck implements FeatureModule {
                                         entry,
                                         target,
                                         namespace,
-                                        Optional.of(SettingPermissionPolicy.SETTING + namespace + ":" + id.key()))));
+                                        settings.definition(new SettingId(namespace, id.key()))
+                                                .map(found -> SettingPermissionPolicy.SETTING + found.id())
+                                                .filter(rule -> !present.contains(rule)))));
                     }
                 }
             } else if (target.startsWith(SettingPermissionPolicy.MOD)) {
@@ -335,18 +365,22 @@ public final class SettingsCheck implements FeatureModule {
                                     entry,
                                     NAMEABLE.matcher(mod).matches() ? target : "",
                                     namespace,
-                                    Optional.of(SettingPermissionPolicy.MOD + namespace))));
+                                    Optional.of(SettingPermissionPolicy.MOD + namespace)
+                                            .filter(rule -> !present.contains(rule)))));
                 }
             } else if (target.startsWith(SettingPermissionPolicy.CATEGORY)) {
                 String category = target.substring(SettingPermissionPolicy.CATEGORY.length());
                 if (categories.contains(category)) {
                     checkRule(issues, entry, target);
                 } else {
-                    issues.add(unknownRule(
-                            entry,
-                            NAMEABLE.matcher(category).matches() ? target : "",
-                            OWN,
-                            closest(category, categories).map(name -> SettingPermissionPolicy.CATEGORY + name)));
+                    // With no close name it is likely the category of a mod that is not here.
+                    closest(category, categories)
+                            .ifPresent(name -> issues.add(unknownRule(
+                                    entry,
+                                    NAMEABLE.matcher(category).matches() ? target : "",
+                                    OWN,
+                                    Optional.of(SettingPermissionPolicy.CATEGORY + name)
+                                            .filter(rule -> !present.contains(rule)))));
                 }
             } else {
                 // Without its prefix a rule applies to nothing.
@@ -357,7 +391,10 @@ public final class SettingsCheck implements FeatureModule {
                         entry,
                         parsed.isSuccess() ? target : "",
                         OWN,
-                        known ? Optional.of(SettingPermissionPolicy.SETTING + parsed.value()) : Optional.empty()));
+                        known
+                                ? Optional.of(SettingPermissionPolicy.SETTING + parsed.value())
+                                        .filter(rule -> !present.contains(rule))
+                                : Optional.empty()));
             }
         }
     }
@@ -412,7 +449,10 @@ public final class SettingsCheck implements FeatureModule {
     private void checkSettings(List<Issue> issues) {
         Map<String, SettingType<?>> known = files.settingsKeys();
         List<SettingsFiles.Entry> entries = read(SettingsFiles.File.SETTINGS, issues);
-        Set<String> present = entries.stream().map(SettingsFiles.Entry::key).collect(Collectors.toSet());
+        Set<String> present = entries.stream()
+                .filter(entry -> !entry.absent())
+                .map(SettingsFiles.Entry::key)
+                .collect(Collectors.toSet());
         for (SettingsFiles.Entry entry : entries) {
             SettingType<?> type = known.get(entry.key());
             if (type == null) {
@@ -438,6 +478,7 @@ public final class SettingsCheck implements FeatureModule {
     private void checkValues(List<Issue> issues) {
         List<SettingsFiles.Entry> entries = read(SettingsFiles.File.VALUES, issues);
         Set<SettingId> present = entries.stream()
+                .filter(entry -> !entry.absent())
                 .map(entry -> SettingId.parse(entry.key()))
                 .filter(parsed -> parsed.isSuccess())
                 .map(parsed -> parsed.value())
@@ -485,7 +526,10 @@ public final class SettingsCheck implements FeatureModule {
                                 entry.line(),
                                 id.toString(),
                                 namespace,
-                                Optional.of(namespace + ":" + id.key()),
+                                settings.definition(new SettingId(namespace, id.key()))
+                                        .map(SettingDefinition::id)
+                                        .filter(other -> !present.contains(other))
+                                        .map(SettingId::toString),
                                 "")));
             }
         }

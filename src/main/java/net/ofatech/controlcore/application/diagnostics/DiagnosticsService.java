@@ -110,7 +110,7 @@ public final class DiagnosticsService {
         return new DiagnosticsView() {
             @Override
             public List<Section> sections() {
-                return DiagnosticsService.this.sections(tr);
+                return maySee(who) ? DiagnosticsService.this.sections(tr) : List.of();
             }
 
             @Override
@@ -125,6 +125,9 @@ public final class DiagnosticsService {
 
             @Override
             public Result<String> act(String action) {
+                if (!maySee(who)) {
+                    return Result.failure(forbidden());
+                }
                 return switch (action) {
                     case SlowdownService.RESTORE ->
                         slowdown.restoreNow(who).map(done -> tr.t("controlcore.slowdown.restored"));
@@ -164,9 +167,7 @@ public final class DiagnosticsService {
 
     public Result<String> writeReportFile(Optional<PlayerId> who) {
         if (!maySee(who)) {
-            return Result.failure(Error.forbidden(
-                    "Diagnostics.Forbidden",
-                    Text.key("controlcore.errors.diagnostics.forbidden", "Only admins can see diagnostics.")));
+            return Result.failure(forbidden());
         }
         Translator english = texts.forServer();
         Instant now = clock.now();
@@ -419,5 +420,11 @@ public final class DiagnosticsService {
                 (minutes / 60) % 24,
                 "minutes",
                 minutes % 60);
+    }
+
+    private static Error forbidden() {
+        return Error.forbidden(
+                "Diagnostics.Forbidden",
+                Text.key("controlcore.errors.diagnostics.forbidden", "Only admins can see diagnostics."));
     }
 }

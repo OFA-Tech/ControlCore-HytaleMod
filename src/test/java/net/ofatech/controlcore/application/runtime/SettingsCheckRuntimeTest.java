@@ -113,15 +113,17 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         String answer = check();
 
         assertThat(answer)
-                .contains("setting:controlcore:teleport-wiat", "setting:controlcore:teleport-wait?")
+                .contains("setting:controlcore:teleport-wiat", "controlcore:teleport-wait is not known")
                 .contains("setting:controlcore:teleport-wait veiw", "view?")
                 .contains("setting:controlcore:teleport-wait edit")
-                .contains("mod:contrlcore", "mod:controlcore?")
-                .contains("category:no-such-group", "less protected", "only admins")
-                .doesNotContain("secret", "gonemod");
+                .contains("mod:contrlcore")
+                // Both rules it could mean are in the file.
+                .doesNotContain("Did you mean setting:", "Did you mean mod:")
+                .contains("less protected", "only admins")
+                .doesNotContain("secret", "gonemod", "no-such-group");
         assertThat(answer.lines())
                 .filteredOn(line -> line.startsWith("SettingPermissions.json"))
-                .hasSize(8)
+                .hasSize(6)
                 // No hint: the rule that was meant is in the file already.
                 .anySatisfy(line -> assertThat(line).contains("teleport-wiat").doesNotContain("Did you mean"));
         assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
@@ -230,6 +232,126 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
             assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
                     .isEqualTo(broken);
         }
+    }
+
+    @Test
+    void aRightTakenAwayClosesAnOpenHealthPage() throws IOException {
+        write("SettingValues.json", "{\"controlcore:teleport-wiat\": \"3\"}");
+        platform.scheduler.runAll();
+        platform.commands.run("cc-hub", admin, Map.of());
+        var page = platform.controlPanel.lastContent.diagnostics().orElseThrow();
+        assertThat(page.sections()).isNotEmpty();
+
+        platform.deniedNodesFor.put(admin.id(), List.of("admin", "settings"));
+
+        assertThat(page.sections()).isEmpty();
+        assertThat(page.act("settings.check").isFailure()).isTrue();
+        assertThat(page.act("slowdown.restore").isFailure()).isTrue();
+    }
+
+    @Test
+    void aNameThatIsInTheFileAlreadyIsNotSuggested() throws IOException {
+        arena();
+        write("SettingPermissions.json", """
+                {
+                  "setting:controlcore:teleport-wait": {"view": "a.b"},
+                  "controlcore:teleport-wait": {"view": "a.b"},
+                  "setting:contrlcore:teleport-wait": {"view": "a.b"},
+                  "mod:controlcore": {"view": "a.b"},
+                  "mod:contrlcore": {"view": "a.b"},
+                  "category:fighting": {"view": "a.b"},
+                  "category:fightin": {"view": "a.b"}
+                }
+                """);
+        write("SettingValues.json", "{\"controlcore:teleport-wait\": \"3\", \"contrlcore:teleport-wait\": \"3\"}");
+
+        assertThat(check())
+                .contains("contrlcore:teleport-wait", "mod:contrlcore", "category:fightin ")
+                .doesNotContain("Did you mean");
+    }
+
+    @Test
+    void aSlipInAModsNameSuggestsOnlyASettingThatExists() throws IOException {
+        write("SettingPermissions.json", "{\"setting:contrlcore:no-such-thing\": {\"view\": \"a.b\"}}");
+        write("SettingValues.json", "{\"contrlcore:no-such-thing\": \"3\"}");
+
+        assertThat(check())
+                .contains("setting:contrlcore:no-such-thing", "contrlcore:no-such-thing")
+                .doesNotContain("Did you mean");
+    }
+
+    @Test
+    void anEntryWrittenAsNullDoesNotCountAsPresent() throws IOException {
+        write("SettingPermissions.json", """
+                {
+                  "setting:controlcore:teleport-wait": null,
+                  "setting:controlcore:teleport-wiat": {"view": "a.b"}
+                }
+                """);
+        write("SettingValues.json", "{\"controlcore:teleport-wait\": null, \"controlcore:teleport-wiat\": \"3\"}");
+
+        assertThat(check().lines().filter(line -> line.contains("Did you mean")))
+                .hasSize(2);
+    }
+
+    @Test
+    void aCategoryWithNoCloseNameIsNoFinding() throws IOException {
+        write("SettingPermissions.json", "{\"category:from-a-mod-not-here\": {\"view\": \"a.b\"}}");
+
+        assertThat(check()).contains("No unknown keys");
+    }
+
+    @Test
+    void aWrongValueSaysWhatHappensAndNamesTheTypeInTheReadersLanguage() throws IOException {
+        write("Settings.json", "{\"ControlPanelEnabled\": \"true\"}");
+        write("SettingValues.json", "{\"controlcore:teleport-wait\": \"soon\"}");
+
+        assertThat(check().lines().filter(line -> line.startsWith("Settings.json")))
+                .singleElement()
+                .asString()
+                .contains("none of this file is used");
+        platform.players.languages.put(admin.id(), "pt-BR");
+        assertThat(check()).doesNotContain("whole number", "boolean (");
+    }
+
+    @Test
+    void healthShowsALongKeyWholeWithItsWarning() throws IOException {
+        String field = "x".repeat(120);
+        write("SettingPermissions.json", "{\"setting:controlcore:teleport-wait\": {\"" + field + "\": \"a.b\"}}");
+        platform.scheduler.runAll();
+
+        List<String> values = ControlCoreApi.get().health().sections().stream()
+                .flatMap(section -> section.lines().stream())
+                .map(line -> line.value())
+                .toList();
+        assertThat(values).allSatisfy(value -> assertThat(value).hasSizeLessThanOrEqualTo(150));
+        assertThat(String.join("", values)).contains(field);
+        assertThat(values).anySatisfy(value -> assertThat(value).contains("less protected"));
+    }
+
+    @Test
+    void neitherTheLogNorTheApiEverHoldsAValue() throws IOException {
+        write("Settings.json", "{\"ControlPanelEnabled\": \"hunter2\", \"hunter2 key\": 1}");
+        write("SettingValues.json", "{\"controlcore:teleport-wait\": \"hunter2\", \"hunter2 key\": 1}");
+        write("SettingPermissions.json", "{\"setting:controlcore:teleport-wait\": {\"view\": \"hunter2 x\"}}");
+
+        var found = ControlCoreApi.get().settingsCheck().check().join().value();
+        platform.scheduler.runAll();
+
+        assertThat(found).isNotEmpty();
+        assertThat(found.toString()).doesNotContain("hunter2");
+        assertThat(String.join("\n", platform.log.lines)).doesNotContain("hunter2");
+    }
+
+    private void arena() {
+        ControlCoreApi.get()
+                .settings()
+                .register(net.ofatech.controlcore.domain.model.settings.SettingDefinition.server(
+                                "arena",
+                                "rounds",
+                                net.ofatech.controlcore.domain.model.settings.SettingType.integer(1, 9),
+                                3)
+                        .inCategory("fighting"));
     }
 
     private String health() {

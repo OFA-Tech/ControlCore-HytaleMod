@@ -2279,6 +2279,7 @@ settings_check.none = No hay claves desconocidas ni valores erróneos en los aju
 settings_check.unknown = {file} línea {line}: esta versión de {mod} no conoce {key}.
 settings_check.unnamed = {file} línea {line}: aquí hay una entrada que no es un ajuste.
 settings_check.suggest = ¿Querías decir {suggestion}?
+settings_check.wrong_settings = {file} línea {line}: el valor de {key} no es un {expected} válido, así que no se usa nada de este archivo y todos sus ajustes están en sus valores predeterminados.
 settings_check.wrong = {file} línea {line}: el valor de {key} no es un {expected} válido, así que se usa el predeterminado.
 settings_check.more = {count} más.
 settings_check.stopped = ControlCore guarda estos archivos en memoria: detén el servidor antes de editarlos.
