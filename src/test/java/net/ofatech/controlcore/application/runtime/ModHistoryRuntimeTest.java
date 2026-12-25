@@ -9,10 +9,17 @@ import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.application.event.DomainEventBus;
+import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.domain.event.ChangeRecorded;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord;
+import net.ofatech.controlcore.domain.model.history.ModEntry;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.fakes.FakeChangeLogStore;
+import net.ofatech.controlcore.fakes.FakeClock;
+import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -55,6 +62,8 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
 
     @Test
     void onlyAModThatIsInstalledAndRunningCanRecord() {
+        // Ours is running, and still no mod may record under its name.
+        platform.modCatalog.add("OFATech:ControlCore", true);
         for (String id : List.of("Nobody:Here", "OFATech:ControlCore", "controlcore", "", "x".repeat(65))) {
             assertThat(code(record(id, Optional.empty(), "a", false))).isEqualTo("History.UnknownMod");
         }
@@ -138,6 +147,36 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void allModsTogetherKeepAThousand() {
+        for (int i = 0; i < 6; i++) {
+            platform.modCatalog.add("Many:Mod" + i, false);
+        }
+        for (int i = 0; i < 1001; i++) {
+            platform.clock.now = platform.clock.now.plusSeconds(1);
+            ok(record("Many:Mod" + i % 6, Optional.empty(), Integer.toString(i), false));
+        }
+
+        List<String> targets =
+                modEntries(history()).stream().map(HistoryApi.Change::target).toList();
+        assertThat(targets).hasSize(1000).contains("1", "1000").doesNotContain("0");
+    }
+
+    @Test
+    void modEntriesTakeNoRoomFromOurFiveThousand() {
+        var changes =
+                new ChangeHistory(new FakeChangeLogStore(), new FakeClock(), new DomainEventBus(new RecordingLog()));
+        for (int i = 0; i < 5000; i++) {
+            changes.record(ChangeRecord.Kind.SETTING, "ours" + i, "a", "b", false);
+        }
+        changes.recordFromMod(ChangeRecord.Actor.MOD, "a", "", "", new ModEntry(ECLIPSE, STARTED, false));
+
+        assertThat(changes.newestFirst())
+                .hasSize(5001)
+                .extracting(ChangeRecord::target)
+                .contains("ours0");
+    }
+
+    @Test
     void clearingSaysHowManyWereRecordedByMods() {
         ok(record(ECLIPSE, Optional.empty(), "a", false));
         run("cc-set", admin, Map.of("id", "controlcore:teleport-wait", "value", "0"));
@@ -165,6 +204,10 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     void aListenerThatRecordsFromAnotherThreadIsStoppedByTheLimit() {
         List<String> answers = new ArrayList<>();
         ControlCoreApi.get().events().subscribe(ChangeRecorded.class, event -> {
+            // Stops by itself, so a missing limit fails on the count instead of hanging.
+            if (answers.size() >= 100) {
+                return;
+            }
             Thread thread = new Thread(() -> answers.add(code(record(ECLIPSE, Optional.empty(), "again", false))));
             thread.start();
             try {

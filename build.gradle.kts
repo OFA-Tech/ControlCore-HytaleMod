@@ -1,3 +1,5 @@
+import java.time.Duration
+
 import java.util.zip.ZipFile
 
 plugins {
@@ -103,6 +105,8 @@ tasks.named<Jar>("sourcesJar") {
 
 tasks.test {
     useJUnitPlatform()
+    // A test that loops for ever ignores interrupts, so only ending the whole run stops it. A run takes under a minute.
+    timeout.set(Duration.ofMinutes(5))
     // Hytale's classes refuse to load under Java's own log manager.
     systemProperty("java.util.logging.manager", "com.hypixel.hytale.logger.backend.HytaleLogManager")
     inputs.dir("wiki").withPropertyName("wiki").withPathSensitivity(PathSensitivity.RELATIVE)
