@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.SlowdownApi;
+import net.ofatech.controlcore.application.slowdown.SlowdownService;
 import net.ofatech.controlcore.domain.event.SlowdownChanged;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.server.SlowdownState;
@@ -940,7 +941,9 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         platform.scheduler.holdApart = true;
         lag();
         List<Runnable> steps = List.copyOf(platform.scheduler.held);
-        assertThat(steps).isNotEmpty();
+        assertThat(steps)
+                .filteredOn(step -> step.getClass().getName().startsWith(SlowdownService.class.getName()))
+                .hasSize(1);
         run("cc-slowdown-restore", admin, Map.of());
 
         steps.forEach(Runnable::run);
