@@ -1,6 +1,6 @@
 # "Coming up" and "Track on HUD": design
 
-Status: waiting for the lead. Nothing is built. Follows "Later release" in the [shared hub design](2026-12-23-shared-hub-design.md).
+Status: approved by the owner (2026-12-25) with the recommendations below, except the build order: "Track on HUD" first, then "Coming up". Nothing is built. Follows "Later release" in the [shared hub design](2026-12-23-shared-hub-design.md).
 Neither needs the Guide. "Track on HUD" takes its idea from SupernaturalBloodlines, where a player pins one goal and sees it
 as a small box on the screen. Marks: **[test]** to check in game, **[call]** my choice.
 
@@ -73,4 +73,4 @@ and joining; hidden HUD; the once-a-second redraw with an injected clock. In gam
 | Game-time events (dusk, moon) | Mod works out a real time / a free text such as "in 2 days" | **Real time**, so the list can be ordered. The mod re-posts when it moves |
 | Boxes at once | One / up to three | **One.** More fills the screen; raising it later breaks nothing |
 | Announcements in "Coming up" | Yes / no | **No.** They repeat and would push the rest down |
-| What to build first | Coming up / Track | **Coming up**: smaller, and no screen work to verify in game |
+| What to build first | Coming up / Track | **Decided: Track**, because a mod is waiting for `tracking()` |
