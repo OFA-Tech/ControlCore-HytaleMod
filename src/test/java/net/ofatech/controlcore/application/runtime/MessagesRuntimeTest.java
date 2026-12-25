@@ -209,6 +209,17 @@ class MessagesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void joinedEmojiArriveAndTheOtherHiddenCharactersDoNot() {
+        String family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67";
+
+        assertThat(code(api().send(alice.id(), bob.id(), family))).isEqualTo("ok");
+        assertThat(platform.messenger.textsTo(bob.id())).containsExactly("From Alice: " + family);
+        assertThat(code(api().send(alice.id(), bob.id(), "a\u202Eb"))).isEqualTo("Messages.BadText");
+        assertThat(code(api().send(alice.id(), bob.id(), "a\u200Bb"))).isEqualTo("Messages.BadText");
+        assertThat(code(api().send(alice.id(), bob.id(), "\u200D\u200D"))).isEqualTo("Messages.BadText");
+    }
+
+    @Test
     void placeholderNamesInATextArriveUnchanged() {
         String echo = msg(alice, "Bob", "a {player} {text} b");
 
