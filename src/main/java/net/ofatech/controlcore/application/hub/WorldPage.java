@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -21,13 +23,14 @@ import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.Messenger;
+import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
  * Hytale's own warps, spawn, time and weather for one open panel. Nothing is kept here: Hytale holds the data and
- * decides, through its commands' permissions, who may. Only the warps are on it so far.
+ * decides, through its commands' permissions, who may. Only the warps and the spawn are on it so far.
  */
 final class WorldPage {
 
@@ -37,29 +40,50 @@ final class WorldPage {
 
     private final PlayerId player;
     private final WarpService warps;
+    private final SpawnService spawn;
     private final Messenger messenger;
     private final Log log;
     private final Translator tr;
     private String search = "";
     private String warpName = "";
+    private String spawnWorld = "";
+    private String spawnPlayer = "";
+    /** What the last press of Set spawn here asked about; the same press again does it. */
+    private String asked = "";
 
-    WorldPage(PlayerId player, WarpService warps, Messenger messenger, Log log, Translator tr) {
+    WorldPage(PlayerId player, WarpService warps, SpawnService spawn, Messenger messenger, Log log, Translator tr) {
         this.player = player;
         this.warps = warps;
+        this.spawn = spawn;
         this.messenger = messenger;
         this.log = log;
         this.tr = tr;
     }
 
-    /** Whether Hytale lets this player use at least one of its warp commands. Asked every time. */
+    /** Whether Hytale lets this player use at least one of its warp or spawn commands. Asked every time. */
     boolean mayOpen() {
-        return warps.mayOpen(Optional.of(player));
+        return warps.mayOpen(Optional.of(player)) || spawn.mayOpen(Optional.of(player));
     }
 
     HomePage.Shown read() {
         Map<String, Function<HubClick, HubReply>> actions = new HashMap<>();
         List<HubElement> elements = new ArrayList<>();
         Optional<PlayerId> who = Optional.of(player);
+        if (warps.mayOpen(who)) {
+            warps(elements, actions, who);
+        }
+        if (spawn.mayOpen(who)) {
+            spawn(elements, actions, who);
+        }
+        return new HomePage.Shown(
+                List.copyOf(elements),
+                click -> Optional.ofNullable(actions.get(click.elementId()))
+                        .map(action -> action.apply(click))
+                        .orElseGet(HubReply::none));
+    }
+
+    private void warps(
+            List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions, Optional<PlayerId> who) {
         elements.add(HubElement.Heading.of("warps", Text.key("controlcore.world.warps", "Warps")));
         boolean list = warps.mayList(who);
         boolean go = warps.mayGo(who);
@@ -92,11 +116,119 @@ final class WorldPage {
         if (warps.maySet(who)) {
             setHere(elements, actions, all);
         }
-        return new HomePage.Shown(
-                List.copyOf(elements),
-                click -> Optional.ofNullable(actions.get(click.elementId()))
-                        .map(action -> action.apply(click))
-                        .orElseGet(HubReply::none));
+    }
+
+    private void spawn(
+            List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions, Optional<PlayerId> who) {
+        elements.add(HubElement.Heading.of("spawn", Text.key("controlcore.world.spawn", "Spawn")));
+        List<Spawns.Spawn> worlds = spawn.list(who);
+        Optional<String> own = spawn.worldOf(player);
+        Map<String, Text> options = new LinkedHashMap<>();
+        own.flatMap(name -> worlds.stream().filter(w -> w.world().equals(name)).findFirst())
+                .ifPresent(w -> options.put(w.world(), Text.of(w.world())));
+        worlds.forEach(w -> options.putIfAbsent(w.world(), Text.of(w.world())));
+        String chosen = options.containsKey(spawnWorld)
+                ? spawnWorld
+                : options.keySet().stream().findFirst().orElse("");
+        if (!options.isEmpty()) {
+            elements.add(HubElement.Dropdown.of(
+                    "spawn-world", Text.key("controlcore.world.spawn_world", "World"), chosen, options));
+            actions.put("spawn-world", click -> {
+                spawnWorld = click.value().orElse("");
+                asked = "";
+                return HubReply.none();
+            });
+            worlds.stream()
+                    .filter(w -> w.world().equals(chosen))
+                    .findFirst()
+                    .ifPresent(w -> elements.add(HubElement.Fact.of(
+                            "spawn-where",
+                            Text.key("controlcore.world.spawn_where", "Spawn now"),
+                            Text.of(w.where()))));
+        }
+        boolean send = spawn.maySend(who);
+        Map<String, Text> people = new LinkedHashMap<>();
+        if (send) {
+            spawn.sendable(player).forEach(info -> people.put(info.id().value().toString(), Text.of(info.name())));
+            String picked = people.containsKey(spawnPlayer)
+                    ? spawnPlayer
+                    : people.keySet().stream().findFirst().orElse("");
+            elements.add(HubElement.Dropdown.of(
+                    "spawn-player", Text.key("controlcore.world.spawn_player", "Player to send"), picked, people));
+            actions.put("spawn-player", click -> {
+                spawnPlayer = click.value().orElse("");
+                return HubReply.none();
+            });
+        }
+        List<HubButton> buttons = new ArrayList<>();
+        if (spawn.mayGo(who)) {
+            buttons.add(HubButton.of("spawn-go", Text.key("controlcore.world.spawn_go", "Go to spawn")));
+            actions.put("spawn-go", click -> {
+                asked = "";
+                return laterSpawn(
+                        spawn.go(who, player, chosen), world -> tr.t("controlcore.world.spawn_went", "world", world));
+            });
+        }
+        if (send) {
+            buttons.add(HubButton.of("spawn-send", Text.key("controlcore.world.spawn_send", "Send to spawn")));
+            actions.put("spawn-send", click -> {
+                asked = "";
+                String target = people.keySet().stream()
+                        .filter(id -> id.equals(spawnPlayer))
+                        .findFirst()
+                        .orElse(people.keySet().stream().findFirst().orElse(""));
+                if (target.isEmpty()) {
+                    return HubReply.of(Text.of(tr.t("controlcore.world.spawn_pick")));
+                }
+                PlayerId who2 = PlayerId.of(UUID.fromString(target));
+                String name = people.get(target).fallback();
+                return laterSpawn(
+                        spawn.go(who, who2, chosen),
+                        world -> tr.t("controlcore.world.spawn_sent", "player", name, "world", world));
+            });
+        }
+        if (spawn.maySet(who)) {
+            // Not marked dangerous: the hub's own second press does not say that this sets the world the player is in.
+            buttons.add(HubButton.of("spawn-set", Text.key("controlcore.world.spawn_set", "Set spawn here")));
+            actions.put("spawn-set", click -> {
+                String here = spawn.worldOf(player).orElse(chosen);
+                if (!asked.equals("set:" + here)) {
+                    asked = "set:" + here;
+                    return HubReply.of(Text.of(tr.t("controlcore.world.spawn_ask_set", "world", here)));
+                }
+                asked = "";
+                return laterSpawn(
+                        spawn.set(who, player), world -> tr.t("controlcore.world.spawn_was_set", "world", world));
+            });
+        }
+        if (spawn.mayReset(who)) {
+            buttons.add(HubButton.of("spawn-reset", Text.key("controlcore.world.spawn_reset", "Back to default"))
+                    .dangerous());
+            // The hub asks for a second press of a dangerous button itself.
+            actions.put("spawn-reset", click -> {
+                asked = "";
+                return laterSpawn(
+                        spawn.reset(who, chosen), world -> tr.t("controlcore.world.spawn_was_reset", "world", world));
+            });
+        }
+        if (!buttons.isEmpty()) {
+            elements.add(HubElement.Buttons.of("spawn-buttons", buttons.toArray(HubButton[]::new)));
+        }
+    }
+
+    /** As {@link #later}, for the spawn texts, which name a world rather than a warp. */
+    private HubReply laterSpawn(CompletableFuture<Result<String>> started, Function<String, String> done) {
+        CompletableFuture<Result<String>> work = started.exceptionally(failure -> {
+            log.error("A spawn action failed", Failures.withoutText(failure));
+            return Result.failure(net.ofatech.controlcore.domain.result.Error.failure(
+                    "Spawn.Failed",
+                    Text.key("controlcore.errors.spawn.failed", "That didn't work. The server log has the details.")));
+        });
+        if (work.isDone()) {
+            return HubReply.of(Text.of(work.join().fold(done, tr::error)));
+        }
+        work.thenAccept(result -> messenger.send(player, result.fold(done, tr::error)));
+        return HubReply.none();
     }
 
     private CardGrid grid(

@@ -231,6 +231,12 @@ public interface HistoryApi {
          */
         WARP,
         /**
+         * A world's spawn set or cleared through ControlCore's screen or API. These cannot be rolled back.
+         *
+         * @since API 2.14.0
+         */
+        SPAWN,
+        /**
          * Something another mod did, written with {@link #record}. Only those recorded with an undo can be rolled
          * back.
          *

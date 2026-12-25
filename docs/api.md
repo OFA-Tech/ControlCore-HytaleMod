@@ -863,8 +863,8 @@ player ids only. A request the receiver ignores sends no event and is not in the
 
 ## World: Hytale's warps (API 2.14.0)
 
-`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()` is here so far; spawn, time and
-weather come later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
+`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()` and `world().spawn()` (below) are
+here so far; time and weather come later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
 commands (`/warp list`, `go`, `set`, `remove`) stay as they are. Each method below is the same action as the command
 named next to it on the wiki page "World".
 
@@ -899,6 +899,45 @@ named next to it on the wiki page "World".
 - Calls may come from any thread. Reading a player's place and moving them happen on the player's world thread; the
   other mods' events and the History write happen off it. Nothing waits on a world thread.
 - Without `actingFor` a mod can change any warp in anybody's name. Use `actingFor` for anything a player asked for.
+
+## World: Hytale's spawn (API 2.14.0)
+
+`world().spawn()` is the spawn of Hytale's worlds. ControlCore keeps nothing of its own: each world's config holds its
+spawn, and Hytale's commands (`/spawn`, `/spawn <player>`, `/spawn set`, `/spawn set default`) stay as they are. Each
+method is the same action as the command named next to it on the wiki page "World".
+
+- `available()` is false while Hytale's Teleport plugin is off; every call then answers `Spawn.Unavailable` and `list()`
+  is empty.
+- `list()` gives `Spawn(world, points, x, y, z)` for each loaded world. The position is the first spawn point of the
+  world's provider, with `points` how many it has; `y` is `NaN` where Hytale has not worked the height out yet. A
+  provider that picks a point for each player (not Hytale's global one) is shown by its first point only.
+- `go(player, world)` moves the player to the spawn of `world`, or of the world the player is in when `world` is blank,
+  and answers the world's name or an error. It resolves the spawn as `/spawn` does and records the place the player left,
+  so `/back` works. `/spawn` itself has no world argument: going to another world's spawn is a difference, and it needs
+  the same Hytale permission as `/spawn`. `/spawn`'s `spawnIndex` is not offered.
+- `set(player)` makes the place where the player stands, with the player's facing, the spawn of the world the player is
+  in. This **replaces whatever provider the world had**, including one with several points, as `/spawn set` does; History
+  keeps the old position and the number of points.
+- `reset(world)` clears the world's own spawn so its default is used. **Hytale's own `/spawn set default` does not tell
+  the server that the world's config changed, so the change may not be written to disk; this call does.** The "after" in
+  History shows the "after" as "(default)", since the default's own position may not be worked out yet. Hytale writes a world's config only
+  when it was marked changed and the world saves its config at all, so a temporary world's spawn is never written.
+- Errors: `Spawn.Forbidden`, `Spawn.PermissionUnknown`, `Spawn.UnknownWorld`, `Spawn.Unavailable`, `Spawn.Failed`, and
+  `Players.Forbidden`, `Players.ProtectedAdmin` and `Players.NotOnline` from the Teleport checks.
+- **Going** uses ControlCore's own Teleport checks and no mod's teleport guard (`teleportRequests().guard` is not asked):
+  the Teleport permission of the Players page, and a player cannot move an admin. Those checks run for the player
+  moved, whoever it is.
+- **History.** `set` and `reset` through this API or the World tab are recorded (kind `SPAWN`): who, which world, the
+  spawn before and after. Changes made by Hytale's commands or by other mods are not. A spawn record has no Roll back
+  (`Spawn.NoRollback`).
+- **`actingFor(player)`** on `world()` and on `spawn()` asks Hytale, at every call, whether the player may run the
+  matching command, from the registered command itself, so the node names are Hytale's: `/spawn` to go, `/spawn <player>`
+  as well to move somebody else, `/spawn set` and `/spawn set default`. A permission that cannot be found or resolved
+  refuses the call (`Spawn.PermissionUnknown`), never allows it. `list()` is empty for a player who may use none of the
+  four. `set` is only for the player acting (`Spawn.Forbidden` for anyone else).
+- Calls may come from any thread. Reading a player's place, changing the config and moving a player happen on the world's
+  thread; the History write happens off it.
+- Without `actingFor` a mod can change any world's spawn in anybody's name.
 
 ## Settings check (API 2.12.0)
 

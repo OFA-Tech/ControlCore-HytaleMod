@@ -7,7 +7,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.CommandPermissions;
 
-/** Hytale's answer per player and command, such as {@code warp set}. A command nobody set cannot be found. */
+/**
+ * Hytale's answer per player and command, such as {@code warp set}. A command nobody set cannot be found. A variant
+ * is named by its parent and its arguments, such as {@code spawn <1>}.
+ */
 public final class FakeCommandPermissions implements CommandPermissions {
 
     private final Map<String, Boolean> answers = new ConcurrentHashMap<>();
@@ -23,11 +26,23 @@ public final class FakeCommandPermissions implements CommandPermissions {
         }
     }
 
+    /** What Hytale gives a world editor and an admin, and the permission to send others. */
+    public void grantSpawn(PlayerId player) {
+        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn set default")) {
+            set(player, command, true);
+        }
+    }
+
     @Override
     public Optional<Boolean> may(PlayerId player, List<String> command) {
         if (fails) {
             throw new IllegalStateException("the permission module is down");
         }
         return Optional.ofNullable(answers.get(player + "|" + String.join(" ", command)));
+    }
+
+    @Override
+    public Optional<Boolean> mayVariant(PlayerId player, List<String> command, int requiredArguments) {
+        return may(player, List.of(String.join(" ", command) + " <" + requiredArguments + ">"));
     }
 }

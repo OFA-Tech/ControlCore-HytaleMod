@@ -1,0 +1,315 @@
+package net.ofatech.controlcore.application.world;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.players.PlayerControl;
+import net.ofatech.controlcore.application.players.PlayerDirectory;
+import net.ofatech.controlcore.application.world.CommandRights.Answer;
+import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.game.CommandPermissions;
+import net.ofatech.controlcore.domain.ports.game.PlayerTuning;
+import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.game.Scheduler;
+import net.ofatech.controlcore.domain.ports.game.Spawns;
+import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
+
+/**
+ * Hytale's spawns with Hytale's permissions. Every right is asked of Hytale's registered command each time; one that
+ * cannot be found or resolved refuses.
+ */
+public final class SpawnService {
+
+    private final Spawns spawns;
+    private final CommandRights rights;
+    private final PlayerControl control;
+    private final PlayerDirectory directory;
+    private final PlayerTuning tuning;
+    private final Players players;
+    private final ChangeHistory history;
+    private final Scheduler scheduler;
+    private final Log log;
+
+    public SpawnService(
+            Spawns spawns,
+            CommandPermissions permissions,
+            PlayerControl control,
+            PlayerDirectory directory,
+            PlayerTuning tuning,
+            Players players,
+            ChangeHistory history,
+            Scheduler scheduler,
+            Log log) {
+        this.spawns = spawns;
+        this.rights = new CommandRights(permissions, log);
+        this.control = control;
+        this.directory = directory;
+        this.tuning = tuning;
+        this.players = players;
+        this.history = history;
+        this.scheduler = scheduler;
+        this.log = log;
+    }
+
+    public boolean available() {
+        return spawns.available();
+    }
+
+    /** What Hytale answers for one of its spawn commands, as the words a player would type. */
+    private enum Right {
+        GO("/spawn"),
+        SEND("/spawn <player>"),
+        SET("/spawn set"),
+        RESET("/spawn set default");
+
+        private final String shown;
+
+        Right(String shown) {
+            this.shown = shown;
+        }
+    }
+
+    private Answer ask(Optional<PlayerId> who, Right right) {
+        return switch (right) {
+            case GO -> rights.ask(who, List.of("spawn"));
+            case SEND -> rights.askVariant(who, List.of("spawn"), 1);
+            case SET -> rights.ask(who, List.of("spawn", "set"));
+            case RESET -> rights.ask(who, List.of("spawn", "set", "default"));
+        };
+    }
+
+    private Optional<Error> refusal(Optional<PlayerId> who, Right right) {
+        return switch (ask(who, right)) {
+            case YES -> Optional.empty();
+            case NO ->
+                Optional.of(Error.forbidden(
+                        "Spawn.Forbidden",
+                        Text.key("controlcore.errors.spawn.forbidden", "Hytale does not let you use {command}.")
+                                .with("command", right.shown)));
+            case UNKNOWN ->
+                Optional.of(Error.forbidden(
+                        "Spawn.PermissionUnknown",
+                        Text.key(
+                                        "controlcore.errors.spawn.permission_unknown",
+                                        "ControlCore cannot tell whether Hytale lets you use {command}, so it says no.")
+                                .with("command", right.shown)));
+        };
+    }
+
+    /** Whether the player may see the spawn part at all: any of Hytale's spawn commands. */
+    public boolean mayOpen(Optional<PlayerId> who) {
+        if (!available()) {
+            return false;
+        }
+        for (Right right : Right.values()) {
+            if (ask(who, right) == Answer.YES) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean mayGo(Optional<PlayerId> who) {
+        return available() && ask(who, Right.GO) == Answer.YES;
+    }
+
+    public boolean maySend(Optional<PlayerId> who) {
+        return mayGo(who) && ask(who, Right.SEND) == Answer.YES;
+    }
+
+    public boolean maySet(Optional<PlayerId> who) {
+        return available() && ask(who, Right.SET) == Answer.YES;
+    }
+
+    public boolean mayReset(Optional<PlayerId> who) {
+        return available() && ask(who, Right.RESET) == Answer.YES;
+    }
+
+    /** The spawn of each world, by name; empty if Hytale's plugin is off or the player may use none of its commands. */
+    public List<Spawns.Spawn> list(Optional<PlayerId> who) {
+        if (!mayOpen(who)) {
+            return List.of();
+        }
+        return spawns.worlds().stream()
+                .sorted(String::compareToIgnoreCase)
+                .flatMap(name -> spawns.read(name).stream())
+                .toList();
+    }
+
+    /** The world the player is in, as Hytale names it. */
+    public Optional<String> worldOf(PlayerId player) {
+        return tuning.worldOf(player);
+    }
+
+    /** The players this one may send: those a press would not be refused for by Teleport's checks. */
+    public List<PlayerInfo> sendable(PlayerId sender) {
+        return players.online().stream()
+                .filter(player -> !player.id().equals(sender))
+                .filter(player -> control.teleportRefusal(Optional.of(sender), player.id())
+                        .isEmpty())
+                .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
+                .toList();
+    }
+
+    private static <T> CompletableFuture<Result<T>> failed(Error error) {
+        return CompletableFuture.completedFuture(Result.failure(error));
+    }
+
+    private static Error unavailable() {
+        return Error.unavailable(
+                "Spawn.Unavailable",
+                Text.key("controlcore.errors.spawn.unavailable", "Hytale's spawn is not available on this server."));
+    }
+
+    private static Error unknownWorld(String name) {
+        return Error.notFound(
+                "Spawn.UnknownWorld",
+                Text.key("controlcore.errors.spawn.unknown_world", "There is no world called {world}.")
+                        .with("world", shown(name)));
+    }
+
+    private static Error failedToMove() {
+        return Error.failure(
+                "Spawn.Failed",
+                Text.key("controlcore.errors.spawn.failed", "That didn't work. The server log has the details."));
+    }
+
+    private static String shown(String text) {
+        return net.ofatech.controlcore.application.text.PlainText.oneLine(
+                text == null ? "" : text, net.ofatech.controlcore.application.text.PlainText.MAX_SHOWN_INPUT);
+    }
+
+    private Error notOnline(PlayerId player) {
+        return Error.validation(
+                "Players.NotOnline",
+                Text.key("controlcore.errors.players.not_online", "{player} is not online.")
+                        .with("player", directory.nameOf(player)));
+    }
+
+    /** A world by name, or the world the player is in when none is given. */
+    private Optional<String> resolve(String world, PlayerId inWorld) {
+        if (world == null || world.isBlank()) {
+            return tuning.worldOf(inWorld)
+                    .filter(name -> exists(name).isPresent())
+                    .flatMap(this::exists);
+        }
+        return exists(world.strip());
+    }
+
+    private Optional<String> exists(String name) {
+        return spawns.worlds().stream()
+                .filter(world -> world.equalsIgnoreCase(name))
+                .findFirst();
+    }
+
+    /**
+     * Moves {@code mover} to the spawn of {@code world}, or of the world the mover is in when none is given. Going
+     * yourself needs Hytale's {@code spawn}; sending somebody else needs {@code spawn <player>} as well. Teleport's
+     * checks apply for either: the Teleport right and the protection of admins. No other mod's teleport guard is asked.
+     */
+    public CompletableFuture<Result<String>> go(Optional<PlayerId> who, PlayerId mover, String world) {
+        Optional<Error> refused = refusal(who, Right.GO);
+        if (refused.isEmpty() && who.isPresent() && !who.get().equals(mover)) {
+            refused = refusal(who, Right.SEND);
+        }
+        if (refused.isPresent()) {
+            return failed(refused.get());
+        }
+        if (!available()) {
+            return failed(unavailable());
+        }
+        Optional<String> name = resolve(world, mover);
+        if (name.isEmpty()) {
+            return failed(unknownWorld(world == null || world.isBlank() ? "" : world));
+        }
+        Optional<Error> teleport = control.teleportRefusal(who, mover);
+        if (teleport.isPresent()) {
+            return failed(teleport.get());
+        }
+        return spawns.go(mover, name.get()).handle((moved, failure) -> {
+            if (failure != null) {
+                log.warn("Could not move " + mover + " to the spawn of " + name.get() + ": "
+                        + Failures.withoutText(failure));
+            }
+            return failure == null && Boolean.TRUE.equals(moved)
+                    ? Result.<String>success(name.get())
+                    : Result.<String>failure(failedToMove());
+        });
+    }
+
+    /** Makes where {@code at} stands the spawn of the world {@code at} is in, replacing whatever it had. */
+    public CompletableFuture<Result<String>> set(Optional<PlayerId> who, PlayerId at) {
+        Optional<Error> refused = refusal(who, Right.SET);
+        if (refused.isPresent()) {
+            return failed(refused.get());
+        }
+        if (!available()) {
+            return failed(unavailable());
+        }
+        if (!directory.online(at)) {
+            return failed(notOnline(at));
+        }
+        ChangeContext.Attribution by = ChangeContext.current();
+        return spawns.setAt(at).thenCompose(changed -> {
+            if (changed.isEmpty()) {
+                return failed(notOnline(at));
+            }
+            return record(by, changed.get(), true);
+        });
+    }
+
+    /** Clears the spawn of a world so its default is used. */
+    public CompletableFuture<Result<String>> reset(Optional<PlayerId> who, String world) {
+        Optional<Error> refused = refusal(who, Right.RESET);
+        if (refused.isPresent()) {
+            return failed(refused.get());
+        }
+        if (!available()) {
+            return failed(unavailable());
+        }
+        Optional<String> name = world == null ? Optional.empty() : exists(world.strip());
+        if (name.isEmpty()) {
+            return failed(unknownWorld(world));
+        }
+        ChangeContext.Attribution by = ChangeContext.current();
+        return spawns.reset(name.get()).thenCompose(changed -> {
+            if (changed.isEmpty()) {
+                return failed(unknownWorld(name.get()));
+            }
+            return record(by, changed.get(), false);
+        });
+    }
+
+    /** Off the world's thread: the other mods' events and History write to disk. */
+    private CompletableFuture<Result<String>> record(
+            ChangeContext.Attribution by, Spawns.Changed changed, boolean set) {
+        CompletableFuture<Result<String>> done = new CompletableFuture<>();
+        String world = changed.before().world();
+        scheduler.runApart(() -> {
+            try {
+                done.complete(ChangeContext.as(by, () -> {
+                    history.record(
+                            Kind.SPAWN,
+                            world,
+                            changed.before().where(),
+                            set ? changed.after().where() : "",
+                            false);
+                    return Result.success(world);
+                }));
+            } catch (RuntimeException e) {
+                Failures.throwIfFatal(e);
+                log.error("Could not record the change of the spawn of " + world, Failures.withoutText(e));
+                done.complete(Result.failure(failedToMove()));
+            }
+        });
+        return done;
+    }
+}

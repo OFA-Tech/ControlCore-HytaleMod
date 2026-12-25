@@ -54,6 +54,7 @@ import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.game.ServerBackups;
 import net.ofatech.controlcore.domain.ports.game.ServerConfiguration;
 import net.ofatech.controlcore.domain.ports.game.ServerControl;
+import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.game.WorldBlocks;
 import net.ofatech.controlcore.domain.ports.game.Worlds;
@@ -120,6 +121,7 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytalePlay
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytalePlayerContext;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytalePlayerTuning;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytalePlayers;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytaleSpawns;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytaleWarps;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleBans;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleServerBackups;
@@ -206,6 +208,7 @@ public final class HytalePlatform implements Platform {
         HytalePlayerAdmin playerAdmin = new HytalePlayerAdmin(log);
         binder.bind(PlayerAdmin.class, playerAdmin);
         binder.bind(Warps.class, new HytaleWarps(playerAdmin, log));
+        binder.bind(Spawns.class, new HytaleSpawns(playerAdmin, log));
         binder.bind(CommandPermissions.class, new HytaleCommandPermissions());
         binder.bind(AccessLists.class, new HytaleAccessLists());
         binder.bind(ChatGate.class, new HytaleChatGate(plugin.getEventRegistry(), log));

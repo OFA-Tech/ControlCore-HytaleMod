@@ -9,6 +9,7 @@ import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.players.PlayerControl;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
+import net.ofatech.controlcore.application.world.CommandRights.Answer;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
@@ -32,7 +33,7 @@ public final class WarpService {
     public static final int MAX_NAME = 64;
 
     private final Warps warps;
-    private final CommandPermissions permissions;
+    private final CommandRights rights;
     private final PlayerControl control;
     private final PlayerDirectory directory;
     private final ChangeHistory history;
@@ -48,7 +49,7 @@ public final class WarpService {
             Scheduler scheduler,
             Log log) {
         this.warps = warps;
-        this.permissions = permissions;
+        this.rights = new CommandRights(permissions, log);
         this.control = control;
         this.directory = directory;
         this.history = history;
@@ -74,30 +75,8 @@ public final class WarpService {
         }
     }
 
-    private enum Answer {
-        YES,
-        NO,
-        UNKNOWN
-    }
-
     private Answer ask(Optional<PlayerId> who, Right right) {
-        if (who.isEmpty()) {
-            return Answer.YES;
-        }
-        try {
-            return permissions
-                    .may(who.get(), List.of("warp", right.word))
-                    .map(may -> may ? Answer.YES : Answer.NO)
-                    .orElseGet(() -> {
-                        log.warn("Hytale has no permission for the command 'warp " + right.word + "'.");
-                        return Answer.UNKNOWN;
-                    });
-        } catch (RuntimeException e) {
-            Failures.throwIfFatal(e);
-            log.warn("Could not ask Hytale whether " + who.get() + " may use 'warp " + right.word + "': "
-                    + Failures.withoutText(e));
-            return Answer.UNKNOWN;
-        }
+        return rights.ask(who, List.of("warp", right.word));
     }
 
     private Optional<Error> refusal(Optional<PlayerId> who, Right right) {

@@ -12,4 +12,12 @@ public interface CommandPermissions {
      * @return whether Hytale would let the player run it; empty if the command or its permission cannot be found
      */
     Optional<Boolean> may(PlayerId player, List<String> command);
+
+    /**
+     * The same for a usage variant of a registered command, which Hytale picks by how many arguments are given and
+     * which has no name, such as {@code spawn <player>}.
+     *
+     * @param requiredArguments how many required arguments the variant takes
+     */
+    Optional<Boolean> mayVariant(PlayerId player, List<String> command, int requiredArguments);
 }

@@ -469,6 +469,13 @@ public final class HistoryEditor {
                         Text.key(
                                 "controlcore.errors.warps.no_rollback",
                                 "A warp can't be rolled back. Set or remove it again on the World tab.")));
+            case SPAWN ->
+                Result.failure(
+                        Error.conflict(
+                                "Spawn.NoRollback",
+                                Text.key(
+                                        "controlcore.errors.spawn.no_rollback",
+                                        "A spawn can't be rolled back. Set it again or go back to the default on the World tab.")));
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -579,6 +586,7 @@ public final class HistoryEditor {
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
             case CLAIM -> claims.what(target, tr);
             case WARP -> tr.t("controlcore.history.what.warp", "name", target);
+            case SPAWN -> tr.t("controlcore.history.what.spawn", "world", target);
             case MOD_ACTION -> target;
             case FREQUENCY -> frequencies.what(target, tr);
             case SLOWDOWN ->
@@ -632,6 +640,7 @@ public final class HistoryEditor {
                 value.equals("on") || value.equals("off") ? tr.t("controlcore.history.value." + value) : value;
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case WARP -> value.isEmpty() ? tr.t("controlcore.history.value.warp_none") : value;
+            case SPAWN -> value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value;
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case BAN -> bans.shown(value, tr);

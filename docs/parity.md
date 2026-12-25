@@ -174,9 +174,9 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Put everything back now | Health | `/cc-slowdown-restore` | `slowdown().restoreNow` |
 | Pause the protection | Health: minutes field (1 to 1440, empty is 1 hour), Pause | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
 
-## World: Hytale's own warps
+## World: Hytale's own warps and spawn
 
-ControlCore adds no command here and keeps no warps of its own: Hytale holds them and its commands stay as they are.
+ControlCore adds no command here and keeps no warps or spawns of its own: Hytale holds them and its commands stay as they are.
 The Command column names Hytale's own command. Each right is Hytale's permission for that command, asked again at
 every press or call; a permission that cannot be found or resolved hides the button and refuses the call.
 
@@ -186,6 +186,11 @@ every press or call; a permission that cannot be found or resolved hides the but
 | Go to a warp (or send another player, by API) | World: Warps, card Go | Hytale's own: warp go | `world().warps`, then `go` |
 | Set a warp where you stand, or replace one | World: Name of the new warp, Set here or Replace | Hytale's own: warp set | `world().warps`, then `set` |
 | Remove a warp | World: Warps, card Remove | Hytale's own: warp remove | `world().warps`, then `remove` |
+| See the spawn of each world | World: Spawn | Hytale's own: spawn | `world().spawn`, then `list` |
+| Go to a spawn | World: Spawn, Go to spawn | Hytale's own: spawn | `world().spawn`, then `go` |
+| Send another player to the spawn | World: Spawn, Player to send, Send to spawn | Hytale's own: spawn (with a player) | `world().spawn`, then `go` |
+| Make where you stand the spawn | World: Spawn, Set spawn here | Hytale's own: spawn set | `world().spawn`, then `set` |
+| Clear a world's spawn | World: Spawn, Back to default | Hytale's own: spawn set default | `world().spawn`, then `reset` |
 
 ## Automation
 

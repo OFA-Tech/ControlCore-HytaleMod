@@ -10,12 +10,22 @@ import net.ofatech.controlcore.domain.ports.game.CommandPermissions;
 
 /**
  * Asks what Hytale's own {@code AbstractCommand.hasPermission} asks, from the registered command itself, so no node
- * name is copied here: the command's own permission, and its parent's unless the command has permission groups.
+ * name is copied here: the command's own permission, and its parent's unless the command has permission groups. A
+ * usage variant has its parent as parent, so it needs the parent's permission as well.
  */
 public final class HytaleCommandPermissions implements CommandPermissions {
 
     @Override
     public Optional<Boolean> may(PlayerId player, List<String> command) {
+        return resolve(player, command, -1);
+    }
+
+    @Override
+    public Optional<Boolean> mayVariant(PlayerId player, List<String> command, int requiredArguments) {
+        return resolve(player, command, requiredArguments);
+    }
+
+    private static Optional<Boolean> resolve(PlayerId player, List<String> command, int variantArguments) {
         if (command.isEmpty()) {
             return Optional.empty();
         }
@@ -31,6 +41,13 @@ public final class HytaleCommandPermissions implements CommandPermissions {
             }
             parentMay = has(player, sub) && (sub.getPermissionGroups() != null || parentMay);
             current = sub;
+        }
+        if (variantArguments >= 0) {
+            AbstractCommand variant = current.getVariantByArgCount(variantArguments);
+            if (variant == null) {
+                return Optional.empty();
+            }
+            parentMay = has(player, variant) && (variant.getPermissionGroups() != null || parentMay);
         }
         return Optional.of(parentMay);
     }
