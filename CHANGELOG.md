@@ -21,6 +21,7 @@ API 2.11.0, additions only.
 - Of those kept versions, the newest 10 of each file stay; older ones are deleted.
 - A permission rule that can't be read now leaves the setting to admins until it is repaired.
 - Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
+- A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
 - A player who rejoined quickly could lose their HUD and notices until the next reconnect.
 - Half a character written as an escape in a settings file no longer stops every later save.
 - The Players page and its buttons no longer stay stuck after a world closes.

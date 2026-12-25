@@ -378,7 +378,8 @@ class ControlPanelServiceTest {
                 maintenance,
                 announcements,
                 backups,
-                restart);
+                restart,
+                new net.ofatech.controlcore.fakes.FakeScheduler());
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(

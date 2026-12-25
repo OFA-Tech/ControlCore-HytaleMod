@@ -3,6 +3,8 @@ package net.ofatech.controlcore.fakes;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 
 public final class FakeScheduler implements Scheduler {
@@ -34,10 +36,15 @@ public final class FakeScheduler implements Scheduler {
 
     public boolean holdApart;
     public final List<Runnable> held = new CopyOnWriteArrayList<>();
+    public boolean apartOnThreads;
+    public final List<Thread> threads = new CopyOnWriteArrayList<>();
+    public final ReentrantLock turn = new ReentrantLock(true);
 
     @Override
     public void runApart(Runnable work) {
-        if (holdApart) {
+        if (apartOnThreads) {
+            threads.add(Thread.ofVirtual().start(work));
+        } else if (holdApart) {
             held.add(work);
         } else {
             work.run();
@@ -49,8 +56,23 @@ public final class FakeScheduler implements Scheduler {
             if (e.period == null) {
                 e.cancelled = true;
             }
-            e.work.run();
+            turn.lock();
+            try {
+                e.work.run();
+            } finally {
+                turn.unlock();
+            }
         });
+    }
+
+    @Override
+    public <T> T inTurn(Supplier<T> work) {
+        turn.lock();
+        try {
+            return work.get();
+        } finally {
+            turn.unlock();
+        }
     }
 
     private ScheduledTask add(Entry entry) {

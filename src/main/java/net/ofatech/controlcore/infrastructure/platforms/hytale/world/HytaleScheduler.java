@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.task.TaskRegistry;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -35,14 +36,24 @@ public final class HytaleScheduler implements Scheduler {
 
     @Override
     public void runApart(Runnable work) {
-        Thread.ofVirtual().name("ControlCore mod task").start(() -> {
+        Thread.ofVirtual().name("ControlCore task").start(() -> {
             try {
                 work.run();
             } catch (Throwable e) {
-                log.error("A mod's scheduled task failed", e);
+                log.error("A task on its own thread failed", e);
                 Failures.throwIfFatal(e);
             }
         });
+    }
+
+    @Override
+    public <T> T inTurn(Supplier<T> work) {
+        turn.lock();
+        try {
+            return work.get();
+        } finally {
+            turn.unlock();
+        }
     }
 
     Runnable safe(Runnable work, boolean repeating) {

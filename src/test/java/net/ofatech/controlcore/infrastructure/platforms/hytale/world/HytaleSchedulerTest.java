@@ -121,6 +121,7 @@ class HytaleSchedulerTest {
 
             assertThat(uncaught.poll(5, java.util.concurrent.TimeUnit.SECONDS)).isInstanceOf(OutOfMemoryError.class);
             assertThat(log.contains("full")).isTrue();
+            assertThat(log.contains("A mod's")).isFalse();
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(before);
         }
@@ -158,5 +159,29 @@ class HytaleSchedulerTest {
         });
 
         assertThat(runs.await(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void workInTurnWaitsForARunningTimer() throws InterruptedException {
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Thread timer = Thread.ofVirtual()
+                .start(scheduler.safe(
+                        () -> {
+                            inside.countDown();
+                            try {
+                                release.await(5, TimeUnit.SECONDS);
+                            } catch (InterruptedException e) {
+                                throw new IllegalStateException(e);
+                            }
+                        },
+                        false));
+        assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
+        Thread apart = Thread.ofVirtual().start(() -> scheduler.inTurn(() -> null));
+
+        assertThat(apart.join(Duration.ofMillis(200))).isFalse();
+        release.countDown();
+        assertThat(apart.join(Duration.ofSeconds(5))).isTrue();
+        timer.join();
     }
 }

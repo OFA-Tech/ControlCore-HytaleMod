@@ -79,6 +79,9 @@ A mod's action that fails, with an exception or an error, stops only its own rul
 (`/cc-rule-test` shows it), the server log names the action and the other rules still run. Running out of memory is
 logged too; a timed rule then still runs at its next turn.
 
+Timed rules run one after another. If a mod's action keeps one waiting, the others wait and then run once each, the
+log names the rule, and restarts and the other timers go on.
+
 Actions that need a player (message the player, title for the player, command as the player) only work with
 player triggers (joins, leaves, enters a world) or a mod's trigger; saving such a rule with a timer is refused.
 

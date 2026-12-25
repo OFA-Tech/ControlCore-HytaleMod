@@ -468,4 +468,188 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 .anyMatch(line -> line.contains("arena:leak") && line.contains("IllegalStateException"))
                 .noneMatch(line -> line.contains("s3cr3t"));
     }
+
+    @Test
+    void aWaitingModActionHoldsUpNoOtherTimer() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var waitedOut = new java.util.concurrent.atomic.AtomicBoolean();
+        waitingRule(release, waitedOut);
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+
+        ControlCoreApi.get().server().restart(Duration.ofSeconds(10), "");
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(10));
+        platform.scheduler.runAll();
+
+        assertThat(platform.control.stops).hasSize(1);
+        assertThat(waitedOut).isFalse();
+        release.countDown();
+        joinApart();
+    }
+
+    @Test
+    void theWarningAboutAStuckRuleComesOnceAndQuotesNoValue() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        waitingRule(release, new java.util.concurrent.atomic.AtomicBoolean());
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+
+        for (int i = 0; i < 4; i++) {
+            platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(5));
+            platform.scheduler.runAll();
+        }
+
+        release.countDown();
+        joinApart();
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("WARN") && line.contains("Stuck"))
+                .singleElement()
+                .asString()
+                .contains("mod-action")
+                .doesNotContain("s3cr3t");
+    }
+
+    @Test
+    void ruleTimesThatPassWhileARuleRunsAreMadeUpOnce() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Cron", "cron", "* * * * *", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+
+        tickAfterTenMinutes();
+        for (int i = 0; i < 3; i++) {
+            tickAfterTenMinutes();
+        }
+        runHeld();
+
+        assertThat(ran).containsExactlyInAnyOrder("Often", "Cron");
+    }
+
+    @Test
+    void rulesAndTheirActionsKeepTheirOrder() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "say").run(context -> ran.add(context.value())));
+        save(form(
+                "A",
+                "every-minutes",
+                "10",
+                "none",
+                "",
+                "mod-action",
+                "arena:say a1",
+                "mod-action",
+                "arena:say a2",
+                ""));
+        save(form(
+                "B",
+                "every-minutes",
+                "10",
+                "none",
+                "",
+                "mod-action",
+                "arena:say b1",
+                "mod-action",
+                "arena:say b2",
+                ""));
+
+        tickAfterTenMinutes();
+
+        assertThat(ran).containsExactly("a1", "a2", "b1", "b2");
+    }
+
+    @Test
+    void aWaitingRuleDoesNotStartOnceAutomationIsOff() {
+        List<String> ran = heldRule();
+
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "false"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aWaitingRuleDoesNotStartAfterShutdown() {
+        List<String> ran = heldRule();
+
+        runtime.shutdown();
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aRuleRemovedWhileItWaitsDoesNotStart() {
+        List<String> ran = heldRule();
+
+        run("cc-rule-remove", Map.of("rule", "often"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aTimedBuiltInActionTakesItsTurnWithTheTimers() throws InterruptedException {
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        platform.scheduler.turn.lock();
+        Thread worker = Thread.ofVirtual().start(this::runHeld);
+        worker.join(Duration.ofMillis(300));
+        assertThat(platform.messenger.broadcasts).isEmpty();
+        platform.scheduler.turn.unlock();
+        worker.join(Duration.ofSeconds(10));
+
+        assertThat(platform.messenger.broadcasts).hasSize(1);
+    }
+
+    private List<String> noting() {
+        List<String> ran = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        return ran;
+    }
+
+    private List<String> heldRule() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+        return ran;
+    }
+
+    private void waitingRule(
+            java.util.concurrent.CountDownLatch release, java.util.concurrent.atomic.AtomicBoolean waitedOut) {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "wait").run(context -> {
+                    try {
+                        waitedOut.set(!release.await(5, TimeUnit.SECONDS));
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }));
+        save(form("Stuck", "every-minutes", "10", "none", "", "mod-action", "arena:wait s3cr3t", "none", "", ""));
+    }
+
+    private void tickAfterTenMinutes() {
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+    }
+
+    private void runHeld() {
+        List<Runnable> waiting = List.copyOf(platform.scheduler.held);
+        platform.scheduler.held.clear();
+        waiting.forEach(Runnable::run);
+    }
+
+    private void joinApart() throws InterruptedException {
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+    }
 }

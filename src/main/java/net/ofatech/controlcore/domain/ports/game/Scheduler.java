@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.domain.ports.game;
 
 import java.time.Duration;
+import java.util.function.Supplier;
 
 public interface Scheduler {
 
@@ -10,6 +11,9 @@ public interface Scheduler {
 
     /** Runs work now on a thread of its own, so it cannot hold up other timed work. A failure is logged. */
     void runApart(Runnable work);
+
+    /** Runs work taking turns with the timed work, for work that came apart and touches what the timers touch. */
+    <T> T inTurn(Supplier<T> work);
 
     @FunctionalInterface
     interface ScheduledTask {
