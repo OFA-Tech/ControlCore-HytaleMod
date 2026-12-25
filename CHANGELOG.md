@@ -73,8 +73,8 @@ API 2.10.0, additions only.
   asked first, with a limit per tick.
 - **Land page and claim commands:** players claim chunks, name them and trust friends from the new Land page or with
   `/cc-claim` and its neighbours. Admins see every claim, move one to another owner, set limits and can switch player
-  claims off. Before an admin changes another player's claim in a way that loses something, the file is copied to
-  `claims.json.before-admin`.
+  claims off. Before an admin takes something from another player (land, trust, the name, who may use it, the claim itself
+  or part of the limit), the file is copied to `claims.json.before-admin-<time>`; the newest 10 copies are kept.
 
 ## Unreleased: 0.25.0
 
