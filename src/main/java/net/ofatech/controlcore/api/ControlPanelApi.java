@@ -8,6 +8,16 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface ControlPanelApi {
 
     /**
+     * The same API with one player's rights: a player may open the panel for themself only, and only admins may open
+     * it for another player. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights; a refused open fails with {@code ControlPanel.Forbidden}
+     * @since API 2.14.0
+     */
+    ControlPanelApi actingFor(PlayerId player);
+
+    /**
      * Tells whether the admin panel can be opened.
      *
      * @return whether the setting {@code controlcore:control-panel-enabled} is on

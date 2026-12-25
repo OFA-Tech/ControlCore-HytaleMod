@@ -10,6 +10,7 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.api.ThemesApi;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.ThemeChosen;
@@ -44,7 +45,11 @@ public final class ThemeService implements ThemesApi {
     private String fallback = SLATE;
     private boolean started;
 
-    public ThemeService(SettingsRegistry settings, LookRegistrar looks, EventPublisher publisher) {
+    private final ActingPlayers acting;
+
+    public ThemeService(
+            SettingsRegistry settings, LookRegistrar looks, EventPublisher publisher, ActingPlayers acting) {
+        this.acting = acting;
         this.settings = settings;
         this.looks = looks;
         this.publisher = publisher;
@@ -55,6 +60,11 @@ public final class ThemeService implements ThemesApi {
         this.builtIn = Set.copyOf(themes.keySet());
         define();
         looks.follow(player -> of(player).id());
+    }
+
+    @Override
+    public ThemesApi actingFor(PlayerId player) {
+        return new ActingThemes(this, acting.of(player));
     }
 
     private void addBuiltIn(String id, Text name) {

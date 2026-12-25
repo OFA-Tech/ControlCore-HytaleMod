@@ -10,6 +10,7 @@ import java.util.Set;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.event.WaitingPosted;
@@ -40,14 +41,28 @@ public final class WaitingService implements HubWaitingApi {
     private final Log log;
     private final Set<String> told = new HashSet<>();
 
+    private final ActingPlayers acting;
+
     public WaitingService(
-            SavesService saves, WaitingText text, ModCatalog mods, Clock clock, EventPublisher publisher, Log log) {
+            SavesService saves,
+            WaitingText text,
+            ModCatalog mods,
+            Clock clock,
+            EventPublisher publisher,
+            Log log,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.log = log;
         this.saves = saves;
         this.text = text;
         this.mods = mods;
         this.clock = clock;
         this.publisher = publisher;
+    }
+
+    @Override
+    public HubWaitingApi actingFor(PlayerId player) {
+        return new ActingWaiting(this, acting.of(player));
     }
 
     @Override

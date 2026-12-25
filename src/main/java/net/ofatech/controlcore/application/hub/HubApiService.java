@@ -12,6 +12,7 @@ import net.ofatech.controlcore.api.HubShortcutsApi;
 import net.ofatech.controlcore.api.HubTrackingApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -34,6 +35,8 @@ public final class HubApiService implements HubApi {
     private final FavouriteService favourites;
     private final TrackingService tracking;
 
+    private final ActingPlayers acting;
+
     public HubApiService(
             ControlPanelService panel,
             ControlPanelView view,
@@ -45,7 +48,9 @@ public final class HubApiService implements HubApi {
             ShortcutService shortcuts,
             PlayerDirectory directory,
             FavouriteService favourites,
-            TrackingService tracking) {
+            TrackingService tracking,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.tracking = tracking;
         this.favourites = favourites;
         this.shortcuts = new HubShortcuts(shortcuts, directory, Optional.empty());
@@ -56,6 +61,11 @@ public final class HubApiService implements HubApi {
         this.panel = panel;
         this.view = view;
         this.sessions = sessions;
+    }
+
+    @Override
+    public HubApi actingFor(PlayerId player) {
+        return new ActingHub(this, acting.of(player));
     }
 
     @Override

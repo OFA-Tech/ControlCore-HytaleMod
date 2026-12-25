@@ -17,6 +17,18 @@ import net.ofatech.controlcore.domain.model.hub.HomeCard;
 public interface HubHomeApi {
 
     /**
+     * The same API with one player's rights: {@link #register} and {@link #unregister} are for admins; {@link #visibleTo}
+     * is for the acting player themself, or for admins. A refused {@code visibleTo} answers an empty list, a refused
+     * {@code unregister} does nothing and a refused {@code register} gives a {@link Subscription} that does nothing.
+     * Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubHomeApi actingFor(PlayerId player);
+
+    /**
      * Adds a card. The same mod adding the same id again replaces its card, which is also how to move one. When two mods
      * add the same id, the higher priority wins, then the mod id that comes first in the alphabet, and admins see the
      * clash on the Health tab. ControlCore's own cards have priority 0.

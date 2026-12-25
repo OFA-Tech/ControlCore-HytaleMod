@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.HubFavouritesApi;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
@@ -34,15 +35,24 @@ public final class FavouriteService implements HubFavouritesApi {
     private final SettingPermissionPolicy permissions;
     private final EventPublisher publisher;
 
+    private final ActingPlayers acting;
+
     public FavouriteService(
             SavesService saves,
             SettingsRegistry settings,
             SettingPermissionPolicy permissions,
-            EventPublisher publisher) {
+            EventPublisher publisher,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.saves = saves;
         this.settings = settings;
         this.permissions = permissions;
         this.publisher = publisher;
+    }
+
+    @Override
+    public HubFavouritesApi actingFor(PlayerId player) {
+        return new ActingFavourites(this, acting.of(player));
     }
 
     @Override

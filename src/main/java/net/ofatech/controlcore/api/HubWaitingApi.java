@@ -16,6 +16,18 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HubWaitingApi {
 
     /**
+     * The same API with one player's rights: {@link #of} and {@link #answer} are for the acting player themself;
+     * {@link #post}, {@link #update} and {@link #withdraw} are for admins. A refused call that returns a {@link Result}
+     * fails with {@code Hub.Forbidden}, a refused {@code of} answers an empty list and a refused {@code withdraw} does
+     * nothing. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubWaitingApi actingFor(PlayerId player);
+
+    /**
      * Adds an item, or replaces the player's item with the same id.
      *
      * @param player the player who should answer

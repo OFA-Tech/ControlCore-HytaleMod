@@ -10,6 +10,8 @@ API 2.14.0, additions only.
   History tab or `/cc-rollback`; the rollback is in History too.
 - `claims().mayBuildWithoutAdminMode(player, world, x, z)` for a mod's machines: `mayBuild` without the player's
   admin mode.
+- `actingFor(player)` on the API sections that lacked it (panel, HUD, notifications, sessions, looks, the hub and its
+  pages, extensions, home, profile, favourites, waiting and tracking): the same section with one player's rights.
 
 - Track on HUD: `hub().tracking()` lets a mod show the one goal a player chose as a small box on the screen, with a
   bar or a countdown. The player stops it on Home or with `/cc-untrack`, and can hide it like any HUD element.

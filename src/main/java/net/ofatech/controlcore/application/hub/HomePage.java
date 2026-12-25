@@ -16,6 +16,7 @@ import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -60,6 +61,8 @@ public final class HomePage implements HubHomeApi {
     private final TrackingService tracking;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
+    private final ActingPlayers acting;
+
     public HomePage(
             ClashesService clashes,
             ModNames modNames,
@@ -70,7 +73,9 @@ public final class HomePage implements HubHomeApi {
             ShortcutService shortcuts,
             FavouriteService favourites,
             AdminCards adminCards,
-            TrackingService tracking) {
+            TrackingService tracking,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.tracking = tracking;
         this.bans = bans;
         this.favourites = favourites;
@@ -82,6 +87,11 @@ public final class HomePage implements HubHomeApi {
         this.texts = texts;
         this.waiting = waiting;
         adminCards.all().forEach(card -> register("controlcore", 0, card));
+    }
+
+    @Override
+    public HubHomeApi actingFor(PlayerId player) {
+        return new ActingHome(this, acting.of(player));
     }
 
     @Override

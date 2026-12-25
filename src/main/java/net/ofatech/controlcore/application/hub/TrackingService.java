@@ -8,6 +8,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.api.HubTrackingApi;
 import net.ofatech.controlcore.application.hud.HudService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -36,7 +37,11 @@ public final class TrackingService implements HubTrackingApi {
     private final Texts texts;
     private final Clock clock;
 
-    public TrackingService(HudService huds, OverlayDisplay display, Players players, Texts texts, Clock clock) {
+    private final ActingPlayers acting;
+
+    public TrackingService(
+            HudService huds, OverlayDisplay display, Players players, Texts texts, Clock clock, ActingPlayers acting) {
+        this.acting = acting;
         this.huds = huds;
         this.display = display;
         this.players = players;
@@ -47,6 +52,11 @@ public final class TrackingService implements HubTrackingApi {
                 .describedAs(Text.key(
                         "controlcore.hud.tracked.desc",
                         "The box with the one goal you chose to keep on your screen.")));
+    }
+
+    @Override
+    public HubTrackingApi actingFor(PlayerId player) {
+        return new ActingTracking(this, acting.of(player));
     }
 
     @Override

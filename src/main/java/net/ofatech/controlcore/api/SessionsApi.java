@@ -16,6 +16,17 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 public interface SessionsApi {
 
     /**
+     * The same API with one player's rights: the acting player sees their own session, world and combat state; another
+     * player's, and {@link #online()}, only with the rights that show the Players list. Without them a read answers
+     * empty, an empty list or {@code false}. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    SessionsApi actingFor(PlayerId player);
+
+    /**
      * Returns a player's session data.
      *
      * @param player the player

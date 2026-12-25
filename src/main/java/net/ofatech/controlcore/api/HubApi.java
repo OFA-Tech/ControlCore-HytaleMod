@@ -18,6 +18,19 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HubApi {
 
     /**
+     * The same API with one player's rights: {@link #open}, {@link #refresh}, {@link #close} and {@link #openPage} work
+     * for the acting player themself, and for another player only for admins. A refused call fails with
+     * {@code Hub.Forbidden} ({@code openPage} answers empty). The sections you get from it ({@link #pages()},
+     * {@link #extensions()}, {@link #home()}, {@link #profile()}, {@link #favourites()}, {@link #waiting()} and
+     * {@link #tracking()}) act for that player too. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubApi actingFor(PlayerId player);
+
+    /**
      * Opens a page for a player, with that player's own rights.
      *
      * @param player the online player who sees the page

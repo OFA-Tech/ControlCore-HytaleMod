@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.Setting;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -74,13 +75,17 @@ public final class HudService implements HudApi {
     private final PlayerContext context;
     private final Setting<List<String>> contextRules;
 
+    private final ActingPlayers acting;
+
     public HudService(
             SettingsRegistry settings,
             HudDisplay display,
             Players players,
             PlayerContext context,
             Log log,
-            Clock clock) {
+            Clock clock,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.settings = settings;
         this.display = display;
         this.players = players;
@@ -123,6 +128,11 @@ public final class HudService implements HudApi {
                                     .optionsKey("controlcore.hud.rules"))
                             .value());
         }
+    }
+
+    @Override
+    public HudApi actingFor(PlayerId player) {
+        return new ActingHud(this, acting.of(player));
     }
 
     @Override

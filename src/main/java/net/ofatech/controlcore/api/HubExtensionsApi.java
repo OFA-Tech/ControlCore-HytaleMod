@@ -2,6 +2,7 @@ package net.ofatech.controlcore.api;
 
 import java.util.List;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.HubExtension;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -15,6 +16,18 @@ import net.ofatech.controlcore.domain.result.Result;
  * @since API 2.8.0
  */
 public interface HubExtensionsApi {
+
+    /**
+     * The same API with one player's rights: {@link #register}, {@link #unregister} and {@link #setEnabled} are for
+     * admins. A refused {@code setEnabled} fails with {@code Hub.Forbidden}, a refused {@code unregister} does nothing
+     * and a refused {@code register} gives a {@link Subscription} that does nothing. Changes are in History under the
+     * acting player. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubExtensionsApi actingFor(PlayerId player);
 
     /**
      * Adds an extension. The page may be added later. The same mod adding the same id again replaces its extension. When

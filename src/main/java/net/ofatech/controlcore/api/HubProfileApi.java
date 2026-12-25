@@ -18,6 +18,18 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HubProfileApi {
 
     /**
+     * The same API with one player's rights: {@link #register} and {@link #unregister} are for admins, and
+     * {@link #content} only when the viewer is the acting player themself (who must also be one who may open Details). A
+     * refused {@code content} fails with {@code Hub.Forbidden}, a refused {@code unregister} does nothing and a refused
+     * {@code register} gives a {@link Subscription} that does nothing. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubProfileApi actingFor(PlayerId player);
+
+    /**
      * Adds facts and buttons. The same mod adding the same id again replaces them. When two mods add the same id, the
      * higher priority wins, then the mod id that comes first in the alphabet, and admins see the clash on the Health tab.
      *

@@ -18,6 +18,7 @@ import net.ofatech.controlcore.application.keymaps.InputProbeCommand;
 import net.ofatech.controlcore.application.keymaps.KeymapsEditor;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.PlayersService;
 import net.ofatech.controlcore.application.restart.RestartService;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
@@ -78,6 +79,8 @@ public final class ControlPanelService implements ControlPanelApi {
     private final RestartService restart;
     private final HubSessions sessions;
 
+    private final ActingPlayers acting;
+
     public ControlPanelService(
             ControlPanelSettings settings,
             Players players,
@@ -105,7 +108,9 @@ public final class ControlPanelService implements ControlPanelApi {
             AnnouncementService announcements,
             BackupService backups,
             RestartService restart,
-            HubSessions sessions) {
+            HubSessions sessions,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.sessions = sessions;
         this.backups = backups;
         this.restart = restart;
@@ -133,6 +138,11 @@ public final class ControlPanelService implements ControlPanelApi {
         this.profiles = profiles;
         this.diagnostics = diagnostics;
         this.automation = automation;
+    }
+
+    @Override
+    public ControlPanelApi actingFor(PlayerId player) {
+        return new ActingControlPanel(this, acting.of(player));
     }
 
     public boolean mayOpenAdminPanel(PlayerId player) {

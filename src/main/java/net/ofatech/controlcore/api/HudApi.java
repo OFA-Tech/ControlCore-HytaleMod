@@ -17,6 +17,18 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HudApi {
 
     /**
+     * The same API with one player's rights: {@link #setHidden} works for the acting player themself (like
+     * {@code /cc-hud}) and, for another player, only for admins; {@link #register} is for admins. A refused
+     * {@code setHidden} does nothing and a refused {@code register} fails with {@code Hud.Forbidden}. Rights are checked
+     * at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HudApi actingFor(PlayerId player);
+
+    /**
      * Registers a mod's HUD; its preference appears under the mod's name. Players already online get
      * {@code onShow} right away if it is visible for them. Registering the same id again replaces it.
      *

@@ -18,7 +18,7 @@ class SessionServiceTest {
     void aJoinWhoseSaveFailsStillCountsAsOnline() {
         FakePlatform platform = new FakePlatform();
         SessionService sessions = new SessionService(
-                platform.playerData, platform.players, new FakeClock(), player -> PlayerContext.Context.UNKNOWN);
+                platform.playerData, platform.players, new FakeClock(), player -> PlayerContext.Context.UNKNOWN, null);
         PlayerInfo bob = new PlayerInfo(new PlayerId(UUID.randomUUID()), "Bob");
         platform.playerData.putThrows = new IllegalStateException("disk");
 

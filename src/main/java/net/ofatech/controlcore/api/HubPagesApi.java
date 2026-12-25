@@ -20,6 +20,19 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HubPagesApi {
 
     /**
+     * The same API with one player's rights: {@link #register}, {@link #unregister}, {@link #setEnabled},
+     * {@link #setPinned} and {@link #setOrder} are for admins; {@link #visibleTo} and {@link #content} are for the acting
+     * player themself, or for admins. A refused call that returns a {@link Result} fails with {@code Hub.Forbidden}, a
+     * refused {@code visibleTo} answers an empty list, and a refused {@code register} gives a {@link Subscription} that
+     * does nothing. Changes are in History under the acting player. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubPagesApi actingFor(PlayerId player);
+
+    /**
      * Adds a page. The same mod adding the same id again replaces its page. When two mods add the same id, the higher
      * priority wins, then the mod id that comes first in the alphabet, and admins see the clash on the Health tab.
      *

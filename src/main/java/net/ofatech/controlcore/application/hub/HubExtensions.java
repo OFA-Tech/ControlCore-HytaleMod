@@ -16,6 +16,7 @@ import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -53,7 +54,11 @@ public final class HubExtensions implements HubExtensionsApi {
     private final Map<String, Setting<Boolean>> enabled = new ConcurrentHashMap<>();
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
-    public HubExtensions(ClashesService clashes, SettingsRegistry settings, ModNames modNames, Log log) {
+    private final ActingPlayers acting;
+
+    public HubExtensions(
+            ClashesService clashes, SettingsRegistry settings, ModNames modNames, Log log, ActingPlayers acting) {
+        this.acting = acting;
         this.table = clashes.table(
                 "controlcore:hub-extensions", Text.key("controlcore.hub.extensions", "Additions to hub pages"));
         this.replacements = clashes.table(
@@ -62,6 +67,11 @@ public final class HubExtensions implements HubExtensionsApi {
         this.settings = settings;
         this.modNames = modNames;
         this.log = log;
+    }
+
+    @Override
+    public HubExtensionsApi actingFor(PlayerId player) {
+        return new ActingExtensions(this, acting.of(player));
     }
 
     @Override

@@ -129,14 +129,16 @@ class ControlPanelServiceTest {
                 new FakePlayerData(),
                 players,
                 new FakeClock(),
-                player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
+                player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN,
+                null);
         var hud = new net.ofatech.controlcore.application.hud.HudService(
                 registry,
                 (player, hide, show) -> java.util.concurrent.CompletableFuture.completedFuture(true),
                 players,
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN,
                 log,
-                new FakeClock());
+                new FakeClock(),
+                null);
         var notifications = new NotificationService(
                 new FakeMessenger(),
                 players,
@@ -144,7 +146,8 @@ class ControlPanelServiceTest {
                 new net.ofatech.controlcore.fakes.FakeOverlayDisplay(),
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
                 registry,
-                hud);
+                hud,
+                null);
         var playerData = new FakePlayerData();
         var access = new net.ofatech.controlcore.fakes.FakeAccessLists();
         var playerAdminPort = new net.ofatech.controlcore.fakes.FakePlayerAdmin();
@@ -433,10 +436,15 @@ class ControlPanelServiceTest {
                         catalog,
                         new FakeClock(),
                         new net.ofatech.controlcore.application.event.DomainEventBus(log),
-                        log),
+                        log,
+                        null),
                 shortcuts,
                 new net.ofatech.controlcore.application.hub.FavouriteService(
-                        saves, registry, policy, new net.ofatech.controlcore.application.event.DomainEventBus(log)),
+                        saves,
+                        registry,
+                        policy,
+                        new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                        null),
                 new net.ofatech.controlcore.application.hub.AdminCards(
                         panelSettings,
                         playerAdmin,
@@ -450,7 +458,13 @@ class ControlPanelServiceTest {
                         texts,
                         new FakeClock()),
                 new net.ofatech.controlcore.application.hub.TrackingService(
-                        hud, new net.ofatech.controlcore.fakes.FakeOverlayDisplay(), players, texts, new FakeClock()));
+                        hud,
+                        new net.ofatech.controlcore.fakes.FakeOverlayDisplay(),
+                        players,
+                        texts,
+                        new FakeClock(),
+                        null),
+                null);
         return new ControlPanelService(
                 panelSettings,
                 players,
@@ -493,16 +507,18 @@ class ControlPanelServiceTest {
                                 registry,
                                 modNames,
                                 new net.ofatech.controlcore.application.hub.HubExtensions(
-                                        clashes, registry, modNames, log),
-                                log),
+                                        clashes, registry, modNames, log, null),
+                                log,
+                                null),
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
-                                clashes, modNames, log, guard, directory),
+                                clashes, modNames, log, guard, directory, null),
                         null,
                         null,
                         null,
                         null,
-                        null));
+                        null),
+                null);
     }
 
     @Test

@@ -16,6 +16,18 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface ThemesApi {
 
     /**
+     * The same API with one player's rights: {@link #choose} only for the acting player themself;
+     * {@link #setServerDefault}, {@link #register} and {@link #unregister} for admins. A refused call that returns a
+     * {@link Result} fails with {@code Themes.Forbidden}; a refused {@code unregister} does nothing. Rights are checked
+     * at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    ThemesApi actingFor(PlayerId player);
+
+    /**
      * Adds a look. Do this while your mod is being set up: players' games load looks when they join.
      *
      * @param modId your mod's id

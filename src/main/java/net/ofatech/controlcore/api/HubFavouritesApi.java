@@ -15,6 +15,17 @@ import net.ofatech.controlcore.domain.result.Result;
 public interface HubFavouritesApi {
 
     /**
+     * The same API with one player's rights: every method is for the acting player themself, nobody else's. A refused
+     * {@code add}, {@code remove} or {@code move} fails with {@code Hub.Forbidden}; a refused {@code of} answers an
+     * empty list. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubFavouritesApi actingFor(PlayerId player);
+
+    /**
      * A player's favourites, in the player's order.
      *
      * @param player the player

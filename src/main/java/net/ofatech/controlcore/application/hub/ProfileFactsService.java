@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubProfileApi;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.players.PlayerGuard;
 import net.ofatech.controlcore.application.settings.ModNames;
@@ -42,14 +43,27 @@ public final class ProfileFactsService implements HubProfileApi {
     private final PlayerDirectory directory;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
+    private final ActingPlayers acting;
+
     public ProfileFactsService(
-            ClashesService clashes, ModNames modNames, Log log, PlayerGuard guard, PlayerDirectory directory) {
+            ClashesService clashes,
+            ModNames modNames,
+            Log log,
+            PlayerGuard guard,
+            PlayerDirectory directory,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.table = clashes.table(
                 "controlcore:hub-profile", Text.key("controlcore.hub.profile.facts", "Facts on a player's Details"));
         this.modNames = modNames;
         this.log = log;
         this.guard = guard;
         this.directory = directory;
+    }
+
+    @Override
+    public HubProfileApi actingFor(PlayerId player) {
+        return new ActingProfile(this, acting.of(player));
     }
 
     @Override

@@ -13,6 +13,7 @@ import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -52,13 +53,26 @@ public final class HubPages implements HubPagesApi {
     private final Map<String, Switches> switches = new ConcurrentHashMap<>();
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
+    private final ActingPlayers acting;
+
     public HubPages(
-            ClashesService clashes, SettingsRegistry settings, ModNames modNames, HubExtensions extensions, Log log) {
+            ClashesService clashes,
+            SettingsRegistry settings,
+            ModNames modNames,
+            HubExtensions extensions,
+            Log log,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.table = clashes.table("controlcore:hub-pages", Text.key("controlcore.hub.pages", "Hub pages"));
         this.settings = settings;
         this.modNames = modNames;
         this.extensions = extensions;
         this.log = log;
+    }
+
+    @Override
+    public HubPagesApi actingFor(PlayerId player) {
+        return new ActingPages(this, acting.of(player));
     }
 
     @Override

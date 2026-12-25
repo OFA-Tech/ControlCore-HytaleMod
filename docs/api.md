@@ -25,6 +25,34 @@ request picks the tabs: `ControlPanelRequest.ALL` is the admin panel, `ControlPa
 (1.2.0) only the player's own preferences (and, since 1.3.0, their key bindings), safe for anyone and available even when the admin panel is
 disabled. It returns errors such as `ControlPanel.Disabled`, `ControlPanel.PlayerNotFound` and
 `ControlPanel.NothingToShow`.
+
+### `actingFor` on every section that needs it (API 2.14.0)
+
+`section.actingFor(playerId)` gives the same section with that player's rights, as the same act by command or screen
+would have. Rights are checked at each call, not when the handle is made, and the sections you get from an acting
+handle (`hub().actingFor(p).pages()` and the rest) act for that player too. "Own" is the acting player. A refused
+method that returns nothing does nothing; one that returns `Result` fails with `<Section>.Forbidden`; a refused read
+answers empty (`Optional.empty()`, an empty list or `false`). Changes are in History under the acting player.
+
+| Section | With `actingFor(player)` |
+|---|---|
+| `controlPanel()` | `open`, `openForMod`: own screen; another player's: admins |
+| `huds()` | `setHidden`: own, another player's: admins. `register`: admins |
+| `notifications()` | every method: admins |
+| `sessions()` | own session, world and combat; another's and `online()`: who may see the Players list |
+| `themes()` | `choose`: own. `setServerDefault`, `register`, `unregister`: admins |
+| `hub()` | `open`, `refresh`, `close`, `openPage`: own; another's: admins |
+| `hub().pages()` | `setEnabled`, `setPinned`, `setOrder`, `register`, `unregister`: admins; `visibleTo`, `content`: own or admins |
+| `hub().extensions()` | `setEnabled`, `register`, `unregister`: admins |
+| `hub().home()` | `visibleTo`: own or admins; `register`, `unregister`: admins |
+| `hub().profile()` | `content`: the viewer must be the acting player; `register`, `unregister`: admins |
+| `hub().favourites()` | own only |
+| `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
+| `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
+
+`scheduler()`, `actions()`, `playerData()` and `blockChanges()` have no `actingFor`: they are the mod's own acts, or
+(`blockChanges`) already name who acts through the `BlockActor`.
+
 Translated game events (`PlayerJoined`, `PlayerLeft`), `SettingChanged` and `ServerConfigChanged`
 (1.2.0; a server config field such as `server:motd` changed in the control panel) are delivered on the
 events bus. `PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it

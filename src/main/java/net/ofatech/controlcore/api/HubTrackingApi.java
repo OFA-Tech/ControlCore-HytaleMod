@@ -16,6 +16,17 @@ import net.ofatech.controlcore.domain.model.hub.Tracked;
 public interface HubTrackingApi {
 
     /**
+     * The same API with one player's rights: {@link #of} and {@link #end} are for the acting player themself (like
+     * {@code /cc-untrack}); {@link #track} and {@link #update} are for admins. A refused call does nothing, and a
+     * refused {@code of} answers empty. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    HubTrackingApi actingFor(PlayerId player);
+
+    /**
      * Shows a box in place of whatever the player tracks. Call it only as the answer to the player's own click.
      *
      * @param player the player

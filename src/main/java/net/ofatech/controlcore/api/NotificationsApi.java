@@ -16,6 +16,16 @@ import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 public interface NotificationsApi {
 
     /**
+     * The same API with one player's rights: every method is for admins, like {@code /cc-toast} and {@code /cc-warn}. For
+     * anyone else a call does nothing. Rights are checked at each call.
+     *
+     * @param player the player to act for
+     * @return the API limited to that player's rights
+     * @since API 2.14.0
+     */
+    NotificationsApi actingFor(PlayerId player);
+
+    /**
      * Sends a chat message to one player.
      *
      * @param player the player to message

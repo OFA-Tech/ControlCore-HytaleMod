@@ -14,6 +14,7 @@ import java.util.function.Function;
 import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.hud.HudService;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
@@ -70,6 +71,8 @@ public final class NotificationService implements NotificationsApi {
 
     private record Entry(long serial, Overlay.Line line) {}
 
+    private final ActingPlayers acting;
+
     public NotificationService(
             Messenger messenger,
             Players players,
@@ -77,7 +80,9 @@ public final class NotificationService implements NotificationsApi {
             OverlayDisplay display,
             Scheduler scheduler,
             SettingsRegistry settings,
-            HudService huds) {
+            HudService huds,
+            ActingPlayers acting) {
+        this.acting = acting;
         this.messenger = messenger;
         this.players = players;
         this.policy = policy;
@@ -122,6 +127,11 @@ public final class NotificationService implements NotificationsApi {
                     display.render(player, new Overlay(List.of(), Overlay.TOP_RIGHT, List.of(), Overlay.UNDER_COMPASS));
                 });
         huds.register(element);
+    }
+
+    @Override
+    public NotificationsApi actingFor(PlayerId player) {
+        return new ActingNotifications(this, acting.of(player));
     }
 
     @Override

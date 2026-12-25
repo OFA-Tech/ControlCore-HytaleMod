@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.api.PlayerSession;
 import net.ofatech.controlcore.api.SessionsApi;
+import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
@@ -34,11 +35,19 @@ public final class SessionService implements SessionsApi {
     private final Map<PlayerId, Instant> onlineSince = new ConcurrentHashMap<>();
     private final Map<PlayerId, String> worlds = new ConcurrentHashMap<>();
 
-    public SessionService(PlayerData data, Players players, Clock clock, PlayerContext context) {
+    private final ActingPlayers acting;
+
+    public SessionService(PlayerData data, Players players, Clock clock, PlayerContext context, ActingPlayers acting) {
+        this.acting = acting;
         this.data = data;
         this.players = players;
         this.clock = clock;
         this.context = context;
+    }
+
+    @Override
+    public SessionsApi actingFor(PlayerId player) {
+        return new ActingSessions(this, acting.of(player));
     }
 
     public synchronized boolean joined(PlayerInfo player) {
