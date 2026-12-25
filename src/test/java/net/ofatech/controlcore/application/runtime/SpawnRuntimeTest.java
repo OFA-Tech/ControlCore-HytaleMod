@@ -176,9 +176,25 @@ class SpawnRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void goNeedsControlCoresTeleportRightAsWell() {
+    void movingYourselfNeedsOnlyHytalesPermissionNotTheTeleportRight() {
         SpawnApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).spawn();
-        assertThat(code(them.go(noTeleport.id(), "").join())).isEqualTo("Players.Forbidden");
+        ok(them.go(noTeleport.id(), "").join());
+        assertThat(platform.spawns.moved).containsExactly(noTeleport.id() + "->default");
+    }
+
+    @Test
+    void movingAnotherPlayerNeedsControlCoresTeleportRightAsWell() {
+        SpawnApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).spawn();
+        assertThat(code(them.go(other.id(), "").join())).isEqualTo("Players.Forbidden");
+        assertThat(platform.spawns.moved).isEmpty();
+    }
+
+    @Test
+    void withoutHytalesPermissionNeitherMovingYourselfNorAnotherIsAllowed() {
+        platform.commandPermissions.set(noTeleport.id(), "spawn", false);
+        SpawnApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).spawn();
+        assertThat(code(them.go(noTeleport.id(), "").join())).isEqualTo("Spawn.Forbidden");
+        assertThat(code(them.go(other.id(), "").join())).isEqualTo("Spawn.Forbidden");
         assertThat(platform.spawns.moved).isEmpty();
     }
 

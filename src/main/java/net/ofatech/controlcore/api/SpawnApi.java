@@ -13,8 +13,9 @@ import net.ofatech.controlcore.domain.result.Result;
  *
  * <p>With {@link #actingFor}, a player needs the permission of the matching Hytale command: {@code spawn} to go,
  * {@code spawn <player>} to send somebody else, {@code spawn set} and {@code spawn set default}; one that cannot be
- * found or resolved refuses. Going yourself needs nothing else. Moving another player also needs the Teleport right of
- * the Players page, and a player may not move an admin. Changes may be called from any thread.
+ * found or resolved refuses. Going yourself needs nothing else, not even the Teleport right. Moving another player also
+ * needs the Teleport right of the Players page, and a player may not move an admin. Changes may be called from any
+ * thread.
  *
  * @since API 2.14.0
  */

@@ -141,6 +141,21 @@ class WarpsScreenRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerWithoutTheTeleportRightButWithHytalesWarpGoSeesGoAndGoes() {
+        PlayerInfo cy = platform.players.join("Cy");
+        platform.deniedNodesFor.put(cy.id(), FakePlatform.andActionNodes(ADMIN_NODES));
+        platform.warps.standing.put(cy.id(), new double[] {0, 0, 0});
+        platform.commandPermissions.set(cy.id(), "warp list", true);
+        platform.commandPermissions.set(cy.id(), "warp go", true);
+        HubView hub = open(cy);
+
+        assertThat(allButtons(cy, hub, "warp:arena")).contains("go:arena");
+        click(cy, hub, "go:arena", null);
+
+        assertThat(platform.warps.moved).containsExactly(cy.id() + "->arena");
+    }
+
+    @Test
     void aPlayerWhoLosesEveryRightWhileTheTabIsOpenIsShutOutOfThePage() {
         platform.commandPermissions.grantWarps(ana.id());
         HubView hub = open(ana);

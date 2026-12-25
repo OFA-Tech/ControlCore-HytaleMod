@@ -43,8 +43,9 @@ while it is asked, Hytale logs the error and the change goes ahead, as with Hyta
 
 ## Going to a warp
 
-**Go** and sending another player (API only) use ControlCore's own Teleport checks: the Teleport permission of the Players
-page, and a player may not move an admin. No mod's teleport guard is asked, because a warp is not a teleport request.
+**Go** takes you to the warp with Hytale's permission for `/warp go` and nothing else: ControlCore's Teleport right is
+not asked. Sending another player (API only) also needs the Teleport permission of the Players page, and a player may
+not move an admin. No mod's teleport guard is asked, because a warp is not a teleport request.
 
 ## Spawn
 
@@ -52,9 +53,10 @@ Under **Spawn**, pick a world in **World**; it starts as the world you are in. *
 spawn is. Hytale's `/spawn` has no world to pick: going to another world's spawn is something this screen adds, and it
 needs the same permission as `/spawn`.
 
-- **Go to spawn** and **Send to spawn** use ControlCore's Teleport checks, as warps do: the Teleport permission of the
-  Players page, and a player may not move an admin. **Player to send** lists only players you may send. Sending needs
-  Hytale's permission for `/spawn <player>` as well as `/spawn`. No mod's teleport guard is asked.
+- **Go to spawn** needs Hytale's permission for `/spawn` and nothing else: ControlCore's Teleport right is not asked.
+  **Send to spawn** needs Hytale's permission for `/spawn <player>` as well as `/spawn`, the Teleport permission of the
+  Players page, and a player may not move an admin. The button and **Player to send** show only if you may send
+  somebody; the list holds only players you may send. No mod's teleport guard is asked.
 - **Set spawn here** always sets the spawn of the world you are in, whatever **World** shows. It replaces whatever spawn
   the world had, including one with several points, as `/spawn set` does. Press it twice: the first press says "Set the
   spawn of <world> here? Press the button again to confirm."

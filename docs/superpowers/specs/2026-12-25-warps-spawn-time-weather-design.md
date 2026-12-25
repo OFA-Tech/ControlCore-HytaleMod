@@ -45,9 +45,11 @@ only with the Hytale permission above, asked again on every press by asking Hyta
 are not copied into ControlCore). A permission that cannot be found or resolved hides the button and refuses the call.
 A player with none does not see the tab. The wiki names Hytale's own command next to each button.
 
-Go and sending a player also pass what ControlCore's Teleport and Bring check (`PlayerControl.teleport`): sending
-another player refuses a target the sender may not act on (`PlayerGuard.protects`). Teleport and Bring ask **no** other
-mod's teleport guard and have no fight rule; both exist only for player requests (`TeleportRequestService`).
+Moving yourself (Go to a warp or the spawn) needs only Hytale's permission for that command; ControlCore's Teleport right
+is not asked. Sending another player also needs Hytale's permission, the Teleport right and a target the sender may
+not be refused (`PlayerControl.teleportRefusal`, `PlayerGuard.protects`: an admin is protected). The Send button shows
+only if the press would pass these checks. Neither asks any other mod's teleport guard or a fight rule; both exist only
+for player requests (`TeleportRequestService`).
 
 - **Warps:** searchable list; Go; Set here (name field, confirm on overwrite); Remove (confirm).
 - **Spawn:** Go to spawn; send a player (picked from a list); Set here (confirm); Back to default (confirm). World

@@ -122,7 +122,7 @@ public final class SpawnService {
     }
 
     public boolean maySend(Optional<PlayerId> who) {
-        return mayGo(who) && ask(who, Right.SEND) == Answer.YES;
+        return mayGo(who) && ask(who, Right.SEND) == Answer.YES && control.mayMoveOthers(who);
     }
 
     public boolean maySet(Optional<PlayerId> who) {
@@ -212,8 +212,8 @@ public final class SpawnService {
 
     /**
      * Moves {@code mover} to the spawn of {@code world}, or of the world the mover is in when none is given. Going
-     * yourself needs Hytale's {@code spawn}; sending somebody else needs {@code spawn <player>} as well. Teleport's
-     * checks apply for either: the Teleport right and the protection of admins. No other mod's teleport guard is asked.
+     * yourself needs Hytale's {@code spawn} only; sending somebody else needs {@code spawn <player>} as well, the
+     * Teleport right and an unprotected player. No other mod's teleport guard is asked.
      */
     public CompletableFuture<Result<String>> go(Optional<PlayerId> who, PlayerId mover, String world) {
         Optional<Error> refused = refusal(who, Right.GO);

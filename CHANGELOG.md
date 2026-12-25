@@ -25,15 +25,15 @@ API 2.14.0, additions only.
   `set` and `remove` stay, and each button asks Hytale for that command's permission, so an ordinary player sees nothing
   until it is granted. A permission that cannot be found or resolved hides the button and refuses the call. Hytale's
   plain add and remove skip the events other mods use to protect a warp, so ControlCore fires them itself, and a
-  protected warp is left alone. Replacing a warp asks first. Going and sending a player use ControlCore's Teleport
-  checks only. History records who set or removed which warp, before and after, for changes made on the screen or
+  protected warp is left alone. Replacing a warp asks first. Going yourself needs only Hytale's permission; sending a player also uses
+  ControlCore's Teleport checks. History records who set or removed which warp, before and after, for changes made on the screen or
   through the API (kind `WARP`, no Roll back). Time and weather come later.
 - The **World** tab also has Hytale's own spawn, and `world().spawn()` (`actingFor` as above): list the worlds' spawns,
   go (or send another player), set where you stand, and back to default. ControlCore keeps no spawn and adds no
   command; each button asks Hytale for the permission of `/spawn`, `/spawn <player>`, `/spawn set` or `/spawn set
   default`, an ordinary player sees nothing until it is granted, and one that cannot be resolved hides the button and
   refuses the call. Hytale's `/spawn set default` does not mark the world's config changed, so the change may not be
-  saved; ControlCore marks it. Going and sending use ControlCore's Teleport checks only. History records the spawn
+  saved; ControlCore marks it. Going yourself needs only Hytale's permission; sending another player also uses ControlCore's Teleport checks. History records the spawn
   before and after for changes made on the screen or through the API (kind `SPAWN`, no Roll back).
 
 ### Fixed

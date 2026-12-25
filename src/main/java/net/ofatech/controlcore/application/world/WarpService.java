@@ -194,8 +194,9 @@ public final class WarpService {
     }
 
     /**
-     * Moves {@code mover} to the warp. A player moving another passes what Teleport and Bring check: the Teleport
-     * right and the protection of admins. No other mod's teleport guard is asked.
+     * Moves {@code mover} to the warp. A player moving themselves needs Hytale's {@code warp go} only. Moving another
+     * also needs the Teleport right and an unprotected player, as Teleport and Bring check. No other mod's teleport
+     * guard is asked.
      */
     public CompletableFuture<Result<String>> go(Optional<PlayerId> who, PlayerId mover, String name) {
         Optional<Error> refused = refusal(who, Right.GO);

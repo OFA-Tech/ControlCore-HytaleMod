@@ -313,6 +313,23 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerWithoutTheTeleportRightGoesButHasNoSendButtonOrList() {
+        PlayerInfo cy = platform.players.join("Cy");
+        platform.deniedNodesFor.put(cy.id(), FakePlatform.andActionNodes(ADMIN_NODES));
+        platform.spawns.standing.put(cy.id(), new double[] {0, 0, 0});
+        platform.spawns.inWorld.put(cy.id(), "default");
+        platform.tuning.worlds.put(cy.id(), "default");
+        platform.commandPermissions.grantSpawn(cy.id());
+        HubView hub = open(cy);
+
+        assertThat(buttons(hub)).contains("spawn-go").doesNotContain("spawn-send");
+        assertThat(hasDropdown(hub, "spawn-player")).isFalse();
+        click(cy, hub, "spawn-go", null);
+
+        assertThat(platform.spawns.moved).containsExactly(cy.id() + "->default");
+    }
+
+    @Test
     void changingTheWorldBetweenThePressesStartsTheAskingAgain() {
         platform.commandPermissions.grantSpawn(ana.id());
         HubView hub = open(ana);

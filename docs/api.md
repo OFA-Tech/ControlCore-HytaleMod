@@ -894,8 +894,9 @@ named next to it on the wiki page "World".
   matching command (`warp list`, `go`, `set`, `remove`), from the registered command itself, so the node names are
   Hytale's. A permission that cannot be found or resolved refuses the call (`Warps.PermissionUnknown`), never allows it,
   and `list()` is then empty. Through `actingFor`, `set` is only for the player acting (`Warps.Forbidden` for anyone
-  else, since it uses that player's place). `go` for another player also needs Hytale's `warp go` right for the one
-  acting, and passes the Teleport checks above, which refuse a protected admin.
+  else, since it uses that player's place). `go` for another player needs Hytale's `warp go` right for the one acting
+  and passes the Teleport checks above (the Teleport right, and a protected admin is refused); `go` for yourself needs
+  the `warp go` right only.
 - Calls may come from any thread. Reading a player's place and moving them happen on the player's world thread; the
   other mods' events and the History write happen off it. Nothing waits on a world thread.
 - Without `actingFor` a mod can change any warp in anybody's name. Use `actingFor` for anything a player asked for.
@@ -924,9 +925,9 @@ method is the same action as the command named next to it on the wiki page "Worl
   when it was marked changed and the world saves its config at all, so a temporary world's spawn is never written.
 - Errors: `Spawn.Forbidden`, `Spawn.PermissionUnknown`, `Spawn.UnknownWorld`, `Spawn.Unavailable`, `Spawn.Failed`, and
   `Players.Forbidden`, `Players.ProtectedAdmin` and `Players.NotOnline` from the Teleport checks.
-- **Going** uses ControlCore's own Teleport checks and no mod's teleport guard (`teleportRequests().guard` is not asked):
-  the Teleport permission of the Players page, and a player cannot move an admin. Those checks run for the player
-  moved, whoever it is.
+- **Going** yourself with `actingFor` needs only Hytale's `/spawn` permission: ControlCore's Teleport right is not asked.
+  Sending another player also needs Hytale's `/spawn <player>` permission, the Teleport permission of the Players page,
+  and a player cannot move an admin. No mod's teleport guard is asked (`teleportRequests().guard`).
 - **History.** `set` and `reset` through this API or the World tab are recorded (kind `SPAWN`): who, which world, the
   spawn before and after. Changes made by Hytale's commands or by other mods are not. A spawn record has no Roll back
   (`Spawn.NoRollback`).

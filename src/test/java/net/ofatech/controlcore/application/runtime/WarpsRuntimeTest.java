@@ -170,10 +170,28 @@ class WarpsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void goNeedsControlCoresTeleportRightAsWell() {
+    void movingYourselfNeedsOnlyHytalesPermissionNotTheTeleportRight() {
         warp("spawn");
         WarpsApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).warps();
-        assertThat(code(them.go(noTeleport.id(), "spawn").join())).isEqualTo("Players.Forbidden");
+        ok(them.go(noTeleport.id(), "spawn").join());
+        assertThat(platform.warps.moved).containsExactly(noTeleport.id() + "->spawn");
+    }
+
+    @Test
+    void movingAnotherPlayerNeedsControlCoresTeleportRightAsWell() {
+        warp("spawn");
+        WarpsApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).warps();
+        assertThat(code(them.go(other.id(), "spawn").join())).isEqualTo("Players.Forbidden");
+        assertThat(platform.warps.moved).isEmpty();
+    }
+
+    @Test
+    void withoutHytalesPermissionNeitherMovingYourselfNorAnotherIsAllowed() {
+        warp("spawn");
+        platform.commandPermissions.set(noTeleport.id(), "warp go", false);
+        WarpsApi them = ControlCoreApi.get().world().actingFor(noTeleport.id()).warps();
+        assertThat(code(them.go(noTeleport.id(), "spawn").join())).isEqualTo("Warps.Forbidden");
+        assertThat(code(them.go(other.id(), "spawn").join())).isEqualTo("Warps.Forbidden");
         assertThat(platform.warps.moved).isEmpty();
     }
 

@@ -12,8 +12,9 @@ import net.ofatech.controlcore.domain.result.Result;
  * are not recorded.
  *
  * <p>With {@link #actingFor}, a player needs the permission of the matching Hytale command ({@code warp.list},
- * {@code warp.go}, {@code warp.set}, {@code warp.remove}); one that cannot be found or resolved refuses. Going and
- * moving a player also pass the Teleport checks of the Players page. Changes may be called from any thread.
+ * {@code warp.go}, {@code warp.set}, {@code warp.remove}); one that cannot be found or resolved refuses. Going
+ * yourself needs only that permission. Moving another player also passes the Teleport checks of the Players page: the
+ * Teleport right, and a protected admin is refused. Changes may be called from any thread.
  *
  * @since API 2.14.0
  */
@@ -37,8 +38,9 @@ public interface WarpsApi {
     List<Warp> list();
 
     /**
-     * Moves a player to a warp. With {@link #actingFor}, moving another player passes the same Teleport checks as
-     * Teleport and Bring: the Teleport right, and a protected admin is refused.
+     * Moves a player to a warp. With {@link #actingFor}, moving yourself needs only Hytale's {@code warp go}
+     * permission; moving another player also passes the same Teleport checks as Teleport and Bring: the Teleport right,
+     * and a protected admin is refused.
      *
      * @return the name of the warp, or why not
      */

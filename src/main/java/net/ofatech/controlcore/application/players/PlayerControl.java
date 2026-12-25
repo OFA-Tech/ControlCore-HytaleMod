@@ -162,20 +162,28 @@ public final class PlayerControl {
     }
 
     /**
-     * What Teleport asks before it moves somebody, for moves that do not end at a player: the Teleport right, and that
-     * a player may not move an admin. No mod's teleport guard is asked, as for Teleport and Bring.
+     * What is asked before somebody is moved by Hytale's own warp or spawn, for moves that do not end at a player.
+     * Moving yourself asks nothing here: Hytale's permission for the command is the only right. Moving another player
+     * needs the Teleport right as well, and a player may not move an admin. No mod's teleport guard is asked, as for
+     * Teleport and Bring.
      *
      * @return why not; empty if the move is allowed
      */
     public Optional<Error> teleportRefusal(Optional<PlayerId> who, PlayerId mover) {
-        if (!guard.may(who, PlayerGuard.TELEPORT)) {
+        boolean self = who.filter(mover::equals).isPresent();
+        if (!self && !mayMoveOthers(who)) {
             return Optional.of(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(mover);
         if (!directory.online(mover)) {
             return Optional.of(PlayerErrors.notOnline(name));
         }
-        return who.filter(mover::equals).isPresent() ? Optional.empty() : guard.protects(who, mover, name);
+        return self ? Optional.empty() : guard.protects(who, mover, name);
+    }
+
+    /** Whether the player holds the Teleport right that moving somebody else needs. */
+    public boolean mayMoveOthers(Optional<PlayerId> who) {
+        return guard.may(who, PlayerGuard.TELEPORT);
     }
 
     CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {
