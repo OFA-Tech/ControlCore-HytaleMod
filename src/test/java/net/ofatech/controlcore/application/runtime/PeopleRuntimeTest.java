@@ -31,6 +31,30 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void teleportRequestsAreAskedAnsweredAndTakenBackWithButtons() {
+        var requests = ControlCoreApi.get().teleportRequests();
+        HubView hub = open(alice);
+        click(alice, hub, bob.id().toString(), null);
+
+        click(alice, hub, "goto:" + bob.id(), null);
+        assertThat(requests.open(alice.id())).singleElement().matches(r -> !r.here());
+        click(alice, open(alice), "tp-cancel", null);
+        assertThat(requests.open(alice.id())).isEmpty();
+
+        requests.ask(bob.id(), alice.id(), true);
+        click(alice, open(alice), "deny:" + bob.id(), null);
+        assertThat(requests.open(alice.id())).isEmpty();
+
+        platform.clock.now = platform.clock.now.plusSeconds(31);
+        HubView again = open(bob);
+        click(bob, again, alice.id().toString(), null);
+        click(bob, again, "bring:" + alice.id(), null);
+        assertThat(requests.open(bob.id())).singleElement().matches(r -> r.here());
+        click(alice, open(alice), "accept:" + bob.id(), null);
+        assertThat(requests.open(bob.id())).singleElement().matches(r -> r.accepted());
+    }
+
+    @Test
     void everyOtherPlayerOnlineHasACard() {
         HubView hub = open(alice);
 
