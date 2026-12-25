@@ -16,6 +16,7 @@ import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.links.LinksService;
+import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -64,6 +65,7 @@ public final class DiagnosticsService {
     private final Log log;
 
     private final SlowdownService slowdown;
+    private final MaintenanceService maintenance;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -77,7 +79,9 @@ public final class DiagnosticsService {
             Texts texts,
             Clock clock,
             Log log,
-            SlowdownService slowdown) {
+            SlowdownService slowdown,
+            MaintenanceService maintenance) {
+        this.maintenance = maintenance;
         this.slowdown = slowdown;
         this.health = health;
         this.problems = problems;
@@ -335,6 +339,9 @@ public final class DiagnosticsService {
         for (DamagedSave save : saves.damagedSaves(Optional.empty())) {
             lines.add(new Line(
                     save.modId(), saves.describe(save, fileName(save.save()), fileName(save.keptAs()), tr), true));
+        }
+        for (String problem : maintenance.problems(tr)) {
+            lines.add(new Line(tr.t("controlcore.maintenance.label"), problem, true));
         }
         if (lines.isEmpty()) {
             lines.add(line(tr, "saves", tr.t("controlcore.saves.all_kept"), false));

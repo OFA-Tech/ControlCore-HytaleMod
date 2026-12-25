@@ -10,6 +10,8 @@ import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.LinkContext;
 import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.ServerConfigChanged;
+import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -28,8 +30,15 @@ final class RunningLink implements LinkContext {
         private final AtomicInteger failures = new AtomicInteger();
         private final AtomicBoolean reported = new AtomicBoolean();
 
+        private final boolean holdsValues;
+
         private Part(String name) {
+            this(name, false);
+        }
+
+        private Part(String name, boolean holdsValues) {
             this.name = name;
+            this.holdsValues = holdsValues;
         }
 
         void run(Runnable work) {
@@ -54,6 +63,9 @@ final class RunningLink implements LinkContext {
         void failed(Throwable cause) {
             if (stopped) {
                 return;
+            }
+            if (holdsValues) {
+                cause = Failures.withoutText(cause);
             }
             int inARow = failures.incrementAndGet();
             if (inARow == MAX_FAILURES) {
@@ -102,7 +114,10 @@ final class RunningLink implements LinkContext {
         Guard.notNull(type, "type");
         Guard.notNull(listener, "listener");
         whileRunning(handles, () -> {
-            Part part = new Part("a listener for " + type.getSimpleName());
+            Part part = new Part(
+                    "a listener for " + type.getSimpleName(),
+                    // These carry values, and a mod's message can quote them.
+                    type.isAssignableFrom(SettingChanged.class) || type.isAssignableFrom(ServerConfigChanged.class));
             Subscription subscription = events.subscribe(type, event -> part.run(() -> listener.accept(event)));
             return subscription::close;
         });

@@ -40,4 +40,17 @@ class SchedulerServiceTest {
 
         assertThat(runs).hasValue(1);
     }
+
+    @Test
+    void aModTimerWithAFatalErrorIsLoggedOnceToo() {
+        timers.every(Duration.ofSeconds(1), () -> {
+            throw new InternalError("mod");
+        });
+
+        for (int i = 0; i < 3; i++) {
+            scheduler.runAll();
+        }
+
+        assertThat(log.lines).singleElement().asString().startsWith("ERROR").contains("mod");
+    }
 }

@@ -323,4 +323,21 @@ class ModRuntimeTest extends RuntimeTestBase {
             TestModPlatforms.releaseFails = null;
         }
     }
+
+    @Test
+    void aLogThatThrowsAfterAnIntegrationSkipsNothing() {
+        platform.mods.loaded.add(TestModPlatforms.WORKING);
+        platform.playerData.flushes = 0;
+        runtime.setup();
+        platform.log.onInfo = () -> {
+            throw new IllegalStateException("log is closed");
+        };
+
+        runtime.start();
+        platform.log.onInfo = () -> {};
+        platform.scheduler.runAll();
+
+        assertThat(runtime.capabilities().find(TestModPlatforms.Greeter.class)).isPresent();
+        assertThat(platform.playerData.flushes).isPositive();
+    }
 }

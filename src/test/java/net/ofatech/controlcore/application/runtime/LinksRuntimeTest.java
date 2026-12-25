@@ -18,11 +18,14 @@ import net.ofatech.controlcore.api.LinkStatus;
 import net.ofatech.controlcore.api.LinkStatus.State;
 import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.ServerConfigChanged;
 import net.ofatech.controlcore.domain.event.ServerStarted;
+import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.text.Text;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -549,5 +552,29 @@ class LinksRuntimeTest extends RuntimeTestBase {
         });
         fail(context.get(), 4);
         assertThat(state("b:asked")).isEqualTo(State.FAILED);
+    }
+
+    @Test
+    void aFailingSettingListenerIsLoggedWithoutTheValueItQuotes() {
+        links.register(link(SUIT, context -> {
+            context.subscribe(SettingChanged.class, event -> {
+                throw new IllegalStateException("s3cret");
+            });
+            context.subscribe(ServerConfigChanged.class, event -> {
+                throw new IllegalStateException("s3cret");
+            });
+        }));
+        serverStarted();
+
+        for (int i = 0; i < 5; i++) {
+            platform.connectedPublisher.publish(
+                    new SettingChanged(SettingId.of("a:b"), SettingScope.SERVER, Optional.empty(), "old", "new"));
+            platform.connectedPublisher.publish(new ServerConfigChanged(SettingId.of("a:c"), "old", "new"));
+        }
+
+        assertThat(state(SUIT)).isEqualTo(State.FAILED);
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("s3cret"));
+        assertThat(reason(SUIT)).doesNotContain("s3cret");
+        assertThat(status(SUIT).reason().toString()).doesNotContain("s3cret");
     }
 }

@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -835,5 +836,84 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
                         .run("cc-set", admin, Map.of("id", id, "value", value))
                         .isSuccess())
                 .isTrue();
+    }
+
+    @Test
+    void aRetryThatThrowsDoesNotSkipTheStep() {
+        lag();
+        pass(Duration.ofMinutes(5));
+        platform.slowdown.writable = false;
+        tps(30, 30);
+        pass(Duration.ofSeconds(320));
+        assertThat(platform.load.view).isEqualTo(8);
+        platform.slowdown.saveThrows = new InternalError("vm");
+        platform.scheduler.holdApart = true;
+
+        for (int i = 0; i < 40; i++) {
+            try {
+                pass(Duration.ofSeconds(10));
+            } catch (InternalError expected) {
+                // Passed on to the scheduler, after the step.
+            }
+        }
+
+        platform.slowdown.saveThrows = null;
+        assertThat(platform.load.view).isGreaterThan(8);
+    }
+
+    @Test
+    void aStopThatFailsHalfWayStillWritesWhatIsWaiting() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+        platform.scheduler.holdApart = true;
+        platform.load.spawningThrows = new InternalError("vm");
+
+        assertThatThrownBy(runtime::shutdown).isInstanceOf(InternalError.class);
+
+        assertThat(platform.slowdown.state.viewOld()).isZero();
+    }
+
+    @Test
+    void aViewDistanceThatCannotBePutBackIsLoggedOnce() {
+        lag();
+        platform.load.viewFails = true;
+        set("controlcore:slowdown-protection", "false");
+
+        pass(Duration.ofSeconds(50));
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("ERROR") && line.contains("view distance back"))
+                .hasSize(1);
+    }
+
+    @Test
+    void aRestoreThatCannotBeSavedIsShownOnHealth() {
+        lag();
+        platform.slowdown.writable = false;
+
+        platform.commands.run("cc-slowdown-restore", admin, Map.of());
+
+        assertThat(ControlCoreApi.get().health().sections().toString()).contains("Not saved yet");
+    }
+
+    @Test
+    void aRestoreWhileAStepIsBeingWrittenWinsOnDiskToo() throws Exception {
+        lag();
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.writing = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        Thread tick = Thread.ofVirtual().start(() -> pass(Duration.ofSeconds(60)));
+        assertThat(platform.slowdown.writing.await(5, TimeUnit.SECONDS)).isTrue();
+        platform.scheduler.apartOnThreads = true;
+
+        platform.commands.run("cc-slowdown-restore", admin, Map.of());
+        disk.countDown();
+        tick.join(Duration.ofSeconds(20));
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+
+        assertThat(platform.load.view).isEqualTo(12);
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
     }
 }

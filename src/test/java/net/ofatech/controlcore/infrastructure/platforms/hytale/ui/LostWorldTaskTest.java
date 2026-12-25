@@ -106,4 +106,19 @@ class LostWorldTaskTest {
 
         assertThat(drawn).isEmpty();
     }
+
+    @Test
+    void whatAPageLogsNeverQuotesAStoredValue() {
+        RecordingLog log = new RecordingLog();
+
+        ControlPanelPage.quietly(log, "Could not refresh", () -> {
+            throw new IllegalStateException("s3cret");
+        });
+
+        assertThat(log.lines)
+                .singleElement()
+                .asString()
+                .contains("Could not refresh")
+                .doesNotContain("s3cret");
+    }
 }

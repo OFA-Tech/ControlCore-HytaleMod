@@ -17,6 +17,7 @@ import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.SlowdownChanged;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
@@ -55,6 +56,7 @@ public final class SlowdownService {
     private final LoadControl load;
     private final SlowdownStore store;
     private final LatestWrite<SlowdownState> file;
+    private final RepeatedFailure viewFailures = new RepeatedFailure(System::nanoTime);
     private final ServerHealth health;
     private final Clock clock;
     private final SlowdownSettings settings;
@@ -112,7 +114,7 @@ public final class SlowdownService {
         this.serverConfig = serverConfig;
         this.scheduler = scheduler;
         this.log = log;
-        this.file = new LatestWrite<>(store::save, scheduler, clock, log);
+        this.file = new LatestWrite<>("What slowdown protection lowered", store::save, scheduler, clock, log);
     }
 
     /**
@@ -140,7 +142,14 @@ public final class SlowdownService {
     }
 
     void tick() {
-        file.retry();
+        try {
+            file.retry();
+        } finally {
+            step();
+        }
+    }
+
+    private void step() {
         change(this::tickLocked);
         Lowering step = planned;
         planned = null;
@@ -205,11 +214,14 @@ public final class SlowdownService {
 
     /** The server is stopping: put everything back, and lower nothing after that. */
     void stop() {
-        change(() -> {
-            stopped = true;
-            restoreLocked();
-        });
-        file.flush();
+        try {
+            change(() -> {
+                stopped = true;
+                restoreLocked();
+            });
+        } finally {
+            file.stop(LatestWrite.AT_STOP);
+        }
     }
 
     /** Puts back everything that is still ours to put back. */
@@ -278,6 +290,10 @@ public final class SlowdownService {
                                         ? "controlcore.slowdown.state.lowered"
                                         : "controlcore.slowdown.state.watching"));
         List<DiagnosticsView.Line> lines = new ArrayList<>();
+        if (file.unsaved()) {
+            lines.add(new DiagnosticsView.Line(
+                    tr.t("controlcore.slowdown.label.state"), tr.t("controlcore.saves.not_saved_yet"), true));
+        }
         boolean pausable = now.on() && now.pausedUntil().isEmpty();
         lines.add(new DiagnosticsView.Line(
                 tr.t("controlcore.slowdown.label.state"),
@@ -483,8 +499,9 @@ public final class SlowdownService {
         try {
             setView(state().viewOld(), true);
             remember(state().withoutView());
+            viewFailures.succeeded();
         } catch (RuntimeException e) {
-            log.error("Could not put the view distance back to " + state().viewOld(), e);
+            viewFailures.log(log, "Could not put the view distance back to " + state().viewOld(), e);
         }
     }
 

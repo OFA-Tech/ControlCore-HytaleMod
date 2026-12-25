@@ -43,9 +43,14 @@ public final class FakeMaintenanceStore implements MaintenanceStore {
         }
     }
 
+    public volatile Error saveThrows;
+
     @Override
     public boolean save(MaintenanceState changed) {
         waitForDisk();
+        if (saveThrows != null) {
+            throw saveThrows;
+        }
         if (failWrites) {
             return false;
         }
