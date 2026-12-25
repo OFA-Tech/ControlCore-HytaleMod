@@ -71,7 +71,9 @@ public final class SlowdownService {
 
     private SlowdownState state;
     /** Goes up with everything that makes a planned step stale. */
-    private int generation;
+    private volatile int generation;
+    /** One at a time, or a disk that hangs would collect a thread for every step. */
+    private volatile boolean writingStep;
     /** A step waiting for its record to be written; only the timer's thread touches it. */
     private Lowering planned;
 
@@ -153,12 +155,33 @@ public final class SlowdownService {
         change(this::tickLocked);
         Lowering step = planned;
         planned = null;
-        if (step != null) {
-            // Written before anything is lowered, and outside the lock so that no page waits for the disk.
-            boolean written = file.now(step.next());
-            if (written) {
-                change(() -> lower(step));
+        if (step == null || writingStep) {
+            return;
+        }
+        writingStep = true;
+        boolean started = false;
+        try {
+            scheduler.runApart(() -> writeThenLower(step));
+            started = true;
+        } finally {
+            writingStep = started && writingStep;
+        }
+    }
+
+    /**
+     * Written before anything is lowered, and waited for apart, so that no page and no timer waits for the disk. A step
+     * that something overtook meanwhile is not written at all.
+     */
+    private void writeThenLower(Lowering step) {
+        try {
+            if (file.now(step.next(), () -> step.generation() == generation)) {
+                scheduler.inTurn(() -> {
+                    change(() -> lower(step));
+                    return null;
+                });
             }
+        } finally {
+            writingStep = false;
         }
     }
 

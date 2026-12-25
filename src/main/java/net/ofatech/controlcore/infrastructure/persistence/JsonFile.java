@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -50,6 +51,7 @@ final class JsonFile {
     private byte[] known;
     private boolean copyFailed;
     private boolean deleteFailed;
+    private final RepeatedFailure saves = new RepeatedFailure(System::nanoTime);
 
     JsonFile(Path file, Log log, String contents) {
         this.file = file;
@@ -156,9 +158,10 @@ final class JsonFile {
             SafeFile.write(file, writer -> writer.write(json));
             known = json.getBytes(StandardCharsets.UTF_8);
             copyFailed = false;
+            saves.succeeded();
             return true;
         } catch (IOException | JsonIOException e) {
-            log.error("Could not save " + contents + " to " + file, e);
+            saves.log(log, "Could not save " + contents + " to " + file, e);
             return false;
         }
     }

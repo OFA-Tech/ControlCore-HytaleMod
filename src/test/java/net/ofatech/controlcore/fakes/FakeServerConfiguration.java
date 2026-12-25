@@ -20,6 +20,7 @@ public final class FakeServerConfiguration implements ServerConfiguration {
     public final List<String> writes = new CopyOnWriteArrayList<>();
     public final AtomicInteger reads = new AtomicInteger();
     public volatile boolean failWrites;
+    public volatile Runnable onWrite = () -> {};
 
     public FakeServerConfiguration(ServerSettings settings) {
         this.settings = settings;
@@ -120,6 +121,7 @@ public final class FakeServerConfiguration implements ServerConfiguration {
             if (entry.access() == SettingAccess.READ_ONLY) {
                 return Result.failure(Error.forbidden("ServerConfig.ReadOnly", path + " cannot be changed here."));
             }
+            onWrite.run();
             if (failWrites) {
                 return Result.failure(Error.validation("ServerConfig.InvalidValue", path + ": rejected"));
             }

@@ -577,4 +577,48 @@ class LinksRuntimeTest extends RuntimeTestBase {
         assertThat(reason(SUIT)).doesNotContain("s3cret");
         assertThat(status(SUIT).reason().toString()).doesNotContain("s3cret");
     }
+
+    @Test
+    void aFailingServiceOrListenerIsNotQuoted() {
+        links.register(link(SUIT, context -> {
+            context.offer(Radiation.class, 0, place -> {
+                throw new IllegalStateException("typed s3cr3t");
+            });
+            context.subscribe(Eclipse.class, event -> {
+                throw new IllegalStateException("typed s3cr3t");
+            });
+        }));
+        serverStarted();
+
+        links.askAll(Radiation.class, radiation -> radiation.at("here"));
+        ControlCoreApi.get().events().publish(new Eclipse("default"));
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("Link " + SUIT + " failed"))
+                .hasSize(2);
+        assertThat(platform.log.contains("s3cr3t")).isFalse();
+    }
+
+    @Test
+    void aListenerThatBreaksInANewWayAfterAGoodRunIsSaidAgain() {
+        links.register(link(
+                SUIT,
+                context -> context.subscribe(Eclipse.class, event -> {
+                    if (event.world().equals("a")) {
+                        throw new IllegalStateException();
+                    }
+                    if (event.world().equals("b")) {
+                        throw new IllegalArgumentException();
+                    }
+                })));
+        serverStarted();
+
+        for (String world : new String[] {"a", "ok", "b"}) {
+            ControlCoreApi.get().events().publish(new Eclipse(world));
+        }
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("Link " + SUIT + " failed"))
+                .hasSize(2);
+    }
 }

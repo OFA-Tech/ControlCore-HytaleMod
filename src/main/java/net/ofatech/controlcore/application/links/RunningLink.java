@@ -3,18 +3,16 @@ package net.ofatech.controlcore.application.links;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.LinkContext;
 import net.ofatech.controlcore.domain.event.DomainEvent;
-import net.ofatech.controlcore.domain.event.ServerConfigChanged;
-import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -28,17 +26,10 @@ final class RunningLink implements LinkContext {
 
         private final String name;
         private final AtomicInteger failures = new AtomicInteger();
-        private final AtomicBoolean reported = new AtomicBoolean();
-
-        private final boolean holdsValues;
+        private final RepeatedFailure reported = new RepeatedFailure(System::nanoTime);
 
         private Part(String name) {
-            this(name, false);
-        }
-
-        private Part(String name, boolean holdsValues) {
             this.name = name;
-            this.holdsValues = holdsValues;
         }
 
         void run(Runnable work) {
@@ -55,6 +46,7 @@ final class RunningLink implements LinkContext {
         }
 
         void succeeded() {
+            reported.succeeded();
             if (failures.get() != 0) {
                 failures.set(0);
             }
@@ -64,14 +56,14 @@ final class RunningLink implements LinkContext {
             if (stopped) {
                 return;
             }
-            if (holdsValues) {
-                cause = Failures.withoutText(cause);
-            }
+            // What a link is called with carries values, and its message can quote them.
+            cause = Failures.withoutText(cause);
             int inARow = failures.incrementAndGet();
             if (inARow == MAX_FAILURES) {
                 tooManyFailures.accept(cause);
-            } else if (reported.compareAndSet(false, true)) {
-                log.error(
+            } else {
+                reported.log(
+                        log,
                         "Link " + id + " failed in " + name + "; after " + MAX_FAILURES
                                 + " failures in a row it is switched off",
                         cause);
@@ -114,10 +106,7 @@ final class RunningLink implements LinkContext {
         Guard.notNull(type, "type");
         Guard.notNull(listener, "listener");
         whileRunning(handles, () -> {
-            Part part = new Part(
-                    "a listener for " + type.getSimpleName(),
-                    // These carry values, and a mod's message can quote them.
-                    type.isAssignableFrom(SettingChanged.class) || type.isAssignableFrom(ServerConfigChanged.class));
+            Part part = new Part("a listener for " + type.getSimpleName());
             Subscription subscription = events.subscribe(type, event -> part.run(() -> listener.accept(event)));
             return subscription::close;
         });
@@ -161,7 +150,7 @@ final class RunningLink implements LinkContext {
             try {
                 step.run();
             } catch (Throwable e) {
-                log.error("Link " + id + " did not clean up everything", e);
+                log.error("Link " + id + " did not clean up everything", Failures.withoutText(e));
                 Failures.throwIfFatal(e);
             }
         }

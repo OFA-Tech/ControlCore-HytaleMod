@@ -16,7 +16,7 @@ public final class RepeatedFailure {
     private static final int KINDS = 8;
 
     private final LongSupplier nanos;
-    private final Set<Class<?>> seen = new HashSet<>();
+    private final Set<String> seen = new HashSet<>();
     private boolean recovered;
     private long full;
     private long told;
@@ -34,7 +34,9 @@ public final class RepeatedFailure {
     public synchronized void log(Log log, String message, Throwable failure) {
         try {
             long now = nanos.getAsLong();
-            boolean fresh = seen.size() < KINDS && seen.add(failure.getClass());
+            StackTraceElement[] stack = failure.getStackTrace();
+            String kind = Failures.kind(failure);
+            boolean fresh = seen.size() < KINDS && seen.add(stack.length == 0 ? kind : kind + " at " + stack[0]);
             if (fresh || recovered && now - full >= MINUTE) {
                 recovered = false;
                 full = now;
@@ -45,8 +47,7 @@ public final class RepeatedFailure {
             }
             repeats++;
             if (now - told >= MINUTE) {
-                log.warn(message + ": " + failure.getClass().getName() + " again, " + repeats
-                        + " times since the last line");
+                log.warn(message + ": " + kind + " again, " + repeats + " times since the last line");
                 told = now;
                 repeats = 0;
             }

@@ -6,4 +6,9 @@ import java.time.Instant;
 public interface Clock {
 
     Instant now();
+
+    /** For measuring how long ago something was: a wall clock that is set back does not move it. */
+    default long nanos() {
+        return System.nanoTime();
+    }
 }

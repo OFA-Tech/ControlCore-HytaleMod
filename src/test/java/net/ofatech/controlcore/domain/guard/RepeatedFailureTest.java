@@ -16,17 +16,25 @@ class RepeatedFailureTest {
     @Test
     void logsInFullOnceThenCountsOnceAMinuteAndStartsAgainAfterAGoodRun() {
         for (int i = 0; i < 3; i++) {
-            failures.log(log, "Broken", new IllegalStateException("a"));
+            failures.log(log, "Broken", a());
         }
         assertThat(log.lines).hasSize(1);
         nanos.addAndGet(TimeUnit.MINUTES.toNanos(1));
-        failures.log(log, "Broken", new IllegalStateException("a"));
+        failures.log(log, "Broken", a());
         assertThat(log.lines).last().asString().startsWith("WARN").contains("3 times");
-        failures.log(log, "Broken", new IllegalArgumentException("b"));
+        failures.log(log, "Broken", b());
         failures.succeeded();
-        failures.log(log, "Broken", new IllegalArgumentException("b"));
+        failures.log(log, "Broken", b());
 
         assertThat(log.lines).filteredOn(line -> line.startsWith("ERROR")).hasSize(2);
+    }
+
+    private static Throwable a() {
+        return new IllegalStateException("a");
+    }
+
+    private static Throwable b() {
+        return new IllegalArgumentException("b");
     }
 
     private long fullEntries() {
@@ -68,5 +76,13 @@ class RepeatedFailureTest {
         }
 
         assertThat(fullEntries()).isEqualTo(8);
+    }
+
+    @Test
+    void twoErrorsOfOneClassFromTwoPlacesDoNotHideEachOther() {
+        failures.log(log, "Broken", new java.io.IOException("disk full"));
+        failures.log(log, "Broken", new java.io.IOException("access denied"));
+
+        assertThat(fullEntries()).isEqualTo(2);
     }
 }

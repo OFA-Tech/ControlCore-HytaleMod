@@ -9,10 +9,11 @@ public final class FakeSlowdownStore implements SlowdownStore {
 
     public volatile SlowdownState state = SlowdownState.NONE;
     public boolean writable = true;
+    public boolean usable = true;
 
     @Override
     public boolean usable() {
-        return true;
+        return usable;
     }
 
     @Override
