@@ -254,7 +254,7 @@ are not recorded. Non-admins don't see changes to mods hidden from players or to
 world keys they have no view right on.
 
 - The dropdown limits the list to one kind; the search matches names, people, values and `#number`. The newest 200
-  changes are listed; **Show older changes** below the search adds 200 more each press, so any change can be found and rolled back. `/cc-history --filter=<text>` searches the same way. Someone who holds only the history, history.rollback or snapshots right opens the panel on the History tab; with only history.rollback the list stays empty because they may not read it.
+  changes are listed; **Show older changes** below the search adds 200 more each press, so any change can be found and rolled back. `/cc-history --filter=<text>` searches the same way. Someone who holds only the history, history.rollback or snapshots right can open the panel and finds the History tab in the menu; with only history.rollback the list stays empty because they may not read it.
 - **Roll back** puts back the old value and records the rollback; a change can be rolled back once.
 - Rows in Server Configs, Mod Settings and the server's Keymaps that have changes show a **History** button that
   opens this tab filtered to them.
