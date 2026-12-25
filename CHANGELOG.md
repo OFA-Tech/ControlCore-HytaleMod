@@ -6,7 +6,7 @@ API 2.11.0, additions only.
 
 ### Added
 
-- Server screens now reach every command option: a restart reason and any delay (10 s to 24 h), the next scheduled restart for who holds only the restart right, any maintenance duration, rules created turned off, the triggers and actions mods offer in the rule form, any slowdown pause length (1 to 1440 minutes), snapshots of several chosen mods, History changes older than the newest 200 (Show older changes, then roll back), and History clear for any number of days. Someone who holds only the history, history.rollback, snapshots, maintenance or restart right now opens the panel on the tab for it and sees nothing else.
+- Server screens now reach every command option: a restart reason and any delay (10 s to 24 h), the next scheduled restart for who holds only the restart right, any maintenance duration, rules created turned off, the triggers and actions mods offer in the rule form, any slowdown pause length (1 to 1440 minutes), snapshots of several chosen mods, History changes older than the newest 200 (Show older changes, then roll back), and History clear for any number of days. Someone who holds only the history, history.rollback, snapshots, maintenance or restart right can now open the panel; it starts on their usual start page, the tab for that right is in the menu, and no other admin tab is.
 - A People page to write to players, ask to teleport and ignore them.
 - Teleport requests (`/cc-tpa`, `/cc-tpahere`, `/cc-tpaccept`, `/cc-tpdeny`, `/cc-tpcancel`) inside one world, which
   respect ignore lists and land claims, with `teleportRequests()` for mods, including their own travel rules.
