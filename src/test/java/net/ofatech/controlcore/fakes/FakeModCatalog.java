@@ -39,8 +39,15 @@ public final class FakeModCatalog implements ModCatalog {
         return mod;
     }
 
+    public int listed;
+    public RuntimeException listThrows;
+
     @Override
     public List<ModInfo> mods() {
+        listed++;
+        if (listThrows != null) {
+            throw listThrows;
+        }
         return List.copyOf(mods);
     }
 

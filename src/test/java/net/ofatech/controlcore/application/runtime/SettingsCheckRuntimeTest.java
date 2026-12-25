@@ -72,7 +72,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
 
     @Test
     void absentFilesSayNothingBrokenOnesAreSaidAndTheStartLogsACount() throws IOException {
-        assertThat(check()).doesNotContain(".json");
+        assertThat(check()).contains("No unknown keys");
         write("SettingValues.json", "{ broken");
         assertThat(check()).contains("SettingValues.json could not be checked").doesNotContain("broken");
 
@@ -144,7 +144,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
                 "{\"setting:controlcore:teleport-wait\": {\"view\": \"a.b\", \"edit\": [\"everyone\"]},"
                         + " \"Mod:ControlCore\": {\"view\": null}}");
 
-        assertThat(check()).doesNotContain(".json");
+        assertThat(check()).contains("No unknown keys");
     }
 
     @Test
@@ -281,7 +281,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void anEntryWrittenAsNullDoesNotCountAsPresent() throws IOException {
+    void aHintNeverNamesAKeyThatIsAlreadyWrittenAsNull() throws IOException {
         write("SettingPermissions.json", """
                 {
                   "setting:controlcore:teleport-wait": null,
@@ -289,9 +289,9 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
                 }
                 """);
         write("SettingValues.json", "{\"controlcore:teleport-wait\": null, \"controlcore:teleport-wiat\": \"3\"}");
+        write("Settings.json", "{\"ControlPanelEnabled\": null, \"ControlPanelEnabeld\": true}");
 
-        assertThat(check().lines().filter(line -> line.contains("Did you mean")))
-                .hasSize(2);
+        assertThat(check()).contains("teleport-wiat", "ControlPanelEnabeld").doesNotContain("Did you mean");
     }
 
     @Test
@@ -341,6 +341,27 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         assertThat(found).isNotEmpty();
         assertThat(found.toString()).doesNotContain("hunter2");
         assertThat(String.join("\n", platform.log.lines)).doesNotContain("hunter2");
+    }
+
+    @Test
+    void healthSaysThatTheLastCheckFailedInsteadOfTheOldAnswer() {
+        ControlCoreApi.get().settingsCheck().check().join();
+        assertThat(health()).contains("No unknown keys");
+
+        platform.scheduler.apartThrows = new AssertionError("no thread");
+        var failed = ControlCoreApi.get().settingsCheck().check();
+
+        assertThat(failed).isCompletedExceptionally();
+        assertThat(health()).contains("The last check failed").doesNotContain("No unknown keys");
+        ControlCoreApi.get().settingsCheck().check().join();
+        assertThat(health()).contains("No unknown keys");
+    }
+
+    @Test
+    void theAnswerNamesTheFilesThatAreChecked() throws IOException {
+        assertThat(check()).contains("Settings.json", "SettingValues.json", "SettingPermissions.json");
+        write("SettingValues.json", "{\"controlcore:nothing-like-it\": 1}");
+        assertThat(check()).contains("Checked: Settings.json, SettingValues.json and SettingPermissions.json.");
     }
 
     private void arena() {

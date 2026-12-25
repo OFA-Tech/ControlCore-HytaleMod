@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +50,8 @@ public final class SettingsCheck implements FeatureModule {
     private static final String NOT_LOADED = "not-loaded";
     private static final String BROKEN = "broken";
     private static final String TWICE = "twice";
+    /** The check itself failed for this file, which says nothing about the file. */
+    private static final String FAILED = "failed";
     /** A key that may be shown, with or without the start of a permission rule. */
     private static final Pattern SHOWABLE =
             Pattern.compile("(?:(?:setting|mod|category):)?[A-Za-z0-9_.-]{1,128}(?::[A-Za-z0-9_.-]{1,128})?");
@@ -91,6 +94,7 @@ public final class SettingsCheck implements FeatureModule {
     public record Found(List<Issue> issues, int total) {}
 
     private final AtomicLong hintSearches = new AtomicLong();
+    private final AtomicLong nameSearches = new AtomicLong();
     private boolean busy;
     private CompletableFuture<Found> queued;
     private final SettingsFiles files;
@@ -102,6 +106,7 @@ public final class SettingsCheck implements FeatureModule {
     private Scheduler.ScheduledTask pending;
     // Null until the first check; the Health page shows it without reading a file.
     private volatile Found last;
+    private volatile boolean lastFailed;
 
     public SettingsCheck(
             SettingsFiles files,
@@ -171,16 +176,25 @@ public final class SettingsCheck implements FeatureModule {
     private void launch(CompletableFuture<Found> answer) {
         try {
             CompletableFuture.supplyAsync(this::check, scheduler::runApart).whenComplete((found, failed) -> {
-                next();
-                if (failed == null) {
-                    answer.complete(found);
-                } else {
-                    answer.completeExceptionally(failed);
+                lastFailed = failed != null;
+                // Answered first: starting the queued run can throw.
+                try {
+                    if (failed == null) {
+                        answer.complete(found);
+                    } else {
+                        answer.completeExceptionally(failed);
+                    }
+                } finally {
+                    next();
                 }
             });
         } catch (Throwable e) {
-            next();
-            answer.completeExceptionally(e);
+            lastFailed = true;
+            try {
+                answer.completeExceptionally(e);
+            } finally {
+                next();
+            }
             Failures.throwIfFatal(e);
         }
     }
@@ -197,17 +211,52 @@ public final class SettingsCheck implements FeatureModule {
         }
     }
 
-    /** What is registered, gathered once for a whole check. */
+    private record Registered(
+            List<SettingDefinition<?>> definitions, Set<String> namespaces, Map<String, Set<String>> keys) {}
+
+    /** What a whole check asks more than once, each gathered when first needed so that a failure costs one file. */
     private final class Known {
 
-        final List<SettingDefinition<?>> definitions = settings.definitions();
-        final Set<String> namespaces = definitions.stream()
-                .map(definition -> definition.id().namespace())
-                .collect(Collectors.toSet());
-        private final Map<String, Set<String>> keys = definitions.stream()
-                .collect(Collectors.groupingBy(
-                        definition -> definition.id().namespace(),
-                        Collectors.mapping(definition -> definition.id().key(), Collectors.toSet())));
+        private Registered registered;
+        private Set<String> installed;
+        private final Map<String, Optional<String>> nearNamespaces = new HashMap<>();
+        private final Map<String, Optional<String>> nearCategories = new HashMap<>();
+
+        Registered registered() {
+            if (registered == null) {
+                List<SettingDefinition<?>> definitions = settings.definitions();
+                Map<String, Set<String>> keys = definitions.stream()
+                        .collect(Collectors.groupingBy(
+                                definition -> definition.id().namespace(),
+                                Collectors.mapping(definition -> definition.id().key(), Collectors.toSet())));
+                registered = new Registered(definitions, keys.keySet(), keys);
+            }
+            return registered;
+        }
+
+        boolean installed(String namespace) {
+            if (installed == null) {
+                installed = mods.mods().stream()
+                        .map(mod -> mod.name().toLowerCase(Locale.ROOT))
+                        .collect(Collectors.toSet());
+            }
+            return installed.contains(namespace.toLowerCase(Locale.ROOT));
+        }
+
+        Optional<String> nearNamespace(String typed) {
+            return near(nearNamespaces, typed, registered().namespaces());
+        }
+
+        Optional<String> nearCategory(String typed, Set<String> categories) {
+            return near(nearCategories, typed, categories);
+        }
+
+        private Optional<String> near(Map<String, Optional<String>> asked, String typed, Set<String> candidates) {
+            return asked.computeIfAbsent(typed, name -> {
+                nameSearches.incrementAndGet();
+                return closest(name, candidates);
+            });
+        }
     }
 
     private void isolated(
@@ -219,7 +268,7 @@ public final class SettingsCheck implements FeatureModule {
         } catch (Throwable e) {
             Failures.throwIfFatal(e);
             log.error("Could not check " + file.fileName(), Failures.withoutText(e));
-            own.add(wholeFile(file, BROKEN));
+            own.add(wholeFile(file, FAILED));
         }
         issues.addAll(own.subList(issues.size(), own.size()));
     }
@@ -227,7 +276,11 @@ public final class SettingsCheck implements FeatureModule {
     /** The entries of a file, after saying so if there are none to be had. */
     private List<SettingsFiles.Entry> read(SettingsFiles.File file, List<Issue> issues) {
         SettingsFiles.Content content = files.entries(file);
-        if (content.state() != SettingsFiles.State.READ) {
+        // Moved aside or left closed at start: what is in it is not in use.
+        if (ownFiles.problems().stream()
+                .anyMatch(problem -> problem.file().getFileName().toString().equals(file.fileName()))) {
+            issues.add(wholeFile(file, NOT_LOADED));
+        } else if (content.state() != SettingsFiles.State.READ) {
             issues.add(wholeFile(file, content.state() == SettingsFiles.State.BROKEN ? BROKEN : TOO_LARGE));
         }
         return content.entries();
@@ -235,16 +288,22 @@ public final class SettingsCheck implements FeatureModule {
 
     public DiagnosticsView.Section section(Translator tr) {
         Found found = last;
-        String state = found == null
-                ? tr.t("controlcore.settings_check.not_yet")
-                : found.total() == 0
-                        ? tr.t("controlcore.settings_check.none")
-                        : tr.t("controlcore.settings_check.found", "count", Integer.toString(found.total()));
+        if (lastFailed) {
+            // The older answer is not shown: it may no longer be true.
+            found = null;
+        }
+        String state = lastFailed
+                ? tr.t("controlcore.settings_check.last_failed")
+                : found == null
+                        ? tr.t("controlcore.settings_check.not_yet")
+                        : found.total() == 0
+                                ? tr.t("controlcore.settings_check.none")
+                                : tr.t("controlcore.settings_check.found", "count", Integer.toString(found.total()));
         List<DiagnosticsView.Line> lines = new ArrayList<>();
         lines.add(new DiagnosticsView.Line(
                 tr.t("controlcore.settings_check.last"),
                 state,
-                found != null && found.total() > 0,
+                lastFailed || found != null && found.total() > 0,
                 "",
                 AGAIN,
                 tr.t("controlcore.settings_check.again")));
@@ -274,6 +333,7 @@ public final class SettingsCheck implements FeatureModule {
         if (found.total() > MOST_LINES) {
             lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(found.total() - MOST_LINES)));
         }
+        lines.add(tr.t("controlcore.settings_check.files"));
         lines.add(tr.t("controlcore.settings_check.stopped"));
         return lines;
     }
@@ -282,10 +342,13 @@ public final class SettingsCheck implements FeatureModule {
         String file = issue.file().fileName();
         String at = Integer.toString(issue.line());
         boolean rule = issue.file() == SettingsFiles.File.PERMISSIONS;
+        if (issue.expected().equals(FAILED)) {
+            return List.of(tr.t("controlcore.settings_check.failed", "file", file));
+        }
         if (issue.wholeFile()) {
             return issue.expected().equals(NOT_LOADED)
                     ? List.of(
-                            tr.t("controlcore.settings_check.not_loaded", "file", file),
+                            tr.t("controlcore.settings_check.not_loaded" + (rule ? "" : "_values"), "file", file),
                             tr.t("controlcore.settings_check.see_saves"))
                     : List.of(tr.t(
                             "controlcore.settings_check."
@@ -364,23 +427,12 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     private void checkPermissions(Known known, List<Issue> issues) {
-        String permissions = SettingsFiles.File.PERMISSIONS.fileName();
-        // Moved aside or left closed at start: the rules in it are not in use.
-        List<SettingsFiles.Entry> entries;
-        if (ownFiles.problems().stream()
-                .anyMatch(problem -> problem.file().getFileName().toString().equals(permissions))) {
-            issues.add(wholeFile(SettingsFiles.File.PERMISSIONS, NOT_LOADED));
-            entries = files.entries(SettingsFiles.File.PERMISSIONS).entries();
-        } else {
-            entries = read(SettingsFiles.File.PERMISSIONS, issues);
-        }
-        Set<String> present = entries.stream()
-                .filter(entry -> !entry.absent())
-                .map(entry -> normalized(entry.key()))
-                .collect(Collectors.toSet());
+        List<SettingsFiles.Entry> entries = read(SettingsFiles.File.PERMISSIONS, issues);
+        Set<String> present =
+                entries.stream().map(entry -> normalized(entry.key())).collect(Collectors.toSet());
         twice(SettingsFiles.File.PERMISSIONS, entries, issues);
-        Set<String> namespaces = known.namespaces;
-        Set<String> categories = known.definitions.stream()
+        Set<String> namespaces = known.registered().namespaces();
+        Set<String> categories = known.registered().definitions().stream()
                 .map(definition -> normalized(definition.category()))
                 .filter(category -> !category.isEmpty())
                 .collect(Collectors.toSet());
@@ -405,13 +457,13 @@ public final class SettingsCheck implements FeatureModule {
                                 hint(
                                                 issues,
                                                 id.key(),
-                                                () -> known.keys.get(id.namespace()).stream()
+                                                () -> known.registered().keys().get(id.namespace()).stream()
                                                         .filter(key -> !present.contains(SettingPermissionPolicy.SETTING
                                                                 + id.namespace() + ":" + key))
                                                         .collect(Collectors.toSet()))
                                         .map(key -> SettingPermissionPolicy.SETTING + id.namespace() + ":" + key)));
-                    } else if (!installed(id.namespace())) {
-                        closest(id.namespace(), namespaces)
+                    } else if (!known.installed(id.namespace())) {
+                        known.nearNamespace(id.namespace())
                                 .ifPresent(namespace -> issues.add(unknownRule(
                                         entry,
                                         target,
@@ -425,8 +477,8 @@ public final class SettingsCheck implements FeatureModule {
                 String mod = target.substring(SettingPermissionPolicy.MOD.length());
                 if (namespaces.contains(mod)) {
                     checkRule(issues, entry, target);
-                } else if (!installed(mod)) {
-                    closest(mod, namespaces)
+                } else if (!known.installed(mod)) {
+                    known.nearNamespace(mod)
                             .ifPresent(namespace -> issues.add(unknownRule(
                                     entry,
                                     NAMEABLE.matcher(mod).matches() ? target : "",
@@ -440,7 +492,7 @@ public final class SettingsCheck implements FeatureModule {
                     checkRule(issues, entry, target);
                 } else {
                     // With no close name it is likely the category of a mod that is not here.
-                    closest(category, categories)
+                    known.nearCategory(category, categories)
                             .ifPresent(name -> issues.add(unknownRule(
                                     entry,
                                     NAMEABLE.matcher(category).matches() ? target : "",
@@ -515,10 +567,7 @@ public final class SettingsCheck implements FeatureModule {
     private void checkSettings(Known registered, List<Issue> issues) {
         Map<String, SettingType<?>> known = files.settingsKeys();
         List<SettingsFiles.Entry> entries = read(SettingsFiles.File.SETTINGS, issues);
-        Set<String> present = entries.stream()
-                .filter(entry -> !entry.absent())
-                .map(SettingsFiles.Entry::key)
-                .collect(Collectors.toSet());
+        Set<String> present = entries.stream().map(SettingsFiles.Entry::key).collect(Collectors.toSet());
         for (SettingsFiles.Entry entry : entries) {
             SettingType<?> type = known.get(entry.key());
             if (type == null) {
@@ -535,8 +584,8 @@ public final class SettingsCheck implements FeatureModule {
                                         .filter(key -> !present.contains(key))
                                         .collect(Collectors.toSet())),
                         ""));
-                // Hytale's codec takes true or false, not the same word as text.
-            } else if (!entry.absent() && (entry.quoted() || !fits(type, entry.value()))) {
+                // Hytale's codec takes true or false only: not null, 1, or the word as text.
+            } else if (entry.quoted() || !onOrOff(entry.value())) {
                 issues.add(new Issue(
                         SettingsFiles.File.SETTINGS,
                         entry.line(),
@@ -551,13 +600,11 @@ public final class SettingsCheck implements FeatureModule {
     private void checkValues(Known known, List<Issue> issues) {
         List<SettingsFiles.Entry> entries = read(SettingsFiles.File.VALUES, issues);
         Set<SettingId> present = entries.stream()
-                .filter(entry -> !entry.absent())
                 .map(entry -> SettingId.parse(entry.key()))
                 .filter(parsed -> parsed.isSuccess())
                 .map(parsed -> parsed.value())
                 .collect(Collectors.toSet());
         twice(SettingsFiles.File.VALUES, entries, issues);
-        Set<String> namespaces = known.namespaces;
         for (SettingsFiles.Entry entry : entries) {
             var parsed = SettingId.parse(entry.key());
             if (parsed.isFailure()) {
@@ -577,7 +624,7 @@ public final class SettingsCheck implements FeatureModule {
                             Optional.empty(),
                             type.describe()));
                 }
-            } else if (namespaces.contains(id.namespace())) {
+            } else if (known.registered().namespaces().contains(id.namespace())) {
                 issues.add(new Issue(
                         SettingsFiles.File.VALUES,
                         entry.line(),
@@ -586,14 +633,14 @@ public final class SettingsCheck implements FeatureModule {
                         hint(
                                         issues,
                                         id.key(),
-                                        () -> known.keys.get(id.namespace()).stream()
+                                        () -> known.registered().keys().get(id.namespace()).stream()
                                                 .filter(key -> !present.contains(new SettingId(id.namespace(), key)))
                                                 .collect(Collectors.toSet()))
                                 .map(key -> id.namespace() + ":" + key),
                         ""));
-            } else if (!installed(id.namespace())) {
+            } else if (!known.installed(id.namespace())) {
                 // A removed mod's keys stay silent, unless its name is a slip of one that is here.
-                closest(id.namespace(), namespaces)
+                known.nearNamespace(id.namespace())
                         .ifPresent(namespace -> issues.add(new Issue(
                                 SettingsFiles.File.VALUES,
                                 entry.line(),
@@ -608,17 +655,22 @@ public final class SettingsCheck implements FeatureModule {
         }
     }
 
-    private static boolean fits(SettingType<?> type, Optional<String> value) {
-        return value.map(text -> type.parse(text).isSuccess()).orElse(false);
+    private static boolean onOrOff(Optional<String> value) {
+        return value.filter(text -> text.equalsIgnoreCase("true") || text.equalsIgnoreCase("false"))
+                .isPresent();
     }
 
-    private boolean installed(String namespace) {
-        return mods.mods().stream().anyMatch(mod -> mod.name().equalsIgnoreCase(namespace));
+    private static boolean fits(SettingType<?> type, Optional<String> value) {
+        return value.map(text -> type.parse(text).isSuccess()).orElse(false);
     }
 
     /** How often a missing key was looked for, for a test of the work's bound. */
     long hintSearches() {
         return hintSearches.get();
+    }
+
+    long nameSearches() {
+        return nameSearches.get();
     }
 
     /** Looked for only while the finding it goes with will still be kept. */

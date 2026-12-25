@@ -47,7 +47,7 @@ Snapshots, which an admin replaces on purpose, get no copy.
 
 `/cc-settings-check`, and Health under "Settings files", list what ControlCore does not understand in `Settings.json`,
 `SettingValues.json` and `SettingPermissions.json`: unknown keys (with the one probably meant), values of the wrong
-kind, and permission rules that do nothing or cannot be read. The check runs once after the start and when you ask. It
+kind, and permission rules that do nothing or cannot be read. `WorldSettings.json` and mods' own files are not checked. The check runs once after the start and when you ask. It
 never changes a file and never shows a value. A permission target is written `setting:<id>`, `category:<name>` or
 `mod:<mod id>`; a rule without that start does nothing. A rule for a category or mod that nothing here uses, and that
 is not close to one that does, is left alone: it may belong to a mod that is not installed.
@@ -56,7 +56,8 @@ A file that cannot be read, or is larger than 1 MB, is said to be unchecked, nev
 keys are read in the two files where ControlCore accepts them; an empty file there is fine, and a key written twice at
 the top means the file is moved aside at the next start. `Settings.json` is read by Hytale: it must begin with `{` (no
 blank line, space or byte order mark before it) and takes no comments, unquoted keys or trailing commas; text after the
-closing `}` is ignored, and one wrong value means none of the file is used. At most 100 findings are kept and 30 listed, with the full count.
+closing `}` is ignored, and one wrong value means none of the file is used:
+its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findings are kept and 30 listed, with the full count.
 
 ## ControlCore's own settings
 
