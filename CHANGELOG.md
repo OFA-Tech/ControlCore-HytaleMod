@@ -24,6 +24,7 @@ API 2.11.0, additions only.
 - A failed command or automation no longer writes the error's message, which could quote a value, to the log.
 - A leave rule no longer runs twice for one leave.
 - Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
+- Pages and joins no longer wait while maintenance or slowdown protection write their file; a failed write is tried again.
 - A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
 - A player who rejoined quickly could lose their HUD and notices until the next reconnect.
 - Half a character written as an escape in a settings file no longer stops every later save.

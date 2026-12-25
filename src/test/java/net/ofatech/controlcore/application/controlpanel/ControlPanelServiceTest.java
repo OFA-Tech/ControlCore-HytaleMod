@@ -221,7 +221,8 @@ class ControlPanelServiceTest {
                 changes,
                 new FakeClock(),
                 texts,
-                log);
+                log,
+                new net.ofatech.controlcore.fakes.FakeScheduler());
         var placeholders = new net.ofatech.controlcore.application.automation.ServerPlaceholders(
                 players, new FakeServerHealth(), new FakeClock());
         var announcements = new net.ofatech.controlcore.application.automation.AnnouncementService(

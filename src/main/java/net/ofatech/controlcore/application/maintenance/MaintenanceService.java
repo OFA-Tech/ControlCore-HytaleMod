@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.ofatech.controlcore.application.bans.BansService;
+import net.ofatech.controlcore.application.files.LatestWrite;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.HeldChanges;
@@ -31,6 +32,7 @@ import net.ofatech.controlcore.domain.ports.game.JoinGate;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -58,7 +60,8 @@ public final class MaintenanceService {
     private final Clock clock;
     private final Texts texts;
     private final Log log;
-    private MaintenanceState state;
+    private final LatestWrite<MaintenanceState> file;
+    private volatile MaintenanceState state;
 
     public MaintenanceService(
             MaintenanceStore store,
@@ -71,7 +74,8 @@ public final class MaintenanceService {
             ChangeHistory history,
             Clock clock,
             Texts texts,
-            Log log) {
+            Log log,
+            Scheduler scheduler) {
         this.store = store;
         this.players = players;
         this.admin = admin;
@@ -82,6 +86,7 @@ public final class MaintenanceService {
         this.clock = clock;
         this.texts = texts;
         this.log = log;
+        this.file = new LatestWrite<>(store::save, scheduler, clock, log);
         gate.listen(this::refuse);
     }
 
@@ -93,11 +98,18 @@ public final class MaintenanceService {
         return policy.isAdmin(player) || permissions.hasOwn(player, JOIN) || permissions.hasOwn(player, NODE);
     }
 
-    public synchronized MaintenanceState state() {
-        if (state == null) {
-            state = store.load();
+    /** Joins and open pages read this, so once loaded it takes no lock. */
+    public MaintenanceState state() {
+        MaintenanceState now = state;
+        if (now != null) {
+            return now;
         }
-        return state;
+        synchronized (this) {
+            if (state == null) {
+                state = store.load();
+            }
+            return state;
+        }
     }
 
     Optional<String> refuse(PlayerId player, String name) {
@@ -187,19 +199,35 @@ public final class MaintenanceService {
                 Optional.of(at),
                 offAfter.filter(time -> !time.isZero()).map(at::plus),
                 saved);
-        if (!store.save(next)) {
+        if (!store.usable()) {
             return Result.failure(CommonErrors.notSaved());
-        }
-        if (writeMotd) {
-            Result<SettingSnapshot> written = serverConfig.write(MOTD, Optional.empty(), newMotd);
-            if (written.isFailure()) {
-                store.save(now);
-                return Result.failure(written.error());
-            }
         }
         state = next;
         history.record(Kind.MAINTENANCE, TARGET, "off", "on", false);
+        if (writeMotd) {
+            // Only once the old MOTD is on disk, or a crash would lose it.
+            ChangeContext.Attribution by = ChangeContext.current();
+            file.later(next, () -> writeMotd(newMotd, by));
+        } else {
+            file.later(next);
+        }
         return Result.success(next);
+    }
+
+    private void writeMotd(String motd, ChangeContext.Attribution by) {
+        HeldChanges.during(() -> {
+            synchronized (this) {
+                if (state.on() && state.motd().equals(motd)) {
+                    Result<SettingSnapshot> written =
+                            ChangeContext.as(by, () -> serverConfig.write(MOTD, Optional.empty(), motd));
+                    if (written.isFailure()) {
+                        log.warn("Could not set the maintenance MOTD: "
+                                + written.error().code());
+                    }
+                }
+            }
+            return null;
+        });
     }
 
     /**
@@ -243,10 +271,11 @@ public final class MaintenanceService {
         }
         MaintenanceState next = new MaintenanceState(
                 false, now.message(), now.motd(), Optional.empty(), Optional.empty(), now.savedMotd());
-        if (!store.save(next)) {
+        if (!store.usable()) {
             return Result.failure(CommonErrors.notSaved());
         }
         state = next;
+        file.later(next);
         restoreMotd(next);
         history.record(Kind.MAINTENANCE, TARGET, "on", "off", false);
         log.info("Maintenance mode is off");
@@ -254,6 +283,7 @@ public final class MaintenanceService {
     }
 
     public void tick() {
+        file.retry();
         HeldChanges.during(() -> tickLocked());
     }
 
@@ -271,6 +301,11 @@ public final class MaintenanceService {
                         + done.error().description());
             }
         }
+    }
+
+    /** The server is stopping: what is not yet on disk is written now. */
+    void stop() {
+        file.flush();
     }
 
     public void restoreOnStart() {
@@ -304,10 +339,8 @@ public final class MaintenanceService {
                 return;
             }
         }
-        MaintenanceState cleared = now.withoutSavedMotd();
-        if (store.save(cleared)) {
-            state = cleared;
-        }
+        state = now.withoutSavedMotd();
+        file.later(state);
     }
 
     public int kept() {
