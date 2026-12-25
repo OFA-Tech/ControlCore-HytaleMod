@@ -9,6 +9,9 @@ public interface Scheduler {
 
     ScheduledTask runLater(Duration delay, Runnable work);
 
+    /** Repeats work without taking turns, for a watcher that must run while another timer is stuck. */
+    ScheduledTask scheduleBeside(Duration initialDelay, Duration period, Runnable work);
+
     /** Runs work now on a thread of its own, so it cannot hold up other timed work. A failure is logged. */
     void runApart(Runnable work);
 

@@ -11,6 +11,10 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
@@ -40,6 +44,8 @@ public final class HytaleGameEvents {
         registry.registerGlobal(AddPlayerToWorldEvent.class, (AddPlayerToWorldEvent event) -> onEnterWorld(event));
     }
 
+    private final Connections connections = new Connections();
+
     private void onReady(PlayerReadyEvent event) {
         Ref<EntityStore> entity = event.getPlayerRef();
         if (entity == null || !entity.isValid()) {
@@ -48,7 +54,7 @@ public final class HytaleGameEvents {
         Store<EntityStore> store = entity.getStore();
         PlayerRef ref = store.getComponent(entity, PlayerRef.getComponentType());
         if (ref != null) {
-            publisher.publish(new PlayerJoined(Ids.player(ref)));
+            connections.joined(publisher, Ids.player(ref), ref);
         }
     }
 
@@ -66,17 +72,40 @@ public final class HytaleGameEvents {
     private void onDisconnect(PlayerDisconnectEvent event) {
         PlayerRef ref = event.getPlayerRef();
         if (ref != null) {
-            left(publisher, Ids.player(ref), ref, Universe.get().getPlayer(ref.getUuid()));
+            connections.left(publisher, Ids.player(ref), ref, Universe.get().getPlayer(ref.getUuid()));
         }
     }
 
-    /**
-     * Hytale can remove the same connection twice. Once the player is back, a late event of the old one must not wipe
-     * the new session.
-     */
-    static void left(EventPublisher publisher, PlayerInfo player, Object gone, Object present) {
-        if (present == null || present == gone) {
-            publisher.publish(new PlayerLeft(player));
+    static final class Connections {
+
+        private final Map<Object, AtomicBoolean> gone = Collections.synchronizedMap(new WeakHashMap<>());
+
+        /**
+         * Hytale can remove the same connection twice. Once the player is back, a late event of the old one must not
+         * wipe the new session.
+         */
+        void left(EventPublisher publisher, PlayerInfo player, Object connection, Object present) {
+            AtomicBoolean left = state(connection);
+            synchronized (left) {
+                left.set(true);
+                if (present == null || present == connection) {
+                    publisher.publish(new PlayerLeft(player));
+                }
+            }
+        }
+
+        private AtomicBoolean state(Object connection) {
+            return gone.computeIfAbsent(connection, unused -> new AtomicBoolean());
+        }
+
+        /** The world thread can get to "ready" after the connection is gone; that join would never end. */
+        void joined(EventPublisher publisher, PlayerInfo player, Object connection) {
+            AtomicBoolean left = state(connection);
+            synchronized (left) {
+                if (!left.get()) {
+                    publisher.publish(new PlayerJoined(player));
+                }
+            }
         }
     }
 }

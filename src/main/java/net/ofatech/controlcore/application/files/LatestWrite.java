@@ -43,12 +43,17 @@ public final class LatestWrite<T> {
                 then = after;
             }
         }
+        boolean started = false;
         try {
             scheduler.runApart(this::flush);
+            started = true;
         } catch (RuntimeException e) {
             log.error("Could not start a write; it is tried again", e);
-            synchronized (this) {
-                failedAt = clock.now();
+        } finally {
+            if (!started) {
+                synchronized (this) {
+                    failedAt = clock.now();
+                }
             }
         }
     }

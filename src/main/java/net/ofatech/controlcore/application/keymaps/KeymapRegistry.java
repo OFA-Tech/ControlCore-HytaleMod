@@ -336,7 +336,7 @@ public final class KeymapRegistry {
             try {
                 listener.accept(event);
             } catch (Throwable e) {
-                log.error("A key binding listener failed", e);
+                log.error("A key binding listener failed", Failures.withoutText(e));
                 Failures.throwIfFatal(e);
             }
         }

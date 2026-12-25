@@ -34,7 +34,7 @@ class HytaleSchedulerTest {
         tasks = new TaskRegistry(new ArrayList<>(), () -> true, "off", HytaleLogger.get("test"), () -> pool);
         tasks.enable();
         scheduler = new HytaleScheduler(tasks, log);
-        forMods = new SchedulerService(scheduler, Instant::now);
+        forMods = new SchedulerService(scheduler, Instant::now, log);
     }
 
     @AfterEach
@@ -250,5 +250,20 @@ class HytaleSchedulerTest {
         release.countDown();
         assertThat(apart.join(Duration.ofSeconds(5))).isTrue();
         timer.join();
+    }
+
+    @Test
+    void aTimerBesideTheOthersRunsWhileOneHoldsTheTurn() throws InterruptedException {
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch ran = new CountDownLatch(1);
+        scheduler.runLater(Duration.ZERO, () -> {
+            inside.countDown();
+            waitForever();
+        });
+        assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
+
+        scheduler.scheduleBeside(Duration.ZERO, Duration.ofMillis(20), ran::countDown);
+
+        assertThat(ran.await(5, TimeUnit.SECONDS)).isTrue();
     }
 }

@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.files;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.List;
@@ -13,6 +14,21 @@ import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
 
 class LatestWriteTest {
+
+    @Test
+    void aThreadThatCannotStartIsTriedAgain() {
+        List<String> disk = new CopyOnWriteArrayList<>();
+        FakeScheduler scheduler = new FakeScheduler();
+        FakeClock clock = new FakeClock();
+        LatestWrite<String> file = new LatestWrite<>(disk::add, scheduler, clock, new RecordingLog());
+        scheduler.apartThrows = new OutOfMemoryError("no thread");
+
+        assertThatThrownBy(() -> file.later("x")).isInstanceOf(OutOfMemoryError.class);
+        clock.now = clock.now.plus(Duration.ofHours(1));
+        file.retry();
+
+        assertThat(disk).containsExactly("x");
+    }
 
     @Test
     void aNewerValueWaitsForTheWriteInProgress() throws Exception {

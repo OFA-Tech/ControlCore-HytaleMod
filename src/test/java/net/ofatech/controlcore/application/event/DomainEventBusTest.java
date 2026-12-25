@@ -69,4 +69,17 @@ class DomainEventBusTest {
     }
 
     private record Eclipse(String world) implements DomainEvent {}
+
+    @Test
+    void theLogOfAFailedServerConfigListenerDoesNotQuoteItsMessage() {
+        bus.subscribe(net.ofatech.controlcore.domain.event.ServerConfigChanged.class, event -> {
+            throw new IllegalArgumentException("cannot use s3cr3t");
+        });
+
+        bus.publish(new net.ofatech.controlcore.domain.event.ServerConfigChanged(
+                new net.ofatech.controlcore.domain.model.settings.SettingId("a", "b"), "", "s3cr3t"));
+
+        assertThat(log.contains("IllegalArgumentException")).isTrue();
+        assertThat(log.contains("s3cr3t")).isFalse();
+    }
 }

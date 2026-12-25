@@ -12,10 +12,18 @@ public final class OnceLater {
         if (!pending.compareAndSet(false, true)) {
             return;
         }
-        later.execute(() -> {
-            // Cleared first: the work may fail, or hand on to a world that drops it.
-            pending.set(false);
-            work.run();
-        });
+        boolean taken = false;
+        try {
+            later.execute(() -> {
+                // Cleared first: the work may fail, or hand on to a world that drops it.
+                pending.set(false);
+                work.run();
+            });
+            taken = true;
+        } finally {
+            if (!taken) {
+                pending.set(false);
+            }
+        }
     }
 }

@@ -14,6 +14,7 @@ public final class FakeScheduler implements Scheduler {
         public final Duration period;
         public final Runnable work;
         public boolean cancelled;
+        public boolean beside;
 
         Entry(Duration delay, Duration period, Runnable work) {
             this.delay = delay;
@@ -27,6 +28,17 @@ public final class FakeScheduler implements Scheduler {
     @Override
     public ScheduledTask schedule(Duration initialDelay, Duration period, Runnable work) {
         return add(new Entry(initialDelay, period, work));
+    }
+
+    @Override
+    public ScheduledTask scheduleBeside(Duration initialDelay, Duration period, Runnable work) {
+        Entry entry = new Entry(initialDelay, period, work);
+        entry.beside = true;
+        return add(entry);
+    }
+
+    public void runBeside() {
+        entries.stream().filter(e -> !e.cancelled && e.beside).forEach(e -> e.work.run());
     }
 
     @Override
@@ -62,6 +74,10 @@ public final class FakeScheduler implements Scheduler {
         entries.stream().filter(e -> !e.cancelled).forEach(e -> {
             if (e.period == null) {
                 e.cancelled = true;
+            }
+            if (e.beside) {
+                e.work.run();
+                return;
             }
             turn.lock();
             try {

@@ -35,4 +35,21 @@ class OnceLaterTest {
 
         assertThat(waiting).hasSize(3);
     }
+
+    @Test
+    void anExecutorThatRefusesDoesNotLeaveItWaitingForGood() {
+        try {
+            once.request(
+                    work -> {
+                        throw new IllegalStateException("closed");
+                    },
+                    ran::incrementAndGet);
+        } catch (IllegalStateException expected) {
+            // The caller hears it.
+        }
+
+        once.request(waiting::add, ran::incrementAndGet);
+
+        assertThat(waiting).hasSize(1);
+    }
 }

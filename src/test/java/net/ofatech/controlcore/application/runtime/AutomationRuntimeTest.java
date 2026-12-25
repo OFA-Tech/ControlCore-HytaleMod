@@ -808,4 +808,76 @@ class AutomationRuntimeTest extends RuntimeTestBase {
 
         assertThat(ran).isEmpty();
     }
+
+    @Test
+    void theWarningComesForABuiltInActionThatHoldsTheTurn() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        platform.messenger.onBroadcast = () -> {
+            started.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "s3cr3t", "none", "", ""));
+        platform.scheduler.apartOnThreads = true;
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        // Only the watcher: the worker now holds the turn, which the other timers wait for.
+        platform.scheduler.runBeside();
+        awaitStarted();
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(15));
+        platform.scheduler.runBeside();
+        platform.scheduler.runBeside();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("WARN") && line.contains("Talk"))
+                .singleElement()
+                .asString()
+                .contains("message-all")
+                .doesNotContain("s3cr3t");
+        release.countDown();
+        joinApart();
+    }
+
+    @Test
+    void aWaitingRuleWhoseTriggerIsEditedDoesNotStart() {
+        List<String> ran = heldRule();
+
+        assertThat(view().save(
+                                Optional.of("often"),
+                                form(
+                                        "Often",
+                                        "every-minutes",
+                                        "20",
+                                        "none",
+                                        "",
+                                        "mod-action",
+                                        "arena:note",
+                                        "none",
+                                        "",
+                                        ""))
+                        .isSuccess())
+                .isTrue();
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aLeaveRuleRunsOnceForEachStay() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+
+        assertThat(ran).containsExactly("Bye", "Bye");
+    }
 }

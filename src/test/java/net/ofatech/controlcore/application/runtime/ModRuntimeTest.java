@@ -234,11 +234,92 @@ class ModRuntimeTest extends RuntimeTestBase {
 
             assertThat(TestModPlatforms.RELEASED).containsExactly("broken");
             assertThat(platform.log.lines)
-                    .filteredOn(line -> line.startsWith("ERROR"))
-                    .first()
-                    .asString()
-                    .contains("Integration with Test:Broken failed", "at/example/MissingApi");
+                    .anyMatch(line -> line.contains("Integration with Test:Broken failed")
+                            && line.contains("at/example/MissingApi"));
         } finally {
+            TestModPlatforms.releaseFails = null;
+        }
+    }
+
+    @Test
+    void aTaskThatAlwaysFailsIsLoggedOnce() {
+        platform.playerData.flushThrows = new IllegalStateException("disk");
+        runtime.setup();
+        runtime.start();
+
+        for (int i = 0; i < 3; i++) {
+            platform.scheduler.runAll();
+        }
+
+        assertThat(platform.playerData.flushes).isEqualTo(3);
+        assertThat(platform.log.lines).filteredOn(line -> line.contains("disk")).hasSize(1);
+    }
+
+    @Test
+    void everyShutdownStepThatThrowsLeavesTheOthersToRun() {
+        platform.mods.loaded.add(TestModPlatforms.WORKING);
+        TestModules.failure = new AssertionError("module");
+        TestModules.SHUT_DOWN.clear();
+        TestModPlatforms.RELEASED.clear();
+        TestModPlatforms.workingReleaseFails = new AssertionError("release");
+        try {
+            runtime.setup();
+            runtime.start();
+            platform.scheduler.cancelThrows = new AssertionError("cancel");
+            platform.playerData.flushThrows = new IllegalStateException("flush");
+
+            runtime.shutdown();
+
+            assertThat(platform.scheduler.entries)
+                    .allSatisfy(entry -> assertThat(entry.cancelled).isTrue());
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+            assertThat(TestModPlatforms.RELEASED).containsExactly("working");
+            for (String failed : new String[] {"cancel", "flush", "module", "release"}) {
+                assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains(failed));
+            }
+        } finally {
+            TestModPlatforms.workingReleaseFails = null;
+        }
+    }
+
+    @Test
+    void aLogThatThrowsSkipsNoRollbackAndNoCleanUp() {
+        TestModPlatforms.releaseFails = new AssertionError("release");
+        TestModPlatforms.RELEASED.clear();
+        TestModules.failure = new AssertionError("module");
+        TestModules.SHUT_DOWN.clear();
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+            platform.log.onError = () -> {
+                throw new IllegalStateException("log is closed");
+            };
+
+            runtime.start();
+            assertThat(TestModPlatforms.RELEASED).containsExactly("broken");
+
+            runtime.shutdown();
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        } finally {
+            platform.log.onError = () -> {};
+            TestModPlatforms.releaseFails = null;
+        }
+    }
+
+    @Test
+    void aFatalFirstErrorStaysAheadOfAFatalRollback() {
+        Error before = TestModPlatforms.brokenWith;
+        TestModPlatforms.brokenWith = new OutOfMemoryError("first");
+        TestModPlatforms.releaseFails = new InternalError("second");
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            assertThatThrownBy(runtime::start)
+                    .isSameAs(TestModPlatforms.brokenWith)
+                    .hasSuppressedException(TestModPlatforms.releaseFails);
+        } finally {
+            TestModPlatforms.brokenWith = before;
             TestModPlatforms.releaseFails = null;
         }
     }

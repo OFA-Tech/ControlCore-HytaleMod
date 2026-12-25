@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.application.hub.HubMenu;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -672,7 +673,7 @@ final class PlayersTab {
     }
 
     private Error failed(Throwable failure) {
-        log.error("A Players panel action failed", failure);
+        log.error("A Players panel action failed", Failures.withoutText(failure));
         return Error.failure("Players.Failed", tr.t("controlcore.panel.failed"));
     }
 

@@ -24,6 +24,7 @@ public final class TestModPlatforms {
     public static Error brokenAtCreation;
 
     public static Error releaseFails;
+    public static Error workingReleaseFails;
 
     public static final List<String> RELEASED = new CopyOnWriteArrayList<>();
 
@@ -39,7 +40,12 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
-            binder.onRelease(() -> RELEASED.add("working"));
+            binder.onRelease(() -> {
+                RELEASED.add("working");
+                if (workingReleaseFails != null) {
+                    throw workingReleaseFails;
+                }
+            });
             binder.provide(Greeter.class, () -> player -> {
                 OPENED.add(player);
                 return Result.success();

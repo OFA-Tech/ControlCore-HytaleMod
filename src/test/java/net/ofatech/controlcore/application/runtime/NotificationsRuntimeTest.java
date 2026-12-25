@@ -412,4 +412,20 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
                 .filteredOn(line -> line.contains("Could not look at the situation"))
                 .hasSize(1);
     }
+
+    @Test
+    void aPlayerWhoCameBackIsLoggedInFullAgain() {
+        platform.contextClosing.add(admin.id());
+        platform.scheduler.runAll();
+        platform.players.leave(admin);
+        platform.scheduler.runAll();
+        PlayerInfo again = platform.players.join("Admin");
+        assertThat(again.id()).isEqualTo(admin.id());
+
+        platform.scheduler.runAll();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("ERROR") && line.contains("Could not look at the situation"))
+                .hasSize(2);
+    }
 }

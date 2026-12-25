@@ -21,6 +21,12 @@ public final class AutomationTask implements ModTask {
         return TaskSchedule.every(EVERY);
     }
 
+    // tick() only decides and queues, and warns about an action that holds the others up.
+    @Override
+    public boolean takesTurns() {
+        return false;
+    }
+
     @Override
     public void run() {
         automation.tick();

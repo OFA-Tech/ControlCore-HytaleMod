@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -24,19 +25,29 @@ class HytaleGameEventsTest {
     };
     private final Object first = new Object();
     private final Object second = new Object();
+    private final HytaleGameEvents.Connections connections = new HytaleGameEvents.Connections();
 
     @Test
     void aLateLeaveOfAnEarlierConnectionIsNotPublished() {
-        HytaleGameEvents.left(publisher, bob, first, second);
+        connections.left(publisher, bob, first, second);
 
         assertThat(published).isEmpty();
     }
 
     @Test
     void aLeaveOfThePresentConnectionOrOfNobodyPresentIsPublished() {
-        HytaleGameEvents.left(publisher, bob, first, first);
-        HytaleGameEvents.left(publisher, bob, first, null);
+        connections.left(publisher, bob, first, first);
+        connections.left(publisher, bob, first, null);
 
         assertThat(published).containsExactly(new PlayerLeft(bob), new PlayerLeft(bob));
+    }
+
+    @Test
+    void aJoinHandledAfterItsOwnLeaveIsNotPublished() {
+        connections.left(publisher, bob, first, first);
+        connections.joined(publisher, bob, first);
+        connections.joined(publisher, bob, second);
+
+        assertThat(published).containsExactly(new PlayerLeft(bob), new PlayerJoined(bob));
     }
 }

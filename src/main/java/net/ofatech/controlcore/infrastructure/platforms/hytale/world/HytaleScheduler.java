@@ -37,6 +37,17 @@ public final class HytaleScheduler implements Scheduler {
     }
 
     @Override
+    public ScheduledTask scheduleBeside(Duration initialDelay, Duration period, Runnable work) {
+        // A lock of its own: a fixed-rate task never overlaps itself.
+        var future = tasks.scheduleAtFixedRate(
+                safe(work, true, new ReentrantLock()),
+                initialDelay.toMillis(),
+                period.toMillis(),
+                TimeUnit.MILLISECONDS);
+        return () -> future.cancel(false);
+    }
+
+    @Override
     public ScheduledTask runLater(Duration delay, Runnable work) {
         var future = tasks.schedule(safe(work, false), delay.toMillis(), TimeUnit.MILLISECONDS);
         return () -> future.cancel(false);
@@ -65,9 +76,13 @@ public final class HytaleScheduler implements Scheduler {
     }
 
     Runnable safe(Runnable work, boolean repeating) {
+        return safe(work, repeating, turn);
+    }
+
+    private Runnable safe(Runnable work, boolean repeating, ReentrantLock lock) {
         RepeatedFailure failures = new RepeatedFailure(nanos);
         return () -> {
-            turn.lock();
+            lock.lock();
             try {
                 work.run();
                 failures.succeeded();
@@ -78,7 +93,7 @@ public final class HytaleScheduler implements Scheduler {
                     Failures.throwIfFatal(e);
                 }
             } finally {
-                turn.unlock();
+                lock.unlock();
             }
         };
     }

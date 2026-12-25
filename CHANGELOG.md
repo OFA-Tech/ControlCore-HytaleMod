@@ -16,6 +16,11 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A timer that keeps failing is logged in full once, then at most once a minute.
+- Shutdown and a failed mod integration clean up everything, even when the log itself fails.
+- A timer or delayed write whose thread could not start is tried again.
+- The warning about a rule that does not finish now also comes for a built-in action.
+- Leaving while the server is still loading you no longer leaves your session open.
 - A value from a wrongly shaped or unreadable settings file could reach the server log.
 - A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
 - Of those kept versions, the newest 10 of each file stay; older ones are deleted.

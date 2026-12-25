@@ -25,6 +25,7 @@ import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
@@ -209,7 +210,7 @@ public final class ModRuntime {
         try {
             descriptor = injector.get(type);
         } catch (RuntimeException e) {
-            log.error("Could not create mod platform " + type.getName(), e);
+            say("Could not create mod platform " + type.getName(), e);
             return;
         }
         if (!mods.isLoaded(descriptor.modId())) {
@@ -220,11 +221,10 @@ public final class ModRuntime {
         try {
             descriptor.bind(binding);
             binding.commit();
-            log.info("Integrated with " + descriptor.modId());
         } catch (Throwable e) {
-            log.error("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
             List<Error> fatal = new ArrayList<>();
             binding.rollback(fatal);
+            say("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
             if (e instanceof Error error) {
                 try {
                     Failures.throwIfFatal(error);
@@ -233,14 +233,29 @@ public final class ModRuntime {
                 }
             }
             throwFirst(fatal);
+            return;
         }
+        log.info("Integrated with " + descriptor.modId());
     }
 
     private void schedule(ModTask task, Scheduler scheduler) {
-        Runnable work = () -> guarded("run task " + task.getClass().getSimpleName(), task::run);
+        String failed = "Failed to run task " + task.getClass().getSimpleName();
+        RepeatedFailure failures = new RepeatedFailure(System::nanoTime);
+        // A fatal error goes on to the scheduler, which logs it.
+        Runnable work = () -> {
+            try {
+                task.run();
+                failures.succeeded();
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
+                failures.log(log, failed, e);
+            }
+        };
         TaskSchedule plan = task.schedule();
         scheduled.add(plan.period()
-                .map(period -> scheduler.schedule(plan.initialDelay(), period, work))
+                .map(period -> task.takesTurns()
+                        ? scheduler.schedule(plan.initialDelay(), period, work)
+                        : scheduler.scheduleBeside(plan.initialDelay(), period, work))
                 .orElseGet(() -> scheduler.runLater(plan.initialDelay(), work)));
         if (task.runOnShutdown()) {
             shutdownTasks.add(task);
@@ -251,8 +266,17 @@ public final class ModRuntime {
         try {
             work.run();
         } catch (Throwable e) {
-            log.error("Failed to " + action, e);
+            say("Failed to " + action, e);
             Failures.throwIfFatal(e);
+        }
+    }
+
+    /** A log that fails must not cost the clean-up that follows. */
+    private void say(String message, Throwable failure) {
+        try {
+            log.error(message, failure);
+        } catch (Throwable broken) {
+            // Nothing is left to say it with.
         }
     }
 

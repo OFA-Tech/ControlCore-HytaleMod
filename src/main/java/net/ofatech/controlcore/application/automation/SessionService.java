@@ -46,13 +46,14 @@ public final class SessionService implements SessionsApi {
             return false;
         }
         Instant now = clock.now();
+        // Before the saves: one that fails must not leave an online player counted as not joined.
+        onlineSince.put(player.id(), now);
         boolean first = data.get(player.id(), FIRST_JOIN).isEmpty();
         if (first) {
             data.put(player.id(), FIRST_JOIN, now.toString());
         }
         data.put(player.id(), LAST_SEEN, now.toString());
         data.put(player.id(), NAME, player.name());
-        onlineSince.put(player.id(), now);
         return first;
     }
 

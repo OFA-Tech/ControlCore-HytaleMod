@@ -8,18 +8,23 @@ import java.time.ZoneId;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.ofatech.controlcore.api.SchedulerApi;
+import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Clock;
+import net.ofatech.controlcore.domain.ports.system.Log;
 
 @AutoService(SchedulerApi.class)
 public final class SchedulerService implements SchedulerApi {
 
     private final Scheduler scheduler;
     private final Clock clock;
+    private final Log log;
 
-    public SchedulerService(Scheduler scheduler, Clock clock) {
+    public SchedulerService(Scheduler scheduler, Clock clock, Log log) {
         this.scheduler = scheduler;
         this.clock = clock;
+        this.log = log;
     }
 
     @Override
@@ -48,15 +53,30 @@ public final class SchedulerService implements SchedulerApi {
 
     private Runnable apart(Runnable work) {
         AtomicBoolean running = new AtomicBoolean();
+        RepeatedFailure failures = new RepeatedFailure(System::nanoTime);
+        Runnable own = () -> {
+            try {
+                work.run();
+                failures.succeeded();
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
+                failures.log(log, "A mod's scheduled task failed", e);
+            } finally {
+                running.set(false);
+            }
+        };
         return () -> {
-            if (running.compareAndSet(false, true)) {
-                scheduler.runApart(() -> {
-                    try {
-                        work.run();
-                    } finally {
-                        running.set(false);
-                    }
-                });
+            if (!running.compareAndSet(false, true)) {
+                return;
+            }
+            boolean started = false;
+            try {
+                scheduler.runApart(own);
+                started = true;
+            } finally {
+                if (!started) {
+                    running.set(false);
+                }
             }
         };
     }

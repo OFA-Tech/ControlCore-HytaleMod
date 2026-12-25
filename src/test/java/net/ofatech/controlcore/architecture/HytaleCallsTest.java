@@ -134,7 +134,9 @@ class HytaleCallsTest {
                         source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
 
         assertThat(sources.get("HytaleGameEvents.java"))
-                .contains("left(publisher,Ids.player(ref),ref,Universe.get().getPlayer(ref.getUuid()));");
+                .contains(
+                        "connections.left(publisher,Ids.player(ref),ref,Universe.get().getPlayer(ref.getUuid()));",
+                        "connections.joined(publisher,Ids.player(ref),ref);");
         assertThat(sources.get("ControlPanelPage.java"))
                 .contains("action.name(),Failures.withoutText(e));Failures.throwIfFatal(e);");
     }
@@ -153,5 +155,17 @@ class HytaleCallsTest {
                         source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
 
         passesOn.forEach((file, call) -> assertThat(sources.get(file)).as(file).contains(call));
+    }
+
+    @Test
+    void panelFailuresAreLoggedWithoutTheirText() throws IOException {
+        Map<String, String> sources = new LinkedHashMap<>();
+        sources()
+                .forEach(
+                        source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
+
+        assertThat(sources.get("PlayersTab.java")).contains("Failures.withoutText(failure)");
+        assertThat(sources.get("PanelKeyDetect.java"))
+                .contains("catch(Throwablee){", "Failures.withoutText(e));Failures.throwIfFatal(e);");
     }
 }

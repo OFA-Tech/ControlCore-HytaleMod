@@ -7,6 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.ServerConfigChanged;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -53,7 +54,9 @@ public final class DomainEventBus implements ControlCoreEvents, EventPublisher {
             // A setting's listener can quote the value in its message.
             log.error(
                     "A listener of " + event.getClass().getSimpleName() + " failed",
-                    event instanceof SettingChanged ? Failures.withoutText(e) : e);
+                    event instanceof SettingChanged || event instanceof ServerConfigChanged
+                            ? Failures.withoutText(e)
+                            : e);
             Failures.throwIfFatal(e);
         }
     }

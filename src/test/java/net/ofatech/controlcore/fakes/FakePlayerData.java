@@ -11,6 +11,8 @@ public final class FakePlayerData implements PlayerData {
 
     private final Map<PlayerId, Map<String, String>> values = new ConcurrentHashMap<>();
     public int flushes;
+    public RuntimeException putThrows;
+    public RuntimeException flushThrows;
 
     @Override
     public Optional<String> get(PlayerId player, String key) {
@@ -19,6 +21,9 @@ public final class FakePlayerData implements PlayerData {
 
     @Override
     public void put(PlayerId player, String key, String value) {
+        if (putThrows != null) {
+            throw putThrows;
+        }
         values.computeIfAbsent(player, id -> new ConcurrentHashMap<>()).put(key, value);
     }
 
@@ -38,6 +43,9 @@ public final class FakePlayerData implements PlayerData {
     @Override
     public boolean flush() {
         flushes++;
+        if (flushThrows != null) {
+            throw flushThrows;
+        }
         return true;
     }
 
