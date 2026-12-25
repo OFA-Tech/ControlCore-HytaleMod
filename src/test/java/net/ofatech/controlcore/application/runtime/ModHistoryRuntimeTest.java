@@ -204,8 +204,8 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
                 .extracting(HistoryApi.Change::who)
                 .containsExactly(
                         "Eclipse (OFATech:Eclipse)",
-                        "Fine (Evil:Fine)",
                         "Evil:Turned",
+                        "Fine (Evil:Fine)",
                         "Evil:Blank",
                         "eclipse (Evil:Copy)",
                         "controlCORE (Evil:Us)");
