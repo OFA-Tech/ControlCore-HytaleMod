@@ -102,7 +102,9 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
                   "category:no-such-group": {"view": "everyone"},
                   "mod:controlcore": "secret.node",
                   "setting:gonemod:speed": {"view": "a.b"},
-                  "mod:gonemod": {"view": "a.b"}
+                  "mod:gonemod": {"view": "a.b"},
+                  "category:two secret words": {"view": "a.b"},
+                  "setting:controlcore:teleport-countdown": null
                 }
                 """;
         write("SettingPermissions.json", rules);
@@ -118,7 +120,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
                 .doesNotContain("secret", "gonemod");
         assertThat(answer.lines())
                 .filteredOn(line -> line.startsWith("SettingPermissions.json"))
-                .hasSize(7);
+                .hasSize(8);
         assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
                 .isEqualTo(rules);
     }
@@ -160,6 +162,13 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         PlayerInfo bob = platform.players.join("Bob");
         platform.deniedNodesFor.put(bob.id(), List.of("admin", "settings"));
         SettingsCheckApi api = ControlCoreApi.get().settingsCheck();
+
+        platform.scheduler.holdApart = true;
+        var waiting = api.check();
+        assertThat(waiting).isNotDone();
+        platform.scheduler.holdApart = false;
+        platform.scheduler.held.forEach(Runnable::run);
+        assertThat(waiting).isDone();
 
         assertThat(api.check().join().value())
                 .containsExactly(new SettingsIssue(
