@@ -13,6 +13,10 @@ API 2.11.0, additions only.
   The server log keeps commands, so whoever runs the server can read messages sent by command.
 - Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash. Admins are told of each step, see it in History and on Health, and can restore or pause there or with `/cc-slowdown`, `/cc-slowdown-restore` and `/cc-slowdown-pause`; mods use `slowdown()`.
 
+### Fixed
+
+- A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.
+
 ## Unreleased: 0.26.0
 
 API 2.10.0, additions only.
