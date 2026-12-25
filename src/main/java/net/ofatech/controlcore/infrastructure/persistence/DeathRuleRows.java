@@ -95,7 +95,7 @@ public final class DeathRuleRows {
         Optional<String> stored = store.get(id);
         Optional<String> valid = stored.flatMap(text -> valid(row, text));
         if (stored.isPresent() && valid.isEmpty() && warned.add(id)) {
-            log.warn("Ignored the saved value \"" + stored.get() + "\" of " + id + "; using the default");
+            log.warn("Ignored the saved value of " + id + ": it does not fit that rule; using the default");
         }
         return valid.orElse(row.value());
     }

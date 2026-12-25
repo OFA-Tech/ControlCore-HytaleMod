@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
@@ -95,6 +96,7 @@ final class PlayersTab {
     private int generation;
     private final Set<String> pendingRows = ConcurrentHashMap.newKeySet();
     private boolean stale;
+    private final AtomicBoolean retryPlanned = new AtomicBoolean();
     private long lastTyped;
 
     PlayersTab(
@@ -504,9 +506,8 @@ final class PlayersTab {
         boolean typing = System.currentTimeMillis() - lastTyped < QUIET_MILLIS;
         boolean formShown = form.isOpen() && !profile.isOpen();
         if (formShown || typing || !pendingRows.isEmpty()) {
-            boolean first = !stale;
             stale = true;
-            if (first && typing && !formShown) {
+            if (typing && !formShown && retryPlanned.compareAndSet(false, true)) {
                 retryWhenQuiet();
             }
             return false;
@@ -519,12 +520,14 @@ final class PlayersTab {
     }
 
     private void retryWhenQuiet() {
-        CompletableFuture.delayedExecutor(QUIET_MILLIS, TimeUnit.MILLISECONDS)
-                .execute(() -> host.later(() -> {
-                    if (stale && refreshNow()) {
-                        host.rebuild();
-                    }
-                }));
+        CompletableFuture.delayedExecutor(QUIET_MILLIS, TimeUnit.MILLISECONDS).execute(() -> {
+            retryPlanned.set(false);
+            host.later(() -> {
+                if (stale && refreshNow()) {
+                    host.rebuild();
+                }
+            });
+        });
     }
 
     private void sendRule() {

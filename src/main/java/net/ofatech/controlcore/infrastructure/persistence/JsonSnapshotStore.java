@@ -67,7 +67,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
     @Override
     public synchronized Result<Snapshot> save(Snapshot snapshot) {
         Path file = folder.resolve(snapshot.name() + SUFFIX);
-        if (new JsonFile(file, log, "snapshot").write(FileForm.of(snapshot), FileForm.class)) {
+        if (new JsonFile(file, log, "snapshot").replace(FileForm.of(snapshot), FileForm.class)) {
             return Result.success(snapshot);
         }
         return Result.failure(Error.failure("Snapshots.WriteFailed", "Could not write " + file.getFileName()));

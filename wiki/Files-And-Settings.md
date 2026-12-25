@@ -10,6 +10,8 @@ ControlCore keeps its data in `mods/OFATech_ControlCore/`. Back up this folder b
 | `SettingValues.json` | server settings changed from their default (saved at once) |
 | `players.json` | each player's preferences and own keys (saved every 5 minutes and at shutdown) |
 | `KeyBinds.json` | the server's keys for key actions |
+| `KeyGameActions.json` | whether a game action's key keeps or replaces what the game does |
+| `WorldSettings.json` | a world's TPS and speed/jump overrides |
 | `CustomKeyBinds.json` | binds admins created with `/cc-keybind-add` |
 | `SettingPermissions.json` | admins' `/cc-perm` rules |
 | `snapshots/<name>.json` | snapshots; copy one to another server's folder to restore it there |
@@ -27,10 +29,19 @@ Edit these files only while the server is stopped; while it runs, use the panel 
 no longer fits (for example after a mod narrowed a range) falls back to the default, with one warning in the log.
 
 ControlCore writes `Settings.json` only when it is missing, so an update never adds new settings to yours: this page
-lists them all. Entries it does not know in `SettingValues.json` and `SettingPermissions.json` are kept as they are. If a file changed on disk while the server ran, ControlCore first copies it beside
-itself (`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged.
-The announcement, maintenance, slowdown, automation-rule and custom key bind files are written by the panel and the
-commands, and a field ControlCore does not know is lost when it saves them.
+lists them all.
+
+Names ControlCore does not know are kept when it saves `SettingValues.json`, `SettingPermissions.json`,
+`players.json` (names under a player), `KeyBinds.json`, `KeyGameActions.json`, `ActiveProfile.json` and
+`WorldSettings.json`. The announcement, maintenance, slowdown, automation-rule, custom key bind and pending-restore
+files and the snapshots are written whole by the panel and the commands, and a field ControlCore does not know is
+lost when it saves them. A permission rule that cannot be read is for only admins until it is repaired; if the whole
+of `SettingPermissions.json` cannot be read, it is moved aside and every setting is back to its default permissions.
+
+If a JSON file of the table changed on disk while the server ran, ControlCore first copies it beside itself
+(`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged. The same
+edit is copied only once. ControlCore never deletes these copies: remove them yourself when you no longer need them.
+Snapshots, which an admin replaces on purpose, get no copy.
 
 ## ControlCore's own settings
 

@@ -446,8 +446,9 @@ public final class MaterialService {
                 server = save().read().map(file::read).orElse(Changes.NONE);
             } catch (RuntimeException e) {
                 log.error(
-                        "Could not understand " + file.path() + ", so this server's own changes to materials are off",
-                        e);
+                        "Could not understand " + file.path() + ", so this server's own changes to materials are off ("
+                                + e.getClass().getSimpleName() + ")",
+                        null);
                 unreadable = true;
                 server = Changes.NONE;
             }

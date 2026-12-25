@@ -7,12 +7,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import net.ofatech.controlcore.application.settings.SettingsPermissions;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonSettingPermissionStore implements SettingPermissionStore, OwnFile {
+
+    private static final String ADMINS = "ofatech.controlcore." + SettingsPermissions.ADMIN;
 
     private final JsonFile file;
     private final Log log;
@@ -79,35 +82,48 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
                 if (value.isJsonNull() || target.isBlank()) {
                     return;
                 }
+                SettingPermission view = side(value, "view");
+                SettingPermission edit = side(value, "edit");
                 // Nothing from the value is logged: it may hold a secret.
-                if (value instanceof JsonObject entry && single(entry, "view") && single(entry, "edit")) {
-                    try {
-                        SettingPermission rule = SettingPermission.of(node(entry, "view"), node(entry, "edit"));
-                        if (!rule.isInherit()) {
-                            rules.put(normalized(target), rule);
-                        }
-                        return;
-                    } catch (RuntimeException invalid) {
-                        // Said below.
-                    }
+                if (view == null || edit == null) {
+                    log.warn("Cannot read the setting permission '" + target + "' in " + file.path()
+                            + ": expected a view and an edit permission. What cannot be read is for only admins"
+                            + " until it is repaired");
                 }
-                log.warn("Ignoring the setting permission '" + target + "' in " + file.path()
-                        + ": it is not a rule with a view and an edit permission");
+                SettingPermission rule = SettingPermission.of(
+                        view == null ? ADMINS : view.view().orElse(null),
+                        edit == null ? ADMINS : edit.edit().orElse(null));
+                if (!rule.isInherit()) {
+                    rules.put(normalized(target), rule);
+                }
             });
         });
-    }
-
-    private static boolean single(JsonObject entry, String side) {
-        JsonElement node = entry.get(side);
-        return node == null || node.isJsonNull() || node.isJsonPrimitive();
     }
 
     private static String normalized(String target) {
         return target.strip().toLowerCase(Locale.ROOT);
     }
 
-    private static String node(JsonObject entry, String side) {
-        JsonElement node = entry.get(side);
-        return node == null || node.isJsonNull() ? null : node.getAsString();
+    /** One side of a saved rule, as both sides of the answer; null when it cannot be read. */
+    private static SettingPermission side(JsonElement value, String name) {
+        if (!(value instanceof JsonObject entry)) {
+            return null;
+        }
+        JsonElement node = entry.get(name);
+        // A list with one text was always read as that text.
+        if (node != null && node.isJsonArray() && node.getAsJsonArray().size() == 1) {
+            node = node.getAsJsonArray().get(0);
+        }
+        if (node == null || node.isJsonNull()) {
+            return SettingPermission.INHERIT;
+        }
+        if (!node.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            return SettingPermission.of(node.getAsString());
+        } catch (RuntimeException invalid) {
+            return null;
+        }
     }
 }

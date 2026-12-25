@@ -669,7 +669,7 @@ public final class ClaimService {
         try {
             return Optional.of(file.read(json));
         } catch (RuntimeException e) {
-            log.error("Could not understand " + from, e);
+            log.error("Could not understand " + from + " (" + e.getClass().getSimpleName() + ")", null);
             return Optional.empty();
         }
     }

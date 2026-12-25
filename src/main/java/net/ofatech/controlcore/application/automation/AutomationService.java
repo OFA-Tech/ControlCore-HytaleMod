@@ -432,7 +432,8 @@ public final class AutomationService {
             if (result.isSuccess()) {
                 done++;
             } else {
-                failures.add(tr.error(result.error()));
+                // Not the description: it can quote the value saved in the rule.
+                failures.add(action.kind() + " failed (" + result.error().code() + ")");
             }
         }
         if (!failures.isEmpty()) {

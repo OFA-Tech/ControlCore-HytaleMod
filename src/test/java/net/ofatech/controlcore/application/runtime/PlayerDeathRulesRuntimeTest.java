@@ -181,7 +181,7 @@ class PlayerDeathRulesRuntimeTest extends RuntimeTestBase {
         assertThat(players.deathRule("Ghost").join().value()).isEqualTo(new PlayersApi.DeathRule("default", 0, 0));
         players.deathRule("Ghost").join();
 
-        assertThat(platform.log.lines.stream().filter(line -> line.contains("\"junk\"")))
+        assertThat(platform.log.lines.stream().filter(line -> line.contains("saved death rule of " + ghost)))
                 .hasSize(1);
     }
 

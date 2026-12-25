@@ -188,8 +188,8 @@ public final class KeymapRegistry {
         for (CustomKeyBind bind : customBinds.all()) {
             customAction(bind.name(), bind.keys(), bind.command(), bind.runAsServer())
                     .flatMap(this::put)
-                    .onFailure(error ->
-                            log.warn("Ignoring custom key bind '" + bind.name() + "': " + error.description()));
+                    .onFailure(error -> log.warn("Ignoring custom key bind '" + bind.name() + "' (" + error.code()
+                            + "): expected a name, a command and keys such as ctrl+r"));
         }
     }
 
@@ -322,8 +322,7 @@ public final class KeymapRegistry {
     private Optional<KeyBinds> parsed(SettingId id, String text) {
         Result<KeyBinds> binds = KeyBinds.parse(text);
         if (binds.isFailure()) {
-            log.warn("Ignoring saved keys '" + text + "' of " + id + ": "
-                    + binds.error().description());
+            log.warn("Ignoring the saved keys of " + id + ": expected keys or a game action, such as ctrl+r");
             return Optional.empty();
         }
         return Optional.of(binds.value());

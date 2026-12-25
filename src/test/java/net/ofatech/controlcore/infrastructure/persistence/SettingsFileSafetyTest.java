@@ -6,13 +6,17 @@ import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.stream.Stream;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
+import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,8 +38,7 @@ class SettingsFileSafetyTest {
 
         JsonSettingPermissionStore store = new JsonSettingPermissionStore(file, log);
 
-        assertThat(log.lines).hasSize(6).noneMatch(line -> line.contains("s3cr3t") || line.contains("90817263"));
-        assertThat(store.all()).isEmpty();
+        assertThat(log.lines).hasSize(5).noneMatch(line -> line.contains("s3cr3t") || line.contains("90817263"));
     }
 
     @Test
@@ -178,6 +181,120 @@ class SettingsFileSafetyTest {
                 .isFalse();
         assertThat(unopened.problem()).isPresent();
         assertThat(locked).isDirectory();
+    }
+
+    @Test
+    void aListWithOneTextIsReadAsThatText() throws IOException {
+        Path file = write("SettingPermissions.json", "{\"setting:controlcore:a\": {\"view\": [\"a.view\"]}}");
+
+        assertThat(new JsonSettingPermissionStore(file, log).all())
+                .containsEntry("setting:controlcore:a", SettingPermission.of("a.view", null));
+        assertThat(log.lines).isEmpty();
+    }
+
+    @Test
+    void aRuleThatCannotBeReadIsForAdminsOnlyAndStaysInTheFile() throws IOException {
+        String admins = "ofatech.controlcore.settings";
+        Path file = write("SettingPermissions.json", """
+                {"setting:controlcore:a": "s3cr3t-text",
+                 "setting:controlcore:b": {"view": {"x": "s3cr3t-object"}, "edit": "b.edit"},
+                 "setting:controlcore:c": {"edit": "two words"}}
+                """);
+        JsonSettingPermissionStore store = new JsonSettingPermissionStore(file, log);
+
+        assertThat(store.all())
+                .containsEntry("setting:controlcore:a", SettingPermission.of(admins))
+                .containsEntry("setting:controlcore:b", SettingPermission.of(admins, "b.edit"))
+                .containsEntry("setting:controlcore:c", SettingPermission.of(null, admins));
+        assertThat(log.lines)
+                .hasSize(3)
+                .allMatch(line -> line.contains("only admins"))
+                .noneMatch(line -> line.contains("s3cr3t") || line.contains("two words"));
+
+        assertThat(store.put("setting:controlcore:d", SettingPermission.of("d.view", "b.other")))
+                .isTrue();
+        assertThat(read(file)).contains("s3cr3t-text", "s3cr3t-object", "two words", "b.other");
+    }
+
+    @Test
+    void theSameHandEditIsCopiedOnlyOnce() throws IOException {
+        Path file = write("SettingValues.json", "{}");
+        JsonSettingStore store = new JsonSettingStore(file, log);
+
+        Files.writeString(file, "{\"controlcore:a\": \"by-hand\"}");
+        save(store, "2");
+        Files.writeString(file, "{\"controlcore:a\": \"by-hand\"}");
+        save(store, "3");
+
+        assertThat(copies()).hasSize(1);
+        assertThat(read(file)).contains("\"3\"");
+    }
+
+    @Test
+    void aCopyThatFailsIsSaidOnceAndTheValueIsSavedWhenCopyingWorksAgain() throws IOException {
+        Path file = write("SettingValues.json", "{}");
+        JsonSettingStore store = new JsonSettingStore(file, log);
+
+        // A folder where the file was cannot be read, so it cannot be copied.
+        Files.delete(file);
+        Files.createDirectory(file);
+        save(store, "2");
+        store.flush();
+        store.flush();
+        assertThat(log.lines).filteredOn(line -> line.startsWith("ERROR")).hasSize(1);
+        assertThat(store.get(SettingId.of("controlcore:a"))).contains("2");
+
+        Files.delete(file);
+        Files.writeString(file, "{\"controlcore:a\": \"by-hand\"}");
+        store.flush();
+        assertThat(read(file)).contains("\"2\"");
+        assertThat(copies()).hasSize(1);
+
+        Files.delete(file);
+        Files.createDirectory(file);
+        save(store, "3");
+        assertThat(log.lines).filteredOn(line -> line.startsWith("ERROR")).hasSize(2);
+        Files.delete(file);
+    }
+
+    @Test
+    void replacingASnapshotKeepsNoCopy() throws IOException {
+        JsonSnapshotStore store = new JsonSnapshotStore(directory, log);
+        Snapshot snapshot = new Snapshot(
+                "one",
+                Instant.EPOCH,
+                "",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                false);
+
+        assertThat(store.save(snapshot).isSuccess()).isTrue();
+        assertThat(store.save(snapshot.asProfile(true)).isSuccess()).isTrue();
+
+        assertThat(copies()).isEmpty();
+        assertThat(log.lines).isEmpty();
+    }
+
+    @Test
+    void namesNoVersionOfOursKnowsStayInPlayerData() throws IOException {
+        String id = "00000000-0000-0000-0000-000000000001";
+        Path file = write("players.json", "{\"" + id + "\": {\"from.the.future\": \"kept\"}}");
+        JsonPlayerDataStore store = new JsonPlayerDataStore(file, log);
+
+        store.put(PlayerId.of(UUID.fromString(id)), "a", "1");
+        store.flush();
+
+        assertThat(read(file)).contains("from.the.future", "kept");
     }
 
     private static void unblock(Path inner) throws IOException {

@@ -355,7 +355,7 @@ public final class HytaleWorlds implements Worlds {
                         tpsApplied.remove(world.getName());
                     }
                 } catch (NumberFormatException e) {
-                    log.warn("Ignored the saved TPS \"" + text + "\" of world " + world.getName());
+                    log.warn("Ignored the saved TPS of world " + world.getName() + ": it is not a whole number");
                 }
             });
         }

@@ -82,7 +82,7 @@ public final class PlayerDeathRules {
         Optional<String> stored = data.get(id, RULE);
         Optional<DeathRule> rule = stored.flatMap(DeathRule::parse);
         if (stored.isPresent() && rule.isEmpty() && warned.add(id)) {
-            log.warn("Ignored the saved death rule \"" + stored.get() + "\" of " + id + "; using the default");
+            log.warn("Ignored the saved death rule of " + id + ": it is not a death rule; using the default");
         }
         return rule.orElse(DeathRule.DEFAULT);
     }

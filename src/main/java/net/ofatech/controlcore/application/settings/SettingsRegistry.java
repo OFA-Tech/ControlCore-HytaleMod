@@ -269,7 +269,7 @@ public final class SettingsRegistry implements SettingsEditor {
         Result<T> parsed = definition.type().parse(stored.get());
         if (parsed.isFailure()) {
             if (reportedInvalid.add(reportKey(definition.id(), player))) {
-                log.warn("Stored value '" + stored.get() + "' of " + definition.id()
+                log.warn("Stored value of " + definition.id()
                         + player.map(id -> " for player " + id).orElse("") + " is not a valid "
                         + definition.type().describe() + "; using the default " + definition.formattedDefault());
             }

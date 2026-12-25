@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -41,6 +42,7 @@ final class JsonFile {
     private volatile Path keptAs;
     // What we last read or wrote, to notice an edit by hand.
     private byte[] known;
+    private boolean copyFailed;
 
     JsonFile(Path file, Log log, String contents) {
         this.file = file;
@@ -119,14 +121,19 @@ final class JsonFile {
 
     /** Writes what was read back as it was: a null stays in the file. */
     boolean writeAsRead(Map<String, JsonElement> entries) {
-        return write(AS_READ, entries, AS_READ_TYPE);
+        return write(AS_READ, entries, AS_READ_TYPE, true);
     }
 
     boolean write(Object value, Type type) {
-        return write(GSON, value, type);
+        return write(GSON, value, type, true);
     }
 
-    private synchronized boolean write(Gson gson, Object value, Type type) {
+    /** For a file an admin's own action replaces whole: there is no hand edit to keep. */
+    boolean replace(Object value, Type type) {
+        return write(GSON, value, type, false);
+    }
+
+    private synchronized boolean write(Gson gson, Object value, Type type, boolean keep) {
         if (readOnly) {
             if (!toldReadOnly) {
                 toldReadOnly = true;
@@ -136,11 +143,12 @@ final class JsonFile {
         }
         try {
             String json = escapeLoneSurrogates(gson.toJson(value, type));
-            if (!keepHandEdit()) {
+            if (keep && !keepHandEdit()) {
                 return false;
             }
             SafeFile.write(file, writer -> writer.write(json));
             known = json.getBytes(StandardCharsets.UTF_8);
+            copyFailed = false;
             return true;
         } catch (IOException | JsonIOException e) {
             log.error("Could not save " + contents + " to " + file, e);
@@ -158,7 +166,15 @@ final class JsonFile {
             if (Arrays.equals(now, known)) {
                 return true;
             }
-            String base = file.getFileName() + ".edited-" + System.currentTimeMillis();
+            String prefix = file.getFileName() + ".edited-";
+            Optional<Path> same = copyOf(now, prefix);
+            if (same.isPresent()) {
+                known = now;
+                log.warn(file.getFileName() + " was changed while the server ran; that version is already kept as "
+                        + same.get().getFileName() + " and the file is saved over");
+                return true;
+            }
+            String base = prefix + System.currentTimeMillis();
             Path copy = file.resolveSibling(base);
             for (int n = 1; Files.exists(copy); n++) {
                 copy = file.resolveSibling(base + "-" + n);
@@ -169,12 +185,28 @@ final class JsonFile {
                     + copy.getFileName() + " and the file is saved over");
             return true;
         } catch (IOException e) {
-            log.error(
-                    file.getFileName()
-                            + " was changed while the server ran and could not be copied, so it was not saved",
-                    e);
+            if (!copyFailed) {
+                copyFailed = true;
+                log.error(
+                        file.getFileName()
+                                + " was changed while the server ran and could not be copied, so it is not saved until"
+                                + " it can be",
+                        e);
+            }
             return false;
         }
+    }
+
+    private Optional<Path> copyOf(byte[] content, String prefix) throws IOException {
+        try (Stream<Path> files = Files.list(file.toAbsolutePath().getParent())) {
+            for (Path other : files.filter(path -> path.getFileName().toString().startsWith(prefix))
+                    .toList()) {
+                if (Files.size(other) == content.length && Arrays.equals(Files.readAllBytes(other), content)) {
+                    return Optional.of(other);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     // A half character can come from an escape in a hand-edited file, and no encoder will write it.

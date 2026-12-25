@@ -432,6 +432,8 @@ public final class SnapshotService {
         }
         Plan allowed = forViewer(plan, who);
         List<String> failures = new ArrayList<>();
+        // The log gets codes only: a description can quote a value saved in the snapshot.
+        List<String> logged = new ArrayList<>();
         int applied = ChangeContext.restoringSnapshot(actor, () -> {
             int done = 0;
             for (Change change : allowed.changes()) {
@@ -445,6 +447,7 @@ public final class SnapshotService {
                     done++;
                 } else {
                     failures.add(change.what() + ": " + tr.error(result.error()));
+                    logged.add(change.what() + " failed (" + result.error().code() + ")");
                 }
             }
             return done;
@@ -452,7 +455,7 @@ public final class SnapshotService {
         playerData.flush();
         log.info(actor.name() + " restored snapshot " + plan.snapshot().name() + ": " + applied + " change(s), "
                 + failures.size() + " failed");
-        failures.forEach(failure -> log.warn("Snapshot " + plan.snapshot().name() + ": " + failure));
+        logged.forEach(failure -> log.warn("Snapshot " + plan.snapshot().name() + ": " + failure));
         String text = tr.t(
                 "controlcore.snapshots.restored",
                 "name",
