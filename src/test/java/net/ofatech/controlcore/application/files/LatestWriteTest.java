@@ -203,6 +203,22 @@ class LatestWriteTest {
     }
 
     @Test
+    void aFailedWriteIsNotTriedAgainWithinAMinute() {
+        LatestWrite<String> file = file();
+        broken = new IllegalStateException("disk");
+        file.later("x");
+        broken = null;
+
+        clock.now = clock.now.plusSeconds(59);
+        file.retry();
+        assertThat(disk).isEmpty();
+
+        clock.now = clock.now.plusSeconds(2);
+        file.retry();
+        assertThat(disk).containsExactly("x");
+    }
+
+    @Test
     void aRetryDoesNotWriteOnTheCallersThreadNorTwiceAtOnce() {
         LatestWrite<String> file = file();
         broken = new IllegalStateException("disk");
