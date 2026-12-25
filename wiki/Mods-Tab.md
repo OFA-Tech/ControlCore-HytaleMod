@@ -44,7 +44,7 @@ Search by name, id, author or description. The filter has:
   off X also turns off A, B. Turn them all off?") with **Turn all off** and **Cancel**. Turning a mod on offers to
   turn on the mods it requires. Snapshots, profiles and rollbacks follow the same rule.
 - **Config files**: opens a page with the mod's JSON files from its data folder, read-only, with **< Back**.
-- **Mods hidden from players** (`controlcore:mods-hidden`, in Mod Settings): mods players don't see in the tab.
+- **Mods hidden from players** (`controlcore:mods-hidden`, in Mod Settings): mods players don't see in the tab, nor in History. Their names still show in a few other places, such as the Mod Hub.
 
 ```
 /cc-set controlcore:mods-hidden SecretMod, AdminTools
