@@ -27,12 +27,6 @@ does not search for both words.
 | `/cc-favourites` | any player | list the settings you keep on Home |
 | `/cc-favourite-add <setting>` | any player | keep a setting on Home, e.g. `/cc-favourite-add controlcore:language` |
 | `/cc-favourite-remove <setting>` | any player | take one off Home |
-| `/cc-materials [--search=<text>]` | any player | list the materials, or those with this in their name or id or as their symbol, e.g. `--search=iron` |
-| `/cc-material <id>` | any player | a material's values with their sources, its items and its liquids, e.g. `/cc-material controlcore:iron` |
-| `/cc-material-set <id> <value> <number>` | admins | set a value for this server, e.g. `/cc-material-set controlcore:iron controlcore:density 7.9` |
-| `/cc-material-reset <id> <value>` | admins | take this server's own value back |
-| `/cc-material-item <id> <form> <item>` | admins | choose the item machines make, e.g. `/cc-material-item controlcore:iron bar Ingredient_Bar_Iron` |
-| `/cc-material-item-reset <id> <form>` | admins | let machines make the default item again |
 | `/prefs` | any player | open your preferences, key binds, HUD and the Mods tab (works even when the admin panel is off) |
 | `/cc-config <mod>` | any player | open the panel on one mod's settings; `<mod>` is its id (`Group:Name`), name or setting prefix, e.g. `controlcore` |
 

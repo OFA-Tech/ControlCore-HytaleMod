@@ -60,12 +60,6 @@ class HubMenuTest {
                         assertThat(headings(List.of(HubMenu.entry(tab, 0)))).containsExactly("Server"));
     }
 
-    @Test
-    void materialsIsInTheModsGroupBecauseEveryoneHasIt() {
-        assertThat(headings(List.of(HubMenu.entry(ControlPanelTab.MATERIALS, 0))))
-                .containsExactly("Mods");
-    }
-
     private static List<String> headings(List<MenuEntry> menu) {
         return IntStream.range(0, menu.size())
                 .mapToObj(index ->
@@ -97,7 +91,6 @@ class HubMenuTest {
                         "Home",
                         "Players",
                         "Mod Hub",
-                        "Materials",
                         "Land",
                         "People");
     }

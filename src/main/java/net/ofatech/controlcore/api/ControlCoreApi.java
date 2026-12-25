@@ -259,14 +259,6 @@ public interface ControlCoreApi {
     ThemesApi themes();
 
     /**
-     * The materials all mods share, such as water and bronze, and what is known about them.
-     *
-     * @return the materials API
-     * @since API 2.9.0
-     */
-    MaterialsApi materials();
-
-    /**
      * Land claims: who may build and use blocks where.
      *
      * @return the claims API

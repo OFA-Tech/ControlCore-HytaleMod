@@ -42,7 +42,6 @@ sub.close();   // stop listening, for example in your shutdown()
 | `ShortcutsChanged` | the command buttons on Home changed (API 2.8.0) | `shortcuts()` |
 | `FavouritesChanged` | a player's favourite settings changed (API 2.8.0) | `player()` |
 | `ClaimChanged` | a land claim was made, changed or deleted (API 2.10.0) | `claimId()` |
-| `MaterialChanged` | a material was added or taken out, or one of its values changed (API 2.9.0) | `materialId()` |
 | `ThemeChosen` | a player chose a look (API 2.8.0) | `player()`, `id()` |
 
 Values in events are text, as shown in `/cc-get`. Listeners run on the thread that caused the change: hop to the

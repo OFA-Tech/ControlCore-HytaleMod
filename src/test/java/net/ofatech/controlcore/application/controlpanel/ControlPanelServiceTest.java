@@ -277,17 +277,6 @@ class ControlPanelServiceTest {
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 log);
-        var materials = new net.ofatech.controlcore.application.materials.MaterialService(
-                new net.ofatech.controlcore.application.clashes.ClashesService(
-                        new net.ofatech.controlcore.application.settings.ModNames(), policy, texts, log),
-                saves,
-                new net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile(
-                        java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json")),
-                new net.ofatech.controlcore.fakes.FakeGameItems(),
-                policy,
-                changes,
-                new net.ofatech.controlcore.application.event.DomainEventBus(log),
-                log);
         var claims = new net.ofatech.controlcore.application.claims.ClaimService(
                 new net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile(
                         java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json")),
@@ -336,7 +325,6 @@ class ControlPanelServiceTest {
                 announcements,
                 backups,
                 shortcuts,
-                materials,
                 claims,
                 frequencies);
         var snapshots = new SnapshotService(
@@ -499,7 +487,6 @@ class ControlPanelServiceTest {
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
                                 clashes, modNames, log, guard, directory),
-                        null,
                         null,
                         null,
                         null,

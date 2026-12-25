@@ -17,7 +17,6 @@ public enum ControlPanelTab {
     HOME("Home"),
     PLAYERS("Players"),
     MOD_HUB("Mod Hub"),
-    MATERIALS("Materials"),
     LAND("Land"),
     PEOPLE("People");
 

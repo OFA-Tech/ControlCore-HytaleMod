@@ -75,7 +75,6 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                 (ProfileFactsService) ControlCoreApi.get().hub().profile(),
                 null,
                 null,
-                null,
                 builtIn::contains,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

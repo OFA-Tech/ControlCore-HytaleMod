@@ -131,7 +131,6 @@ public final class FakePlatform implements Platform {
     public final FakeModCatalog modCatalog = new FakeModCatalog();
     public final java.nio.file.Path shortcutFile =
             java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json");
-    public final FakeGameItems gameItems = new FakeGameItems();
     /** Names of save files another program holds open. */
     public final Set<String> lockedFiles = ConcurrentHashMap.newKeySet();
 
@@ -139,8 +138,6 @@ public final class FakePlatform implements Platform {
             java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json");
     public java.nio.file.Path frequencyFile =
             java.nio.file.Path.of("build", "tmp", "frequencies", java.util.UUID.randomUUID() + ".json");
-    public java.nio.file.Path materialFile =
-            java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json");
     public final Map<PlayerId, Set<HudPart>> hiddenHud = new ConcurrentHashMap<>();
     /** Any one of these opens the Players page, so a test of somebody with no rights at all must deny them too. */
     public static final List<String> PLAYER_ACTION_NODES = List.of(
@@ -225,15 +222,11 @@ public final class FakePlatform implements Platform {
                 net.ofatech.controlcore.domain.ports.config.ShortcutFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonShortcutFile(shortcutFile));
         binder.bind(
-                net.ofatech.controlcore.domain.ports.config.MaterialFile.class,
-                new net.ofatech.controlcore.infrastructure.persistence.GsonMaterialFile(materialFile));
-        binder.bind(
                 net.ofatech.controlcore.domain.ports.config.ClaimFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile(claimFile));
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.FrequencyFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(frequencyFile));
-        binder.bind(net.ofatech.controlcore.domain.ports.game.GameItems.class, gameItems);
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(Scheduler.class, scheduler);

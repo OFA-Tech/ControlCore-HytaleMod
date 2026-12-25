@@ -15,7 +15,6 @@ types, so the API survives Hytale updates.
 | `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
 | `ClaimsApi` (2.10.0) | land claims: `at(world, x, z)`, `mayBuild(player, world, x, z)`, `mayUse(..)`, `create(owner, name, chunk)`, `trust(..)`, `actingFor(player)`. `at` tells any mod the name and owner of the claim at a spot, so a mod can map claims spot by spot. A claim name with a line break or a hidden character is refused, and `trust` refuses a new player once the claim has as many as the server allows |
 | `FrequenciesApi` (2.10.0) | frequencies that teleporters, signals and storage share: `create(owner, name, isPublic)`, `mayUse(player, id)`, `find(id)`, `actingFor(player)`. A private one is for its owner and admins: without `actingFor`, never show its name or owner to another player. Save the `id` in a block, not the name. An empty `find` can be temporary (the file may be locked), so never erase a saved id; a locked file is read again after 10 seconds and `FrequencyChanged` is then sent for each frequency |
-| `MaterialsApi` (2.9.0) | the materials all mods share: `find(id)`, `value(id, kind)`, `add(modId, priority, material)`, `changeValue(..)`, `setValue(..)`, `addItem(..)`, `preferredItem(id, form)` |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
 | `Setting<T>` | handle returned by `register`: `get()`, `get(player)`, `set(..)`, `reset(..)`, `onChange(listener)` |
@@ -122,12 +121,6 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-favourites` | any player | list the settings you keep on Home |
 | `/cc-favourite-add <setting>` | any player | keep a setting on Home, e.g. `/cc-favourite-add controlcore:language` |
 | `/cc-favourite-remove <setting>` | any player | take one off Home |
-| `/cc-materials [--search=<text>]` | any player | list the materials, or those with this in their name or id or as their symbol, e.g. `--search=iron` |
-| `/cc-material <id>` | any player | a material's values with their sources, its items and its liquids, e.g. `/cc-material controlcore:iron` |
-| `/cc-material-set <id> <value> <number>` | admins | set a value for this server, e.g. `/cc-material-set controlcore:iron controlcore:density 7.9` |
-| `/cc-material-reset <id> <value>` | admins | take this server's own value back |
-| `/cc-material-item <id> <form> <item>` | admins | choose the item machines make, e.g. `/cc-material-item controlcore:iron bar Ingredient_Bar_Iron` |
-| `/cc-material-item-reset <id> <form>` | admins | let machines make the default item again |
 | `/prefs` | any player | open the panel on your preferences (works even when the admin panel is disabled) |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player (unless a rule limits it) | change one of your preferences |
@@ -375,75 +368,6 @@ next mod in line takes over. Look entries up when you need them instead of keepi
 
 Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
 `actingFor(playerId)` for one player's rights.
-
-## Materials (API 2.9.0)
-
-```java
-MaterialsApi materials = api.materials();
-materials.add("mymod", 0, Material.mixture("mymod:diesel", Text.of("Diesel"), List.of())
-        .withValue("controlcore:density", MaterialValue.of(density, "where the number comes from")));
-
-Optional<MaterialValue> density = materials.value("controlcore:water", "controlcore:density");
-```
-
-Ids are `modId:name` in lower case. ControlCore adds the 118 elements by their American English name, such as
-`controlcore:iron`, `controlcore:aluminum` and `controlcore:sulfur`. It also adds `controlcore:water`, `controlcore:lava`,
-`controlcore:bronze`, `controlcore:adamantite`, `controlcore:mithril`, `controlcore:onyxium` and `controlcore:prisma`;
-**none of these seven has a value yet.** Being on the list puts nothing in the world.
-
-The numbers of the elements come from Los Alamos National Laboratory and are not rounded. Every element has an atomic weight
-and a density; 110 have a melting point and 106 a boiling point. A value can be a range (`low()` and `high()`), and
-`basis()` says when it is only predicted. The densities of nine gases are given there 1,000 times too high; ControlCore
-corrects them, and `original()` has what the source wrote.
-
-**If your mod shows or copies these values, keep their source (`source()`) beside them and ship the laboratory's notice from
-`NOTICE`.** Do not advertise with the laboratory's name: leave it out of your mod's description, pictures and posts.
-
-The kinds of value are `controlcore:atomic-weight` (u), `controlcore:density` (g/cm³), `controlcore:melting-point` (K) and
-`controlcore:boiling-point` (K). Add your own with `addKind(modId, priority, new ValueKind(id, name, unit))`.
-
-An unknown value is an empty `Optional`, never 0, so decide what your mod does then. The first of these that has the value
-counts:
-
-1. what an admin set on this server (`setValue`, `resetValue`), kept in `materials.json` even while the material's mod is
-   missing;
-2. what a mod changed with `changeValue`;
-3. the material's own entry.
-
-Two mods with the same material, kind or changed value follow [the rule for tables](#tables-other-mods-add-to-api-270).
-Closing what `add`, `addKind` or `changeValue` returned undoes it.
-
-Everyone may look. When a player asks for a change, use `setValue` or `resetValue` through `actingFor(playerId)`: only admins
-get through (`Materials.Forbidden`), and History names them. **`add`, `addKind` and `changeValue` are your mod's own entries:
-`actingFor` does not limit them, so never call them because a player asked.** Without `actingFor` your mod acts with full rights. `MaterialChanged` says which
-material to read again.
-
-Players see all of this on the page `controlcore:materials` and with `/cc-materials`. Everyone may open the page, but only
-admins have it in the menu, so link to it from your own page with `HubReply.none().opening("controlcore:materials")`.
-
-### Items and liquids
-
-```java
-materials.addItem("mymod", 0, "MyMod_Iron_Dust", "controlcore:iron", "dust");
-materials.addLiquid("mymod", 0, "MyMod_Diesel_Source", "mymod:diesel");
-
-Optional<MaterialForm> what = materials.ofItem("Ingredient_Bar_Iron"); // controlcore:iron, bar
-Optional<String> make = materials.preferredItem("controlcore:iron", "bar");
-```
-
-A machine asks for a material in a form instead of one item, so any mod's iron bar fits. ControlCore links Hytale's 11 bars
-(`bar`), its 10 plain ores (`ore`) and every kind of its water and lava. Ore inside a rock, such as `Ore_Iron_Stone`, is not
-linked. Other forms are yours to name: letters, digits, `-` and `_`. Item ids come back as you wrote them.
-
-`preferredItem` is the item a machine should make: the one an admin chose (`setPreferredItem`, `resetPreferredItem`), or else
-Hytale's own, or else the one of the first mod by id. A chosen item that is missing is remembered and skipped. Two mods that
-link one item to different materials follow the rule for tables, and Health > Clashes shows it. `addItem` and `addLiquid` are
-your mod's own entries, like `add`: never call them because a player asked.
-
-Call `addItem` in `setup()`. When the server has started, ControlCore gives every linked item a tag, so a recipe at Hytale's own
-workbenches can ask for a material with `"ItemTag": "Material=controlcore:iron/bar"`. **This was read in Hytale's code and not
-tried in the game yet.** A link made or closed later counts for machines at once, but not for recipes: a new link's item gets no tag, and a closed link's item keeps its tag, until the next start or until Hytale loads that item's file again.
-Hytale's `getKeysForTag` does not know the tag; use `items(materialId, form)` instead.
 
 ## Links between mods and services (API 2.7.0)
 

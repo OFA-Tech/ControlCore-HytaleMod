@@ -11,7 +11,6 @@ import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.LinksApi;
-import net.ofatech.controlcore.api.MaterialsApi;
 import net.ofatech.controlcore.api.MessagesApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
@@ -43,7 +42,6 @@ public record ServerApis(
         LinksApi links,
         HubApi hub,
         ThemesApi themes,
-        MaterialsApi materials,
         ClaimsApi claims,
         BlockChangesApi blockChanges,
         TeleportRequestsApi teleportRequests,

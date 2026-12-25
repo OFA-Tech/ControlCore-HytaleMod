@@ -72,16 +72,6 @@ ControlCore's pages they are behind **From other mods** at the bottom, which onl
 one off, search "Additions to hub pages" in Mod Settings. `/cc-hub-pages` lists all pages and additions, and
 `/cc-hub-page` hides, pins or moves a page.
 
-### Materials
-
-The elements, metals and liquids that all mods share, with their weight, density, melting and boiling point, where each
-number comes from, and which items are made of them. "unknown" means that nobody gave a value. Search by name, symbol or id;
-the page shows 30 at a time.
-
-Admins can change a value for this server and choose which mod's item machines make. **Back to default** undoes a value, and
-every change is in History. Everybody has the page in the menu, under Mods. Other players see the list, the search, the
-sort and each material, without the controls, as the commands show them: [Commands](Commands).
-
 ### Server Configs
 
 Every key of the server's `config.json`, read from Hytale's own config definition, so keys added by future Hytale
