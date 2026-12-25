@@ -516,6 +516,9 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         List<String> ran = noting();
         save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
         save(form("Cron", "cron", "* * * * *", "none", "", "mod-action", "arena:note", "none", "", ""));
+        // The settings check after the start also runs apart.
+        platform.scheduler.runAll();
+        ran.clear();
         platform.scheduler.holdApart = true;
 
         tickAfterTenMinutes();
@@ -615,6 +618,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     void aWorkerThatCannotBeStartedIsTriedAgainAtTheNextTick() {
         List<String> ran = noting();
         save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        // The settings check after the start also runs apart.
+        platform.scheduler.runAll();
         InternalError refused = new InternalError("no thread");
         platform.scheduler.apartThrows = refused;
 

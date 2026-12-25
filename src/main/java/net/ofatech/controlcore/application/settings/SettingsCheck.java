@@ -9,11 +9,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModuleContext;
 import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -37,6 +40,8 @@ public final class SettingsCheck implements FeatureModule {
     private static final String OWN = "controlcore";
     private static final Set<String> SIDES = Set.of("view", "edit");
     private static final int MOST_LINES = 30;
+    private static final int MOST_KEPT = 100;
+    private static final String TOO_LARGE = "too-large";
     private static final String NOT_LOADED = "not-loaded";
     private static final String BROKEN = "broken";
 
@@ -65,6 +70,12 @@ public final class SettingsCheck implements FeatureModule {
         }
     }
 
+    /** @param total how many there are; only the first of them are in {@code issues} */
+    public record Found(List<Issue> issues, int total) {}
+
+    private final AtomicLong started = new AtomicLong();
+    private long shown;
+    private CompletableFuture<Found> running;
     private final SettingsFiles files;
     private final SettingsRegistry settings;
     private final ModCatalog mods;
@@ -73,7 +84,7 @@ public final class SettingsCheck implements FeatureModule {
     private final OwnFiles ownFiles;
     private Scheduler.ScheduledTask pending;
     // Null until the first check; the Health page shows it without reading a file.
-    private volatile List<Issue> last;
+    private volatile Found last;
 
     public SettingsCheck(
             SettingsFiles files,
@@ -96,10 +107,12 @@ public final class SettingsCheck implements FeatureModule {
     @Override
     public void start(ModuleContext context) {
         pending = scheduler.runLater(AFTER_START, () -> {
-            int found = check().size();
-            if (found > 0) {
-                log.warn("Problems in ControlCore's settings files: " + found + ". /cc-settings-check lists them.");
-            }
+            checkLater().thenAccept(found -> {
+                if (found.total() > 0) {
+                    log.warn("Problems in ControlCore's settings files: " + found.total()
+                            + ". /cc-settings-check lists them.");
+                }
+            });
         });
     }
 
@@ -111,35 +124,68 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     /** Reads files, so not for a world thread. */
-    public List<Issue> check() {
+    public Found check() {
+        long number = started.incrementAndGet();
         List<Issue> issues = new ArrayList<>();
-        checkSettings(issues);
-        checkValues(issues);
-        checkPermissions(issues);
-        last = List.copyOf(issues);
-        return last;
+        isolated(SettingsFiles.File.SETTINGS, this::checkSettings, issues);
+        isolated(SettingsFiles.File.VALUES, this::checkValues, issues);
+        isolated(SettingsFiles.File.PERMISSIONS, this::checkPermissions, issues);
+        Found found = new Found(List.copyOf(issues.subList(0, Math.min(MOST_KEPT, issues.size()))), issues.size());
+        synchronized (this) {
+            // One that started earlier and ends later knows less.
+            if (number > shown) {
+                shown = number;
+                last = found;
+            }
+        }
+        return found;
     }
 
-    public CompletableFuture<List<Issue>> checkLater() {
-        return CompletableFuture.supplyAsync(this::check, scheduler::runApart);
+    /** Asked again while one is running, the answer is that one's. */
+    public synchronized CompletableFuture<Found> checkLater() {
+        if (running == null || running.isDone()) {
+            running = CompletableFuture.supplyAsync(this::check, scheduler::runApart);
+        }
+        return running;
+    }
+
+    private void isolated(SettingsFiles.File file, Consumer<List<Issue>> check, List<Issue> issues) {
+        List<Issue> own = new ArrayList<>();
+        try {
+            check.accept(own);
+        } catch (Throwable e) {
+            Failures.throwIfFatal(e);
+            log.error("Could not check " + file.fileName(), Failures.withoutText(e));
+            own.add(wholeFile(file, BROKEN));
+        }
+        issues.addAll(own);
+    }
+
+    /** The entries of a file, after saying so if there are none to be had. */
+    private List<SettingsFiles.Entry> read(SettingsFiles.File file, List<Issue> issues) {
+        SettingsFiles.Content content = files.entries(file);
+        if (content.state() != SettingsFiles.State.READ) {
+            issues.add(wholeFile(file, content.state() == SettingsFiles.State.BROKEN ? BROKEN : TOO_LARGE));
+        }
+        return content.entries();
     }
 
     public DiagnosticsView.Section section(Translator tr) {
-        List<Issue> found = last;
+        Found found = last;
         String state = found == null
                 ? tr.t("controlcore.settings_check.not_yet")
-                : found.isEmpty()
+                : found.total() == 0
                         ? tr.t("controlcore.settings_check.none")
-                        : tr.t("controlcore.settings_check.found", "count", Integer.toString(found.size()));
+                        : tr.t("controlcore.settings_check.found", "count", Integer.toString(found.total()));
         List<DiagnosticsView.Line> lines = new ArrayList<>();
         lines.add(new DiagnosticsView.Line(
                 tr.t("controlcore.settings_check.last"),
                 state,
-                found != null && !found.isEmpty(),
+                found != null && found.total() > 0,
                 "",
                 AGAIN,
                 tr.t("controlcore.settings_check.again")));
-        if (found != null && !found.isEmpty()) {
+        if (found != null && found.total() > 0) {
             // A line per sentence: the page cuts long values.
             describe(found, tr, false).forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
         }
@@ -147,13 +193,13 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     /** At most {@value #MOST_LINES} findings, then how many more, and how to edit the files. */
-    public List<String> describe(List<Issue> issues, Translator tr) {
-        return describe(issues, tr, true);
+    public List<String> describe(Found found, Translator tr) {
+        return describe(found, tr, true);
     }
 
-    private List<String> describe(List<Issue> issues, Translator tr, boolean joined) {
+    private List<String> describe(Found found, Translator tr, boolean joined) {
         List<String> lines = new ArrayList<>();
-        issues.stream().limit(MOST_LINES).forEach(issue -> {
+        found.issues().stream().limit(MOST_LINES).forEach(issue -> {
             List<String> sentences = sentences(issue, tr);
             if (joined) {
                 lines.add(String.join(" ", sentences));
@@ -161,8 +207,8 @@ public final class SettingsCheck implements FeatureModule {
                 lines.addAll(sentences);
             }
         });
-        if (issues.size() > MOST_LINES) {
-            lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(issues.size() - MOST_LINES)));
+        if (found.total() > MOST_LINES) {
+            lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(found.total() - MOST_LINES)));
         }
         lines.add(tr.t("controlcore.settings_check.stopped"));
         return lines;
@@ -177,7 +223,13 @@ public final class SettingsCheck implements FeatureModule {
                     ? List.of(
                             tr.t("controlcore.settings_check.not_loaded", "file", file),
                             tr.t("controlcore.settings_check.see_saves"))
-                    : List.of(tr.t("controlcore.settings_check.broken", "file", file));
+                    : List.of(tr.t(
+                            "controlcore.settings_check."
+                                    + (issue.expected().equals(TOO_LARGE)
+                                            ? "too_large"
+                                            : rule ? "broken" : "unchecked"),
+                            "file",
+                            file));
         }
         if (!issue.unknownKey()) {
             return List.of(
@@ -221,13 +273,14 @@ public final class SettingsCheck implements FeatureModule {
     private void checkPermissions(List<Issue> issues) {
         String permissions = SettingsFiles.File.PERMISSIONS.fileName();
         // Moved aside or left closed at start: the rules in it are not in use.
+        List<SettingsFiles.Entry> entries;
         if (ownFiles.problems().stream()
                 .anyMatch(problem -> problem.file().getFileName().toString().equals(permissions))) {
-            issues.add(wholeFile(NOT_LOADED));
-        } else if (files.unreadable(SettingsFiles.File.PERMISSIONS)) {
-            issues.add(wholeFile(BROKEN));
+            issues.add(wholeFile(SettingsFiles.File.PERMISSIONS, NOT_LOADED));
+            entries = files.entries(SettingsFiles.File.PERMISSIONS).entries();
+        } else {
+            entries = read(SettingsFiles.File.PERMISSIONS, issues);
         }
-        List<SettingsFiles.Entry> entries = files.entries(SettingsFiles.File.PERMISSIONS);
         Set<String> present =
                 entries.stream().map(entry -> normalized(entry.key())).collect(Collectors.toSet());
         Set<String> namespaces = settings.definitions().stream()
@@ -344,8 +397,8 @@ public final class SettingsCheck implements FeatureModule {
         return new Issue(SettingsFiles.File.PERMISSIONS, entry.line(), key, namespace, suggestion, "");
     }
 
-    private static Issue wholeFile(String what) {
-        return new Issue(SettingsFiles.File.PERMISSIONS, 0, "", OWN, Optional.empty(), what);
+    private static Issue wholeFile(SettingsFiles.File file, String what) {
+        return new Issue(file, 0, "", OWN, Optional.empty(), what);
     }
 
     private static Issue wrongRule(SettingsFiles.Entry entry, String key) {
@@ -358,7 +411,7 @@ public final class SettingsCheck implements FeatureModule {
 
     private void checkSettings(List<Issue> issues) {
         Map<String, SettingType<?>> known = files.settingsKeys();
-        List<SettingsFiles.Entry> entries = files.entries(SettingsFiles.File.SETTINGS);
+        List<SettingsFiles.Entry> entries = read(SettingsFiles.File.SETTINGS, issues);
         Set<String> present = entries.stream().map(SettingsFiles.Entry::key).collect(Collectors.toSet());
         for (SettingsFiles.Entry entry : entries) {
             SettingType<?> type = known.get(entry.key());
@@ -383,7 +436,7 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     private void checkValues(List<Issue> issues) {
-        List<SettingsFiles.Entry> entries = files.entries(SettingsFiles.File.VALUES);
+        List<SettingsFiles.Entry> entries = read(SettingsFiles.File.VALUES, issues);
         Set<SettingId> present = entries.stream()
                 .map(entry -> SettingId.parse(entry.key()))
                 .filter(parsed -> parsed.isSuccess())
@@ -453,6 +506,10 @@ public final class SettingsCheck implements FeatureModule {
         int bestAt = most + 1;
         boolean tied = false;
         for (String candidate : candidates) {
+            // Before the table is made: a key can be a megabyte long.
+            if (Math.abs(candidate.length() - typed.length()) > most) {
+                continue;
+            }
             int distance = distance(typed.toLowerCase(Locale.ROOT), candidate.toLowerCase(Locale.ROOT));
             if (distance < bestAt) {
                 best = candidate;

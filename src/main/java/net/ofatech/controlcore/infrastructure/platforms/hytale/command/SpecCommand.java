@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -63,12 +64,21 @@ final class SpecCommand extends AbstractCommand {
             context.sendMessage(Messages.error("Something went wrong while running this command."));
             return DONE;
         }
-        result.get()
-                .onSuccess(reply -> reply.text()
-                        .ifPresent(text ->
-                                context.sendMessage(Messages.text(player.isPresent() ? text : forConsole(text)))))
-                .onFailure(error -> context.sendMessage(Messages.error(error)));
-        return DONE;
+        Consumer<String> send =
+                text -> context.sendMessage(Messages.text(player.isPresent() ? text : forConsole(text)));
+        Reply reply = result.get()
+                .onFailure(error -> context.sendMessage(Messages.error(error)))
+                .fold(done -> done, error -> Reply.none());
+        reply.text().ifPresent(send);
+        return reply.later()
+                .map(later -> later.thenAccept(send)
+                        .exceptionally(failure -> {
+                            log.error("Command /" + spec.name() + " failed", Failures.withoutText(failure));
+                            context.sendMessage(Messages.error("Something went wrong while running this command."));
+                            return null;
+                        })
+                        .toCompletableFuture())
+                .orElse(DONE);
     }
 
     static Optional<Result<Reply>> guarded(String name, Log log, Supplier<Result<Reply>> work) {

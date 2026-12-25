@@ -38,11 +38,17 @@ public interface SettingsFiles {
             boolean absent,
             Optional<Map<String, Optional<String>>> fields) {}
 
-    /** Nothing for a file that is absent or cannot be read: the damaged-save report covers that. */
-    List<Entry> entries(File file);
+    enum State {
+        /** Read, or not there. */
+        READ,
+        /** There, but not the object it should hold, so nothing in it was checked. */
+        BROKEN,
+        TOO_LARGE
+    }
 
-    /** Whether the file is there but cannot be read as the object it should hold. */
-    boolean unreadable(File file);
+    record Content(State state, List<Entry> entries) {}
+
+    Content entries(File file);
 
     /** The keys {@code Settings.json} may hold. */
     Map<String, SettingType<?>> settingsKeys();

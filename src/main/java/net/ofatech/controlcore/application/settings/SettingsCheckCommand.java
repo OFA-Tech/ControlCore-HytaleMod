@@ -1,7 +1,6 @@
 package net.ofatech.controlcore.application.settings;
 
 import com.google.auto.service.AutoService;
-import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.application.component.ModCommand;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
@@ -46,10 +45,9 @@ public final class SettingsCheckCommand implements ModCommand {
                             "controlcore.errors.settings.check_forbidden",
                             "Only admins can check the settings files.")));
         }
-        List<SettingsCheck.Issue> issues = check.check();
-        if (issues.isEmpty()) {
-            return Result.success(Reply.of(tr.t("controlcore.settings_check.none")));
-        }
-        return Result.success(Reply.of(String.join("\n", check.describe(issues, tr))));
+        return Result.success(Reply.later(check.checkLater()
+                .thenApply(found -> found.total() == 0
+                        ? tr.t("controlcore.settings_check.none")
+                        : String.join("\n", check.describe(found, tr)))));
     }
 }

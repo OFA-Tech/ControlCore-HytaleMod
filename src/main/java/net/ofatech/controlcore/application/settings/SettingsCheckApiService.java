@@ -46,7 +46,7 @@ public final class SettingsCheckApiService implements SettingsCheckApi {
                             "Only admins can check the settings files."))));
         }
         return check.checkLater()
-                .thenApply(issues -> Result.success(issues.stream()
+                .thenApply(found -> Result.success(found.issues().stream()
                         .map(issue -> new SettingsIssue(
                                 issue.file().fileName(),
                                 issue.line(),

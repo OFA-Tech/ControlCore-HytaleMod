@@ -70,6 +70,8 @@ public final class FakePlatform implements Platform {
     public final FakeSettings settings = new FakeSettings();
     public java.nio.file.Path settingsDirectory = java.nio.file.Path.of("build/no-settings-files");
     public final FakePlayers players = new FakePlayers();
+    public java.util.function.Consumer<net.ofatech.controlcore.domain.ports.config.SettingsFiles.File>
+            beforeSettingsRead = file -> {};
     public final List<net.ofatech.controlcore.domain.ports.config.OwnFiles.Problem> ownFileProblems =
             new java.util.concurrent.CopyOnWriteArrayList<>();
     public final BundledTranslations translations = new BundledTranslations();
@@ -186,13 +188,7 @@ public final class FakePlatform implements Platform {
         binder.bind(ReportWriter.class, reports);
         binder.bind(Clock.class, clock);
         binder.bind(SettingsProvider.class, settings);
-        binder.bind(
-                net.ofatech.controlcore.domain.ports.config.SettingsFiles.class,
-                new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
-                        settingsDirectory,
-                        java.util.Map.of(
-                                "ControlPanelEnabled",
-                                net.ofatech.controlcore.domain.model.settings.SettingType.bool())));
+        binder.bind(net.ofatech.controlcore.domain.ports.config.SettingsFiles.class, watchedSettingsFiles());
         binder.bind(Players.class, players);
         binder.bind(Translations.class, translations);
         binder.bind(Messenger.class, messenger);
@@ -333,5 +329,22 @@ public final class FakePlatform implements Platform {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private net.ofatech.controlcore.domain.ports.config.SettingsFiles watchedSettingsFiles() {
+        var real = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
+                settingsDirectory,
+                java.util.Map.of(
+                        "ControlPanelEnabled", net.ofatech.controlcore.domain.model.settings.SettingType.bool()));
+        return (net.ofatech.controlcore.domain.ports.config.SettingsFiles) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] {net.ofatech.controlcore.domain.ports.config.SettingsFiles.class},
+                (proxy, method, args) -> {
+                    if (args != null) {
+                        beforeSettingsRead.accept(
+                                (net.ofatech.controlcore.domain.ports.config.SettingsFiles.File) args[0]);
+                    }
+                    return method.invoke(real, args);
+                });
     }
 }

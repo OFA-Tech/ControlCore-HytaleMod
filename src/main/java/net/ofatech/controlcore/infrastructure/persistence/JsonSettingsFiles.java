@@ -3,7 +3,9 @@ package net.ofatech.controlcore.infrastructure.persistence;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -22,6 +24,8 @@ import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 public final class JsonSettingsFiles implements SettingsFiles {
 
     // Gson only tells the line in the reader's text form; a test pins it.
+    private static final long MOST_BYTES = 1024 * 1024;
+
     private static final Pattern LINE = Pattern.compile("line (\\d+)");
 
     private final Path directory;
@@ -38,33 +42,35 @@ public final class JsonSettingsFiles implements SettingsFiles {
     }
 
     @Override
-    public List<Entry> entries(File file) {
+    public Content entries(File file) {
+        Path path = directory.resolve(file.fileName());
         List<Entry> entries = new ArrayList<>();
-        try (Reader text = Files.newBufferedReader(directory.resolve(file.fileName()));
-                JsonReader reader = new JsonReader(text)) {
-            reader.beginObject();
-            while (reader.hasNext()) {
-                String key = reader.nextName();
-                Matcher line = LINE.matcher(reader.toString());
-                int at = line.find() ? Integer.parseInt(line.group(1)) : 0;
-                entries.add(entry(key, at, JsonParser.parseReader(reader)));
+        try {
+            if (Files.size(path) > MOST_BYTES) {
+                return new Content(State.TOO_LARGE, List.of());
             }
-            reader.endObject();
-        } catch (IOException | RuntimeException unreadable) {
-            return List.of();
-        }
-        return entries;
-    }
-
-    @Override
-    public boolean unreadable(File file) {
-        try (Reader text = Files.newBufferedReader(directory.resolve(file.fileName()))) {
-            return !JsonParser.parseReader(text).isJsonObject();
+            try (Reader text = Files.newBufferedReader(path);
+                    JsonReader reader = new JsonReader(text)) {
+                // As whoever loads the file reads it: Hytale takes no comments in Settings.json, the stores do.
+                reader.setStrictness(file == File.SETTINGS ? Strictness.LEGACY_STRICT : Strictness.LENIENT);
+                reader.beginObject();
+                while (reader.hasNext()) {
+                    String key = reader.nextName();
+                    Matcher line = LINE.matcher(reader.toString());
+                    int at = line.find() ? Integer.parseInt(line.group(1)) : 0;
+                    entries.add(entry(key, at, JsonParser.parseReader(reader)));
+                }
+                reader.endObject();
+                if (reader.peek() != JsonToken.END_DOCUMENT) {
+                    return new Content(State.BROKEN, List.of());
+                }
+            }
         } catch (NoSuchFileException absent) {
-            return false;
+            return new Content(State.READ, List.of());
         } catch (IOException | RuntimeException broken) {
-            return true;
+            return new Content(State.BROKEN, List.of());
         }
+        return new Content(State.READ, entries);
     }
 
     private static Map<String, Optional<String>> fields(JsonObject object) {

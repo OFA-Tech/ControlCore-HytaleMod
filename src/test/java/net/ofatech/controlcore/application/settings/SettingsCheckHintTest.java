@@ -18,4 +18,16 @@ class SettingsCheckHintTest {
         assertThat(SettingsCheck.closest("limit-c", Set.of("limit-a", "limit-b")))
                 .isEmpty();
     }
+
+    @Test
+    void aKeyOfAMillionLettersCostsNoTable() {
+        java.util.Set<String> candidates = java.util.stream.IntStream.range(0, 200)
+                .mapToObj(i -> "teleport-wait-" + i)
+                .collect(java.util.stream.Collectors.toSet());
+
+        org.junit.jupiter.api.Assertions.assertTimeout(
+                java.time.Duration.ofSeconds(1),
+                () -> assertThat(SettingsCheck.closest("a".repeat(1_000_000), candidates))
+                        .isEmpty());
+    }
 }

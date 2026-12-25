@@ -71,10 +71,10 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void absentAndBrokenFilesSayNothingAndTheStartLogsACount() throws IOException {
+    void absentFilesSayNothingBrokenOnesAreSaidAndTheStartLogsACount() throws IOException {
         assertThat(check()).doesNotContain(".json");
         write("SettingValues.json", "{ broken");
-        assertThat(check()).doesNotContain(".json");
+        assertThat(check()).contains("SettingValues.json could not be checked").doesNotContain("broken");
 
         write("SettingValues.json", "{\"controlcore:nothing-like-it\": 1}");
         platform.scheduler.runAll();
@@ -250,6 +250,10 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
     private String run(PlayerInfo player) {
         return platform.commands
                 .run("cc-settings-check", player, Map.of())
-                .fold(reply -> reply.text().orElse(""), error -> "refused: " + error.code());
+                .fold(
+                        reply -> reply.later()
+                                .map(later -> later.toCompletableFuture().join())
+                                .orElse(reply.text().orElse("")),
+                        error -> "refused: " + error.code());
     }
 }
