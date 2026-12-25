@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import java.io.IOException;
@@ -8,6 +9,7 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,6 +55,17 @@ public final class JsonSettingsFiles implements SettingsFiles {
         return entries;
     }
 
+    private static Map<String, Optional<String>> fields(JsonObject object) {
+        Map<String, Optional<String>> fields = new LinkedHashMap<>();
+        object.entrySet().forEach(field -> {
+            JsonElement node = JsonSettingPermissionStore.unwrapped(field.getValue());
+            if (!node.isJsonNull()) {
+                fields.put(field.getKey(), node.isJsonPrimitive() ? Optional.of(node.getAsString()) : Optional.empty());
+            }
+        });
+        return fields;
+    }
+
     private static Entry entry(String key, int line, JsonElement value) {
         boolean single = value.isJsonPrimitive();
         return new Entry(
@@ -60,6 +73,7 @@ public final class JsonSettingsFiles implements SettingsFiles {
                 line,
                 single ? Optional.of(value.getAsString()) : Optional.empty(),
                 single && value.getAsJsonPrimitive().isString(),
-                value.isJsonNull());
+                value.isJsonNull(),
+                value.isJsonObject() ? Optional.of(fields(value.getAsJsonObject())) : Optional.empty());
     }
 }

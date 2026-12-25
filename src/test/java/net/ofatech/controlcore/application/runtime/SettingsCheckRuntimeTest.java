@@ -7,6 +7,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.SettingsCheckApi;
+import net.ofatech.controlcore.api.SettingsIssue;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +89,94 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         platform.deniedNodesFor.put(bob.id(), List.of("admin", "settings"));
 
         assertThat(run(bob)).startsWith("refused");
+    }
+
+    @Test
+    void permissionRulesThatDoNothingAreNamedWithAWarningAndTheFileStaysAsItWas() throws IOException {
+        String rules = """
+                {
+                  "setting:controlcore:teleport-wiat": {"view": "secret.node"},
+                  "controlcore:teleport-wait": {"view": "a.b"},
+                  "setting:controlcore:teleport-wait": {"veiw": "secret.node", "edit": "two secret words"},
+                  "mod:contrlcore": {"view": "everyone"},
+                  "category:no-such-group": {"view": "everyone"},
+                  "mod:controlcore": "secret.node",
+                  "setting:gonemod:speed": {"view": "a.b"},
+                  "mod:gonemod": {"view": "a.b"}
+                }
+                """;
+        write("SettingPermissions.json", rules);
+
+        String answer = check();
+
+        assertThat(answer)
+                .contains("setting:controlcore:teleport-wiat", "setting:controlcore:teleport-wait?")
+                .contains("setting:controlcore:teleport-wait veiw", "view?")
+                .contains("setting:controlcore:teleport-wait edit")
+                .contains("mod:contrlcore", "mod:controlcore?")
+                .contains("category:no-such-group", "less protected", "only admins")
+                .doesNotContain("secret", "gonemod");
+        assertThat(answer.lines())
+                .filteredOn(line -> line.startsWith("SettingPermissions.json"))
+                .hasSize(7);
+        assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
+                .isEqualTo(rules);
+    }
+
+    @Test
+    void permissionRulesThatWorkSayNothing() throws IOException {
+        write(
+                "SettingPermissions.json",
+                "{\"setting:controlcore:teleport-wait\": {\"view\": \"a.b\", \"edit\": [\"everyone\"]},"
+                        + " \"Mod:ControlCore\": {\"view\": null}}");
+
+        assertThat(check()).doesNotContain(".json");
+    }
+
+    @Test
+    void healthShowsTheLastResultAndItsButtonChecksAgain() throws IOException {
+        assertThat(health()).contains("Not checked yet");
+        write("SettingValues.json", "{\"controlcore:teleport-wiat\": \"3\"}");
+        platform.scheduler.runAll();
+        assertThat(health()).contains("controlcore:teleport-wiat", "stop the server");
+
+        write("SettingValues.json", "{}");
+        assertThat(health()).contains("controlcore:teleport-wiat");
+        platform.commands.run("cc-hub", admin, Map.of());
+        assertThat(platform.controlPanel
+                        .lastContent
+                        .diagnostics()
+                        .orElseThrow()
+                        .act("settings.check")
+                        .isSuccess())
+                .isTrue();
+
+        assertThat(health()).contains("No unknown keys");
+    }
+
+    @Test
+    void aModGetsTheFindingsWithoutValuesAndAPlayerOnlyAsAnAdmin() throws IOException {
+        write("SettingValues.json", "{\n\"controlcore:teleport-wait\": \"soon-secret\"\n}");
+        PlayerInfo bob = platform.players.join("Bob");
+        platform.deniedNodesFor.put(bob.id(), List.of("admin", "settings"));
+        SettingsCheckApi api = ControlCoreApi.get().settingsCheck();
+
+        assertThat(api.check().join().value())
+                .containsExactly(new SettingsIssue(
+                        "SettingValues.json",
+                        2,
+                        "controlcore:teleport-wait",
+                        SettingsIssue.Kind.WRONG_VALUE,
+                        Optional.empty()));
+        assertThat(api.actingFor(admin.id()).check().join().isSuccess()).isTrue();
+        assertThat(api.actingFor(bob.id()).check().join().isFailure()).isTrue();
+    }
+
+    private String health() {
+        return ControlCoreApi.get().health().sections().stream()
+                .flatMap(section -> section.lines().stream())
+                .map(line -> line.label() + ": " + line.value())
+                .collect(Collectors.joining("\n"));
     }
 
     private void write(String name, String text) throws IOException {

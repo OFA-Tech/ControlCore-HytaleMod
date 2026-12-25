@@ -14,7 +14,7 @@ import java.util.Optional;
 public interface ControlCoreApi {
 
     /** Version of this API contract (semantic versioning), for example {@code "2.0.0"}. */
-    String VERSION = "2.11.0";
+    String VERSION = "2.12.0";
 
     /**
      * Returns the running API; use it when ControlCore is a required dependency.
@@ -296,6 +296,13 @@ public interface ControlCoreApi {
      * @since API 2.11.0
      */
     SlowdownApi slowdown();
+
+    /**
+     * Looks for unknown keys and wrong values in the settings files.
+     *
+     * @since API 2.12.0
+     */
+    SettingsCheckApi settingsCheck();
 
     /**
      * Block changes by machines, powers and weather, with the claims and other mods asked first.

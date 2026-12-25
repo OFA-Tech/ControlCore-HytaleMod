@@ -1,7 +1,6 @@
 package net.ofatech.controlcore.application.settings;
 
 import com.google.auto.service.AutoService;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.application.component.ModCommand;
@@ -20,16 +19,12 @@ import net.ofatech.controlcore.domain.result.Result;
 @AutoService(ModCommand.class)
 public final class SettingsCheckCommand implements ModCommand {
 
-    private static final int MOST_LINES = 30;
-
     private final SettingsCheck check;
-    private final SettingsRegistry settings;
     private final SaveAdmin saves;
     private final Texts texts;
 
-    public SettingsCheckCommand(SettingsCheck check, SettingsRegistry settings, SaveAdmin saves, Texts texts) {
+    public SettingsCheckCommand(SettingsCheck check, SaveAdmin saves, Texts texts) {
         this.check = check;
-        this.settings = settings;
         this.saves = saves;
         this.texts = texts;
     }
@@ -55,37 +50,6 @@ public final class SettingsCheckCommand implements ModCommand {
         if (issues.isEmpty()) {
             return Result.success(Reply.of(tr.t("controlcore.settings_check.none")));
         }
-        List<String> lines = new ArrayList<>();
-        issues.stream().limit(MOST_LINES).forEach(issue -> lines.add(line(issue, tr)));
-        if (issues.size() > MOST_LINES) {
-            lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(issues.size() - MOST_LINES)));
-        }
-        lines.add(tr.t("controlcore.settings_check.stopped"));
-        return Result.success(Reply.of(String.join("\n", lines)));
-    }
-
-    private String line(SettingsCheck.Issue issue, Translator tr) {
-        String file = issue.file().fileName();
-        String at = Integer.toString(issue.line());
-        if (!issue.unknownKey()) {
-            return tr.t(
-                    "controlcore.settings_check.wrong",
-                    "file",
-                    file,
-                    "line",
-                    at,
-                    "key",
-                    issue.key(),
-                    "expected",
-                    issue.expected());
-        }
-        String mod = settings.modName(issue.namespace()).fallbackText();
-        String text = issue.key().isEmpty()
-                ? tr.t("controlcore.settings_check.unnamed", "file", file, "line", at)
-                : tr.t("controlcore.settings_check.unknown", "file", file, "line", at, "key", issue.key(), "mod", mod);
-        return text
-                + issue.suggestion()
-                        .map(suggestion -> " " + tr.t("controlcore.settings_check.suggest", "suggestion", suggestion))
-                        .orElse("");
+        return Result.success(Reply.of(String.join("\n", check.describe(issues, tr))));
     }
 }

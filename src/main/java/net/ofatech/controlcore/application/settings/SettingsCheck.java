@@ -8,13 +8,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModuleContext;
+import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
@@ -29,6 +34,11 @@ public final class SettingsCheck implements FeatureModule {
 
     private static final Pattern NAMEABLE = Pattern.compile("[A-Za-z0-9_.-]{1,128}");
     private static final String OWN = "controlcore";
+    private static final Set<String> SIDES = Set.of("view", "edit");
+    private static final int MOST_LINES = 30;
+
+    /** The Health page's button. */
+    public static final String AGAIN = "settings.check";
 
     /**
      * @param key empty when the text does not look like a key, so it is never shown
@@ -53,6 +63,8 @@ public final class SettingsCheck implements FeatureModule {
     private final Scheduler scheduler;
     private final Log log;
     private Scheduler.ScheduledTask pending;
+    // Null until the first check; the Health page shows it without reading a file.
+    private volatile List<Issue> last;
 
     public SettingsCheck(
             SettingsFiles files, SettingsRegistry settings, ModCatalog mods, Scheduler scheduler, Log log) {
@@ -88,7 +100,203 @@ public final class SettingsCheck implements FeatureModule {
         List<Issue> issues = new ArrayList<>();
         checkSettings(issues);
         checkValues(issues);
-        return issues;
+        checkPermissions(issues);
+        last = List.copyOf(issues);
+        return last;
+    }
+
+    public CompletableFuture<List<Issue>> checkLater() {
+        return CompletableFuture.supplyAsync(this::check, scheduler::runApart);
+    }
+
+    public DiagnosticsView.Section section(Translator tr) {
+        List<Issue> found = last;
+        String state = found == null
+                ? tr.t("controlcore.settings_check.not_yet")
+                : found.isEmpty()
+                        ? tr.t("controlcore.settings_check.none")
+                        : tr.t("controlcore.settings_check.found", "count", Integer.toString(found.size()));
+        List<DiagnosticsView.Line> lines = new ArrayList<>();
+        lines.add(new DiagnosticsView.Line(
+                tr.t("controlcore.settings_check.last"),
+                state,
+                found != null && !found.isEmpty(),
+                "",
+                AGAIN,
+                tr.t("controlcore.settings_check.again")));
+        if (found != null && !found.isEmpty()) {
+            describe(found, tr).forEach(line -> lines.add(new DiagnosticsView.Line("", line, true)));
+        }
+        return new DiagnosticsView.Section(tr.t("controlcore.settings_check.title"), lines);
+    }
+
+    /** At most {@value #MOST_LINES} findings, then how many more, and how to edit the files. */
+    public List<String> describe(List<Issue> issues, Translator tr) {
+        List<String> lines = new ArrayList<>();
+        issues.stream().limit(MOST_LINES).forEach(issue -> lines.add(line(issue, tr)));
+        if (issues.size() > MOST_LINES) {
+            lines.add(tr.t("controlcore.settings_check.more", "count", Integer.toString(issues.size() - MOST_LINES)));
+        }
+        lines.add(tr.t("controlcore.settings_check.stopped"));
+        return lines;
+    }
+
+    private String line(Issue issue, Translator tr) {
+        String file = issue.file().fileName();
+        String at = Integer.toString(issue.line());
+        boolean rule = issue.file() == SettingsFiles.File.PERMISSIONS;
+        if (!issue.unknownKey()) {
+            return rule
+                    ? tr.t("controlcore.settings_check.rule", "file", file, "line", at, "key", issue.key())
+                    : tr.t(
+                            "controlcore.settings_check.wrong",
+                            "file",
+                            file,
+                            "line",
+                            at,
+                            "key",
+                            issue.key(),
+                            "expected",
+                            issue.expected());
+        }
+        String mod = settings.modName(issue.namespace()).fallbackText();
+        String text = issue.key().isEmpty()
+                ? tr.t("controlcore.settings_check.unnamed", "file", file, "line", at)
+                : tr.t("controlcore.settings_check.unknown", "file", file, "line", at, "key", issue.key(), "mod", mod);
+        if (issue.suggestion().isPresent()) {
+            text += " "
+                    + tr.t(
+                            "controlcore.settings_check.suggest",
+                            "suggestion",
+                            issue.suggestion().get());
+        }
+        return rule ? text + " " + tr.t("controlcore.settings_check.protection") : text;
+    }
+
+    private void checkPermissions(List<Issue> issues) {
+        List<SettingsFiles.Entry> entries = files.entries(SettingsFiles.File.PERMISSIONS);
+        Set<String> present =
+                entries.stream().map(entry -> normalized(entry.key())).collect(Collectors.toSet());
+        Set<String> namespaces = settings.definitions().stream()
+                .map(definition -> definition.id().namespace())
+                .collect(Collectors.toSet());
+        Set<String> categories = settings.definitions().stream()
+                .map(definition -> normalized(definition.category()))
+                .filter(category -> !category.isEmpty())
+                .collect(Collectors.toSet());
+        for (SettingsFiles.Entry entry : entries) {
+            if (entry.absent()) {
+                continue;
+            }
+            String target = normalized(entry.key());
+            if (target.startsWith(SettingPermissionPolicy.SETTING)) {
+                var parsed = SettingId.parse(target.substring(SettingPermissionPolicy.SETTING.length()));
+                if (parsed.isFailure()) {
+                    issues.add(unknownRule(entry, "", OWN, Optional.empty()));
+                } else if (settings.definition(parsed.value()).isPresent()) {
+                    checkRule(issues, entry, target);
+                } else {
+                    SettingId id = parsed.value();
+                    if (namespaces.contains(id.namespace())) {
+                        Set<String> missing = settings.definitions().stream()
+                                .map(SettingDefinition::id)
+                                .filter(other -> other.namespace().equals(id.namespace())
+                                        && !present.contains(SettingPermissionPolicy.SETTING + other))
+                                .map(SettingId::key)
+                                .collect(Collectors.toSet());
+                        issues.add(unknownRule(
+                                entry,
+                                target,
+                                id.namespace(),
+                                closest(id.key(), missing)
+                                        .map(key -> SettingPermissionPolicy.SETTING + id.namespace() + ":" + key)));
+                    } else if (!installed(id.namespace())) {
+                        closest(id.namespace(), namespaces)
+                                .ifPresent(namespace -> issues.add(unknownRule(
+                                        entry,
+                                        target,
+                                        namespace,
+                                        Optional.of(SettingPermissionPolicy.SETTING + namespace + ":" + id.key()))));
+                    }
+                }
+            } else if (target.startsWith(SettingPermissionPolicy.MOD)) {
+                String mod = target.substring(SettingPermissionPolicy.MOD.length());
+                if (namespaces.contains(mod)) {
+                    checkRule(issues, entry, target);
+                } else if (!installed(mod)) {
+                    closest(mod, namespaces)
+                            .ifPresent(namespace -> issues.add(unknownRule(
+                                    entry,
+                                    NAMEABLE.matcher(mod).matches() ? target : "",
+                                    namespace,
+                                    Optional.of(SettingPermissionPolicy.MOD + namespace))));
+                }
+            } else if (target.startsWith(SettingPermissionPolicy.CATEGORY)) {
+                String category = target.substring(SettingPermissionPolicy.CATEGORY.length());
+                if (categories.contains(category)) {
+                    checkRule(issues, entry, target);
+                } else {
+                    issues.add(unknownRule(
+                            entry,
+                            NAMEABLE.matcher(category).matches() ? target : "",
+                            OWN,
+                            closest(category, categories).map(name -> SettingPermissionPolicy.CATEGORY + name)));
+                }
+            } else {
+                // Without its prefix a rule applies to nothing.
+                var parsed = SettingId.parse(target);
+                boolean known = parsed.isSuccess()
+                        && settings.definition(parsed.value()).isPresent();
+                issues.add(unknownRule(
+                        entry,
+                        parsed.isSuccess() ? target : "",
+                        OWN,
+                        known ? Optional.of(SettingPermissionPolicy.SETTING + parsed.value()) : Optional.empty()));
+            }
+        }
+    }
+
+    private void checkRule(List<Issue> issues, SettingsFiles.Entry entry, String target) {
+        if (entry.fields().isEmpty()) {
+            issues.add(wrongRule(entry, target));
+            return;
+        }
+        Map<String, Optional<String>> fields = entry.fields().get();
+        fields.forEach((name, text) -> {
+            if (!SIDES.contains(name)) {
+                Set<String> missing =
+                        SIDES.stream().filter(side -> !fields.containsKey(side)).collect(Collectors.toSet());
+                issues.add(unknownRule(
+                        entry,
+                        NAMEABLE.matcher(name).matches() ? target + " " + name : "",
+                        OWN,
+                        closest(name, missing)));
+            } else if (text.isEmpty() || !isNode(text.get())) {
+                issues.add(wrongRule(entry, target + " " + name));
+            }
+        });
+    }
+
+    private static boolean isNode(String text) {
+        try {
+            SettingPermission.of(text);
+            return true;
+        } catch (DomainException invalid) {
+            return false;
+        }
+    }
+
+    private static Issue unknownRule(
+            SettingsFiles.Entry entry, String key, String namespace, Optional<String> suggestion) {
+        return new Issue(SettingsFiles.File.PERMISSIONS, entry.line(), key, namespace, suggestion, "");
+    }
+
+    private static Issue wrongRule(SettingsFiles.Entry entry, String key) {
+        return new Issue(SettingsFiles.File.PERMISSIONS, entry.line(), key, OWN, Optional.empty(), "permission");
+    }
+
+    private static String normalized(String text) {
+        return text.strip().toLowerCase(Locale.ROOT);
     }
 
     private void checkSettings(List<Issue> issues) {

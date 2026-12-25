@@ -420,7 +420,14 @@ class ControlPanelServiceTest {
                         notifications,
                         TestTexts.of(registry, players),
                         bus,
-                        policy));
+                        policy),
+                new net.ofatech.controlcore.application.settings.SettingsCheck(
+                        new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
+                                java.nio.file.Path.of("no-such-directory"), java.util.Map.of()),
+                        registry,
+                        catalog,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log));
         var panelSettings = new ControlPanelSettings(registry, settings);
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,

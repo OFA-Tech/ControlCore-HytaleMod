@@ -20,6 +20,7 @@ import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
 import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.ServerApi;
+import net.ofatech.controlcore.api.SettingsCheckApi;
 import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
@@ -49,4 +50,5 @@ public record ServerApis(
         TeleportRequestsApi teleportRequests,
         FrequenciesApi frequencies,
         MessagesApi messages,
-        SlowdownApi slowdown) {}
+        SlowdownApi slowdown,
+        SettingsCheckApi settingsCheck) {}

@@ -43,6 +43,15 @@ If a JSON file of the table changed on disk while the server ran, ControlCore fi
 edit is copied only once. Only the 10 newest copies of each file are kept: when a new one is written, older ones are deleted, so take out any you want to keep for longer.
 Snapshots, which an admin replaces on purpose, get no copy.
 
+## Checking the files
+
+`/cc-settings-check`, and Health under "Settings files", list what ControlCore does not understand in `Settings.json`,
+`SettingValues.json` and `SettingPermissions.json`: unknown keys (with the one probably meant), values of the wrong
+kind, and permission rules that do nothing or cannot be read. The check runs once after the start and when you ask. It
+never changes a file and never shows a value. A permission target is written `setting:<id>`, `category:<name>` or
+`mod:<mod id>`; a rule without that start does nothing. A file that cannot be read at all is listed under Saves, not
+here.
+
 ## ControlCore's own settings
 
 ### Server

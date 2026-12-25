@@ -123,16 +123,20 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
         return target.strip().toLowerCase(Locale.ROOT);
     }
 
+    /** A list with one text was always read as that text. */
+    static JsonElement unwrapped(JsonElement node) {
+        return node.isJsonArray() && node.getAsJsonArray().size() == 1
+                ? node.getAsJsonArray().get(0)
+                : node;
+    }
+
     /** One side of a saved rule, as both sides of the answer; null when it cannot be read. */
     private static SettingPermission side(JsonElement value, String name) {
         if (!(value instanceof JsonObject entry)) {
             return null;
         }
         JsonElement node = entry.get(name);
-        // A list with one text was always read as that text.
-        if (node != null && node.isJsonArray() && node.getAsJsonArray().size() == 1) {
-            node = node.getAsJsonArray().get(0);
-        }
+        node = node == null ? null : unwrapped(node);
         if (node == null || node.isJsonNull()) {
             return SettingPermission.INHERIT;
         }

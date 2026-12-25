@@ -691,6 +691,13 @@ api.hub().profile().register("vampires", 0, ProfileFacts.of(
 `actingFor(player)` refuses anyone but an admin (`Slowdown.Forbidden`). `SlowdownChanged(status)` is sent after every
 change. Each step is also in History (`HistoryApi.Kind.SLOWDOWN`, admins only, no rollback).
 
+### Settings check
+
+`api.settingsCheck().check()` (API 2.12.0) reads `Settings.json`, `SettingValues.json` and `SettingPermissions.json`
+away from your thread and answers a future with a `SettingsIssue` for each unknown key or unreadable value: file,
+line, key, kind and suggestion, never a value. `actingFor(player)` refuses anyone but an admin
+(`Settings.Forbidden`). It changes nothing.
+
 ### Shortcuts on Home
 
 `hub().shortcuts()` has the command buttons that admins see on Home.

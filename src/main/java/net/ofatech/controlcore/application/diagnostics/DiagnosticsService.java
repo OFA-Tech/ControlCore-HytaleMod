@@ -19,6 +19,7 @@ import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
+import net.ofatech.controlcore.application.settings.SettingsCheck;
 import net.ofatech.controlcore.application.slowdown.SlowdownService;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -64,6 +65,7 @@ public final class DiagnosticsService {
     private final Log log;
 
     private final SlowdownService slowdown;
+    private final SettingsCheck settingsCheck;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -77,8 +79,10 @@ public final class DiagnosticsService {
             Texts texts,
             Clock clock,
             Log log,
-            SlowdownService slowdown) {
+            SlowdownService slowdown,
+            SettingsCheck settingsCheck) {
         this.slowdown = slowdown;
+        this.settingsCheck = settingsCheck;
         this.health = health;
         this.problems = problems;
         this.reports = reports;
@@ -123,6 +127,10 @@ public final class DiagnosticsService {
                     case SlowdownService.PAUSE ->
                         slowdown.pause(who, Duration.ofHours(1))
                                 .map(done -> tr.t("controlcore.slowdown.paused", "minutes", 60));
+                    case SettingsCheck.AGAIN -> {
+                        settingsCheck.checkLater();
+                        yield Result.success(tr.t("controlcore.settings_check.checking"));
+                    }
                     default ->
                         Result.failure(Error.notFound(
                                 "Diagnostics.UnknownAction",
@@ -141,6 +149,7 @@ public final class DiagnosticsService {
                 mods(tr),
                 links(tr),
                 saves(tr),
+                settingsCheck.section(tr),
                 clashes(tr),
                 problems(tr));
     }

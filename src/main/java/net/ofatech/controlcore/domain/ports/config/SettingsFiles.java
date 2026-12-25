@@ -10,7 +10,8 @@ public interface SettingsFiles {
 
     enum File {
         SETTINGS("Settings.json"),
-        VALUES("SettingValues.json");
+        VALUES("SettingValues.json"),
+        PERMISSIONS("SettingPermissions.json");
 
         private final String fileName;
 
@@ -27,8 +28,15 @@ public interface SettingsFiles {
      * @param value the entry's single value, empty for an object or a list
      * @param quoted whether the value was written as text
      * @param absent whether it was written as null
+     * @param fields for an object, what was written in it apart from nulls; a field's text is empty when it is not one
      */
-    record Entry(String key, int line, Optional<String> value, boolean quoted, boolean absent) {}
+    record Entry(
+            String key,
+            int line,
+            Optional<String> value,
+            boolean quoted,
+            boolean absent,
+            Optional<Map<String, Optional<String>>> fields) {}
 
     /** Nothing for a file that is absent or cannot be read: the damaged-save report covers that. */
     List<Entry> entries(File file);
