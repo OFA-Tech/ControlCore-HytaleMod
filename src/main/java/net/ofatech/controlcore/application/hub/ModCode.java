@@ -35,7 +35,10 @@ public final class ModCode {
         } catch (Throwable e) {
             // Out of memory and the like is never only a quiet no: it is logged every time.
             if (e instanceof VirtualMachineError | failing.add(part)) {
-                log.error(what + " of " + modId + " failed in " + part, e);
+                // A click carries what the player typed, and the mod's message may quote it.
+                log.error(
+                        what + " of " + modId + " failed in " + part,
+                        part.equals("onClick") ? Failures.withoutText(e) : e);
             }
             Failures.throwIfFatal(e);
             return Optional.empty();

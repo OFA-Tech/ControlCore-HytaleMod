@@ -135,10 +135,11 @@ public final class LatestWrite<T> {
     public boolean now(T value, BooleanSupplier stillWanted) {
         boolean was;
         synchronized (writing) {
+            // Read first: a change made after the question is newer than this value and must stay.
+            T older = pendingValue();
             if (stopped || !stillWanted.getAsBoolean()) {
                 return false;
             }
-            T older = pendingValue();
             if (!write(value)) {
                 return false;
             }
@@ -215,7 +216,8 @@ public final class LatestWrite<T> {
             }
         }
         tell(was);
-        if (after != null) {
+        // A write that outlived the stop leaves the rest to the instance that runs by now.
+        if (after != null && (atStop || !stopped)) {
             after.run();
         }
     }

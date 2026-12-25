@@ -164,7 +164,10 @@ public final class SlowdownService {
             scheduler.runApart(() -> writeThenLower(step));
             started = true;
         } finally {
-            writingStep = started && writingStep;
+            // Never written otherwise: the thread may already have cleared it.
+            if (!started) {
+                writingStep = false;
+            }
         }
     }
 

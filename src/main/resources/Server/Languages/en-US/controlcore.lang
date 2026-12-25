@@ -1303,6 +1303,7 @@ maintenance.turned_off = Maintenance mode is off. Everyone can join again.
 maintenance.timer = Maintenance timer
 saves.not_saved_yet = Not saved yet, tried again.
 maintenance.motd_failed = The MOTD could not be set.
+maintenance.motd_not_put_back = The old MOTD could not be put back.
 maintenance.label = Maintenance
 maintenance.status_off = Maintenance mode: off. Turning it on kicks everyone who may not join during maintenance.
 maintenance.status_on = Maintenance on since {time} - {kept} players kept.

@@ -291,4 +291,62 @@ class LatestWriteTest {
         List<String> expected = hungWriteSucceeds ? List.of("old", "new") : List.of("new");
         assertThat(disk).containsExactlyElementsOf(expected);
     }
+
+    @Test
+    void aWriteThatOutlivesTheStopDoesNotRunWhatComesAfterIt() throws Exception {
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch writing = new CountDownLatch(1);
+        List<String> after = new CopyOnWriteArrayList<>();
+        scheduler.apartOnThreads = true;
+        LatestWrite<String> file = new LatestWrite<>(
+                "The thing",
+                value -> {
+                    writing.countDown();
+                    try {
+                        return held.await(5, TimeUnit.SECONDS) && disk.add(value);
+                    } catch (InterruptedException e) {
+                        return false;
+                    }
+                },
+                scheduler,
+                clock,
+                log);
+        file.later("x", () -> after.add("ran"));
+        assertThat(writing.await(5, TimeUnit.SECONDS)).isTrue();
+
+        file.stop(Duration.ofMillis(100));
+        held.countDown();
+        for (Thread thread : scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+
+        assertThat(disk).containsExactly("x");
+        assertThat(after).isEmpty();
+    }
+
+    @Test
+    void theStopsOwnWriteStillRunsWhatComesAfterIt() {
+        List<String> after = new CopyOnWriteArrayList<>();
+        scheduler.holdApart = true;
+        LatestWrite<String> file = file();
+        file.later("x", () -> after.add("ran"));
+
+        file.stop(Duration.ofSeconds(5));
+
+        assertThat(after).containsExactly("ran");
+    }
+
+    @Test
+    void aChangeMadeWhileNowAsksIsNotThrownAway() {
+        scheduler.holdApart = true;
+        LatestWrite<String> file = file();
+
+        file.now("step", () -> {
+            file.later("admin");
+            return true;
+        });
+        file.flush();
+
+        assertThat(disk).containsExactly("step", "admin");
+    }
 }

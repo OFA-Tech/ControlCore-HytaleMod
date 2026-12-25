@@ -12,8 +12,8 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiPredicate;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -63,15 +63,8 @@ public final class HytaleChatGate implements ChatGate {
         }
         PlayerRef sender = event.getSender();
         PlayerId id = PlayerId.of(sender.getUuid());
-        for (Listener listener : listeners) {
-            try {
-                if (!listener.allow(id, sender.getUsername(), event.getContent())) {
-                    event.setCancelled(true);
-                    return event;
-                }
-            } catch (RuntimeException e) {
-                log.error("A chat check failed", e);
-            }
+        if (!allowed(listeners, id, sender.getUsername(), event.getContent(), log)) {
+            event.setCancelled(true);
         }
         return event;
     }
@@ -83,12 +76,8 @@ public final class HytaleChatGate implements ChatGate {
         PlayerRef sender = event.getSender();
         PlayerId id = PlayerId.of(sender.getUuid());
         // Whether it went to everyone is decided before the listeners who ignore the sender are taken out.
-        for (Observer observer : toEveryone(event) ? observers : List.<Observer>of()) {
-            try {
-                observer.sent(id, sender.getUsername(), event.getContent());
-            } catch (RuntimeException e) {
-                log.error("Could not keep a chat message", e);
-            }
+        if (toEveryone(event)) {
+            tell(observers, id, sender.getUsername(), event.getContent(), log);
         }
         hideFromThoseWhoIgnore(event, id);
         return event;
@@ -100,23 +89,46 @@ public final class HytaleChatGate implements ChatGate {
             return;
         }
         try {
-            event.setTargets(keeping(
-                    targets,
-                    target -> hearing.test(PlayerId.of(target.getUuid()), sender),
-                    e -> log.error("Could not hide a chat message from a player who may ignore its sender", e)));
+            event.setTargets(keeping(targets, target -> hearing.test(PlayerId.of(target.getUuid()), sender), log));
         } catch (RuntimeException e) {
-            log.error("Could not hide a chat message from players who ignore its sender", e);
+            log.error("Could not hide a chat message from players who ignore its sender", Failures.withoutText(e));
+        }
+    }
+
+    /** False once a check says no; a check that fails says nothing. */
+    static boolean allowed(Iterable<Listener> listeners, PlayerId sender, String name, String text, Log log) {
+        for (Listener listener : listeners) {
+            try {
+                if (!listener.allow(sender, name, text)) {
+                    return false;
+                }
+            } catch (RuntimeException e) {
+                log.error("A chat check failed", Failures.withoutText(e));
+            }
+        }
+        return true;
+    }
+
+    static void tell(Iterable<Observer> observers, PlayerId sender, String name, String text, Log log) {
+        for (Observer observer : observers) {
+            try {
+                observer.sent(sender, name, text);
+            } catch (RuntimeException e) {
+                log.error("Could not keep a chat message", Failures.withoutText(e));
+            }
         }
     }
 
     /** A listener whose check fails still gets the message, and the others are still checked. */
-    static <T> List<T> keeping(List<T> listeners, Predicate<T> hears, Consumer<RuntimeException> failed) {
+    static <T> List<T> keeping(List<T> listeners, Predicate<T> hears, Log log) {
         return listeners.stream()
                 .filter(listener -> {
                     try {
                         return hears.test(listener);
                     } catch (RuntimeException e) {
-                        failed.accept(e);
+                        log.error(
+                                "Could not hide a chat message from a player who may ignore its sender",
+                                Failures.withoutText(e));
                         return true;
                     }
                 })

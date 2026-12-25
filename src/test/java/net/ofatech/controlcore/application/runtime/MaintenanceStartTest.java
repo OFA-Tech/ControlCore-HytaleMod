@@ -65,4 +65,40 @@ class MaintenanceStartTest extends RuntimeTestBase {
 
         assertThat(platform.maintenance.state.savedMotd()).contains("Welcome");
     }
+
+    private void motdIs(String value) {
+        platform.serverConfig.entries.add(new ConfigEntry(
+                "MOTD",
+                "General",
+                "MOTD",
+                "",
+                ConfigValueKind.TEXT,
+                List.of(),
+                0,
+                0,
+                value,
+                Optional.empty(),
+                SettingAccess.EDITABLE));
+    }
+
+    private String motdAfterAStartWithMaintenanceOn(String onTheServer) {
+        motdIs(onTheServer);
+        platform.maintenance.state =
+                new MaintenanceState(true, "", "Closed", Optional.empty(), Optional.empty(), Optional.of("Welcome"));
+
+        runtime.setup();
+        runtime.start();
+
+        return platform.serverConfig.entry("MOTD").orElseThrow().value();
+    }
+
+    @Test
+    void aMaintenanceMotdNeverSetIsSetAtStart() {
+        assertThat(motdAfterAStartWithMaintenanceOn("Welcome")).isEqualTo("Closed");
+    }
+
+    @Test
+    void aMotdAnAdminChangedMeanwhileIsLeftAlone() {
+        assertThat(motdAfterAStartWithMaintenanceOn("Mine")).isEqualTo("Mine");
+    }
 }
