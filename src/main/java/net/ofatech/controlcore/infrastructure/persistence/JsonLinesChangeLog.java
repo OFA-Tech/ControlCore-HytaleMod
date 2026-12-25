@@ -15,10 +15,13 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
+import net.ofatech.controlcore.domain.model.history.ModEntry;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -83,8 +86,9 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
     }
 
     @Override
-    public synchronized int deleteRecordsBefore(Instant before) {
+    public synchronized Removed deleteRecordsBefore(Instant before) {
         int removed = 0;
+        int ofMods = 0;
         for (Path file : files()) {
             List<String> lines;
             try {
@@ -99,14 +103,16 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
                     continue;
                 }
                 Instant at = null;
+                Line line = null;
                 try {
-                    Line line = GSON.fromJson(text, Line.class);
+                    line = GSON.fromJson(text, Line.class);
                     at = line == null || line.at == null ? null : Instant.parse(line.at);
                 } catch (JsonParseException | DateTimeParseException e) {
                     at = null;
                 }
                 if (at != null && at.isBefore(before)) {
                     removed++;
+                    ofMods += line.mod == null ? 0 : 1;
                 } else {
                     kept.add(text);
                 }
@@ -123,7 +129,7 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
                 log.error("Could not clear change history in " + file, e);
             }
         }
-        return removed;
+        return new Removed(removed, ofMods);
     }
 
     private void readInto(Path file, Instant from, List<ChangeRecord> records) {
@@ -194,6 +200,11 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
         private String after;
         private boolean restart;
         private long undoes;
+        private String mod;
+        private String textKey;
+        private String text;
+        private Map<String, String> textParams;
+        private boolean adminOnly;
 
         static Line of(ChangeRecord record) {
             Line line = new Line();
@@ -209,6 +220,13 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
             line.after = record.newValue();
             line.restart = record.restart();
             line.undoes = record.undoes();
+            record.mod().ifPresent(entry -> {
+                line.mod = entry.modId();
+                line.textKey = entry.what().key().orElse(null);
+                line.text = entry.what().fallback();
+                line.textParams = entry.what().params();
+                line.adminOnly = entry.adminOnly();
+            });
             return line;
         }
 
@@ -216,18 +234,28 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
             if (id <= 0 || at == null || source == null || kind == null || target == null) {
                 return Optional.empty();
             }
+            ChangeRecord.Kind what = ChangeRecord.Kind.valueOf(kind);
+            if (what == ChangeRecord.Kind.MOD_ACTION && (mod == null || text == null)) {
+                return Optional.empty();
+            }
+            Optional<ModEntry> entry = Optional.ofNullable(mod)
+                    .map(id -> new ModEntry(
+                            id,
+                            new Text(Optional.ofNullable(textKey), text, textParams == null ? Map.of() : textParams),
+                            adminOnly));
             Optional<PlayerId> who = Optional.ofNullable(player).map(text -> PlayerId.of(UUID.fromString(text)));
             return Optional.of(new ChangeRecord(
                     id,
                     Instant.parse(at),
                     new ChangeRecord.Actor(who, by),
                     ChangeRecord.Source.valueOf(source),
-                    ChangeRecord.Kind.valueOf(kind),
+                    what,
                     target,
                     before,
                     after,
                     restart,
-                    undoes));
+                    undoes,
+                    entry));
         }
     }
 }

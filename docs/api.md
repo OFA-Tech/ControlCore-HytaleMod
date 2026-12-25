@@ -518,6 +518,33 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
 `restartStatus()`. Both have `actingFor(playerId)`; the nodes are `ofatech.controlcore.backups` and
 `ofatech.controlcore.restart`. `HistoryApi.Kind.BACKUP` is new.
 
+## Writing into History (API 2.11.0)
+
+`history().record(modId, player, target, what, before, after, adminOnly)` writes down what your mod did:
+
+```java
+ControlCoreApi.get().history().record(
+        "OFATech:MultiversalTale", Optional.of(playerId), "world:default",
+        Text.key("multiversaltale.history.eclipse", "Started an eclipse"), "", "", false);
+```
+
+- Every entry shows your mod first ("MultiversalTale", or "MultiversalTale, for Bob"). Only a mod that is installed
+  and running can record; `modId` is `Group:Name`.
+- `before` may equal `after`, and both may be empty. There is no rollback.
+- You choose `adminOnly` on each call.
+- **Listeners of `ChangeRecorded` must leave out entries where `change.adminOnly()` is true** when they show changes to
+  players. It is true for those you mark, and for claims, frequencies and slowdown protection.
+- Limits: `target` 100 characters; `before`, `after`, the text and its key 200; 8 text parameters of 100; no control,
+  line break or text direction characters. A refused call records nothing.
+- Each mod may record 30 entries a minute (`History.TooMany`) and keeps its newest 200; all mods together keep 1000.
+  Your entries never push out ControlCore's own 5000. These counts are for what is listed; the files keep every line
+  for as long as History is kept.
+- While listeners are told about a mod's entry, that thread cannot record another (`History.Loop`).
+- When your mod is removed, its entries stay, with its id as its name and the English fallback as the text.
+- **Going back to a ControlCore older than 0.27.0:** it does not list these entries and says how many lines it skipped.
+  It does not delete them: they stay in the files until they are old enough to be deleted or somebody clears History
+  that far back. Entries made meanwhile may reuse their change numbers.
+
 ## The hub (API 2.8.0)
 
 `/cc-hub` opens the panel for every player, with the pages that player may see. `api.hub()` does the same from code:

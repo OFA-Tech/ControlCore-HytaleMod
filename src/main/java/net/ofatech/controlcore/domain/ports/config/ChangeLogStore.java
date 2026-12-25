@@ -12,5 +12,8 @@ public interface ChangeLogStore {
 
     void deleteBefore(Instant before);
 
-    int deleteRecordsBefore(Instant before);
+    Removed deleteRecordsBefore(Instant before);
+
+    /** How many records went, and how many of them a mod had recorded. */
+    record Removed(int all, int ofMods) {}
 }

@@ -142,6 +142,8 @@ Also in the panel's **History** tab.
 | `/cc-rollback <number>` | admins or `ofatech.controlcore.history.rollback` | put back the value change `#number` replaced |
 | `/cc-history-clear <days\|all>` | admins | delete changes older than a number of days (`30` or `30d`), or all of them |
 
+Other mods can add what they did; those rows start with the mod's name and cannot be rolled back.
+
 ## Snapshots
 
 Also in the panel: **History** → **Snapshots**. All need admins or `ofatech.controlcore.snapshots`.

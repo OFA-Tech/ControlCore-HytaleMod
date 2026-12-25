@@ -15,7 +15,8 @@ public record ChangeRecord(
         String oldValue,
         String newValue,
         boolean restart,
-        long undoes) {
+        long undoes,
+        Optional<ModEntry> mod) {
 
     public enum Kind {
         SETTING,
@@ -35,7 +36,8 @@ public record ChangeRecord(
         MATERIAL,
         CLAIM,
         FREQUENCY,
-        SLOWDOWN
+        SLOWDOWN,
+        MOD_ACTION
     }
 
     public enum Source {
@@ -78,6 +80,36 @@ public record ChangeRecord(
         Guard.notNull(target, "target");
         oldValue = oldValue == null ? "" : oldValue;
         newValue = newValue == null ? "" : newValue;
+        mod = mod == null ? Optional.empty() : mod;
+    }
+
+    /** A change that no other mod recorded. */
+    public ChangeRecord(
+            long id,
+            Instant at,
+            Actor actor,
+            Source source,
+            Kind kind,
+            String target,
+            String oldValue,
+            String newValue,
+            boolean restart,
+            long undoes) {
+        this(id, at, actor, source, kind, target, oldValue, newValue, restart, undoes, Optional.empty());
+    }
+
+    /**
+     * Whether only admins may see this: claims, frequencies, slowdown protection, and what a mod marked so. A listener
+     * that shows changes to players must leave these out.
+     *
+     * @return whether it is for admins only
+     * @since API 2.11.0
+     */
+    public boolean adminOnly() {
+        return switch (kind) {
+            case CLAIM, FREQUENCY, SLOWDOWN -> true;
+            default -> mod.map(ModEntry::adminOnly).orElse(false);
+        };
     }
 
     public boolean isRollback() {

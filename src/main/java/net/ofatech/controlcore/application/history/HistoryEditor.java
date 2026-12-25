@@ -32,12 +32,14 @@ import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
+import net.ofatech.controlcore.domain.model.history.ModEntry;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.result.Error;
@@ -186,10 +188,14 @@ public final class HistoryEditor {
                     Text.key("controlcore.errors.history.clear_forbidden", "Only admins can clear the history.")));
         }
         Instant before = olderThan.map(age -> clock.now().minus(age)).orElse(Instant.MAX);
-        int removed = history.clearBefore(before);
-        return Result.success(olderThan
-                .map(age -> tr.t("controlcore.history.cleared_older", "count", removed, "days", age.toDays()))
-                .orElseGet(() -> tr.t("controlcore.history.cleared_all", "count", removed)));
+        ChangeLogStore.Removed removed = history.clearBefore(before);
+        String said = olderThan
+                .map(age -> tr.t("controlcore.history.cleared_older", "count", removed.all(), "days", age.toDays()))
+                .orElseGet(() -> tr.t("controlcore.history.cleared_all", "count", removed.all()));
+        return Result.success(
+                removed.ofMods() == 0
+                        ? said
+                        : said + " " + tr.t("controlcore.history.cleared_mods", "mods", removed.ofMods()));
     }
 
     public record Listed(ChangeRecord record, HistoryView.Entry entry) {}
@@ -212,9 +218,12 @@ public final class HistoryEditor {
         List<ChangeRecord> shown = visible(records, viewer);
         Map<String, String> modNames =
                 shown.stream().anyMatch(record -> record.kind() == Kind.MOD) ? modNames(viewer) : Map.of();
+        // A mod's entry names it to everybody who sees the entry, whatever they may see on the Mods page.
+        Map<String, String> recorders =
+                shown.stream().anyMatch(record -> record.mod().isPresent()) ? modNames(Optional.empty()) : Map.of();
         return shown.stream()
-                .map(record ->
-                        new Listed(record, entry(record, tr, rolledBack.contains(record.id()), mayRollBack, modNames)))
+                .map(record -> new Listed(
+                        record, entry(record, tr, rolledBack.contains(record.id()), mayRollBack, modNames, recorders)))
                 .toList();
     }
 
@@ -231,26 +240,24 @@ public final class HistoryEditor {
                 : Set.of();
         Map<String, Boolean> seen = new HashMap<>();
         return records.stream()
-                .filter(record -> switch (record.kind()) {
-                    case MOD -> shownMods.contains(record.target().toLowerCase(Locale.ROOT));
-                    case SETTING ->
-                        seen.computeIfAbsent("s" + record.target(), key -> mayView(settings, record.target(), viewer));
-                    case SERVER_CONFIG ->
-                        seen.computeIfAbsent(
-                                "c" + record.target(), key -> mayView(serverConfig, record.target(), viewer));
-                    case PERMISSION ->
-                        !record.target().startsWith(SettingPermissionPolicy.SETTING)
-                                || seen.computeIfAbsent("p" + record.target(), key -> {
-                                    String id = record.target().substring(SettingPermissionPolicy.SETTING.length());
-                                    return mayView(settings, id, viewer) || mayView(serverConfig, id, viewer);
-                                });
-                    // A claim says where somebody lives. Owners have the Land page.
-                    case CLAIM -> false;
-                    // It may be private. Owners have the Land page.
-                    case FREQUENCY -> false;
-                    case SLOWDOWN -> false;
-                    default -> true;
-                })
+                .filter(record -> !record.adminOnly()
+                        && switch (record.kind()) {
+                            case MOD -> shownMods.contains(record.target().toLowerCase(Locale.ROOT));
+                            case SETTING ->
+                                seen.computeIfAbsent(
+                                        "s" + record.target(), key -> mayView(settings, record.target(), viewer));
+                            case SERVER_CONFIG ->
+                                seen.computeIfAbsent(
+                                        "c" + record.target(), key -> mayView(serverConfig, record.target(), viewer));
+                            case PERMISSION ->
+                                !record.target().startsWith(SettingPermissionPolicy.SETTING)
+                                        || seen.computeIfAbsent("p" + record.target(), key -> {
+                                            String id =
+                                                    record.target().substring(SettingPermissionPolicy.SETTING.length());
+                                            return mayView(settings, id, viewer) || mayView(serverConfig, id, viewer);
+                                        });
+                            default -> true;
+                        })
                 .toList();
     }
 
@@ -343,6 +350,12 @@ public final class HistoryEditor {
             case BACKUP -> backups.rollback(record.target(), old, record.newValue(), who);
             case SHORTCUT -> shortcuts.rollback(old, record.newValue(), who);
             case MATERIAL -> materials.rollback(record.target(), old, who);
+            case MOD_ACTION ->
+                Result.failure(Error.conflict(
+                        "History.NoRollback",
+                        Text.key(
+                                "controlcore.errors.history.no_rollback",
+                                "What a mod did can't be rolled back here.")));
             case CLAIM -> claims.rollback(record.target(), old, who);
             case FREQUENCY -> frequencies.rollback(record.target(), old, who);
             case SLOWDOWN ->
@@ -374,23 +387,36 @@ public final class HistoryEditor {
     }
 
     private HistoryView.Entry entry(
-            ChangeRecord record, Translator tr, boolean rolledBack, boolean mayRollBack, Map<String, String> modNames) {
+            ChangeRecord record,
+            Translator tr,
+            boolean rolledBack,
+            boolean mayRollBack,
+            Map<String, String> modNames,
+            Map<String, String> recorders) {
         return new HistoryView.Entry(
                 record.id(),
                 record.kind(),
                 record.target(),
                 WHEN.format(record.at().atZone(ZoneId.systemDefault())),
-                who(record.actor(), tr),
+                record.mod()
+                        .map(mod -> recorder(mod, record.actor(), recorders, tr))
+                        .orElseGet(() -> who(record.actor(), tr)),
                 tr.t("controlcore.history.source." + record.source().name().toLowerCase(Locale.ROOT)),
                 record.kind() == Kind.MOD
                         ? modNames.getOrDefault(record.target().toLowerCase(Locale.ROOT), record.target())
-                        : what(record, tr),
+                        : record.mod().map(mod -> tr.translate(mod.what())).orElseGet(() -> what(record, tr)),
                 shown(record.kind(), record.target(), record.oldValue(), tr),
                 shown(record.kind(), record.target(), record.newValue(), tr),
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack);
+                !rolledBack && mayRollBack && record.mod().isEmpty());
+    }
+
+    /** Always the mod first, so its entry never reads as a player's own change or one of ours. */
+    private static String recorder(ModEntry entry, Actor actor, Map<String, String> names, Translator tr) {
+        String mod = names.getOrDefault(entry.modId().toLowerCase(Locale.ROOT), entry.modId());
+        return actor.player().isEmpty() ? mod : tr.t("controlcore.history.mod_for", "mod", mod, "player", actor.name());
     }
 
     public String who(Actor actor, Translator tr) {
@@ -441,6 +467,7 @@ public final class HistoryEditor {
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
             case MATERIAL -> materials.what(target, tr);
             case CLAIM -> claims.what(target, tr);
+            case MOD_ACTION -> target;
             case FREQUENCY -> frequencies.what(target, tr);
             case SLOWDOWN ->
                 target.startsWith("spawning:")

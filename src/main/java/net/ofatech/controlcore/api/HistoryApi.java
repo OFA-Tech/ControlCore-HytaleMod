@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
@@ -63,6 +64,35 @@ public interface HistoryApi {
      * @return a message with the number of changes deleted, or {@code History.ClearForbidden}
      */
     Result<String> clearAll();
+
+    /**
+     * Writes down something another mod did, such as "started an eclipse". The entry always shows the mod first, and
+     * cannot be rolled back. {@code before} may equal {@code after}.
+     *
+     * <p>Limits: the mod must be installed and running; {@code target} at most 100 characters; {@code before},
+     * {@code after}, the text and its key at most 200; at most 8 text parameters of 100; no control, line break or text
+     * direction characters. Each mod may record 30 entries a minute and keeps its newest 200, all mods together 1000.
+     *
+     * @param modId the recording mod, as {@code Group:Name}
+     * @param player the player who did it, if one did; through {@link #actingFor} it is always that player
+     * @param target what it happened to, for example {@code world:default}
+     * @param what what happened, shown in the reader's language; the English fallback is shown when the mod is gone
+     * @param before the value before, or empty
+     * @param after the value after, or empty
+     * @param adminOnly whether only admins may see it
+     * @return the change's number, or {@code History.UnknownMod}, {@code History.BadEntry}, {@code History.Forbidden}
+     *     (another player through {@code actingFor}), {@code History.TooMany} or {@code History.Loop} (called by a
+     *     listener while it is told about a mod's entry)
+     * @since API 2.11.0
+     */
+    Result<Long> record(
+            String modId,
+            Optional<PlayerId> player,
+            String target,
+            Text what,
+            String before,
+            String after,
+            boolean adminOnly);
 
     /** What a change changed. */
     enum Kind {
@@ -137,7 +167,13 @@ public interface HistoryApi {
          *
          * @since API 2.11.0
          */
-        SLOWDOWN
+        SLOWDOWN,
+        /**
+         * Something another mod did, written with {@link #record}. These cannot be rolled back.
+         *
+         * @since API 2.11.0
+         */
+        MOD_ACTION
     }
 
     /** Where a change was made. */

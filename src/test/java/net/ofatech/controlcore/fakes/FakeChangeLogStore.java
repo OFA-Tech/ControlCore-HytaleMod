@@ -26,9 +26,11 @@ public final class FakeChangeLogStore implements ChangeLogStore {
     }
 
     @Override
-    public int deleteRecordsBefore(Instant before) {
-        int size = records.size();
-        records.removeIf(record -> record.at().isBefore(before));
-        return size - records.size();
+    public Removed deleteRecordsBefore(Instant before) {
+        List<ChangeRecord> old =
+                records.stream().filter(record -> record.at().isBefore(before)).toList();
+        records.removeAll(old);
+        return new Removed(old.size(), (int)
+                old.stream().filter(record -> record.mod().isPresent()).count());
     }
 }

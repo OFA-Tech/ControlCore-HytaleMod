@@ -4,8 +4,10 @@ import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.HistoryCommand;
 import net.ofatech.controlcore.application.history.HistoryEditor;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
@@ -13,7 +15,13 @@ import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
+import net.ofatech.controlcore.domain.model.history.ModEntry;
+import net.ofatech.controlcore.domain.model.mods.ModInfo;
+import net.ofatech.controlcore.domain.model.text.Names;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 @AutoService(HistoryApi.class)
@@ -22,13 +30,24 @@ public final class HistoryApiService implements HistoryApi {
     private final HistoryEditor editor;
     private final Texts texts;
     private final PlayerDirectory directory;
+    private final ChangeHistory history;
+    private final ModCatalog mods;
     private final ApiActor actor;
 
-    public HistoryApiService(HistoryEditor editor, Texts texts, PlayerDirectory directory) {
-        this(editor, texts, directory, ApiActor.MOD);
+    public HistoryApiService(
+            HistoryEditor editor, Texts texts, PlayerDirectory directory, ChangeHistory history, ModCatalog mods) {
+        this(editor, texts, directory, history, mods, ApiActor.MOD);
     }
 
-    private HistoryApiService(HistoryEditor editor, Texts texts, PlayerDirectory directory, ApiActor actor) {
+    private HistoryApiService(
+            HistoryEditor editor,
+            Texts texts,
+            PlayerDirectory directory,
+            ChangeHistory history,
+            ModCatalog mods,
+            ApiActor actor) {
+        this.history = history;
+        this.mods = mods;
         this.editor = editor;
         this.texts = texts;
         this.directory = directory;
@@ -37,7 +56,7 @@ public final class HistoryApiService implements HistoryApi {
 
     @Override
     public HistoryApi actingFor(PlayerId player) {
-        return new HistoryApiService(editor, texts, directory, ApiActor.of(player, directory));
+        return new HistoryApiService(editor, texts, directory, history, mods, ApiActor.of(player, directory));
     }
 
     @Override
@@ -68,6 +87,73 @@ public final class HistoryApiService implements HistoryApi {
     @Override
     public Result<String> clearAll() {
         return editor.clear(Optional.empty(), actor.who(), tr());
+    }
+
+    @Override
+    public Result<Long> record(
+            String modId,
+            Optional<PlayerId> player,
+            String target,
+            Text what,
+            String before,
+            String after,
+            boolean adminOnly) {
+        Objects.requireNonNull(player, "player");
+        if (!actor.self(player)) {
+            return Result.failure(Error.forbidden(
+                    "History.Forbidden",
+                    Text.key(
+                            "controlcore.errors.history.record_forbidden",
+                            "A player's entry can only name that player.")));
+        }
+        Optional<String> mod = running(modId);
+        if (mod.isEmpty()) {
+            return Result.failure(Error.validation(
+                    "History.UnknownMod",
+                    Text.key(
+                            "controlcore.errors.history.unknown_mod",
+                            "Only a mod that is installed and running can record.")));
+        }
+        String old = before == null ? "" : before;
+        String now = after == null ? "" : after;
+        if (!fits(target, 100) || !fits(old, 200) || !fits(now, 200) || !fits(what)) {
+            return Result.failure(Error.validation(
+                    "History.BadEntry",
+                    Text.key(
+                            "controlcore.errors.history.bad_entry",
+                            "That entry is too long or holds characters that can't be shown.")));
+        }
+        ChangeRecord.Actor by = actor.who()
+                .or(() -> player)
+                .map(id -> ChangeRecord.Actor.player(id, directory.nameOf(id)))
+                .orElse(ChangeRecord.Actor.MOD);
+        return history.recordFromMod(by, target, old, now, new ModEntry(mod.get(), what, adminOnly));
+    }
+
+    /** The mod's id as the server writes it. No mod may record under our name. */
+    private Optional<String> running(String modId) {
+        if (modId == null || modId.length() > 64 || mods.running(modId).isEmpty()) {
+            return Optional.empty();
+        }
+        return mods.mods().stream()
+                .map(ModInfo::id)
+                .filter(id -> id.equalsIgnoreCase(modId))
+                .filter(id -> !id.substring(id.indexOf(':') + 1).equalsIgnoreCase("controlcore"))
+                .findFirst();
+    }
+
+    private static boolean fits(String value, int most) {
+        return value != null && value.length() <= most && Names.plain(value);
+    }
+
+    private static boolean fits(Text what) {
+        return what != null
+                && !what.fallback().isBlank()
+                && fits(what.fallback(), 200)
+                && fits(what.key().orElse(""), 200)
+                && what.params().size() <= 8
+                && what.params().entrySet().stream()
+                        .allMatch(param -> fits(param.getKey(), 100) && fits(param.getValue(), 100));
     }
 
     private Translator tr() {
