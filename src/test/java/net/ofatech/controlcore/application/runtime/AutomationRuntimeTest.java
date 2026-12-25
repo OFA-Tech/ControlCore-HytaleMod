@@ -520,6 +520,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         for (int i = 0; i < 3; i++) {
             tickAfterTenMinutes();
         }
+        assertThat(platform.scheduler.held).hasSize(1);
         runHeld();
 
         assertThat(ran).containsExactlyInAnyOrder("Often", "Cron");
