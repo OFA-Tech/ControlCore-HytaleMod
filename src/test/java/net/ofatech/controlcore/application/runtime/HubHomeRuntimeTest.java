@@ -222,7 +222,7 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
                 .extracting(button -> button.label().fallbackText())
                 .containsExactly("Join", "Refuse");
 
-        click(hub, answers.buttons().getFirst().id());
+        assertThat(click(hub, answers.buttons().getFirst().id()).notice()).isEqualTo("Your answer was sent.");
 
         assertThat(answered).containsExactly(new WaitingAnswered(guest.id(), INVITE, "yes"));
         assertThat(hub.waiting()).isZero();

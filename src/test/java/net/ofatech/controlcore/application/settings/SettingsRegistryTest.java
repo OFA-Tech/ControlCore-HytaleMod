@@ -189,4 +189,21 @@ class SettingsRegistryTest {
                 .contains("Home Teleports: Limits", "Home Teleports");
         assertThat(registry.modName("controlcore").fallbackText()).isEqualTo("ControlCore");
     }
+
+    @Test
+    void aSettingListedUnderAnotherModKeepsThatNameWhenTheOwnersNameChanges() {
+        registry.register(SettingDefinition.server("home_tp", "page", SettingType.bool(), true), Text.of("Vampires"));
+        registry.register(SettingDefinition.server("home_tp", "max", SettingType.integer(1, 9), 3));
+
+        registry.setModName("home_tp", Text.of("Home Teleports"));
+
+        assertThat(registry.definition(SettingId.of("home_tp:page"))
+                        .orElseThrow()
+                        .modName())
+                .isEqualTo("Vampires");
+        assertThat(registry.definition(SettingId.of("home_tp:max"))
+                        .orElseThrow()
+                        .modName())
+                .isEqualTo("Home Teleports");
+    }
 }

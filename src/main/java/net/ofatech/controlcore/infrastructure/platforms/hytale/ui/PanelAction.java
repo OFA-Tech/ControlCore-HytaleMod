@@ -19,6 +19,7 @@ final class PanelAction {
     static final String ITEM = "Item";
     static final String COLOR = "@Color";
     static final String EDIT = "@Edit";
+    static final String TYPED_KEYS = "@BindTyped";
 
     static final BuilderCodec<PanelAction> CODEC = BuilderCodec.builder(PanelAction.class, PanelAction::new)
             .append(new KeyedCodec<>(KEY, Codec.STRING), (action, value) -> action.name = value, action -> action.name)
@@ -63,6 +64,11 @@ final class PanelAction {
                     new KeyedCodec<>(KEYS, Codec.STRING),
                     (action, value) -> action.bindKeys = value,
                     action -> action.bindKeys)
+            .add()
+            .append(
+                    new KeyedCodec<>(TYPED_KEYS, Codec.STRING),
+                    (action, value) -> action.typedKeys = value,
+                    action -> action.typedKeys)
             .add()
             .append(
                     new KeyedCodec<>(FILTER, Codec.STRING),
@@ -297,6 +303,7 @@ final class PanelAction {
     String edit;
     String bindName;
     String bindKeys;
+    String typedKeys;
     String filter;
     String match;
     final java.util.Map<String, String> rule = new java.util.HashMap<>();

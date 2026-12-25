@@ -267,7 +267,10 @@ public final class ControlPanelService implements ControlPanelApi {
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));
                 });
-        opened.onSuccess(nothing -> keyDetection.cancel(player));
+        opened.onSuccess(nothing -> {
+            keyDetection.cancel(player);
+            settings.markHintDone(player);
+        });
         return opened;
     }
 

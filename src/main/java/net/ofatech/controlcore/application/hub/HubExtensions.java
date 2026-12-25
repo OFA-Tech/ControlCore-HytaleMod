@@ -74,7 +74,7 @@ public final class HubExtensions implements HubExtensionsApi {
             throw new DomainException("Hub.FixedPage: " + extension.pageId()
                     + " is one of ControlCore's own pages. An extension can add to it, not hide or replace its parts.");
         }
-        enabled.put(id, define(extension));
+        enabled.put(id, define(mod, extension));
         List<Subscription> entries = new ArrayList<>();
         ModCode code = new ModCode("Hub extension " + id, mod, modNames, log);
         entries.add(table.put(mod, id, priority, new Added(mod, priority, extension, code)));
@@ -214,18 +214,20 @@ public final class HubExtensions implements HubExtensionsApi {
         return elements;
     }
 
-    private Setting<Boolean> define(HubExtension extension) {
-        Result<Setting<Boolean>> result = settings.register(SettingDefinition.server(
-                        "controlcore",
-                        "hub-extension." + extension.id().replace(':', '.') + ".enabled",
-                        SettingType.bool(),
-                        true)
-                .named(Text.key("controlcore.hub.extension.enabled.name", "Show this addition"))
-                .describedAs(Text.key(
-                                "controlcore.hub.extension.enabled.desc",
-                                "Off takes away what {extension} changes on the page {page}.")
-                        .with("extension", extension.id(), "page", extension.pageId()))
-                .inCategory(Text.key("controlcore.hub.extensions", "Additions to hub pages")));
+    private Setting<Boolean> define(String modId, HubExtension extension) {
+        Result<Setting<Boolean>> result = settings.register(
+                SettingDefinition.server(
+                                "controlcore",
+                                "hub-extension." + extension.id().replace(':', '.') + ".enabled",
+                                SettingType.bool(),
+                                true)
+                        .named(Text.key("controlcore.hub.extension.enabled.name", "Show this addition"))
+                        .describedAs(Text.key(
+                                        "controlcore.hub.extension.enabled.desc",
+                                        "Off takes away what {extension} changes on the page {page}.")
+                                .with("extension", extension.id(), "page", extension.pageId()))
+                        .inCategory(Text.key("controlcore.hub.extensions", "Additions to hub pages")),
+                modNames.of(modId));
         if (result.isFailure()) {
             throw new DomainException(result.error().description());
         }

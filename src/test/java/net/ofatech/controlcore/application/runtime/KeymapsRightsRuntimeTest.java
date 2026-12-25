@@ -91,6 +91,17 @@ class KeymapsRightsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void alternativesAndLongCombosTypedOnARowAreSavedLikeTheCommand() {
+        ControlPanelContent content = open(admin, COMMAND);
+
+        var own = content.keymaps().write(HOME, Optional.of(admin.id()), "ctrl+shift+f | g");
+        var server = content.keymaps().write(HOME, Optional.empty(), "alt+3 | ctrl+r");
+
+        assertThat(own.value().value()).isEqualTo("CTRL + SHIFT + F | G");
+        assertThat(server.value().value()).isEqualTo("ALT + 3 | CTRL + R");
+    }
+
+    @Test
     void anAdminChangesServerKeysThroughTheSameContent() {
         ControlPanelContent content = open(admin, COMMAND);
 
@@ -104,6 +115,17 @@ class KeymapsRightsRuntimeTest extends RuntimeTestBase {
                         .add("warp", "ctrl+r", "warp spawn", false)
                         .isSuccess())
                 .isTrue();
+    }
+
+    @Test
+    void addingABindThatExistsSaysReplacedLikeTheCommand() {
+        ControlPanelContent content = open(admin, COMMAND);
+
+        var first = content.customKeyBinds().add("warp", "ctrl+r", "warp spawn", false);
+        var second = content.customKeyBinds().add("warp", "ctrl+r | g", "warp spawn", false);
+
+        assertThat(first.value()).doesNotStartWith("Replaced.");
+        assertThat(second.value()).startsWith("Replaced.");
     }
 
     @Test

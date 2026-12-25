@@ -208,9 +208,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 states,
                 content.customKeyBinds(),
                 bindForm,
-                manageKeys ? content.debug() : Optional.empty(),
+                shownSections.includeRegisteredActions() ? content.debug() : Optional.empty(),
                 keyDetect,
                 viewerId,
+                () -> content.rights().get().inputProbe(),
                 tr,
                 hooks);
         this.scope = new ServerScope(look, sections, content.worlds(), backupsTab.isPresent(), hooks);

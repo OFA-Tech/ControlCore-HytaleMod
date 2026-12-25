@@ -78,6 +78,25 @@ class HubExtensionsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theSettingRowsOfAPageAndAnAdditionNameTheModThatAddedThem() {
+        extensions.register("wolves", 0, adding("wolves:late", CLAN, "w"));
+        platform.commands.run(COMMAND, admin, java.util.Map.of());
+
+        var rows = platform
+                .controlPanel
+                .lastContent
+                .settings()
+                .snapshot(net.ofatech.controlcore.domain.model.settings.SettingScope.SERVER, java.util.Optional.empty())
+                .stream()
+                .filter(row -> row.id().toString().startsWith("controlcore:hub-page.vampires.clan.")
+                        || row.id().toString().startsWith("controlcore:hub-extension.wolves"))
+                .toList();
+
+        assertThat(rows).hasSize(4);
+        assertThat(rows).extracting(row -> row.definition().modName()).containsOnly("Vampires", "Wolves");
+    }
+
+    @Test
     void anExtensionCanWaitForItsPageAndIsGoneWhenClosed() {
         Subscription added = extensions.register("wolves", 0, adding("wolves:more", "bears:cave", "w"));
         pages.register("bears", 0, HubPage.of("bears:cave", TEXT, who -> List.of()));
