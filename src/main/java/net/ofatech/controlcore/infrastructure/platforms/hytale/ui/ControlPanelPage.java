@@ -29,6 +29,7 @@ import javax.annotation.Nonnull;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -435,8 +436,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         replied = false;
         try {
             ChangeContext.fromPanel(viewerId, viewerName, () -> handle(action));
-        } catch (RuntimeException e) {
-            log.error("A control panel action of " + viewerName + " failed: " + action.name(), e);
+        } catch (Throwable e) {
+            log.error("A control panel action of " + viewerName + " failed: " + action.name(), Failures.withoutText(e));
+            Failures.throwIfFatal(e);
             UICommandBuilder update = new UICommandBuilder();
             update.set("#FooterStatus.Text", tr.t("controlcore.panel.failed"));
             sendUpdate(update, false);

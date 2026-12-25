@@ -35,6 +35,7 @@ public final class FakeScheduler implements Scheduler {
     }
 
     public boolean holdApart;
+    public Error cancelThrows;
     public final List<Runnable> held = new CopyOnWriteArrayList<>();
     public boolean apartOnThreads;
     public final List<Thread> threads = new CopyOnWriteArrayList<>();
@@ -77,6 +78,11 @@ public final class FakeScheduler implements Scheduler {
 
     private ScheduledTask add(Entry entry) {
         entries.add(entry);
-        return () -> entry.cancelled = true;
+        return () -> {
+            entry.cancelled = true;
+            if (cancelThrows != null) {
+                throw cancelThrows;
+            }
+        };
     }
 }

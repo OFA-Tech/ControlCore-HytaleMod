@@ -125,6 +125,20 @@ class HytaleCallsTest {
         assertThat(page.replaceAll("\\s+", "")).contains("onlyWhileOpen(()->isOpen(ref,store),work)");
     }
 
+    // Neither can be called without a live server.
+    @Test
+    void leaveEventsAndPanelFailuresAreWiredAsTheirTestedPartsExpect() throws IOException {
+        Map<String, String> sources = new LinkedHashMap<>();
+        sources()
+                .forEach(
+                        source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
+
+        assertThat(sources.get("HytaleGameEvents.java"))
+                .contains("left(publisher,Ids.player(ref),ref,Universe.get().getPlayer(ref.getUuid()));");
+        assertThat(sources.get("ControlPanelPage.java"))
+                .contains("action.name(),Failures.withoutText(e));Failures.throwIfFatal(e);");
+    }
+
     @Test
     void everyAdapterSomebodyWaitsForPassesADropOn() throws IOException {
         Map<String, String> passesOn = Map.of(

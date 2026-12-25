@@ -80,6 +80,9 @@ Events available today: `PlayerJoined`, `PlayerLeft` (from Hytale) and `SettingC
 settings registry). To get a new Hytale event, translate it in
 `platforms/hytale/event/HytaleGameEvents` (see [platforms.md](platforms.md)).
 
+`PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it
+is handled.
+
 ## Feature modules
 
 ```java

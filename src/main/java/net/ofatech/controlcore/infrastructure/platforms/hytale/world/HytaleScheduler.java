@@ -4,8 +4,10 @@ import com.hypixel.hytale.server.core.task.TaskRegistry;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -13,12 +15,18 @@ public final class HytaleScheduler implements Scheduler {
 
     private final TaskRegistry tasks;
     private final Log log;
+    private LongSupplier nanos = System::nanoTime;
     // Hytale runs timed tasks in parallel since 0.8; the services behind them expect one at a time.
     private final ReentrantLock turn = new ReentrantLock(true);
 
     public HytaleScheduler(TaskRegistry tasks, Log log) {
         this.tasks = tasks;
         this.log = log;
+    }
+
+    HytaleScheduler(TaskRegistry tasks, Log log, LongSupplier nanos) {
+        this(tasks, log);
+        this.nanos = nanos;
     }
 
     @Override
@@ -57,12 +65,14 @@ public final class HytaleScheduler implements Scheduler {
     }
 
     Runnable safe(Runnable work, boolean repeating) {
+        RepeatedFailure failures = new RepeatedFailure(nanos);
         return () -> {
             turn.lock();
             try {
                 work.run();
+                failures.succeeded();
             } catch (Throwable e) {
-                log.error("A scheduled task failed", e);
+                failures.log(log, "A scheduled task failed", e);
                 // Hytale never runs a repeating task again after a run that threw, so even a fatal error stays here.
                 if (!repeating) {
                     Failures.throwIfFatal(e);

@@ -56,7 +56,8 @@ public final class SessionService implements SessionsApi {
         return first;
     }
 
-    public synchronized void left(PlayerInfo player) {
+    /** Whether the player was online: Hytale can report one leave twice, or a leave without a join. */
+    public synchronized boolean left(PlayerInfo player) {
         Instant since = onlineSince.remove(player.id());
         worlds.remove(player.id());
         Instant now = clock.now();
@@ -66,6 +67,7 @@ public final class SessionService implements SessionsApi {
             data.put(player.id(), PLAYTIME, Long.toString(seconds));
         }
         data.put(player.id(), LAST_SEEN, now.toString());
+        return since != null;
     }
 
     public void enteredWorld(PlayerId player, String world) {

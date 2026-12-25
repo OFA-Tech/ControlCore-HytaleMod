@@ -14,6 +14,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.ofatech.controlcore.application.automation.SchedulerService;
+import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,12 +26,12 @@ class HytaleSchedulerTest {
     private final CountDownLatch stuck = new CountDownLatch(1);
     private final RecordingLog log = new RecordingLog();
     private HytaleScheduler scheduler;
+    private TaskRegistry tasks;
     private SchedulerService forMods;
 
     @BeforeEach
     void start() {
-        TaskRegistry tasks =
-                new TaskRegistry(new ArrayList<>(), () -> true, "off", HytaleLogger.get("test"), () -> pool);
+        tasks = new TaskRegistry(new ArrayList<>(), () -> true, "off", HytaleLogger.get("test"), () -> pool);
         tasks.enable();
         scheduler = new HytaleScheduler(tasks, log);
         forMods = new SchedulerService(scheduler, Instant::now);
@@ -96,17 +97,83 @@ class HytaleSchedulerTest {
 
     // Hytale never runs a repeating task again after one run threw.
     @Test
-    void anErrorInOneRunDoesNotEndARepeatingTask() {
-        for (Throwable thrown : new Throwable[] {new StackOverflowError("deep"), new NoSuchMethodError("old mod")}) {
-            Runnable safe = scheduler.safe(
-                    () -> {
-                        throw (Error) thrown;
-                    },
-                    false);
+    void anErrorInOneRunDoesNotEndARepeatingTask() throws InterruptedException {
+        for (Error thrown : new Error[] {new StackOverflowError("deep"), new NoSuchMethodError("old mod")}) {
+            CountDownLatch runs = new CountDownLatch(3);
+            var task = scheduler.schedule(Duration.ZERO, Duration.ofMillis(20), () -> {
+                runs.countDown();
+                throw thrown;
+            });
 
-            assertThatCode(safe::run).doesNotThrowAnyException();
+            assertThat(runs.await(10, TimeUnit.SECONDS)).isTrue();
+            task.cancel();
             assertThat(log.contains(thrown.getMessage())).isTrue();
         }
+    }
+
+    @Test
+    void aFailureThatComesBackIsLoggedOnceAndThenCountedOnceAMinute() {
+        var nanos = new java.util.concurrent.atomic.AtomicLong();
+        var failure = new java.util.concurrent.atomic.AtomicReference<RuntimeException>(
+                new IllegalStateException("first kind"));
+        Runnable safe = new HytaleScheduler(tasks, log, nanos::get)
+                .safe(
+                        () -> {
+                            if (failure.get() != null) {
+                                throw failure.get();
+                            }
+                        },
+                        true);
+
+        for (int i = 0; i < 5; i++) {
+            safe.run();
+        }
+        assertThat(log.lines).hasSize(1);
+
+        nanos.addAndGet(TimeUnit.SECONDS.toNanos(61));
+        safe.run();
+        safe.run();
+        assertThat(log.lines).hasSize(2);
+        assertThat(log.lines.get(1)).startsWith("WARN").contains("IllegalStateException", "5 times");
+
+        failure.set(new IllegalArgumentException("other kind"));
+        safe.run();
+        assertThat(log.lines).hasSize(3);
+        assertThat(log.lines.get(2)).startsWith("ERROR").contains("other kind");
+
+        failure.set(null);
+        safe.run();
+        failure.set(new IllegalArgumentException("after a good run"));
+        safe.run();
+        assertThat(log.lines).hasSize(4);
+        assertThat(log.lines.get(3)).startsWith("ERROR").contains("after a good run");
+    }
+
+    @Test
+    void aLogThatThrowsEndsNoRepeatingTask() {
+        Log broken = new Log() {
+            @Override
+            public void debug(String message) {}
+
+            @Override
+            public void info(String message) {}
+
+            @Override
+            public void warn(String message) {}
+
+            @Override
+            public void error(String message, Throwable cause) {
+                throw new IllegalStateException("log is closed");
+            }
+        };
+        Runnable safe = new HytaleScheduler(tasks, broken)
+                .safe(
+                        () -> {
+                            throw new IllegalStateException("work");
+                        },
+                        true);
+
+        assertThatCode(safe::run).doesNotThrowAnyException();
     }
 
     @Test

@@ -197,4 +197,49 @@ class ModRuntimeTest extends RuntimeTestBase {
             TestModPlatforms.brokenAtCreation = null;
         }
     }
+
+    @Test
+    void aFailingShutdownStillReleasesClosesAndClears() {
+        platform.mods.loaded.add(TestModPlatforms.WORKING);
+        TestModules.failure = new OutOfMemoryError("heap");
+        TestModules.SHUT_DOWN.clear();
+        TestModPlatforms.RELEASED.clear();
+        runtime.setup();
+        runtime.start();
+        platform.scheduler.cancelThrows = new InternalError("vm");
+
+        assertThatThrownBy(runtime::shutdown)
+                .isSameAs(platform.scheduler.cancelThrows)
+                .hasSuppressedException(TestModules.failure);
+
+        assertThat(platform.scheduler.entries)
+                .allSatisfy(entry -> assertThat(entry.cancelled).isTrue());
+        assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        assertThat(TestModPlatforms.RELEASED).containsExactly("working");
+        assertThat(runtime.capabilities().find(TestModPlatforms.Greeter.class)).isEmpty();
+        PlayerInfo late = platform.players.join("Late");
+        platform.connectedPublisher.publish(new PlayerJoined(late));
+        assertThat(platform.playerData.get(late.id(), "session.last-seen")).isEmpty();
+    }
+
+    @Test
+    void aRollbackThatFailsHidesNothingAndSkipsNoRelease() {
+        TestModPlatforms.releaseFails = new OutOfMemoryError("release");
+        TestModPlatforms.RELEASED.clear();
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            assertThatThrownBy(runtime::start).isSameAs(TestModPlatforms.releaseFails);
+
+            assertThat(TestModPlatforms.RELEASED).containsExactly("broken");
+            assertThat(platform.log.lines)
+                    .filteredOn(line -> line.startsWith("ERROR"))
+                    .first()
+                    .asString()
+                    .contains("Integration with Test:Broken failed", "at/example/MissingApi");
+        } finally {
+            TestModPlatforms.releaseFails = null;
+        }
+    }
 }

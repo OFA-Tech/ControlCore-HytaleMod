@@ -20,6 +20,9 @@ API 2.11.0, additions only.
 - A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
 - Of those kept versions, the newest 10 of each file stay; older ones are deleted.
 - A permission rule that can't be read now leaves the setting to admins until it is repaired.
+- When only the "edit" half of a rule can't be read, its readable "view" half stays.
+- A failed command or automation no longer writes the error's message, which could quote a value, to the log.
+- A leave rule no longer runs twice for one leave.
 - Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
 - A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
 - A player who rejoined quickly could lose their HUD and notices until the next reconnect.

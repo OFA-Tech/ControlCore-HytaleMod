@@ -28,7 +28,8 @@ disabled. It returns errors such as `ControlPanel.Disabled`, `ControlPanel.Playe
 `ControlPanel.NothingToShow`.
 Translated game events (`PlayerJoined`, `PlayerLeft`), `SettingChanged` and `ServerConfigChanged`
 (1.2.0; a server config field such as `server:motd` changed in the control panel) are delivered on the
-events bus.
+events bus. `PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it
+is handled.
 
 ## Settings registry
 

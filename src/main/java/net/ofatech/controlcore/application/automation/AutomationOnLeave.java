@@ -24,7 +24,8 @@ public final class AutomationOnLeave implements ModEventHandler<PlayerLeft> {
     @Override
     public void handle(PlayerLeft event) {
         java.util.Optional<String> world = sessions.world(event.player().id());
-        sessions.left(event.player());
-        automation.onLeave(event.player(), world);
+        if (sessions.left(event.player())) {
+            automation.onLeave(event.player(), world);
+        }
     }
 }

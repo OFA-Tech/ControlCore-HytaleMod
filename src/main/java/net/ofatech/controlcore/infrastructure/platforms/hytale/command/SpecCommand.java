@@ -12,7 +12,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import javax.annotation.Nonnull;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.command.ArgSpec;
@@ -53,19 +55,31 @@ final class SpecCommand extends AbstractCommand {
     @Override
     protected CompletableFuture<Void> execute(@Nonnull CommandContext context) {
         Optional<PlayerInfo> player = senderPlayer(context);
-        Result<Reply> result;
-        try {
-            result = handler.handle(new TranslatedContext(senderOf(context, player), values(context)));
-        } catch (RuntimeException e) {
-            log.error("Command /" + spec.name() + " failed", e);
+        Optional<Result<Reply>> result = guarded(
+                spec.name(),
+                log,
+                () -> handler.handle(new TranslatedContext(senderOf(context, player), values(context))));
+        if (result.isEmpty()) {
             context.sendMessage(Messages.error("Something went wrong while running this command."));
             return DONE;
         }
-        result.onSuccess(reply -> reply.text()
+        result.get()
+                .onSuccess(reply -> reply.text()
                         .ifPresent(text ->
                                 context.sendMessage(Messages.text(player.isPresent() ? text : forConsole(text)))))
                 .onFailure(error -> context.sendMessage(Messages.error(error)));
         return DONE;
+    }
+
+    static Optional<Result<Reply>> guarded(String name, Log log, Supplier<Result<Reply>> work) {
+        try {
+            return Optional.of(work.get());
+        } catch (Throwable e) {
+            // Without the message: it can quote a value, and Hytale would also show it to the sender.
+            log.error("Command /" + name + " failed", Failures.withoutText(e));
+            Failures.throwIfFatal(e);
+            return Optional.empty();
+        }
     }
 
     static String forConsole(String text) {

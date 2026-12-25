@@ -140,14 +140,14 @@ public final class ModRuntime {
     }
 
     public void shutdown() {
-        if (api != null) {
-            ControlCoreApiProvider.unregister(api);
-            api = null;
-        }
-        scheduled.forEach(ScheduledTask::cancel);
-        scheduled.clear();
         // A fatal error waits until everything else is cleaned up.
         List<Error> fatal = new ArrayList<>();
+        if (api != null) {
+            cleanUp(fatal, "unregister the API", () -> ControlCoreApiProvider.unregister(api));
+            api = null;
+        }
+        scheduled.forEach(task -> cleanUp(fatal, "cancel a task", task::cancel));
+        scheduled.clear();
         shutdownTasks.forEach(
                 task -> cleanUp(fatal, "run task " + task.getClass().getSimpleName(), task::run));
         shutdownTasks.clear();
@@ -155,15 +155,22 @@ public final class ModRuntime {
         modules.clear();
         reversed(releaseActions).forEach(action -> cleanUp(fatal, "release a mod platform", action));
         releaseActions.clear();
-        capabilities.clear();
-        subscriptions.forEach(Subscription::close);
+        cleanUp(fatal, "clear the capabilities", capabilities::clear);
+        subscriptions.forEach(subscription -> cleanUp(fatal, "close a subscription", subscription::close));
         subscriptions.clear();
         if (bus != null) {
-            bus.clear();
+            cleanUp(fatal, "clear the event bus", bus::clear);
         }
-        if (!fatal.isEmpty()) {
-            throw fatal.getFirst();
+        throwFirst(fatal);
+    }
+
+    private static void throwFirst(List<Error> fatal) {
+        if (fatal.isEmpty()) {
+            return;
         }
+        Error first = fatal.getFirst();
+        fatal.stream().filter(other -> other != first).forEach(first::addSuppressed);
+        throw first;
     }
 
     private void cleanUp(List<Error> fatal, String action, Runnable work) {
@@ -215,9 +222,17 @@ public final class ModRuntime {
             binding.commit();
             log.info("Integrated with " + descriptor.modId());
         } catch (Throwable e) {
-            binding.rollback();
             log.error("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
-            Failures.throwIfFatal(e);
+            List<Error> fatal = new ArrayList<>();
+            binding.rollback(fatal);
+            if (e instanceof Error error) {
+                try {
+                    Failures.throwIfFatal(error);
+                } catch (Error first) {
+                    fatal.addFirst(first);
+                }
+            }
+            throwFirst(fatal);
         }
     }
 
@@ -281,8 +296,8 @@ public final class ModRuntime {
             releaseActions.addAll(releases);
         }
 
-        void rollback() {
-            reversed(releases).forEach(action -> guarded("roll back a mod platform", action));
+        void rollback(List<Error> fatal) {
+            reversed(releases).forEach(action -> cleanUp(fatal, "roll back a mod platform", action));
         }
     }
 }

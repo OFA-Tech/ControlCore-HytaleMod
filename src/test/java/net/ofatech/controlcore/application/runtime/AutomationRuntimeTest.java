@@ -653,4 +653,27 @@ class AutomationRuntimeTest extends RuntimeTestBase {
             thread.join(Duration.ofSeconds(10));
         }
     }
+
+    @Test
+    void aLeaveRuleRunsOnceHoweverOftenTheLeaveIsReported() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+
+        assertThat(ran).containsExactly("Bye");
+    }
+
+    @Test
+    void somebodyWhoNeverJoinedRunsNoLeaveRule() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerLeft(platform.players.join("Bob")));
+
+        assertThat(ran).isEmpty();
+    }
 }

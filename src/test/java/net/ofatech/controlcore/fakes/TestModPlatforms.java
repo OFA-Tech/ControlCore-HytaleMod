@@ -23,6 +23,10 @@ public final class TestModPlatforms {
 
     public static Error brokenAtCreation;
 
+    public static Error releaseFails;
+
+    public static final List<String> RELEASED = new CopyOnWriteArrayList<>();
+
     private TestModPlatforms() {}
 
     @AutoService(ModPlatform.class)
@@ -35,6 +39,7 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
+            binder.onRelease(() -> RELEASED.add("working"));
             binder.provide(Greeter.class, () -> player -> {
                 OPENED.add(player);
                 return Result.success();
@@ -58,6 +63,12 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
+            if (releaseFails != null) {
+                binder.onRelease(() -> RELEASED.add("broken"));
+                binder.onRelease(() -> {
+                    throw releaseFails;
+                });
+            }
             throw brokenWith;
         }
     }

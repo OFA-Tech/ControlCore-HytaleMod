@@ -399,4 +399,17 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
                 .extracting(net.ofatech.controlcore.domain.model.hud.Overlay.Line::text)
                 .containsExactly("back");
     }
+
+    @Test
+    void aSituationThatCannotBeReadEverySecondIsLoggedOnce() {
+        platform.contextClosing.add(admin.id());
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("Could not look at the situation"))
+                .hasSize(1);
+    }
 }
