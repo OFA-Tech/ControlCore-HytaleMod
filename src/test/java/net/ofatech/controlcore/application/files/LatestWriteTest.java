@@ -120,6 +120,18 @@ class LatestWriteTest {
     }
 
     @Test
+    void aFatalSaveOnItsOwnThreadIsMarkedUnsaved() {
+        scheduler.holdApart = true;
+        LatestWrite<String> file = file();
+        file.later("x");
+        fatal = new OutOfMemoryError("heap");
+
+        assertThatThrownBy(file::flush).isSameAs(fatal);
+
+        assertThat(file.unsaved()).isTrue();
+    }
+
+    @Test
     void aThrowingSaveNowAnswersNo() {
         broken = new IllegalStateException("disk");
 

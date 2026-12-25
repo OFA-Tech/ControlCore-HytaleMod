@@ -851,7 +851,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
         for (int i = 0; i < 40; i++) {
             try {
-                pass(Duration.ofSeconds(10));
+                pass(Duration.ofSeconds(61));
             } catch (InternalError expected) {
                 // Passed on to the scheduler, after the step.
             }
