@@ -38,6 +38,8 @@ hytaleTools {
     patchline = prop("patchline")
     injectServerJavadocsIntoSources = prop("injectServerJavadocsIntoSources").toBoolean()
     generateAssetsBinary = prop("generateAssetsBinary").toBoolean()
+    // Code of another project that the plugin packs into the jar by default. We do not use it.
+    bundleAssetEditorRuntime = false
     findProperty("hytaleHomeOverride")?.let { hytaleHomeOverride = it.toString() }
 }
 
@@ -141,6 +143,10 @@ val checkJarNotices by tasks.registering {
                     "The jar must hold the project's ${notice.name} as META-INF/${notice.name}"
                 }
             }
+            // We ship no library, so any other class is someone else's code without its notice.
+            val foreign = zip.entries().asSequence().map { it.name }
+                .filter { it.endsWith(".class") && !it.startsWith("net/ofatech/controlcore/") }.toList()
+            check(foreign.isEmpty()) { "The jar must hold only our own classes, not $foreign" }
         }
     }
 }
