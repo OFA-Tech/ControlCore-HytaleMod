@@ -22,11 +22,23 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class InboundPacketHooks {
+
+    /** False when the read fails: what it failed on may quote what was typed, so only its kind is logged. */
+    static boolean quietly(BooleanSupplier read, String doing, Supplier<String> who, Log log) {
+        try {
+            return read.getAsBoolean();
+        } catch (RuntimeException e) {
+            log.error(doing + who.get(), Failures.withoutText(e));
+            return false;
+        }
+    }
 
     static boolean watched(Packet packet) {
         return packet instanceof SyncInteractionChains
@@ -120,11 +132,8 @@ public final class InboundPacketHooks {
         }
         boolean blocked = false;
         for (PlayerPacketFilter filter : filters) {
-            try {
-                blocked |= filter.test(player, packet);
-            } catch (RuntimeException e) {
-                log.error("Could not read the input of " + player.getUsername(), Failures.withoutText(e));
-            }
+            blocked |= quietly(
+                    () -> filter.test(player, packet), "Could not read the input of ", player::getUsername, log);
         }
         return blocked;
     }

@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.ports.game.PlayerInput;
@@ -65,22 +64,22 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
         if (current == null || player == null || player.getUuid() == null) {
             return false;
         }
-        try {
-            return switch (packet) {
-                case SyncInteractionChains chains -> chains(player, current, chains);
-                case ClientMovement movement -> {
-                    movement(player, current, movement.movementStates);
-                    yield false;
-                }
-                case ChatMessage chat ->
-                    gameModeCommand(chat.message)
-                            && current.pressed(PlayerId.of(player.getUuid()), KeySignal.GAME_MODE_SWAP);
-                default -> false;
-            };
-        } catch (RuntimeException e) {
-            log.error("Could not read key input of " + player.getUsername(), Failures.withoutText(e));
-            return false;
-        }
+        return InboundPacketHooks.quietly(
+                () -> read(player, current, packet), "Could not read key input of ", player::getUsername, log);
+    }
+
+    private boolean read(PlayerRef player, Listener current, Packet packet) {
+        return switch (packet) {
+            case SyncInteractionChains chains -> chains(player, current, chains);
+            case ClientMovement movement -> {
+                movement(player, current, movement.movementStates);
+                yield false;
+            }
+            case ChatMessage chat ->
+                gameModeCommand(chat.message)
+                        && current.pressed(PlayerId.of(player.getUuid()), KeySignal.GAME_MODE_SWAP);
+            default -> false;
+        };
     }
 
     private boolean chains(PlayerRef player, Listener current, SyncInteractionChains chains) {
