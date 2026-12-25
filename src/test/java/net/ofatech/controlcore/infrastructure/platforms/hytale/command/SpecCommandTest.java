@@ -3,6 +3,11 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.command.system.CommandSender;
+import java.util.Set;
+import java.util.UUID;
+import net.ofatech.controlcore.domain.ports.command.CommandSpec;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +32,55 @@ class SpecCommandTest {
     void runningOutOfMemoryIsPassedOn() {
         assertThatThrownBy(() -> SpecCommand.guarded("x", log, () -> sneaky(new OutOfMemoryError("heap"))))
                 .isInstanceOf(OutOfMemoryError.class);
+    }
+
+    @Test
+    void adminAloneIsEnoughWhereSettingsIsAskedAndNowhereElse() {
+        SpecCommand admins = command(CommandSpec.named("a").permission("settings"));
+        SpecCommand debug = command(CommandSpec.named("d").permission("debug"));
+        SpecCommand open = command(CommandSpec.named("o"));
+
+        assertThat(admins.hasPermission(holding("x.settings"))).isTrue();
+        assertThat(admins.hasPermission(holding("x.admin"))).isTrue();
+        assertThat(admins.hasPermission(holding())).isFalse();
+        assertThat(admins.hasPermission(holding("x.debug", "x.players", "x.history.rollback")))
+                .isFalse();
+        assertThat(debug.hasPermission(holding("x.admin"))).isFalse();
+        assertThat(debug.hasPermission(holding("x.settings"))).isFalse();
+        assertThat(debug.hasPermission(holding("x.debug"))).isTrue();
+        assertThat(open.hasPermission(holding())).isTrue();
+    }
+
+    private SpecCommand command(CommandSpec spec) {
+        return new SpecCommand(spec, context -> null, "x", log);
+    }
+
+    private static CommandSender holding(String... nodes) {
+        Set<String> held = Set.of(nodes);
+        return new CommandSender() {
+            @Override
+            public String getUsername() {
+                return "u";
+            }
+
+            @Override
+            public UUID getUuid() {
+                return new UUID(0, 1);
+            }
+
+            @Override
+            public boolean hasPermission(String id) {
+                return held.contains(id);
+            }
+
+            @Override
+            public boolean hasPermission(String id, boolean def) {
+                return held.contains(id);
+            }
+
+            @Override
+            public void sendMessage(Message message) {}
+        };
     }
 
     private static <T> T sneaky(Throwable thrown) {
