@@ -130,6 +130,9 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
             assertThat(modEntries(history().actingFor(admin.id()))).as(entry).hasSize(2);
             assertThat(modEntries(history())).as(entry).hasSize(2);
         }
+
+        platform.modCatalog.mods.removeIf(mod -> mod.id().equals("Someone:Other"));
+        assertThat(modEntries(history().actingFor(bob.id()))).isEmpty();
     }
 
     @Test
