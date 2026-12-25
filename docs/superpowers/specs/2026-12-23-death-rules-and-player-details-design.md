@@ -1,6 +1,6 @@
 # Death rules, player details and inventory view
 
-Status: waiting for the owner's approval. Target: ControlCore 0.22.0, API 2.6.0 (unreleased, additions only).
+Status: built, released in 0.22.0 (API 2.6.0, additions only).
 
 ## Why
 
