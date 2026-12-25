@@ -1,4 +1,4 @@
-# Mods record History: design (waiting for approval, no code yet)
+# Mods record History: design (approved with changes, no code yet)
 
 `api.history().record(modId, player, target, what, before, after, adminOnly)`. `player` is optional, `what` is a `Text`.
 
@@ -20,3 +20,19 @@
 
 Stored in the History line: the text's key, fallback and parameters, and `adminOnly`. `ChangeRecord` keeps its current
 constructor.
+
+## Approved changes (lead, 2026-12-24)
+
+1. `modId` must be a mod that is installed and running now; anything else is refused. This replaces the "one mod can
+   name another" limit only in part, and stops invented ids from getting round the per-mod limits.
+2. On `actingFor(player)` the player is always that player, another one is refused, and `adminOnly` works as usual.
+3. `ChangeRecorded` says when an entry is admin only, and `docs/api.md` says listeners that show entries to players
+   must leave those out.
+4. Our 5000 and the mods' 1000 also stay apart on load, trim and clear. Who may clear is unchanged; clearing says how
+   many mod entries went.
+5. Show by test or code whether an older ControlCore deletes unknown lines when it rewrites a file, and document it.
+6. The rate limit has its own error code.
+
+Tests: a refused value leaves nothing behind; the loop case with a listener recording at once and one recording from
+another thread; 201 entries of one mod drop only that mod's oldest; the entry reads properly in all three languages and
+after its mod is gone.
