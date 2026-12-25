@@ -441,7 +441,7 @@ your mod's own entries, like `add`: never call them because a player asked.
 
 Call `addItem` in `setup()`. When the server has started, ControlCore gives every linked item a tag, so a recipe at Hytale's own
 workbenches can ask for a material with `"ItemTag": "Material=controlcore:iron/bar"`. **This was read in Hytale's code and not
-tried in the game yet.** A link made or closed later counts for machines at once, but the tag changes only at the next start.
+tried in the game yet.** A link made or closed later counts for machines at once, but not for recipes: a new link's item gets no tag, and a closed link's item keeps its tag, until the next start or until Hytale loads that item's file again.
 Hytale's `getKeysForTag` does not know the tag; use `items(materialId, form)` instead.
 
 ## Links between mods and services (API 2.7.0)
