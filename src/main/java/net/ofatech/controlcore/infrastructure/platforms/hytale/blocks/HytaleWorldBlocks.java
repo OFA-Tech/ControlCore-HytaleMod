@@ -129,7 +129,7 @@ public final class HytaleWorldBlocks implements WorldBlocks {
                 change.blockId().isEmpty() ? null : BlockType.getAssetMap().getAsset(change.blockId());
         // The same things a hand can't do here.
         if (breaking
-                ? type == null || type.getGathering() == null || !rules.isBlockBreakingAllowed(type)
+                ? type == null || unbreakable(type.getGathering()) || !rules.isBlockBreakingAllowed(type)
                 : !rules.isBlockPlacementAllowed()) {
             return false;
         }
@@ -154,6 +154,13 @@ public final class HytaleWorldBlocks implements WorldBlocks {
         var event = new DamageBlockEvent(grid, null, target, type, 1F, 1F);
         entities.invoke(event);
         return !event.isCancelled() && moved(event.getTargetBlock(), at);
+    }
+
+    // Portals and the like carry gathering data, but of a kind no tool gathers.
+    static boolean unbreakable(BlockGathering gathering) {
+        return gathering == null
+                || gathering.getBreaking() != null
+                        && "Unbreakable".equals(gathering.getBreaking().getGatherType());
     }
 
     @Override

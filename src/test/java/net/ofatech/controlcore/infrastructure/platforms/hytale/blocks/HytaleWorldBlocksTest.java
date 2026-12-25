@@ -6,6 +6,8 @@ import com.hypixel.hytale.component.Archetype;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentRegistry;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockGathering;
 import org.junit.jupiter.api.Test;
 
 class HytaleWorldBlocksTest {
@@ -22,6 +24,22 @@ class HytaleWorldBlocksTest {
         assertThat(HytaleWorldBlocks.isCropOnly(Archetype.of(info, crop, contents), crop, info))
                 .isFalse();
         assertThat(HytaleWorldBlocks.isCropOnly(Archetype.of(info), crop, info)).isFalse();
+    }
+
+    @Test
+    void aBlockNoToolGathersCannotBeBrokenThoughItHasGatheringData() {
+        assertThat(HytaleWorldBlocks.unbreakable(null)).isTrue();
+        assertThat(HytaleWorldBlocks.unbreakable(breaking("Unbreakable"))).isTrue();
+        assertThat(HytaleWorldBlocks.unbreakable(breaking("Rocks"))).isFalse();
+        assertThat(HytaleWorldBlocks.unbreakable(breaking(null))).isFalse();
+    }
+
+    private static BlockGathering breaking(String gatherType) {
+        return new BlockGathering() {
+            {
+                breaking = new BlockBreakingDropType(gatherType, 0, 1, null, null);
+            }
+        };
     }
 
     private static final class Info implements Component<Object> {

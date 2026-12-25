@@ -10,6 +10,10 @@ API 2.12.0, additions only.
   list unknown keys, wrong values and permission rules that do nothing, and say when a file could not be checked. It
   never changes a file or shows a value.
 
+### Fixed
+
+- Machines and other mods can no longer break blocks a hand can't, such as portals.
+
 ## Unreleased: 0.27.0
 
 API 2.11.0, additions only.
