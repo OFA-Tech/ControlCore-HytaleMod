@@ -4,6 +4,13 @@
 
 API 2.11.0, additions only.
 
+### Changed
+
+- While `SettingPermissions.json` cannot be read (damaged, empty or not openable), only admins can see and change
+  settings, in the panel, the commands and `settings().actingFor`. A player who is refused is told that an admin must
+  repair the file, and Health and the log say why. The file is left where it is; repair it and restart the server.
+  Saved values are not reset.
+
 ### Added
 
 - Server screens now reach every command option: a restart reason and any delay (10 s to 24 h), the next scheduled restart for who holds only the restart right, any maintenance duration, rules created turned off, the triggers and actions mods offer in the rule form, any slowdown pause length (1 to 1440 minutes), snapshots of several chosen mods, History changes older than the newest 200 (Show older changes, then roll back), and History clear for any number of days. Someone who holds only the history, history.rollback, snapshots, maintenance or restart right can now open the panel; it starts on their usual start page, the tab for that right is in the menu, and no other admin tab is.

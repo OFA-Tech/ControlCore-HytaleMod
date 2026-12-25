@@ -39,7 +39,9 @@ public final class ListPreferencesCommand implements ModCommand {
                 tr(context),
                 tr(context).t("controlcore.settings.list.yours"),
                 permitted(context).snapshot(SettingScope.PLAYER, player),
-                tr(context).t("controlcore.settings.list.no_yours"))));
+                permissions.locked(player)
+                        ? tr(context).translate(SettingPermissionPolicy.unreadableText())
+                        : tr(context).t("controlcore.settings.list.no_yours"))));
     }
 
     private SettingsEditor permitted(CommandContext context) {

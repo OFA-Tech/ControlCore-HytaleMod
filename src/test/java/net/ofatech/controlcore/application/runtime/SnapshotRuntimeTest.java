@@ -70,6 +70,18 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aSnapshotTakenWhileTheRulesAreUnreadableNeverRemovesThem() {
+        platform.settingPermissions.unreadable = true;
+        run("cc-snapshot-save", Map.of("name", "locked"));
+        platform.settingPermissions.unreadable = false;
+        run("cc-perm", Map.of("target", WELCOME, "side", "edit", "node", "staff.motd"));
+
+        run("cc-snapshot-restore", Map.of("name", "locked"));
+
+        assertThat(platform.settingPermissions.all()).containsKey("setting:" + WELCOME);
+    }
+
+    @Test
     void restoringAllPutsEverythingBack() {
         run("cc-set", Map.of("id", WELCOME, "value", "Saved"));
         run("cc-keybind-add", Map.of("name", "warp", "keys", "ctrl+r", "command", "warp spawn"));

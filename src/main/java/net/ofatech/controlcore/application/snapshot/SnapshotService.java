@@ -621,6 +621,10 @@ public final class SnapshotService {
         Map<String, SettingPermission> rules = new TreeMap<>();
         Map<String, Boolean> enabled = new TreeMap<>();
         Map<String, Map<String, String>> playerValues = new TreeMap<>();
+        // Rules nobody could read are not "no rules": restoring that would remove every one of them.
+        if (parts.contains(Part.PERMISSIONS) && permissionStore.unreadable()) {
+            parts = parts.stream().filter(part -> part != Part.PERMISSIONS).collect(Collectors.toSet());
+        }
         if (parts.contains(Part.CONFIG) || parts.contains(Part.WORLDS)) {
             for (SettingSnapshot snapshot : serverConfig.snapshot(SettingScope.SERVER, Optional.empty())) {
                 Part part = ServerConfigEditor.isWorld(snapshot.id()) ? Part.WORLDS : Part.CONFIG;

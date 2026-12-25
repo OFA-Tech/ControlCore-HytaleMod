@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import net.ofatech.controlcore.application.settings.GatedSettingsEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -135,7 +136,10 @@ final class SettingsSection {
         List<SettingSnapshot> snapshots = settings.snapshot(scope, player);
         List<Entry> entries = new ArrayList<>();
         if (snapshots.isEmpty()) {
-            entries.add(new Heading(emptyText));
+            entries.add(new Heading(
+                    settings instanceof GatedSettingsEditor gated
+                            ? gated.closed().map(tr::translate).orElse(emptyText)
+                            : emptyText));
             return entries;
         }
         Map<SettingId, SettingSnapshot> byId = new HashMap<>();

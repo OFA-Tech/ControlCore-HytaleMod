@@ -8,4 +8,9 @@ public interface SettingPermissionStore {
     Map<String, SettingPermission> all();
 
     boolean put(String target, SettingPermission rule);
+
+    /** Whether the saved rules could not be read at all, so none of them is known. */
+    default boolean unreadable() {
+        return false;
+    }
 }

@@ -37,7 +37,9 @@ Names ControlCore does not know are kept when it saves `SettingValues.json`, `Se
 `WorldSettings.json`. The announcement, maintenance, slowdown, automation-rule, custom key bind and pending-restore
 files and the snapshots are written whole by the panel and the commands, and a field ControlCore does not know is
 lost when it saves them. A permission rule that cannot be read is for only admins until it is repaired; if the whole
-of `SettingPermissions.json` cannot be read, it is moved aside and every setting is back to its default permissions. Rules you had set no longer apply: player settings can then be seen and changed by everyone, until you repair the file and restart.
+of `SettingPermissions.json` cannot be read (damaged, empty or not openable), it is left where it is and only admins
+can see and change settings, until you repair the file and restart the server. Health and the log say so. Saved values
+are kept.
 
 If a JSON file of the table changed on disk while the server ran, ControlCore first copies it beside itself
 (`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged. The same

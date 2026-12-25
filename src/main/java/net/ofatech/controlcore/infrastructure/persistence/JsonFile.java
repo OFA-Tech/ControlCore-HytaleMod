@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonIOException;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
@@ -44,6 +45,8 @@ final class JsonFile {
     private final Path file;
     private final Log log;
     private final String contents;
+    // What a damaged file costs until it is repaired. Null for a file that is moved aside and started empty.
+    private final String untilRepaired;
     private volatile boolean readOnly;
     private volatile boolean toldReadOnly;
     private volatile Path keptAs;
@@ -54,6 +57,12 @@ final class JsonFile {
     private final RepeatedFailure saves = new RepeatedFailure(System::nanoTime);
 
     JsonFile(Path file, Log log, String contents) {
+        this(file, log, contents, null);
+    }
+
+    /** A file that is left where it is when damaged, so every start sees it until it is repaired. */
+    JsonFile(Path file, Log log, String contents, String untilRepaired) {
+        this.untilRepaired = untilRepaired;
         this.file = file;
         this.log = log;
         this.contents = contents;
@@ -74,7 +83,7 @@ final class JsonFile {
     }
 
     <T> Optional<T> read(Type type) {
-        if (!Files.exists(file)) {
+        if (Files.notExists(file)) {
             return Optional.empty();
         }
         String text;
@@ -87,12 +96,18 @@ final class JsonFile {
             readOnly = true;
             log.error(
                     "Could not open " + contents + " in " + file + "; it is left untouched and changes to it are not"
-                            + " saved until the server restarts",
+                            + " saved until the server restarts"
+                            + (untilRepaired == null ? "" : ". " + untilRepaired),
                     e);
             return Optional.empty();
         }
         try {
-            return Optional.ofNullable(GSON.fromJson(text, type));
+            Optional<T> parsed = Optional.ofNullable(GSON.fromJson(text, type));
+            // Gson reads an empty file as nothing and [] as an empty map: for such a file both are damage.
+            if (untilRepaired != null && !(GSON.fromJson(text, JsonElement.class) instanceof JsonObject)) {
+                return broken(new JsonParseException("not an object"));
+            }
+            return parsed;
         } catch (JsonParseException e) {
             return broken(e);
         }
@@ -118,6 +133,10 @@ final class JsonFile {
     }
 
     private String moveAside() {
+        if (untilRepaired != null) {
+            readOnly = true;
+            return "it is left untouched. " + untilRepaired;
+        }
         try {
             keptAs = SafeFile.moveAside(file);
             return "moved it to " + keptAs + " and starting empty";

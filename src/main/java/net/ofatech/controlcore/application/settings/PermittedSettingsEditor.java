@@ -18,7 +18,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
-public final class PermittedSettingsEditor implements SettingsEditor {
+public final class PermittedSettingsEditor implements GatedSettingsEditor {
 
     private final SettingsEditor settings;
     private final SettingPermissionPolicy policy;
@@ -31,6 +31,11 @@ public final class PermittedSettingsEditor implements SettingsEditor {
     }
 
     @Override
+    public Optional<Text> closed() {
+        return policy.locked(viewer) ? Optional.of(SettingPermissionPolicy.unreadableText()) : Optional.empty();
+    }
+
+    @Override
     public List<SettingSnapshot> snapshot(SettingScope scope, Optional<PlayerId> player) {
         return settings.snapshot(scope, player).stream()
                 .filter(snapshot -> rights(snapshot).canView())
@@ -40,6 +45,9 @@ public final class PermittedSettingsEditor implements SettingsEditor {
 
     @Override
     public Result<SettingSnapshot> read(SettingId id, Optional<PlayerId> player) {
+        if (policy.locked(viewer)) {
+            return Result.failure(SettingPermissionPolicy.unreadableError());
+        }
         return settings.read(id, player)
                 .flatMap(snapshot -> rights(snapshot).canView() ? Result.success(limited(snapshot)) : unknown(id));
     }
@@ -68,6 +76,9 @@ public final class PermittedSettingsEditor implements SettingsEditor {
     }
 
     private Result<Boolean> allowedToChange(SettingId id, Optional<PlayerId> player) {
+        if (policy.locked(viewer)) {
+            return Result.failure(SettingPermissionPolicy.unreadableError());
+        }
         return settings.read(id, player).flatMap(snapshot -> {
             SettingRights rights = rights(snapshot);
             if (!rights.canView()) {

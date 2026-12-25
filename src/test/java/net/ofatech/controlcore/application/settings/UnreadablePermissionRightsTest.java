@@ -11,8 +11,10 @@ import net.ofatech.controlcore.application.event.DomainEventBus;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakePlayerData;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
@@ -42,6 +44,62 @@ class UnreadablePermissionRightsTest {
         var policy = new SettingPermissionPolicy(
                 new JsonSettingPermissionStore(file, log), (player, node) -> false, registry(), ChangeRecorder.NONE);
         return policy.rights(Optional.of(new PlayerId(UUID.randomUUID())), definition);
+    }
+
+    private SettingPermissionPolicy policy(SettingPermissionStore store) {
+        return new SettingPermissionPolicy(
+                store, (player, node) -> node.endsWith("moderator"), registry(), ChangeRecorder.NONE);
+    }
+
+    private void assertLocked(Path file) {
+        var store = new JsonSettingPermissionStore(file, log);
+        var policy = policy(store);
+        var player = Optional.of(new PlayerId(UUID.randomUUID()));
+        assertThat(store.unreadable()).isTrue();
+        assertThat(policy.rights(player, preference)).isEqualTo(SettingRights.NONE);
+        assertThat(policy.rights(player, server)).isEqualTo(SettingRights.NONE);
+        assertThat(policy.rights(Optional.empty(), preference)).isEqualTo(SettingRights.EDIT);
+        assertThat(store.put("setting:homes:motd", SettingPermission.of("everyone")))
+                .isFalse();
+        assertThat(log.lines).anyMatch(line -> line.contains("only admins"));
+    }
+
+    @Test
+    void aFileThatCannotBeReadLocksSettingsAndIsLeftWhereItIs() throws IOException {
+        for (String json : new String[] {"{ broken", "", "  \n", "null", "[]"}) {
+            Path file = Files.writeString(directory.resolve("SettingPermissions.json"), json);
+            log.lines.clear();
+
+            assertLocked(file);
+            // As after a restart: still locked, because the file was not moved or written over.
+            assertLocked(file);
+            assertThat(file).hasContent(json);
+        }
+    }
+
+    @Test
+    void aFileThatCannotBeOpenedLocksSettings() throws IOException {
+        assertLocked(Files.createDirectory(directory.resolve("SettingPermissions.json")));
+    }
+
+    @Test
+    void aRepairedFileOpensSettingsAgain() throws IOException {
+        Path file = Files.writeString(directory.resolve("SettingPermissions.json"), "{ broken");
+        assertLocked(file);
+        Files.writeString(file, "{}");
+
+        var store = new JsonSettingPermissionStore(file, log);
+
+        assertThat(store.unreadable()).isFalse();
+        assertThat(policy(store).rights(Optional.of(new PlayerId(UUID.randomUUID())), preference))
+                .isEqualTo(SettingRights.EDIT);
+    }
+
+    @Test
+    void noFileAtAllLocksNothing() {
+        var store = new JsonSettingPermissionStore(directory.resolve("SettingPermissions.json"), log);
+
+        assertThat(store.unreadable()).isFalse();
     }
 
     @Test

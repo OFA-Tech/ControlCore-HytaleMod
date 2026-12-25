@@ -65,11 +65,34 @@ public final class SettingPermissionPolicy {
         if (viewer.isEmpty() || isAdmin(viewer.get())) {
             return SettingRights.EDIT;
         }
+        // Without the rules nobody knows what an admin had closed.
+        if (store.unreadable()) {
+            return SettingRights.NONE;
+        }
         Resolved rule = resolve(definition);
         if (passes(viewer.get(), rule.edit(), definition.scope())) {
             return BackupDirectory.ID.equals(definition.id()) ? SettingRights.VIEW : SettingRights.EDIT;
         }
         return passes(viewer.get(), rule.view(), definition.scope()) ? SettingRights.VIEW : SettingRights.NONE;
+    }
+
+    public boolean unreadable() {
+        return store.unreadable();
+    }
+
+    /** Whether this viewer is kept out of every setting until the rules can be read again. */
+    public boolean locked(Optional<PlayerId> viewer) {
+        return viewer.isPresent() && store.unreadable() && !isAdmin(viewer.get());
+    }
+
+    public static Error unreadableError() {
+        return Error.forbidden("Settings.PermissionsUnreadable", unreadableText());
+    }
+
+    public static Text unreadableText() {
+        return Text.key(
+                "controlcore.errors.settings.permissions_unreadable",
+                "Settings are locked: an admin must repair the permissions file.");
     }
 
     public PermittedSettingsEditor editor(SettingsEditor settings, Optional<PlayerId> viewer) {
@@ -146,7 +169,7 @@ public final class SettingPermissionPolicy {
     private Result<SettingPermission> store(String target, SettingPermission rule) {
         String before = HistoryValues.rule(rule(target));
         if (!store.put(target, rule)) {
-            return Result.failure(CommonErrors.notSaved());
+            return Result.failure(store.unreadable() ? unreadableError() : CommonErrors.notSaved());
         }
         history.record(Kind.PERMISSION, target, before, HistoryValues.rule(rule), false);
         return Result.success(rule);

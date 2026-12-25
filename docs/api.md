@@ -95,6 +95,8 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
   `SettingPermissions.json`). For each side the first rule that has one wins: admin rule for the setting
   -> for its category -> for its mod -> the mod's rule on the setting -> the mod's category rule ->
   default. `/cc-perm-check <id>` shows which rule decides.
+- While `SettingPermissions.json` cannot be read, only admins see or change anything: for anyone else
+  `actingFor(player)` lists nothing and answers `Settings.PermissionsUnreadable`. Repair the file and restart.
 - The server's own config (`server:*` in Server Configs) follows the same rules, for example
   `/cc-perm mod:server view everyone` or `/cc-perm server:motd edit staff.motd`.
 - `/open-admin-config` opens for admins and for anyone who may see at least one server setting or config
