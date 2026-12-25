@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 class HealthTabTest {
 
     private final List<String> deleted = new ArrayList<>();
+    private final List<String> acted = new ArrayList<>();
     private int rebuilds;
 
     private final HealthTab tab = new HealthTab(
@@ -21,6 +22,7 @@ class HealthTabTest {
             new DiagnosticsView() {
                 @Override
                 public Result<String> act(String action) {
+                    acted.add(action);
                     return Result.success(action);
                 }
 
@@ -66,9 +68,24 @@ class HealthTabTest {
         assertThat(deleted).containsExactly("a");
     }
 
+    @Test
+    void restoringTakesASecondPressAndPausingOne() {
+        press("HealthAct", "slowdown:restore");
+        assertThat(acted).isEmpty();
+
+        press("HealthAct", "slowdown:restore");
+        press("HealthAct", "slowdown:pause");
+
+        assertThat(acted).containsExactly("slowdown:restore", "slowdown:pause");
+    }
+
     private void press(String id) {
+        press("HealthDeleteCopy", id);
+    }
+
+    private void press(String name, String id) {
         PanelAction action = new PanelAction();
-        action.name = "HealthDeleteCopy";
+        action.name = name;
         action.id = id;
         assertThat(tab.handle(action)).isTrue();
     }
