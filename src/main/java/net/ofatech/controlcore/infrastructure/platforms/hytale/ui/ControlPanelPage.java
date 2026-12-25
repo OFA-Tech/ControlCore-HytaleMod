@@ -22,7 +22,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -30,6 +29,7 @@ import javax.annotation.Nonnull;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -46,6 +46,7 @@ import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.OnceLater;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
@@ -133,7 +134,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final PlayerId viewerId;
     private final String viewerName;
     private final BooleanSupplier stillAdmin;
-    private final AtomicBoolean playersRefreshPending = new AtomicBoolean();
+    private final OnceLater playersRefresh = new OnceLater();
     private HistoryMode historyMode;
     private Tab selected;
     private List<MenuEntry> menu = List.of();
@@ -435,8 +436,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         replied = false;
         try {
             ChangeContext.fromPanel(viewerId, viewerName, () -> handle(action));
-        } catch (RuntimeException e) {
-            log.error("A control panel action of " + viewerName + " failed: " + action.name(), e);
+        } catch (Throwable e) {
+            log.error("A control panel action of " + viewerName + " failed: " + action.name(), Failures.withoutText(e));
+            Failures.throwIfFatal(e);
             UICommandBuilder update = new UICommandBuilder();
             update.set("#FooterStatus.Text", tr.t("controlcore.panel.failed"));
             sendUpdate(update, false);
@@ -525,20 +527,15 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private void refreshPlayers() {
-        if (!playersRefreshPending.compareAndSet(false, true)) {
-            return;
-        }
-        CompletableFuture.delayedExecutor(PLAYERS_REFRESH_DELAY_MILLIS, TimeUnit.MILLISECONDS)
-                .execute(() -> {
+        playersRefresh.request(
+                CompletableFuture.delayedExecutor(PLAYERS_REFRESH_DELAY_MILLIS, TimeUnit.MILLISECONDS), () -> {
                     Ref<EntityStore> ref = playerRef.getReference();
                     if (ref == null || !ref.isValid()) {
-                        playersRefreshPending.set(false);
                         stopListening();
                         return;
                     }
                     Store<EntityStore> store = ref.getStore();
-                    boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
-                        playersRefreshPending.set(false);
+                    WorldTasks.run(store.getExternalData().getWorld(), () -> {
                         try {
                             if (!isOpen(ref, store)) {
                                 stopListening();
@@ -551,10 +548,15 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                             log.error("Could not refresh the Players list of " + playerRef.getUsername(), e);
                         }
                     });
-                    if (!taken) {
-                        playersRefreshPending.set(false);
-                    }
                 });
+    }
+
+    static Runnable onlyWhileOpen(BooleanSupplier open, Runnable work) {
+        return () -> {
+            if (open.getAsBoolean()) {
+                work.run();
+            }
+        };
     }
 
     private boolean isOpen(Ref<EntityStore> ref, Store<EntityStore> store) {
@@ -708,7 +710,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             if (ref == null || !ref.isValid()) {
                 return;
             }
-            WorldTasks.run(ref.getStore().getExternalData().getWorld(), work);
+            Store<EntityStore> store = ref.getStore();
+            // A page closed or replaced meanwhile would draw over whatever is open now.
+            WorldTasks.run(store.getExternalData().getWorld(), onlyWhileOpen(() -> isOpen(ref, store), work));
         }
 
         @Override
@@ -760,7 +764,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 return;
             }
             Store<EntityStore> store = ref.getStore();
-            boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
+            Runnable gone = () -> {
+                ControlPanelPage.this.stopListening();
+                tell(closedText);
+            };
+            Runnable task = () -> {
                 if (!ControlPanelPage.this.isOpen(ref, store)) {
                     ControlPanelPage.this.stopListening();
                     tell(closedText);
@@ -771,9 +779,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 } catch (RuntimeException e) {
                     log.error("Could not update the control panel of " + playerRef.getUsername(), e);
                 }
-            });
-            if (!taken) {
-                tell(closedText);
+            };
+            if (!WorldTasks.run(store.getExternalData().getWorld(), task, gone, log)) {
+                gone.run();
             }
         }
 

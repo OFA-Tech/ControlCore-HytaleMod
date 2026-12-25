@@ -76,7 +76,8 @@ class UnknownKeysSurviveTest {
         }
         written.getAsJsonObject("homes:set").add("veiw", com.google.gson.JsonNull.INSTANCE);
         assertThat(parse(Files.readString(file))).isEqualTo(written);
-        assertThat(store.all()).containsOnlyKeys("contrlcore:motd", "homes:set", "homes:other");
+        assertThat(store.all())
+                .containsOnlyKeys("contrlcore:motd", "homes:set", "homes:other", "homes:spaced", "homes:text");
     }
 
     @Test

@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.SlowdownApi;
@@ -719,6 +721,88 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(player.id(), List.of("settings", "admin"));
         return player;
+    }
+
+    @Test
+    void nothingWaitsForASlowDiskAndNothingIsLoweredBeforeItIsWrittenDown() throws Exception {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        Thread tick = Thread.ofVirtual().start(this::lag);
+        assertThat(platform.slowdown.writing.await(5, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(platform.commands.run("cc-slowdown", admin, Map.of()).isSuccess())
+                .isTrue();
+
+        assertThat(tick.isAlive()).isTrue();
+        assertThat(platform.load.view).isEqualTo(12);
+        disk.countDown();
+        tick.join(Duration.ofSeconds(20));
+        assertThat(platform.load.view).isEqualTo(10);
+        assertThat(platform.slowdown.state.viewOld()).isEqualTo(12);
+    }
+
+    @Test
+    void anAdminsRestoreDoesNotWaitForTheDisk() throws Exception {
+        lag();
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        platform.scheduler.apartOnThreads = true;
+
+        assertThat(platform.commands.run("cc-slowdown-restore", admin, Map.of()).isSuccess())
+                .isTrue();
+
+        assertThat(platform.load.view).isEqualTo(12);
+        assertThat(platform.slowdown.state.viewOld()).isEqualTo(12);
+        disk.countDown();
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void aPauseWhileTheRecordIsBeingWrittenStopsTheStep() throws Exception {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        Thread tick = Thread.ofVirtual().start(this::lag);
+        assertThat(platform.slowdown.writing.await(5, TimeUnit.SECONDS)).isTrue();
+        platform.scheduler.apartOnThreads = true;
+
+        assertThat(platform.commands
+                        .run("cc-slowdown-pause", admin, Map.of("minutes", 10))
+                        .isSuccess())
+                .isTrue();
+        disk.countDown();
+        tick.join(Duration.ofSeconds(20));
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+
+        assertThat(platform.load.view).isEqualTo(12);
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void aFailedRestoreRecordIsWrittenLater() {
+        lag();
+        platform.slowdown.writable = false;
+        platform.commands.run("cc-slowdown-restore", admin, Map.of());
+        platform.slowdown.writable = true;
+        tps(30, 30);
+
+        pass(Duration.ofSeconds(70));
+
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void aStopWritesTheLastRecordItself() {
+        lag();
+        platform.scheduler.holdApart = true;
+
+        runtime.shutdown();
+
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
     }
 
     private void lagIn(String... worlds) {

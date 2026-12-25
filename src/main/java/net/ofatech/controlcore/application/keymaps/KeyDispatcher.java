@@ -119,7 +119,7 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         log.debug("Key action " + action.id() + " for " + name);
         action.commandFor(player, name).ifPresent(command -> {
             if (action.runsAsServer()) {
-                log.info(name + " ran /" + command + " as the server with key action " + action.id());
+                log.info(name + " ran a command as the server with key action " + action.id());
                 runner.runAsServer(command);
             } else {
                 runner.runAs(player, command);

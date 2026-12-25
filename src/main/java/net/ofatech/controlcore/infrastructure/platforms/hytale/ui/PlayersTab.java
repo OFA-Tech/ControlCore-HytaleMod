@@ -8,17 +8,19 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.application.hub.HubMenu;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -93,8 +95,9 @@ final class PlayersTab {
     private Optional<String> footer = Optional.empty();
     private List<PlayersView.Entry> rows = List.of();
     private int generation;
-    private final Set<String> pendingRows = new HashSet<>();
+    private final Set<String> pendingRows = ConcurrentHashMap.newKeySet();
     private boolean stale;
+    private final AtomicBoolean retryPlanned = new AtomicBoolean();
     private long lastTyped;
 
     PlayersTab(
@@ -504,9 +507,8 @@ final class PlayersTab {
         boolean typing = System.currentTimeMillis() - lastTyped < QUIET_MILLIS;
         boolean formShown = form.isOpen() && !profile.isOpen();
         if (formShown || typing || !pendingRows.isEmpty()) {
-            boolean first = !stale;
             stale = true;
-            if (first && typing && !formShown) {
+            if (typing && !formShown && retryPlanned.compareAndSet(false, true)) {
                 retryWhenQuiet();
             }
             return false;
@@ -519,12 +521,14 @@ final class PlayersTab {
     }
 
     private void retryWhenQuiet() {
-        CompletableFuture.delayedExecutor(QUIET_MILLIS, TimeUnit.MILLISECONDS)
-                .execute(() -> host.later(() -> {
-                    if (stale && refreshNow()) {
-                        host.rebuild();
-                    }
-                }));
+        CompletableFuture.delayedExecutor(QUIET_MILLIS, TimeUnit.MILLISECONDS).execute(() -> {
+            retryPlanned.set(false);
+            host.later(() -> {
+                if (stale && refreshNow()) {
+                    host.rebuild();
+                }
+            });
+        });
     }
 
     private void sendRule() {
@@ -575,10 +579,8 @@ final class PlayersTab {
             pendingRows.remove(key);
             throw e;
         }
-        finish(pending, result -> {
-            pendingRows.remove(key);
-            done.accept(result);
-        });
+        // Freed when the answer is in, not in the world task, which a closing world may drop.
+        finish(pending.whenComplete((result, failure) -> pendingRows.remove(key)), done);
         return true;
     }
 
@@ -671,7 +673,7 @@ final class PlayersTab {
     }
 
     private Error failed(Throwable failure) {
-        log.error("A Players panel action failed", failure);
+        log.error("A Players panel action failed", Failures.withoutText(failure));
         return Error.failure("Players.Failed", tr.t("controlcore.panel.failed"));
     }
 

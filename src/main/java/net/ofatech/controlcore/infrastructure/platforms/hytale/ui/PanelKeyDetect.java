@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PanelRights;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
@@ -111,8 +112,9 @@ final class PanelKeyDetect {
                 update.set(FOOTER, text);
                 host.send(update);
             }
-        } catch (RuntimeException e) {
-            log.error("Detect key failed for " + host.viewer().getUsername(), e);
+        } catch (Throwable e) {
+            log.error("Detect key failed for " + host.viewer().getUsername(), Failures.withoutText(e));
+            Failures.throwIfFatal(e);
         }
     }
 

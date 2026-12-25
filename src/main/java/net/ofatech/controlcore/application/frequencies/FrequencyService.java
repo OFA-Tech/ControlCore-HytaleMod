@@ -333,7 +333,10 @@ public final class FrequencyService {
             return ordered(json.map(file::read).orElse(List.of()));
         } catch (RuntimeException e) {
             broken = true;
-            log.error("Could not understand " + file.path() + ", so no frequency works until it is repaired", e);
+            log.error(
+                    "Could not understand " + file.path() + ", so no frequency works until it is repaired ("
+                            + e.getClass().getSimpleName() + ")",
+                    null);
             return Map.of();
         }
     }

@@ -1,13 +1,21 @@
 package net.ofatech.controlcore.fakes;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.domain.model.server.MaintenanceState;
 import net.ofatech.controlcore.domain.ports.config.MaintenanceStore;
 
 public final class FakeMaintenanceStore implements MaintenanceStore {
 
-    public MaintenanceState state = MaintenanceState.OFF;
+    public volatile MaintenanceState state = MaintenanceState.OFF;
     public boolean failWrites;
     public boolean failReads;
+    public boolean readOnly;
+
+    @Override
+    public boolean usable() {
+        return !readOnly;
+    }
 
     @Override
     public MaintenanceState load() {
@@ -17,8 +25,27 @@ public final class FakeMaintenanceStore implements MaintenanceStore {
         return state;
     }
 
+    /** Set to make saves wait, like a slow disk; they give up waiting after 5 seconds. */
+    public volatile CountDownLatch block;
+
+    public final CountDownLatch writing = new CountDownLatch(1);
+
+    private void waitForDisk() {
+        CountDownLatch gate = block;
+        if (gate == null) {
+            return;
+        }
+        writing.countDown();
+        try {
+            gate.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Override
     public boolean save(MaintenanceState changed) {
+        waitForDisk();
         if (failWrites) {
             return false;
         }

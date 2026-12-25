@@ -229,8 +229,8 @@ class PlayersRuntimeTest {
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
             assertThat(view.freeze("Builder", true).join().error().code()).isEqualTo("Players.NothingToDo");
 
-            platform.players.leave(builder);
             platform.connectedPublisher.publish(new net.ofatech.controlcore.domain.event.PlayerLeft(builder));
+            platform.players.leave(builder);
             PlayerInfo back = platform.players.join("Builder");
             platform.connectedPublisher.publish(new net.ofatech.controlcore.domain.event.PlayerJoined(back));
             platform.scheduler.runAll();
@@ -922,8 +922,8 @@ class PlayersRuntimeTest {
             PlayersView view = viewFor(admin);
             platform.playerData.put(builder.id(), "session.name", "Builder");
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
-            platform.players.leave(builder);
             platform.connectedPublisher.publish(new PlayerLeft(builder));
+            platform.players.leave(builder);
 
             assertThat(view.freeze("Builder", false).join().isSuccess()).isTrue();
             PlayerInfo back = platform.players.join("Builder");
@@ -944,8 +944,8 @@ class PlayersRuntimeTest {
             PlayersView view = viewFor(admin);
             platform.admin.spots.put(builder.id(), new Spot("default", 1, 64, 1));
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
-            platform.players.leave(builder);
             platform.connectedPublisher.publish(new PlayerLeft(builder));
+            platform.players.leave(builder);
 
             platform.admin.spots.put(builder.id(), new Spot("default", 500, 70, 500));
             PlayerInfo back = platform.players.join("Builder");
@@ -1144,8 +1144,8 @@ class PlayersRuntimeTest {
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
             assertThat(view.freeze("Builder", false).join().isSuccess()).isTrue();
             ChangeRecord unfreeze = last();
-            platform.players.leave(builder);
             platform.connectedPublisher.publish(new PlayerLeft(builder));
+            platform.players.leave(builder);
             int before = platform.changeLog.records.size();
 
             rollback(admin, unfreeze);
@@ -1637,8 +1637,8 @@ class PlayersRuntimeTest {
             PlayersView view = viewFor(admin);
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
 
-            platform.players.leave(builder);
             platform.connectedPublisher.publish(new PlayerLeft(builder));
+            platform.players.leave(builder);
             platform.admin.spots.put(builder.id(), new Spot("default", 99, 64, 99));
             platform.scheduler.runAll();
 
@@ -1655,8 +1655,8 @@ class PlayersRuntimeTest {
             assertThat(view.freeze("Builder", true).join().isSuccess()).isTrue();
 
             for (int round = 1; round <= 2; round++) {
-                platform.players.leave(builder);
                 platform.connectedPublisher.publish(new PlayerLeft(builder));
+                platform.players.leave(builder);
                 platform.admin.spots.put(builder.id(), new Spot("default", round * 100, 64, 0));
                 PlayerInfo back = platform.players.join("Builder");
                 platform.connectedPublisher.publish(new PlayerJoined(back));

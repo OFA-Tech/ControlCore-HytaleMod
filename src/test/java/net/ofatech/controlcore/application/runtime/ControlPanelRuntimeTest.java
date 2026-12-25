@@ -125,7 +125,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         assertThat(reset.value().text().orElse(""))
                 .contains("controlcore:control-panel-enabled is now true (default).");
         assertThat(opened.isSuccess()).isTrue();
-        assertThat(platform.log.contains("Admin set controlcore:control-panel-enabled = false"))
+        assertThat(platform.log.contains("Admin set controlcore:control-panel-enabled"))
                 .isTrue();
     }
 

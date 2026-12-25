@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
+import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.AutomationView;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
@@ -219,5 +221,211 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
             steps.add(new AutomationView.Step(v.get(i), v.get(i + 1)));
         }
         return new AutomationView.Form(v.get(0), v.get(1), v.get(2), v.get(3), v.get(4), steps, v.getLast());
+    }
+
+    @Test
+    void aHudUpdateTheWorldRefusesIsTriedAgain() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudRefuses = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.hudRefuses = false;
+
+        platform.scheduler.runAll();
+
+        assertThat(platform.hiddenHud.get(admin.id())).contains(HudPart.COMPASS);
+    }
+
+    @Test
+    void anOldHudAnswerDoesNotOverwriteANewerOne() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudLater = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+
+        // Not yet confirmed as hidden, so it still has to be shown again.
+        assertThat(platform.hudShown).last().isEqualTo(Set.of(HudPart.COMPASS));
+
+        platform.hudAnswers.getLast().complete(true);
+        platform.hudAnswers.getFirst().complete(true);
+        platform.hudLater = false;
+        platform.hudShown.clear();
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "creative", false));
+        platform.scheduler.runAll();
+
+        assertThat(platform.hudShown).allMatch(Set::isEmpty);
+    }
+
+    @Test
+    void anErrorForOnePlayerDoesNotEndTheRoundForTheOthers() {
+        PlayerInfo bob = platform.players.join("Bob");
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        for (PlayerInfo broken : List.of(admin, bob)) {
+            PlayerInfo fine = broken == admin ? bob : admin;
+            for (var fault : List.of(platform.contextOverflows, platform.hudOverflows)) {
+                platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", false));
+                platform.context.put(broken.id(), new PlayerContext.Context("default", "adventure", false));
+                platform.scheduler.runAll();
+                fault.add(broken.id());
+                platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", true));
+                platform.context.put(broken.id(), new PlayerContext.Context("default", "adventure", true));
+
+                platform.scheduler.runAll();
+
+                assertThat(platform.hiddenHud.get(fine.id())).contains(HudPart.COMPASS);
+                fault.clear();
+            }
+        }
+    }
+
+    @Test
+    void twoUpdatesAtOnceReachTheWorldInTheirOrder() throws InterruptedException {
+        var huds = ControlCoreApi.get().huds();
+        var hold = new java.util.concurrent.CountDownLatch(1);
+        platform.hudHold = hold;
+        Thread hide = new Thread(() -> huds.setHidden(admin.id(), true));
+        hide.start();
+        assertThat(platform.hudEntered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                .isTrue();
+        Thread show = new Thread(() -> huds.setHidden(admin.id(), false));
+        show.start();
+        show.join(500);
+
+        hold.countDown();
+        hide.join(5000);
+        show.join(5000);
+
+        assertThat(platform.hiddenHud.get(admin.id())).isEmpty();
+    }
+
+    @Test
+    void anAnswerForAPlayerWhoLeftLeavesNothingAndNobodyOfflineIsSentAnything() {
+        var huds = ControlCoreApi.get().huds();
+        platform.hudLater = true;
+        huds.setHidden(admin.id(), true);
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.players.leave(admin);
+        platform.hudAnswers.getLast().complete(true);
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), true);
+        huds.setHidden(admin.id(), false);
+
+        assertThat(platform.hudShown).hasSize(sent);
+        platform.hudLater = false;
+        platform.players.join("Admin");
+        huds.setHidden(admin.id(), true);
+        huds.setHidden(admin.id(), false);
+        assertThat(platform.hiddenHud.get(admin.id())).isEmpty();
+    }
+
+    @Test
+    void nothingIsSentAgainWhileItIsStillWaitingButNotForEver() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudRefuses = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.hudRefuses = false;
+        platform.hudLater = true;
+        int waiting = platform.hudAnswers.size();
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+
+        assertThat(platform.hudAnswers).hasSize(waiting + 1);
+        platform.clock.now = platform.clock.now.plus(java.time.Duration.ofSeconds(11));
+        platform.scheduler.runAll();
+        assertThat(platform.hudAnswers).hasSize(waiting + 2);
+    }
+
+    @Test
+    void afterLeavingNothingIsKeptSentOrCalledUntilThePlayerIsBack() {
+        var huds = ControlCoreApi.get().huds();
+        List<String> calls = new java.util.ArrayList<>();
+        // Hytale says the player left while it still lists them.
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), true);
+        huds.register(net.ofatech.controlcore.domain.model.hud.HudElement.of("minimap", "map")
+                .onShow(player -> calls.add("show"))
+                .onHide(player -> calls.add("hide")));
+
+        assertThat(platform.hudShown).hasSize(sent);
+        assertThat(calls).isEmpty();
+        assertThat(huds.isHidden(admin.id())).isFalse();
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+        // As from a mod's own join listener that runs before ControlCore's.
+        huds.setHidden(admin.id(), true);
+        assertThat(huds.isHidden(admin.id())).isTrue();
+    }
+
+    @Test
+    void aChangedUpdateGoesOutWhileAnOlderOneIsWaiting() {
+        var huds = ControlCoreApi.get().huds();
+        platform.hudLater = true;
+        huds.setHidden(admin.id(), true);
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), false);
+
+        assertThat(platform.hudShown).hasSize(sent + 1);
+    }
+
+    @Test
+    void aNoticeForAPlayerWhoIsLeavingIsNotKeptOrShown() {
+        var notices = ControlCoreApi.get().notifications();
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        var before = java.util.Map.copyOf(platform.overlay.shown);
+
+        notices.toastAll("Restart", "soon", ToastLevel.INFO, 10);
+        notices.warningAdmins("disk", "full", ToastLevel.WARNING, 10);
+
+        assertThat(platform.overlay.shown).isEqualTo(before);
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+        notices.warning(admin.id(), "new", "back", ToastLevel.INFO, 10);
+        assertThat(platform.overlay.shown.get(admin.id()).warnings())
+                .extracting(net.ofatech.controlcore.domain.model.hud.Overlay.Line::text)
+                .containsExactly("back");
+    }
+
+    @Test
+    void aSituationThatCannotBeReadEverySecondIsLoggedOnce() {
+        platform.contextClosing.add(admin.id());
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("Could not look at the situation"))
+                .hasSize(1);
+    }
+
+    @Test
+    void aPlayerWhoCameBackIsLoggedInFullAgain() {
+        platform.contextClosing.add(admin.id());
+        platform.scheduler.runAll();
+        platform.players.leave(admin);
+        platform.scheduler.runAll();
+        PlayerInfo again = platform.players.join("Admin");
+        assertThat(again.id()).isEqualTo(admin.id());
+
+        platform.scheduler.runAll();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("ERROR") && line.contains("Could not look at the situation"))
+                .hasSize(2);
     }
 }

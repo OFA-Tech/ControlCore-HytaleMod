@@ -6,8 +6,11 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -59,6 +62,10 @@ public final class FakePlatform implements Platform {
 
     public final List<String> locksHeldInListeners = new CopyOnWriteArrayList<>();
     public final RecordingLog log = new RecordingLog();
+    public final Set<PlayerId> contextOverflows = ConcurrentHashMap.newKeySet();
+    public final Set<PlayerId> hudOverflows = ConcurrentHashMap.newKeySet();
+    public volatile CountDownLatch hudHold;
+    public final CountDownLatch hudEntered = new CountDownLatch(1);
     public final FakeClock clock = new FakeClock();
     public final FakeSettings settings = new FakeSettings();
     public java.nio.file.Path settingsDirectory = java.nio.file.Path.of("build/no-settings-files");
@@ -89,6 +96,13 @@ public final class FakePlatform implements Platform {
     public net.ofatech.controlcore.domain.ports.config.SlowdownStore slowdownFile;
 
     public volatile boolean hudBroken;
+    /** The world takes no task: nothing is shown and the answer is no. */
+    public volatile boolean hudRefuses;
+    /** Answers wait in {@link #hudAnswers} until a test gives them. */
+    public volatile boolean hudLater;
+
+    public final List<CompletableFuture<Boolean>> hudAnswers = new CopyOnWriteArrayList<>();
+    public final List<Set<HudPart>> hudShown = new CopyOnWriteArrayList<>();
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
@@ -237,12 +251,31 @@ public final class FakePlatform implements Platform {
         binder.bind(Bans.class, bans);
         binder.bind(EmptyHandInput.class, on -> emptyHandKeys = on);
         binder.bind(HudDisplay.class, (player, hide, show) -> {
+            if (hudOverflows.contains(player)) {
+                throw new StackOverflowError("hud");
+            }
+            CountDownLatch hold = hudHold;
+            if (hold != null) {
+                hudHold = null;
+                hudEntered.countDown();
+                await(hold);
+            }
             if (hudBroken) {
                 throw new IllegalStateException("Cannot update the HUD");
             }
+            if (hudRefuses) {
+                return CompletableFuture.completedFuture(false);
+            }
+            hudShown.add(Set.copyOf(show));
             var hidden = hiddenHud.computeIfAbsent(player, key -> EnumSet.noneOf(HudPart.class));
             hidden.removeAll(show);
             hidden.addAll(hide);
+            if (hudLater) {
+                CompletableFuture<Boolean> answer = new CompletableFuture<>();
+                hudAnswers.add(answer);
+                return answer;
+            }
+            return CompletableFuture.completedFuture(true);
         });
         binder.bind(net.ofatech.controlcore.domain.ports.game.OverlayDisplay.class, overlay);
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerAdmin.class, admin);
@@ -258,6 +291,9 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.ServerControl.class, control);
         binder.bind(net.ofatech.controlcore.domain.ports.config.PendingRestoreStore.class, pendingRestore);
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerContext.class, player -> {
+            if (contextOverflows.contains(player)) {
+                throw new StackOverflowError("context");
+            }
             if (contextClosing.contains(player)) {
                 throw new IllegalStateException("World thread is not accepting tasks");
             }
@@ -289,5 +325,13 @@ public final class FakePlatform implements Platform {
         ((ControlCoreEvents) publisher)
                 .subscribe(
                         DomainEvent.class, event -> noteLocks(event.getClass().getSimpleName()));
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

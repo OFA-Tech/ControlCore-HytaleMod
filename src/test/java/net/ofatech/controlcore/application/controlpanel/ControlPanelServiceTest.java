@@ -132,10 +132,11 @@ class ControlPanelServiceTest {
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
         var hud = new net.ofatech.controlcore.application.hud.HudService(
                 registry,
-                (player, hide, show) -> {},
+                (player, hide, show) -> java.util.concurrent.CompletableFuture.completedFuture(true),
                 players,
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN,
-                log);
+                log,
+                new FakeClock());
         var notifications = new NotificationService(
                 new FakeMessenger(),
                 players,
@@ -220,7 +221,8 @@ class ControlPanelServiceTest {
                 changes,
                 new FakeClock(),
                 texts,
-                log);
+                log,
+                new net.ofatech.controlcore.fakes.FakeScheduler());
         var placeholders = new net.ofatech.controlcore.application.automation.ServerPlaceholders(
                 players, new FakeServerHealth(), new FakeClock());
         var announcements = new net.ofatech.controlcore.application.automation.AnnouncementService(
@@ -377,7 +379,8 @@ class ControlPanelServiceTest {
                 maintenance,
                 announcements,
                 backups,
-                restart);
+                restart,
+                new net.ofatech.controlcore.fakes.FakeScheduler());
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(

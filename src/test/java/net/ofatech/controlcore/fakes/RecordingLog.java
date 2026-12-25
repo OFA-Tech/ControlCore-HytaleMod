@@ -8,6 +8,8 @@ public final class RecordingLog implements Log {
 
     public final List<String> lines = new CopyOnWriteArrayList<>();
 
+    public Runnable onError = () -> {};
+
     @Override
     public void debug(String message) {
         lines.add("DEBUG " + message);
@@ -26,6 +28,7 @@ public final class RecordingLog implements Log {
     @Override
     public void error(String message, Throwable cause) {
         lines.add("ERROR " + message + ": " + cause);
+        onError.run();
     }
 
     public boolean contains(String text) {

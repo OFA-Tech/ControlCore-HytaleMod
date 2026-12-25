@@ -24,6 +24,8 @@ import net.ofatech.controlcore.application.text.CommandTexts;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
@@ -139,23 +141,44 @@ public final class ModRuntime {
     }
 
     public void shutdown() {
+        // A fatal error waits until everything else is cleaned up.
+        List<Error> fatal = new ArrayList<>();
         if (api != null) {
-            ControlCoreApiProvider.unregister(api);
+            cleanUp(fatal, "unregister the API", () -> ControlCoreApiProvider.unregister(api));
             api = null;
         }
-        scheduled.forEach(ScheduledTask::cancel);
+        scheduled.forEach(task -> cleanUp(fatal, "cancel a task", task::cancel));
         scheduled.clear();
-        shutdownTasks.forEach(task -> guarded("run task " + task.getClass().getSimpleName(), task::run));
+        shutdownTasks.forEach(
+                task -> cleanUp(fatal, "run task " + task.getClass().getSimpleName(), task::run));
         shutdownTasks.clear();
-        reversed(modules).forEach(module -> guarded("shut down module " + module.name(), module::shutdown));
+        reversed(modules).forEach(module -> cleanUp(fatal, "shut down module " + module.name(), module::shutdown));
         modules.clear();
-        reversed(releaseActions).forEach(action -> guarded("release a mod platform", action));
+        reversed(releaseActions).forEach(action -> cleanUp(fatal, "release a mod platform", action));
         releaseActions.clear();
-        capabilities.clear();
-        subscriptions.forEach(Subscription::close);
+        cleanUp(fatal, "clear the capabilities", capabilities::clear);
+        subscriptions.forEach(subscription -> cleanUp(fatal, "close a subscription", subscription::close));
         subscriptions.clear();
         if (bus != null) {
-            bus.clear();
+            cleanUp(fatal, "clear the event bus", bus::clear);
+        }
+        throwFirst(fatal);
+    }
+
+    private static void throwFirst(List<Error> fatal) {
+        if (fatal.isEmpty()) {
+            return;
+        }
+        Error first = fatal.getFirst();
+        fatal.stream().filter(other -> other != first).forEach(first::addSuppressed);
+        throw first;
+    }
+
+    private void cleanUp(List<Error> fatal, String action, Runnable work) {
+        try {
+            guarded(action, work);
+        } catch (Error e) {
+            fatal.add(e);
         }
     }
 
@@ -187,7 +210,7 @@ public final class ModRuntime {
         try {
             descriptor = injector.get(type);
         } catch (RuntimeException e) {
-            log.error("Could not create mod platform " + type.getName(), e);
+            say("Could not create mod platform " + type.getName(), e);
             return;
         }
         if (!mods.isLoaded(descriptor.modId())) {
@@ -198,18 +221,41 @@ public final class ModRuntime {
         try {
             descriptor.bind(binding);
             binding.commit();
-            log.info("Integrated with " + descriptor.modId());
-        } catch (LinkageError | RuntimeException e) {
-            binding.rollback();
-            log.error("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
+        } catch (Throwable e) {
+            List<Error> fatal = new ArrayList<>();
+            binding.rollback(fatal);
+            say("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
+            if (e instanceof Error error) {
+                try {
+                    Failures.throwIfFatal(error);
+                } catch (Error first) {
+                    fatal.addFirst(first);
+                }
+            }
+            throwFirst(fatal);
+            return;
         }
+        log.info("Integrated with " + descriptor.modId());
     }
 
     private void schedule(ModTask task, Scheduler scheduler) {
-        Runnable work = () -> guarded("run task " + task.getClass().getSimpleName(), task::run);
+        String failed = "Failed to run task " + task.getClass().getSimpleName();
+        RepeatedFailure failures = new RepeatedFailure(System::nanoTime);
+        // A fatal error goes on to the scheduler, which logs it.
+        Runnable work = () -> {
+            try {
+                task.run();
+                failures.succeeded();
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
+                failures.log(log, failed, e);
+            }
+        };
         TaskSchedule plan = task.schedule();
         scheduled.add(plan.period()
-                .map(period -> scheduler.schedule(plan.initialDelay(), period, work))
+                .map(period -> task.takesTurns()
+                        ? scheduler.schedule(plan.initialDelay(), period, work)
+                        : scheduler.scheduleBeside(plan.initialDelay(), period, work))
                 .orElseGet(() -> scheduler.runLater(plan.initialDelay(), work)));
         if (task.runOnShutdown()) {
             shutdownTasks.add(task);
@@ -219,8 +265,18 @@ public final class ModRuntime {
     private void guarded(String action, Runnable work) {
         try {
             work.run();
-        } catch (RuntimeException e) {
-            log.error("Failed to " + action, e);
+        } catch (Throwable e) {
+            say("Failed to " + action, e);
+            Failures.throwIfFatal(e);
+        }
+    }
+
+    /** A log that fails must not cost the clean-up that follows. */
+    private void say(String message, Throwable failure) {
+        try {
+            log.error(message, failure);
+        } catch (Throwable broken) {
+            // Nothing is left to say it with.
         }
     }
 
@@ -264,8 +320,8 @@ public final class ModRuntime {
             releaseActions.addAll(releases);
         }
 
-        void rollback() {
-            reversed(releases).forEach(action -> guarded("roll back a mod platform", action));
+        void rollback(List<Error> fatal) {
+            reversed(releases).forEach(action -> cleanUp(fatal, "roll back a mod platform", action));
         }
     }
 }

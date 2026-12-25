@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -48,8 +49,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.textsTo(bob.id())).contains("Hi Bob, 2 online");
         assertThat(platform.messenger.broadcasts).containsExactly("Welcome Bob!");
 
-        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.players.leave(bob);
         platform.players.join("Bob");
         platform.connectedPublisher.publish(new PlayerJoined(bob));
 
@@ -122,8 +123,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.textsTo(bob.id())).doesNotContain("Hi staff");
 
         platform.deniedNodes.remove("staff");
-        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.players.leave(bob);
         platform.connectedPublisher.publish(new PlayerJoined(bob));
         platform.connectedPublisher.publish(new PlayerLeft(bob));
         platform.connectedPublisher.publish(new PlayerJoined(bob));
@@ -355,5 +356,528 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 .read(SettingId.of(id), Optional.empty())
                 .value()
                 .value();
+    }
+
+    @Test
+    void anActionThatRecursesForeverDoesNotStopTheOtherRules() {
+        var actions = ControlCoreApi.get().actions();
+        List<String> ran = new ArrayList<>();
+        actions.register(AutomationAction.of("arena", "loop").run(context -> {
+            throw new StackOverflowError();
+        }));
+        actions.register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("First", "every-minutes", "10", "none", "", "mod-action", "arena:loop", "none", "", ""));
+        save(form("Second", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Second");
+    }
+
+    @Test
+    void aModActionThatThrowsAnErrorOnAnEventStopsNoOtherRule() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi api = ControlCoreApi.get();
+        api.actions().register(AutomationAction.of("arena", "broken").run(context -> {
+            throw new NoSuchMethodError("old mod");
+        }));
+        api.actions().register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Broken", "join", "", "none", "", "mod-action", "arena:broken", "none", "", ""));
+        save(form("Fine", "join", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("NoSuchMethodError"));
+        assertThat(reply("cc-rule-test", Map.of("rule", "broken"))).contains("0/1");
+    }
+
+    @Test
+    void anyFailureOfOneRulesActionStopsNoOtherRuleOnAnEvent() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi api = ControlCoreApi.get();
+        api.actions().register(AutomationAction.of("arena", "assert").run(context -> {
+            throw new AssertionError("mod assert");
+        }));
+        api.actions().register(AutomationAction.of("arena", "deep").run(context -> {
+            throw new StackOverflowError("mod deep");
+        }));
+        api.actions().register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Assert", "join", "", "none", "", "mod-action", "arena:assert", "none", "", ""));
+        save(form("Deep", "join", "", "none", "", "mod-action", "arena:deep", "none", "", ""));
+        save(form("Talks", "join", "", "none", "", "message-all", "hello", "none", "", ""));
+        save(form("Fine", "join", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.messenger.failsBroadcast = true;
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("Talks"));
+    }
+
+    @Test
+    void outOfMemoryInAnActionIsLoggedAndThrownOn() {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "full").run(context -> {
+                    throw new OutOfMemoryError("mod heap");
+                }));
+        save(form("Full", "join", "", "none", "", "mod-action", "arena:full", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+
+        assertThatThrownBy(() -> platform.connectedPublisher.publish(new PlayerJoined(bob)))
+                .isInstanceOf(OutOfMemoryError.class);
+
+        assertThat(platform.log.lines).anyMatch(line -> line.contains("mod heap"));
+    }
+
+    @Test
+    void aTimedRuleThatFailsOutsideAModActionDoesNotCostTheOthersTheirTurn() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Talks", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        save(form("Fine", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.messenger.failsBroadcast = true;
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines)
+                .anyMatch(line -> line.startsWith("ERROR") && line.contains("Talks"))
+                .noneMatch(line -> line.contains("cannot send"));
+    }
+
+    @Test
+    void theLogOfAFailedModActionDoesNotQuoteItsMessage() {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "leak").run(context -> {
+                    throw new IllegalStateException("bad value s3cr3t");
+                }));
+        save(form("Leak", "join", "", "none", "", "mod-action", "arena:leak", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(platform.log.lines)
+                .anyMatch(line -> line.contains("arena:leak") && line.contains("IllegalStateException"))
+                .noneMatch(line -> line.contains("s3cr3t"));
+    }
+
+    @Test
+    void aWaitingModActionHoldsUpNoOtherTimer() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var waitedOut = new java.util.concurrent.atomic.AtomicBoolean();
+        waitingRule(release, waitedOut);
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+        awaitStarted();
+
+        ControlCoreApi.get().server().restart(Duration.ofSeconds(10), "");
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(10));
+        platform.scheduler.runAll();
+
+        assertThat(platform.control.stops).hasSize(1);
+        assertThat(waitedOut).isFalse();
+        release.countDown();
+        joinApart();
+    }
+
+    @Test
+    void theWarningAboutAStuckRuleComesOnceAndQuotesNoValue() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        waitingRule(release, new java.util.concurrent.atomic.AtomicBoolean());
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+        awaitStarted();
+
+        for (int i = 0; i < 4; i++) {
+            platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(5));
+            platform.scheduler.runAll();
+        }
+
+        release.countDown();
+        joinApart();
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("WARN") && line.contains("Stuck"))
+                .singleElement()
+                .asString()
+                .contains("mod-action")
+                .doesNotContain("s3cr3t");
+    }
+
+    @Test
+    void ruleTimesThatPassWhileARuleRunsAreMadeUpOnce() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Cron", "cron", "* * * * *", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+
+        tickAfterTenMinutes();
+        for (int i = 0; i < 3; i++) {
+            tickAfterTenMinutes();
+        }
+        assertThat(platform.scheduler.held).hasSize(1);
+        runHeld();
+
+        assertThat(ran).containsExactlyInAnyOrder("Often", "Cron");
+    }
+
+    @Test
+    void rulesAndTheirActionsKeepTheirOrder() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "say").run(context -> ran.add(context.value())));
+        save(form(
+                "A",
+                "every-minutes",
+                "10",
+                "none",
+                "",
+                "mod-action",
+                "arena:say a1",
+                "mod-action",
+                "arena:say a2",
+                ""));
+        save(form(
+                "B",
+                "every-minutes",
+                "10",
+                "none",
+                "",
+                "mod-action",
+                "arena:say b1",
+                "mod-action",
+                "arena:say b2",
+                ""));
+
+        tickAfterTenMinutes();
+
+        assertThat(ran).containsExactly("a1", "a2", "b1", "b2");
+    }
+
+    @Test
+    void aWaitingRuleDoesNotStartOnceAutomationIsOff() {
+        List<String> ran = heldRule();
+
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "false"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aWaitingRuleDoesNotStartAfterShutdown() {
+        // A built-in action: a mod's is gone after shutdown whether or not the rule is dropped.
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        runtime.shutdown();
+        runHeld();
+
+        assertThat(platform.messenger.broadcasts).isEmpty();
+    }
+
+    @Test
+    void aRuleRemovedWhileItWaitsDoesNotStart() {
+        List<String> ran = heldRule();
+
+        run("cc-rule-remove", Map.of("rule", "often"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aTimedBuiltInActionTakesItsTurnWithTheTimers() throws InterruptedException {
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        platform.scheduler.turn.lock();
+        Thread worker = Thread.ofVirtual().start(this::runHeld);
+        worker.join(Duration.ofMillis(300));
+        assertThat(platform.messenger.broadcasts).isEmpty();
+        platform.scheduler.turn.unlock();
+        worker.join(Duration.ofSeconds(10));
+
+        assertThat(platform.messenger.broadcasts).hasSize(1);
+    }
+
+    @Test
+    void aWorkerThatCannotBeStartedIsTriedAgainAtTheNextTick() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        InternalError refused = new InternalError("no thread");
+        platform.scheduler.apartThrows = refused;
+
+        assertThatThrownBy(this::tickAfterTenMinutes).isSameAs(refused);
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Often");
+    }
+
+    @Test
+    void aBuiltInActionWaitingForItsTurnIsNotCalledUnfinished() throws InterruptedException {
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        platform.scheduler.turn.lock();
+        Thread worker = Thread.ofVirtual().start(this::runHeld);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!platform.scheduler.turn.hasQueuedThread(worker) && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(20));
+        platform.scheduler.runAll();
+        platform.scheduler.turn.unlock();
+        worker.join(Duration.ofSeconds(10));
+
+        assertThat(platform.messenger.broadcasts).hasSize(1);
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("has not finished"));
+    }
+
+    @Test
+    void anActionThatThrewIsNotCalledUnfinished() {
+        save(form("Toast", "every-minutes", "10", "none", "", "toast-all", "hello", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+        platform.overlay.toastFails = true;
+        platform.log.onError = () -> {
+            platform.log.onError = () -> {};
+            platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(20));
+            platform.scheduler.runAll();
+        };
+
+        runHeld();
+
+        assertThat(platform.log.contains("Automation rule Toast failed")).isTrue();
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("has not finished"));
+    }
+
+    @Test
+    void rulesThatFallDueWhileAnotherRunsRunOnceAfterIt() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        waitingRule(release, new java.util.concurrent.atomic.AtomicBoolean());
+        List<String> ran = noting();
+        String later = java.time.LocalTime.ofInstant(
+                        platform.clock.now.plus(Duration.ofMinutes(15)), java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        save(form("Later", "every-minutes", "15", "none", "", "mod-action", "arena:note", "none", "", ""));
+        save(form("Daily", "daily-at", later, "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.apartOnThreads = true;
+        tickAfterTenMinutes();
+        awaitStarted();
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(6));
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        assertThat(ran).isEmpty();
+        release.countDown();
+        joinApart();
+
+        assertThat(ran).containsExactlyInAnyOrder("Later", "Daily");
+    }
+
+    @Test
+    void aRuleDisabledWhileItWaitsDoesNotStart() {
+        List<String> ran = heldRule();
+
+        run("cc-rule-toggle", Map.of("rule", "often"));
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void timedRulesRunAgainAfterAutomationWasOffAndOn() {
+        List<String> ran = heldRule();
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "false"));
+        runHeld();
+        run("cc-set", Map.of("id", "controlcore:automation-enabled", "value", "true"));
+
+        tickAfterTenMinutes();
+        runHeld();
+
+        assertThat(ran).containsExactly("Often");
+    }
+
+    @Test
+    void aFatalErrorInOneTimedRuleDoesNotKeepTheNextFromRunning() {
+        OutOfMemoryError full = new OutOfMemoryError("heap");
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "die").run(context -> {
+                    throw full;
+                }));
+        List<String> ran = noting();
+        save(form("First", "every-minutes", "10", "none", "", "mod-action", "arena:die", "none", "", ""));
+        save(form("Next", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+
+        assertThatThrownBy(this::runHeld).isSameAs(full);
+        platform.scheduler.runAll();
+        runHeld();
+
+        assertThat(ran).containsExactly("Next");
+    }
+
+    private List<String> noting() {
+        List<String> ran = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        return ran;
+    }
+
+    private List<String> heldRule() {
+        List<String> ran = noting();
+        save(form("Often", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.scheduler.holdApart = true;
+        tickAfterTenMinutes();
+        return ran;
+    }
+
+    private final java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+
+    private void awaitStarted() throws InterruptedException {
+        assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    private void waitingRule(
+            java.util.concurrent.CountDownLatch release, java.util.concurrent.atomic.AtomicBoolean waitedOut) {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "wait").run(context -> {
+                    started.countDown();
+                    try {
+                        waitedOut.set(!release.await(5, TimeUnit.SECONDS));
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }));
+        save(form("Stuck", "every-minutes", "10", "none", "", "mod-action", "arena:wait s3cr3t", "none", "", ""));
+    }
+
+    private void tickAfterTenMinutes() {
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+    }
+
+    private void runHeld() {
+        List<Runnable> waiting = List.copyOf(platform.scheduler.held);
+        platform.scheduler.held.clear();
+        waiting.forEach(Runnable::run);
+    }
+
+    private void joinApart() throws InterruptedException {
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
+    }
+
+    @Test
+    void aLeaveRuleRunsOnceHoweverOftenTheLeaveIsReported() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+
+        assertThat(ran).containsExactly("Bye");
+    }
+
+    @Test
+    void somebodyWhoNeverJoinedRunsNoLeaveRule() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerLeft(platform.players.join("Bob")));
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void theWarningComesForABuiltInActionThatHoldsTheTurn() throws InterruptedException {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        platform.messenger.onBroadcast = () -> {
+            started.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        save(form("Talk", "every-minutes", "10", "none", "", "message-all", "s3cr3t", "none", "", ""));
+        platform.scheduler.apartOnThreads = true;
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        // Only the watcher: the worker now holds the turn, which the other timers wait for.
+        platform.scheduler.runBeside();
+        awaitStarted();
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(15));
+        platform.scheduler.runBeside();
+        platform.scheduler.runBeside();
+
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("WARN") && line.contains("Talk"))
+                .singleElement()
+                .asString()
+                .contains("message-all")
+                .doesNotContain("s3cr3t");
+        release.countDown();
+        joinApart();
+    }
+
+    @Test
+    void aWaitingRuleWhoseTriggerIsEditedDoesNotStart() {
+        List<String> ran = heldRule();
+
+        assertThat(view().save(
+                                Optional.of("often"),
+                                form(
+                                        "Often",
+                                        "every-minutes",
+                                        "20",
+                                        "none",
+                                        "",
+                                        "mod-action",
+                                        "arena:note",
+                                        "none",
+                                        "",
+                                        ""))
+                        .isSuccess())
+                .isTrue();
+        runHeld();
+
+        assertThat(ran).isEmpty();
+    }
+
+    @Test
+    void aLeaveRuleRunsOnceForEachStay() {
+        List<String> ran = noting();
+        save(form("Bye", "leave", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        PlayerInfo bob = platform.players.join("Bob");
+
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+        platform.connectedPublisher.publish(new PlayerLeft(bob));
+
+        assertThat(ran).containsExactly("Bye", "Bye");
     }
 }

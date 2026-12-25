@@ -46,17 +46,19 @@ public final class SessionService implements SessionsApi {
             return false;
         }
         Instant now = clock.now();
+        // Before the saves: one that fails must not leave an online player counted as not joined.
+        onlineSince.put(player.id(), now);
         boolean first = data.get(player.id(), FIRST_JOIN).isEmpty();
         if (first) {
             data.put(player.id(), FIRST_JOIN, now.toString());
         }
         data.put(player.id(), LAST_SEEN, now.toString());
         data.put(player.id(), NAME, player.name());
-        onlineSince.put(player.id(), now);
         return first;
     }
 
-    public synchronized void left(PlayerInfo player) {
+    /** Whether the player was online: Hytale can report one leave twice, or a leave without a join. */
+    public synchronized boolean left(PlayerInfo player) {
         Instant since = onlineSince.remove(player.id());
         worlds.remove(player.id());
         Instant now = clock.now();
@@ -66,6 +68,7 @@ public final class SessionService implements SessionsApi {
             data.put(player.id(), PLAYTIME, Long.toString(seconds));
         }
         data.put(player.id(), LAST_SEEN, now.toString());
+        return since != null;
     }
 
     public void enteredWorld(PlayerId player, String world) {

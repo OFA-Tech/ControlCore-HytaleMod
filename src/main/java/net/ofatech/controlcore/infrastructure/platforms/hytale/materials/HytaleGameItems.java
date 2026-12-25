@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.material.MaterialForm;
 import net.ofatech.controlcore.domain.ports.game.GameItems;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -77,7 +78,8 @@ public final class HytaleGameItems implements GameItems {
             try {
                 id = idOf.apply(item);
                 mark.accept(item);
-            } catch (RuntimeException | LinkageError e) {
+            } catch (Throwable e) {
+                Failures.throwIfFatal(e);
                 failed++;
                 if (first == null) {
                     firstId = id;

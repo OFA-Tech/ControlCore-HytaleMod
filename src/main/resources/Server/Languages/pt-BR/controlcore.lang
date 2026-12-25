@@ -887,6 +887,7 @@ automation.list.trigger = Gatilho de mod {id}: {name}
 automation.globally_off = A automação está desligada (controlcore:automation-enabled).
 errors.automation.no_player = {action} precisa de um jogador, e este gatilho não tem.
 errors.automation.unknown_action = Nenhum mod oferece a ação {id}.
+errors.automation.action_failed = A ação {id} falhou.
 errors.automation.too_many = Pode haver no máximo {max} regras.
 errors.automation.invalid_name = Dê à regra um nome de 1 a {max} caracteres.
 errors.automation.invalid_trigger = Escolha quando a regra roda.

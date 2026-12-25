@@ -49,8 +49,8 @@ public final class ResetSettingCommand implements ModCommand {
     public Result<Reply> execute(CommandContext context) {
         return SettingId.parse(context.string("id"))
                 .flatMap(id -> permitted(context, id).reset(id, Optional.empty()))
-                .onSuccess(snapshot ->
-                        log.info(context.sender().name() + " reset " + SettingsText.line(texts.forServer(), snapshot)))
+                .onSuccess(snapshot -> log.info(context.sender().name() + " reset "
+                        + snapshot.definition().id()))
                 .map(snapshot -> Reply.of(SettingsText.changed(tr(context), snapshot)));
     }
 

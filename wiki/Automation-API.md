@@ -57,6 +57,9 @@ api.actions().register(AutomationAction.of("homes", "reset-homes")
 `ActionContext` holds the rule's name, the player (if the trigger had one), the text the admin typed after the id
 (with placeholders filled in) and the trigger's placeholders.
 
+If the action throws, its rule fails with `Automation.ActionFailed` and the other rules still run. Only a
+`VirtualMachineError` other than `StackOverflowError` is thrown on after it is logged.
+
 Announce your own trigger ("A mod's trigger" with the value `arena:match-won`) and fire it:
 
 ```java

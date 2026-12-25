@@ -32,6 +32,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.snapshot.ProfileService;
 import net.ofatech.controlcore.application.text.CommonErrors;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.ActionKind;
@@ -49,6 +50,7 @@ import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
@@ -134,6 +136,16 @@ public final class AutomationService {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final RestartService restart;
+    private final Scheduler scheduler;
+
+    /** Timed rules that fell due and have not started, each once. */
+    private final Map<String, Due> waiting = new LinkedHashMap<>();
+
+    private boolean working;
+    private boolean stopped;
+    private volatile Step step;
+
+    private static final Duration STUCK_AFTER = Duration.ofSeconds(10);
 
     private final Map<String, Instant> lastRun = new ConcurrentHashMap<>();
     private final Map<String, Instant> timerStart = new ConcurrentHashMap<>();
@@ -164,7 +176,9 @@ public final class AutomationService {
             MaintenanceService maintenance,
             AnnouncementService announcements,
             BackupService backups,
-            RestartService restart) {
+            RestartService restart,
+            Scheduler scheduler) {
+        this.scheduler = scheduler;
         this.backups = backups;
         this.restart = restart;
         this.recipients = recipients;
@@ -257,26 +271,107 @@ public final class AutomationService {
                 id.toString());
     }
 
+    /**
+     * Timed rules run on a thread of their own, one after another, because an action can be another mod's code and may
+     * wait. Only their built-in actions take turns with the other timers.
+     */
     public void tick() {
-        asAutomation(() -> {
+        boolean begin;
+        synchronized (this) {
             for (Due next : due()) {
-                try {
-                    run(next.rule(), next.fired(), false);
-                } catch (RuntimeException | LinkageError e) {
-                    log.error("Automation rule " + next.rule().name() + " failed", e);
+                waiting.putIfAbsent(next.rule().id() + "@" + next.fired().world(), next);
+            }
+            warnIfStuck();
+            begin = !working && !waiting.isEmpty();
+            working |= begin;
+        }
+        if (begin) {
+            boolean started = false;
+            try {
+                scheduler.runApart(this::work);
+                started = true;
+            } finally {
+                if (!started) {
+                    synchronized (this) {
+                        working = false;
+                    }
                 }
             }
-            return null;
-        });
+        }
+    }
+
+    public synchronized void stop() {
+        stopped = true;
+        waiting.clear();
+    }
+
+    private void work() {
+        boolean done = false;
+        try {
+            for (Due next = take(); next != null; next = take()) {
+                runAlone(next.rule(), next.fired(), true);
+            }
+            done = true;
+        } finally {
+            if (!done) {
+                synchronized (this) {
+                    working = false;
+                }
+            }
+        }
+    }
+
+    /** The next rule as it is now, or nothing, which ends the work. */
+    private synchronized Due take() {
+        var next = waiting.values().iterator();
+        while (!stopped && settings.on() && next.hasNext()) {
+            Due due = next.next();
+            next.remove();
+            for (Rule rule : store.all()) {
+                if (rule.id().equals(due.rule().id())
+                        && rule.enabled()
+                        && rule.trigger() == due.rule().trigger()
+                        && rule.triggerValue().equals(due.rule().triggerValue())) {
+                    return new Due(rule, due.fired());
+                }
+            }
+        }
+        waiting.clear();
+        working = false;
+        return null;
+    }
+
+    private void warnIfStuck() {
+        Step current = step;
+        if (current != null && !current.told && !clock.now().isBefore(current.since.plus(STUCK_AFTER))) {
+            current.told = true;
+            log.warn("Automation rule " + current.rule + " has not finished its " + current.kind
+                    + " action; other timed rules wait for it");
+        }
     }
 
     private record Due(Rule rule, Fired fired) {}
 
-    /** Only decides. The rules run after the lock, because an action can be another mod's code. */
+    /** The action the timed work is in. */
+    private static final class Step {
+        private final String rule;
+        private final String kind;
+        private final Instant since;
+        private boolean told;
+
+        private Step(String rule, String kind, Instant since) {
+            this.rule = rule;
+            this.kind = kind;
+            this.since = since;
+        }
+    }
+
+    /** Only decides. */
     private synchronized List<Due> due() {
         List<Due> due = new ArrayList<>();
         if (!settings.on()) {
             previousOnline = -1;
+            waiting.clear();
             return due;
         }
         Instant now = clock.now();
@@ -363,8 +458,17 @@ public final class AutomationService {
         }
         for (Rule rule : store.all()) {
             if (rule.enabled() && rule.trigger() == trigger && matches(rule, subject)) {
-                run(rule, new Fired(player, world, variables), false);
+                runAlone(rule, new Fired(player, world, variables), false);
             }
+        }
+    }
+
+    private void runAlone(Rule rule, Fired fired, boolean timed) {
+        try {
+            asAutomation(() -> runNow(rule, fired, false, timed));
+        } catch (Throwable e) {
+            log.error("Automation rule " + rule.name() + " failed", Failures.withoutText(e));
+            Failures.throwIfFatal(e);
         }
     }
 
@@ -378,7 +482,7 @@ public final class AutomationService {
     }
 
     Result<String> run(Rule rule, Fired fired, boolean test) {
-        return asAutomation(() -> runNow(rule, fired, test));
+        return asAutomation(() -> runNow(rule, fired, test, false));
     }
 
     /** Covers the events sent after the lock too, so a rule never sets off another by its own changes. */
@@ -409,7 +513,7 @@ public final class AutomationService {
         return true;
     }
 
-    private Result<String> runNow(Rule rule, Fired fired, boolean test) {
+    private Result<String> runNow(Rule rule, Fired fired, boolean test, boolean timed) {
         if (!test) {
             for (Rule.Condition condition : rule.conditions()) {
                 if (!passes(condition, fired)) {
@@ -426,13 +530,28 @@ public final class AutomationService {
         int done = 0;
         List<String> failures = new ArrayList<>();
         for (Rule.Action action : rule.actions()) {
-            Result<Boolean> result = ChangeContext.as(
+            Supplier<Result<Boolean>> perform = () -> ChangeContext.as(
                     new ChangeContext.Attribution(actor, Source.AUTOMATION, 0),
                     () -> perform(rule, action, fired, values, actor, tr));
+            // Timed from here, not from the wait for the turn.
+            Supplier<Result<Boolean>> once = !timed
+                    ? perform
+                    : () -> {
+                        step = new Step(rule.name(), action.kind().id(), clock.now());
+                        try {
+                            return perform.get();
+                        } finally {
+                            step = null;
+                        }
+                    };
+            // A mod's action takes no turn: it may wait, and nothing else must wait with it.
+            Result<Boolean> result =
+                    timed && action.kind() != ActionKind.MOD_ACTION ? scheduler.inTurn(once) : once.get();
             if (result.isSuccess()) {
                 done++;
             } else {
-                failures.add(tr.error(result.error()));
+                // Not the description: it can quote the value saved in the rule.
+                failures.add(action.kind() + " failed (" + result.error().code() + ")");
             }
         }
         if (!failures.isEmpty()) {
@@ -527,9 +646,18 @@ public final class AutomationService {
                             Text.key("controlcore.errors.automation.unknown_action", "No mod offers the action {id}.")
                                     .with("id", parts[0]));
                 }
-                found.get()
-                        .work()
-                        .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
+                try {
+                    found.get()
+                            .work()
+                            .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
+                } catch (Throwable e) {
+                    log.error("The automation action " + parts[0] + " of a mod failed", Failures.withoutText(e));
+                    Failures.throwIfFatal(e);
+                    return failure(
+                            "Automation.ActionFailed",
+                            Text.key("controlcore.errors.automation.action_failed", "The action {id} failed.")
+                                    .with("id", parts[0]));
+                }
             }
             case MAINTENANCE_ON -> {
                 Result<String> on = maintenance.turnOn(text, "", Optional.empty(), Optional.empty(), tr);
@@ -814,7 +942,7 @@ public final class AutomationService {
         timerStart.remove(rule.id());
         dailyDone.remove(rule.id());
         cronDone.remove(rule.id());
-        log.info("Automation rule saved: " + rule.name() + " (" + summary(rule, texts.forServer()) + ")");
+        log.info(ChangeContext.current().actor().name() + " saved the automation rule " + rule.name());
         return Result.success(tr.t("controlcore.automation.saved", "name", rule.name()));
     }
 

@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.settings.ModNames;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -31,11 +32,12 @@ public final class ModCode {
             T answer = Guard.notNull(code.get(), part);
             failing.remove(part);
             return Optional.of(answer);
-        } catch (RuntimeException | Error e) {
+        } catch (Throwable e) {
             // Out of memory and the like is never only a quiet no: it is logged every time.
             if (e instanceof VirtualMachineError | failing.add(part)) {
                 log.error(what + " of " + modId + " failed in " + part, e);
             }
+            Failures.throwIfFatal(e);
             return Optional.empty();
         }
     }

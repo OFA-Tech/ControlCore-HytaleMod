@@ -16,9 +16,35 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A timer that keeps failing is logged in full once, then at most once a minute.
+- Shutdown and a failed mod integration clean up everything, even when the log itself fails.
+- A timer or delayed write whose thread could not start is tried again.
+- The warning about a rule that does not finish now also comes for a built-in action.
+- Leaving while the server is still loading you no longer leaves your session open.
+- A value from a wrongly shaped or unreadable settings file could reach the server log.
+- A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
+- Of those kept versions, the newest 10 of each file stay; older ones are deleted.
+- A permission rule that can't be read now leaves the setting to admins until it is repaired.
+- When only the "edit" half of a rule can't be read, its readable "view" half stays.
+- A failed command or automation no longer writes the error's message, which could quote a value, to the log.
+- A leave rule no longer runs twice for one leave.
+- Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
+- Pages and joins no longer wait while maintenance or slowdown protection write their file; a failed write is tried again.
+- A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
+- A player who rejoined quickly could lose their HUD and notices until the next reconnect.
+- Half a character written as an escape in a settings file no longer stops every later save.
+- The Players page and its buttons no longer stay stuck after a world closes.
+- A mod that failed to start was kept in memory.
+- A closing world no longer leaves a page, a move or a HUD change waiting for an answer.
+- A HUD change the world did not take is tried again.
+- A link, rule, save upgrade or protection mod that recurses forever is contained like any other failure.
 - A possible server freeze when a plugin was unloaded while the Mods page, links or History asked for the list of mods.
 - One mod's event listener that overflows no longer keeps the listeners after it from hearing the event.
 - A failing combat rule or HUD update no longer leaves a player's HUD behind.
+- A mod action, listener or timer that fails with any error no longer stops the other rules, listeners or timers.
+- A part of ControlCore that fails to shut down, or a mod integration that fails to start, no longer skips the rest.
+- HUD updates for one player reach the screen in the order they were made, and an unanswered one is not sent again every second.
+- Nothing is kept, shown or called for a player who is leaving, so a player no longer comes back with a hidden HUD.
 - A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.
 - A misspelled or unknown key in `Settings.json`, `SettingValues.json` or `SettingPermissions.json` is no longer erased when ControlCore writes the file.
 

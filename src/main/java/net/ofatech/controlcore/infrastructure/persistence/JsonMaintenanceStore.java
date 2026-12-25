@@ -23,6 +23,11 @@ public final class JsonMaintenanceStore implements MaintenanceStore, OwnFile {
     }
 
     @Override
+    public boolean usable() {
+        return file.writable();
+    }
+
+    @Override
     public synchronized MaintenanceState load() {
         return file.<FileForm>read(FileForm.class).map(FileForm::toState).orElse(MaintenanceState.OFF);
     }

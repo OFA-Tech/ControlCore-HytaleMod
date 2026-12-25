@@ -105,3 +105,4 @@ Rows 46 to 52 need two players: one owns a claim, the other is a stranger withou
 | 73 | B accepts, and the traveller dies (or sits down on something) between that and the arrival: nobody is moved and the traveller is told. No test can reach this check | `HytalePlayerAdmin.teleportTo` |
 | 74 | While a world is being removed with players in it, HUD parts, toasts, chunk limits and the view distance still update in the other worlds, and the log does not fill up | `WorldTasks` |
 | 75 | With players on, load a plugin that records into History in its `start()`: the entry is there. Then unload a plugin while the Mods page is open and History is being recorded: the server does not freeze | `HytaleModCatalog` |
+| 76 | Hide your HUD with its toggle, leave, and join again: the HUD is shown. Change world with it hidden: it stays as it was, and toasts still arrive after the change | `HytalePlayers.connection` |

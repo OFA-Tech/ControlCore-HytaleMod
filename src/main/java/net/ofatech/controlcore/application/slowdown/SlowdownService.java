@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.ofatech.controlcore.application.automation.NotificationService;
+import net.ofatech.controlcore.application.files.LatestWrite;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
@@ -53,6 +54,7 @@ public final class SlowdownService {
 
     private final LoadControl load;
     private final SlowdownStore store;
+    private final LatestWrite<SlowdownState> file;
     private final ServerHealth health;
     private final Clock clock;
     private final SlowdownSettings settings;
@@ -66,6 +68,11 @@ public final class SlowdownService {
     private final SettingPermissionPolicy policy;
 
     private SlowdownState state;
+    /** Goes up with everything that makes a planned step stale. */
+    private int generation;
+    /** A step waiting for its record to be written; only the timer's thread touches it. */
+    private Lowering planned;
+
     private Instant pausedUntil;
     private boolean changed;
     private Instant lowSince;
@@ -105,6 +112,7 @@ public final class SlowdownService {
         this.serverConfig = serverConfig;
         this.scheduler = scheduler;
         this.log = log;
+        this.file = new LatestWrite<>(store::save, scheduler, clock, log);
     }
 
     /**
@@ -132,7 +140,17 @@ public final class SlowdownService {
     }
 
     void tick() {
+        file.retry();
         change(this::tickLocked);
+        Lowering step = planned;
+        planned = null;
+        if (step != null) {
+            // Written before anything is lowered, and outside the lock so that no page waits for the disk.
+            boolean written = file.now(step.next());
+            if (written) {
+                change(() -> lower(step));
+            }
+        }
     }
 
     private void tickLocked() {
@@ -191,10 +209,12 @@ public final class SlowdownService {
             stopped = true;
             restoreLocked();
         });
+        file.flush();
     }
 
     /** Puts back everything that is still ours to put back. */
     private void restoreLocked() {
+        generation++;
         forgetWhatOthersChanged();
         putViewBack();
         remember(state().withSpawningOff(restoreSpawning()));
@@ -346,6 +366,7 @@ public final class SlowdownService {
     /** An admin wrote this server or world value, perhaps the very one we had set. Called on the admin's thread. */
     synchronized void changedByAdmin(Optional<String> world, String path) {
         SlowdownState next;
+        generation++;
         if (world.isEmpty() && path.equals("MaxViewRadius")) {
             viewIsTheirs = true;
             next = state().withoutView();
@@ -358,14 +379,7 @@ public final class SlowdownService {
         } else {
             return;
         }
-        if (!next.equals(state)) {
-            state = next;
-            scheduler.runApart(this::save);
-        }
-    }
-
-    private synchronized void save() {
-        store.save(state);
+        remember(next);
     }
 
     private SlowdownState state() {
@@ -378,7 +392,8 @@ public final class SlowdownService {
     private void remember(SlowdownState next) {
         if (!next.equals(state())) {
             state = next;
-            store.save(next);
+            generation++;
+            file.later(next);
         }
     }
 
@@ -426,15 +441,23 @@ public final class SlowdownService {
             next = new SlowdownState(
                     first ? view : now.viewOld(), lower, first ? lower : Math.min(lower, now.viewLowest()), off);
         }
-        if (!store.save(next)) {
+        planned = new Lowering(next, view, lowerView, stop, generation);
+    }
+
+    private void lower(Lowering step) {
+        if (step.generation() != generation || load.viewDistance() != step.view()) {
+            // Something happened while it was written, so what is on disk must say what is true now.
+            file.later(state);
             return;
         }
-        state = next;
-        if (lowerView) {
-            setView(lower, false);
+        state = step.next();
+        if (step.lowerView()) {
+            setView(state.viewSet(), false);
         }
-        stop.forEach(world -> setSpawning(world, false));
+        step.stop().forEach(world -> setSpawning(world, false));
     }
+
+    private record Lowering(SlowdownState next, int view, boolean lowerView, List<String> stop, int generation) {}
 
     /** Spawning comes back with the last step of the view distance. */
     private boolean stepUp() {

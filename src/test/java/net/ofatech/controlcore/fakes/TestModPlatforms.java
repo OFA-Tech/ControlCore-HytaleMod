@@ -19,6 +19,15 @@ public final class TestModPlatforms {
         Result<Void> greet(PlayerId player);
     }
 
+    public static Error brokenWith = new NoClassDefFoundError("at/example/MissingApi");
+
+    public static Error brokenAtCreation;
+
+    public static Error releaseFails;
+    public static Error workingReleaseFails;
+
+    public static final List<String> RELEASED = new CopyOnWriteArrayList<>();
+
     private TestModPlatforms() {}
 
     @AutoService(ModPlatform.class)
@@ -31,6 +40,12 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
+            binder.onRelease(() -> {
+                RELEASED.add("working");
+                if (workingReleaseFails != null) {
+                    throw workingReleaseFails;
+                }
+            });
             binder.provide(Greeter.class, () -> player -> {
                 OPENED.add(player);
                 return Result.success();
@@ -41,6 +56,12 @@ public final class TestModPlatforms {
     @AutoService(ModPlatform.class)
     public static final class Broken implements ModPlatform {
 
+        public Broken() {
+            if (brokenAtCreation != null) {
+                throw brokenAtCreation;
+            }
+        }
+
         @Override
         public String modId() {
             return BROKEN;
@@ -48,7 +69,13 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
-            throw new NoClassDefFoundError("at/example/MissingApi");
+            if (releaseFails != null) {
+                binder.onRelease(() -> RELEASED.add("broken"));
+                binder.onRelease(() -> {
+                    throw releaseFails;
+                });
+            }
+            throw brokenWith;
         }
     }
 }

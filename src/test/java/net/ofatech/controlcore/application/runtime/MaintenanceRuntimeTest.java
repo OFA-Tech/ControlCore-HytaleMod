@@ -7,6 +7,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.ServerApi;
@@ -247,11 +249,84 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
     void maintenanceIsSavedBeforeTheMotdIsWritten() {
         platform.maintenance.failWrites = true;
 
-        assertThat(api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()))
-                        .isFailure())
-                .isTrue();
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
         assertThat(platform.serverConfig.writes).isEmpty();
         assertThat(motd()).isEqualTo("Welcome");
+
+        platform.maintenance.failWrites = false;
+        platform.clock.now = platform.clock.now.plusSeconds(61);
+        platform.scheduler.runAll();
+
+        assertThat(platform.maintenance.state.savedMotd()).contains("Welcome");
+        assertThat(motd()).isEqualTo("Closed");
+    }
+
+    @Test
+    void aSlowDiskKeepsNeitherTheAdminNorAJoinWaiting() throws Exception {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.maintenance.block = disk;
+        platform.scheduler.apartOnThreads = true;
+
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(platform.joins.connect(guest.id(), "Guest")).isPresent();
+        assertThat(platform.maintenance.state.on()).isFalse();
+        disk.countDown();
+        joinApart();
+        assertThat(platform.maintenance.state.on()).isTrue();
+    }
+
+    @Test
+    void anOlderStateNeverLandsOnANewerOne() throws Exception {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.maintenance.block = disk;
+        platform.scheduler.apartOnThreads = true;
+
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+        assertThat(platform.maintenance.writing.await(5, TimeUnit.SECONDS)).isTrue();
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+        disk.countDown();
+        joinApart();
+
+        assertThat(platform.maintenance.state.on()).isFalse();
+        assertThat(platform.maintenance.state.since()).isEmpty();
+    }
+
+    @Test
+    void aMotdStillWaitingIsNotSetOnceMaintenanceIsOffAgain() {
+        platform.scheduler.holdApart = true;
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+        api().setMaintenance(false, ServerApi.MaintenanceOptions.DEFAULT);
+
+        platform.scheduler.held.forEach(Runnable::run);
+
+        assertThat(motd()).isEqualTo("Welcome");
+        assertThat(platform.maintenance.state.on()).isFalse();
+    }
+
+    @Test
+    void shutdownWritesTheLastState() {
+        platform.scheduler.holdApart = true;
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        runtime.shutdown();
+
+        assertThat(platform.maintenance.state.on()).isTrue();
+    }
+
+    @Test
+    void aFileThatCannotBeSavedIsReportedToTheAdmin() {
+        platform.maintenance.readOnly = true;
+
+        assertThat(api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT)
+                        .isFailure())
+                .isTrue();
+    }
+
+    private void joinApart() throws InterruptedException {
+        for (Thread thread : platform.scheduler.threads) {
+            thread.join(Duration.ofSeconds(10));
+        }
     }
 
     @Test

@@ -20,14 +20,23 @@ public final class FakePlayers implements Players {
         return Optional.ofNullable(languages.get(id));
     }
 
+    private final Map<PlayerId, Object> connections = new ConcurrentHashMap<>();
+
+    @Override
+    public Optional<Object> connection(PlayerId id) {
+        return Optional.ofNullable(connections.get(id));
+    }
+
     public PlayerInfo join(String name) {
         PlayerInfo player = new PlayerInfo(PlayerId.of(UUID.nameUUIDFromBytes(name.getBytes())), name);
         online.put(player.id(), player);
+        connections.put(player.id(), new Object());
         return player;
     }
 
     public void leave(PlayerInfo player) {
         online.remove(player.id());
+        connections.remove(player.id());
     }
 
     @Override

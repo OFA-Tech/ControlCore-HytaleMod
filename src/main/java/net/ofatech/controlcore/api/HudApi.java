@@ -62,7 +62,8 @@ public interface HudApi {
     boolean isHidden(PlayerId player);
 
     /**
-     * Hides or shows {@code player}'s whole HUD until they toggle it again or leave. Mod HUDs get
+     * Hides or shows {@code player}'s whole HUD until they toggle it again or leave. Does nothing for a player who is
+     * not connected or is leaving. Mod HUDs get
      * {@code onHide} or {@code onShow} when this changes what the player sees.
      *
      * @param player the player

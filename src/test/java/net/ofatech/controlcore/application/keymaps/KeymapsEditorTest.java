@@ -58,6 +58,31 @@ class KeymapsEditorTest {
         }
 
         @Test
+        void theLogOfAFailedKeyListenerDoesNotQuoteItsMessage() {
+            RecordingLog log = new RecordingLog();
+            KeymapRegistry registry = new KeymapRegistry(
+                    new FakeKeyBindStore(),
+                    new FakeCustomKeyBindStore(),
+                    new FakeKeyGameActionStore(),
+                    new FakePlayerData(),
+                    (player, node) -> true,
+                    log,
+                    ChangeRecorder.NONE);
+            registry.register(KeyAction.of("homes", "home")
+                    .displayName("Go home")
+                    .command("home")
+                    .defaultKeys(Key.F));
+            registry.onChange(event -> {
+                throw new IllegalArgumentException("cannot use s3cr3t");
+            });
+
+            assertThat(registry.bindServer(HOME, "ctrl+f").isSuccess()).isTrue();
+
+            assertThat(log.contains("IllegalArgumentException")).isTrue();
+            assertThat(log.contains("s3cr3t")).isFalse();
+        }
+
+        @Test
         void keysGoFromTheModToTheServerToThePlayer() {
             assertThat(value(Optional.of(alice))).isEqualTo("F");
 

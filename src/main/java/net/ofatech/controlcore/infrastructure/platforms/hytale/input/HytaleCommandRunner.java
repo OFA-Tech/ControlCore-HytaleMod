@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -22,7 +23,7 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
 
     @Override
     public void runAs(PlayerId player, String command) {
-        runInBackground("command /" + command, () -> {
+        runInBackground("command /" + name(command), () -> {
             PlayerRef sender = Universe.get().getPlayer(player.value());
             if (sender == null) {
                 return;
@@ -34,7 +35,7 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
     @Override
     public void runAsServer(String command) {
         runInBackground(
-                "server command /" + command,
+                "server command /" + name(command),
                 () -> CommandManager.get()
                         .handleCommand(ConsoleSender.INSTANCE, command)
                         .join());
@@ -47,12 +48,17 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
                 try {
                     work.run();
                 } catch (RuntimeException e) {
-                    log.error("Failed to run " + description, e);
+                    log.error("Failed to run " + description, Failures.withoutText(e));
                 }
             });
         } catch (RejectedExecutionException e) {
             log.warn("Not running " + description + ": the server is shutting down");
         }
+    }
+
+    /** The arguments may hold a secret; only the command's name is logged. */
+    private static String name(String command) {
+        return command.strip().split("\\s+", 2)[0];
     }
 
     @Override

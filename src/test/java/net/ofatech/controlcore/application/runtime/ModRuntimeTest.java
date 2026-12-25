@@ -10,10 +10,17 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.fakes.TestModPlatforms;
+import net.ofatech.controlcore.fakes.TestModules;
 import org.junit.jupiter.api.Test;
 
 class ModRuntimeTest extends RuntimeTestBase {
+
+    @org.junit.jupiter.api.AfterEach
+    void noFailingModules() {
+        TestModules.failure = null;
+    }
 
     @Test
     void setupResolvesAndRegistersEveryComponent() {
@@ -127,5 +134,194 @@ class ModRuntimeTest extends RuntimeTestBase {
         assertThat(platform.emptyHandKeys).isFalse();
         platform.commands.run("cc-set", admin, Map.of("id", "controlcore:empty-hand-keys", "value", "true"));
         assertThat(platform.emptyHandKeys).as("and back on").isTrue();
+    }
+
+    @Test
+    void aModuleThatFailsToShutDownStopsNoOtherCleanUp() {
+        for (Error failure : new Error[] {
+            new NoClassDefFoundError("gone"), new StackOverflowError("deep"), new AssertionError("wrong")
+        }) {
+            TestModules.failure = failure;
+            TestModules.SHUT_DOWN.clear();
+            ModRuntime again = new ModRuntime(new FakePlatform(), RuntimeTestBase.class.getClassLoader());
+            again.setup();
+
+            again.shutdown();
+
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        }
+    }
+
+    @Test
+    void aFatalErrorInShutdownIsPassedOnAfterTheRest() {
+        for (Error fatal : new Error[] {new OutOfMemoryError("heap"), new InternalError("vm")}) {
+            TestModules.failure = fatal;
+            TestModules.SHUT_DOWN.clear();
+            FakePlatform other = new FakePlatform();
+            ModRuntime again = new ModRuntime(other, RuntimeTestBase.class.getClassLoader());
+            again.setup();
+
+            assertThatThrownBy(again::shutdown).isSameAs(fatal);
+
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+            assertThat(other.log.lines).anyMatch(line -> line.contains(fatal.getMessage()));
+        }
+    }
+
+    @Test
+    void aModIntegrationThatFailsWithAnyErrorStaysIsolated() {
+        Error before = TestModPlatforms.brokenWith;
+        TestModPlatforms.brokenWith = new AssertionError("integration");
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            runtime.start();
+
+            assertThat(platform.log.contains("Integration with Test:Broken failed"))
+                    .isTrue();
+        } finally {
+            TestModPlatforms.brokenWith = before;
+        }
+    }
+
+    @Test
+    void aModIntegrationThatCannotBeCreatedStaysIsolated() {
+        TestModPlatforms.brokenAtCreation = new NoClassDefFoundError("at/example/Gone");
+        try {
+            runtime.setup();
+
+            runtime.start();
+
+            assertThat(platform.log.contains("Could not create mod platform")).isTrue();
+        } finally {
+            TestModPlatforms.brokenAtCreation = null;
+        }
+    }
+
+    @Test
+    void aFailingShutdownStillReleasesClosesAndClears() {
+        platform.mods.loaded.add(TestModPlatforms.WORKING);
+        TestModules.failure = new OutOfMemoryError("heap");
+        TestModules.SHUT_DOWN.clear();
+        TestModPlatforms.RELEASED.clear();
+        runtime.setup();
+        runtime.start();
+        platform.scheduler.cancelThrows = new InternalError("vm");
+
+        assertThatThrownBy(runtime::shutdown)
+                .isSameAs(platform.scheduler.cancelThrows)
+                .hasSuppressedException(TestModules.failure);
+
+        assertThat(platform.scheduler.entries)
+                .allSatisfy(entry -> assertThat(entry.cancelled).isTrue());
+        assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        assertThat(TestModPlatforms.RELEASED).containsExactly("working");
+        assertThat(runtime.capabilities().find(TestModPlatforms.Greeter.class)).isEmpty();
+        PlayerInfo late = platform.players.join("Late");
+        platform.connectedPublisher.publish(new PlayerJoined(late));
+        assertThat(platform.playerData.get(late.id(), "session.last-seen")).isEmpty();
+    }
+
+    @Test
+    void aRollbackThatFailsHidesNothingAndSkipsNoRelease() {
+        TestModPlatforms.releaseFails = new OutOfMemoryError("release");
+        TestModPlatforms.RELEASED.clear();
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            assertThatThrownBy(runtime::start).isSameAs(TestModPlatforms.releaseFails);
+
+            assertThat(TestModPlatforms.RELEASED).containsExactly("broken");
+            assertThat(platform.log.lines)
+                    .anyMatch(line -> line.contains("Integration with Test:Broken failed")
+                            && line.contains("at/example/MissingApi"));
+        } finally {
+            TestModPlatforms.releaseFails = null;
+        }
+    }
+
+    @Test
+    void aTaskThatAlwaysFailsIsLoggedOnce() {
+        platform.playerData.flushThrows = new IllegalStateException("disk");
+        runtime.setup();
+        runtime.start();
+
+        for (int i = 0; i < 3; i++) {
+            platform.scheduler.runAll();
+        }
+
+        assertThat(platform.playerData.flushes).isEqualTo(3);
+        assertThat(platform.log.lines).filteredOn(line -> line.contains("disk")).hasSize(1);
+    }
+
+    @Test
+    void everyShutdownStepThatThrowsLeavesTheOthersToRun() {
+        platform.mods.loaded.add(TestModPlatforms.WORKING);
+        TestModules.failure = new AssertionError("module");
+        TestModules.SHUT_DOWN.clear();
+        TestModPlatforms.RELEASED.clear();
+        TestModPlatforms.workingReleaseFails = new AssertionError("release");
+        try {
+            runtime.setup();
+            runtime.start();
+            platform.scheduler.cancelThrows = new AssertionError("cancel");
+            platform.playerData.flushThrows = new IllegalStateException("flush");
+
+            runtime.shutdown();
+
+            assertThat(platform.scheduler.entries)
+                    .allSatisfy(entry -> assertThat(entry.cancelled).isTrue());
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+            assertThat(TestModPlatforms.RELEASED).containsExactly("working");
+            for (String failed : new String[] {"cancel", "flush", "module", "release"}) {
+                assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains(failed));
+            }
+        } finally {
+            TestModPlatforms.workingReleaseFails = null;
+        }
+    }
+
+    @Test
+    void aLogThatThrowsSkipsNoRollbackAndNoCleanUp() {
+        TestModPlatforms.releaseFails = new AssertionError("release");
+        TestModPlatforms.RELEASED.clear();
+        TestModules.failure = new AssertionError("module");
+        TestModules.SHUT_DOWN.clear();
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+            platform.log.onError = () -> {
+                throw new IllegalStateException("log is closed");
+            };
+
+            runtime.start();
+            assertThat(TestModPlatforms.RELEASED).containsExactly("broken");
+
+            runtime.shutdown();
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        } finally {
+            platform.log.onError = () -> {};
+            TestModPlatforms.releaseFails = null;
+        }
+    }
+
+    @Test
+    void aFatalFirstErrorStaysAheadOfAFatalRollback() {
+        Error before = TestModPlatforms.brokenWith;
+        TestModPlatforms.brokenWith = new OutOfMemoryError("first");
+        TestModPlatforms.releaseFails = new InternalError("second");
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            assertThatThrownBy(runtime::start)
+                    .isSameAs(TestModPlatforms.brokenWith)
+                    .hasSuppressedException(TestModPlatforms.releaseFails);
+        } finally {
+            TestModPlatforms.brokenWith = before;
+            TestModPlatforms.releaseFails = null;
+        }
     }
 }

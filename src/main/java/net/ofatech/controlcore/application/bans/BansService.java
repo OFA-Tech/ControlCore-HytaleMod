@@ -24,6 +24,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -93,7 +94,8 @@ public final class BansService {
         for (Runnable listener : listeners) {
             try {
                 listener.run();
-            } catch (RuntimeException listenerFailed) {
+            } catch (Throwable listenerFailed) {
+                Failures.throwIfFatal(listenerFailed);
                 listeners.remove(listener);
             }
         }

@@ -28,7 +28,8 @@ disabled. It returns errors such as `ControlPanel.Disabled`, `ControlPanel.Playe
 `ControlPanel.NothingToShow`.
 Translated game events (`PlayerJoined`, `PlayerLeft`), `SettingChanged` and `ServerConfigChanged`
 (1.2.0; a server config field such as `server:motd` changed in the control panel) are delivered on the
-events bus.
+events bus. `PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it
+is handled.
 
 ## Settings registry
 
@@ -529,7 +530,8 @@ ControlCoreApi.get().history().record(
 ```
 
 - Every entry shows your mod first ("MultiversalTale (OFATech:MultiversalTale)", then ", for Bob" with a player). Only a mod that is installed
-  and running can record; `modId` is `Group:Name`.
+  and running can record; `modId` is `Group:Name`. Record from your `start()` or later: a record made in your own
+  `setup()` is refused.
 - **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id, and doing so
   also uses up that mod's limits. ControlCore does not try to tell who is calling. A name can be made to look like any
   other, so the id is always shown beside it ("Name (Group:Name)"). A blank or unprintable name shows the id alone.

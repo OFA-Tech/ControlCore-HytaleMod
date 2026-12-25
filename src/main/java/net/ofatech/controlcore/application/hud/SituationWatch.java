@@ -8,6 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModuleContext;
+import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
@@ -20,6 +22,7 @@ public final class SituationWatch implements FeatureModule {
 
     static final Duration EVERY = Duration.ofSeconds(1);
 
+    private final Map<PlayerId, RepeatedFailure> unreadable = new ConcurrentHashMap<>();
     private final PlayerContext context;
     private final HudService hud;
     private final AutomationService automation;
@@ -60,12 +63,16 @@ public final class SituationWatch implements FeatureModule {
             PlayerContext.Context now;
             try {
                 now = context.current(player.id());
-            } catch (RuntimeException e) {
+                unreadable.remove(player.id());
+            } catch (Throwable e) {
                 // One player's world must not keep the others from being looked at.
                 if (before != null) {
                     seen.put(player.id(), before);
                 }
-                log.error("Could not look at the situation of " + player.name(), e);
+                unreadable
+                        .computeIfAbsent(player.id(), id -> new RepeatedFailure(System::nanoTime))
+                        .log(log, "Could not look at the situation of " + player.name(), e);
+                Failures.throwIfFatal(e);
                 continue;
             }
             seen.put(player.id(), now);
@@ -73,22 +80,27 @@ public final class SituationWatch implements FeatureModule {
             if (changed && before.inCombat() != now.inCombat()) {
                 try {
                     automation.onCombat(player, now.inCombat());
-                } catch (RuntimeException e) {
+                } catch (Throwable e) {
                     log.error("Could not run the combat rules of " + player.name(), e);
+                    Failures.throwIfFatal(e);
                 }
             }
-            if ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules()) {
+            if (hud.unshown(player.id()) || ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules())) {
                 try {
                     hud.contextChanged(player.id());
                     hudBehind.remove(player.id());
-                } catch (RuntimeException e) {
+                } catch (Throwable e) {
                     if (hudBehind.add(player.id())) {
                         log.error("Could not update the HUD of " + player.name(), e);
+                        Failures.throwIfFatal(e);
                     }
                 }
             }
         }
         hudBehind.retainAll(seen.keySet());
+        unreadable
+                .keySet()
+                .retainAll(players.online().stream().map(PlayerInfo::id).toList());
         last.clear();
         last.putAll(seen);
     }

@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigEntry;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigValueKind;
 import net.ofatech.controlcore.domain.model.serverconfig.WorldStatus;
@@ -275,8 +276,9 @@ public final class HytaleWorlds implements Worlds {
                     return invalid(path, value);
                 }
                 // A closing world gets the saved rate when it loads again.
-                if (WorldTasks.run(world, () -> world.setTps(tps))) {
-                    tpsApplied.add(name);
+                tpsApplied.add(name);
+                if (!WorldTasks.run(world, () -> world.setTps(tps), () -> tpsApplied.remove(name), log)) {
+                    tpsApplied.remove(name);
                 }
                 if (tps == TickingThread.TPS) {
                     extras.remove(extraId(name, TPS));
@@ -304,8 +306,9 @@ public final class HytaleWorlds implements Worlds {
         } catch (NumberFormatException e) {
             return invalid(path, value);
         } catch (RuntimeException e) {
-            log.error("Could not change " + path + " of world " + name, e);
-            return Result.failure(Error.failure("Worlds.WriteFailed", path + ": " + e.getMessage()));
+            log.error("Could not change " + path + " of world " + name, Failures.withoutText(e));
+            return Result.failure(
+                    Error.failure("Worlds.WriteFailed", path + " could not be changed; see the server log"));
         }
         return entries(name).stream()
                 .filter(entry -> entry.path().equals(path))
@@ -338,6 +341,9 @@ public final class HytaleWorlds implements Worlds {
 
     @Override
     public void applySaved() {
+        // A world that was unloaded gets the saved rate again when it is back, even if its task was dropped.
+        tpsApplied.retainAll(
+                Universe.get().getWorlds().values().stream().map(World::getName).toList());
         for (World world : Universe.get().getWorlds().values()) {
             if (!tpsApplied.add(world.getName())) {
                 continue;
@@ -348,11 +354,12 @@ public final class HytaleWorlds implements Worlds {
                     if (tps >= 1
                             && tps <= MAX_TPS
                             && world.getTps() != tps
-                            && !WorldTasks.run(world, () -> world.setTps(tps))) {
+                            && !WorldTasks.run(
+                                    world, () -> world.setTps(tps), () -> tpsApplied.remove(world.getName()), log)) {
                         tpsApplied.remove(world.getName());
                     }
                 } catch (NumberFormatException e) {
-                    log.warn("Ignored the saved TPS \"" + text + "\" of world " + world.getName());
+                    log.warn("Ignored the saved TPS of world " + world.getName() + ": it is not a whole number");
                 }
             });
         }

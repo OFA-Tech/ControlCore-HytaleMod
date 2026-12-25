@@ -197,7 +197,10 @@ public final class ShortcutService {
             try {
                 shortcuts = save().read().map(file::read).orElse(List.of());
             } catch (RuntimeException e) {
-                log.error("Could not understand " + file.path() + ", so there are no shortcuts", e);
+                log.error(
+                        "Could not understand " + file.path() + ", so there are no shortcuts ("
+                                + e.getClass().getSimpleName() + ")",
+                        null);
                 shortcuts = List.of();
                 unreadable = true;
             }

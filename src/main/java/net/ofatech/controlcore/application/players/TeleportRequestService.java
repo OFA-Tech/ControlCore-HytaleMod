@@ -24,6 +24,7 @@ import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.event.TeleportRequestAccepted;
 import net.ofatech.controlcore.domain.event.TeleportRequestEnded;
 import net.ofatech.controlcore.domain.event.TeleportRequestMade;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.block.BlockSpot;
@@ -490,8 +491,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     private void logged(Runnable work) {
         try {
             work.run();
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             log.error("Could not finish a teleport request", e);
+            Failures.throwIfFatal(e);
         }
     }
 

@@ -29,7 +29,7 @@ final class PlayerActionForm {
     private final PlayersView view;
     private final Translator tr;
     private boolean open;
-    private boolean busy;
+    private volatile boolean busy;
     private PlayerAction action = PlayerAction.BAN;
     private String player = "";
     private String node = "";
@@ -230,10 +230,11 @@ final class PlayerActionForm {
             throw e;
         }
         finish.accept(pending);
+        // Not with the result in the world's task: a closing world may never run it.
+        pending.whenComplete((result, failure) -> busy = false);
     }
 
     void finished(Result<String> result) {
-        busy = false;
         if (result.isSuccess()) {
             open = false;
             player = "";

@@ -131,8 +131,8 @@ class LandRuntimeTest extends RuntimeTestBase {
         String id = claims.of(owner.id()).getFirst().id().substring(0, 8);
         run("cc-claim-limit", admin, Map.of("player", "Owner", "chunks", 0));
         platform.connectedPublisher.publish(new PlayerJoined(owner));
-        platform.players.leave(owner);
         platform.connectedPublisher.publish(new PlayerLeft(owner));
+        platform.players.leave(owner);
         platform.clock.now = platform.clock.now.plus(Duration.ofDays(61));
 
         assertThat(run("cc-claims", admin, Map.of("all", true)))

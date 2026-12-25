@@ -50,8 +50,8 @@ public final class SetSettingCommand implements ModCommand {
     public Result<Reply> execute(CommandContext context) {
         return SettingId.parse(context.string("id"))
                 .flatMap(id -> permitted(context, id).write(id, Optional.empty(), context.string("value")))
-                .onSuccess(snapshot ->
-                        log.info(context.sender().name() + " set " + SettingsText.line(texts.forServer(), snapshot)))
+                .onSuccess(snapshot -> log.info(context.sender().name() + " set "
+                        + snapshot.definition().id()))
                 .map(snapshot -> Reply.of(SettingsText.changed(tr(context), snapshot)));
     }
 

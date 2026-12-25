@@ -52,6 +52,7 @@ public final class SettingsCheck implements FeatureModule {
     private final ModCatalog mods;
     private final Scheduler scheduler;
     private final Log log;
+    private Scheduler.ScheduledTask pending;
 
     public SettingsCheck(
             SettingsFiles files, SettingsRegistry settings, ModCatalog mods, Scheduler scheduler, Log log) {
@@ -67,7 +68,7 @@ public final class SettingsCheck implements FeatureModule {
 
     @Override
     public void start(ModuleContext context) {
-        scheduler.runLater(AFTER_START, () -> {
+        pending = scheduler.runLater(AFTER_START, () -> {
             int found = check().size();
             if (found > 0) {
                 log.warn("Problems in ControlCore's settings files: " + found + ". /cc-settings-check lists them.");
@@ -76,7 +77,11 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     @Override
-    public void shutdown() {}
+    public void shutdown() {
+        if (pending != null) {
+            pending.cancel();
+        }
+    }
 
     /** Reads files, so not for a world thread. */
     public List<Issue> check() {

@@ -17,4 +17,9 @@ public final class MaintenanceModule implements FeatureModule {
     public void start(ModuleContext context) {
         maintenance.restoreOnStart();
     }
+
+    @Override
+    public void shutdown() {
+        maintenance.stop();
+    }
 }

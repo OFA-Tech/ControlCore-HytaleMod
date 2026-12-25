@@ -1,0 +1,30 @@
+package net.ofatech.controlcore.application.players;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.UUID;
+import net.ofatech.controlcore.application.automation.SessionService;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.ports.game.PlayerContext;
+import net.ofatech.controlcore.fakes.FakeClock;
+import net.ofatech.controlcore.fakes.FakePlatform;
+import org.junit.jupiter.api.Test;
+
+class SessionServiceTest {
+
+    @Test
+    void aJoinWhoseSaveFailsStillCountsAsOnline() {
+        FakePlatform platform = new FakePlatform();
+        SessionService sessions = new SessionService(
+                platform.playerData, platform.players, new FakeClock(), player -> PlayerContext.Context.UNKNOWN);
+        PlayerInfo bob = new PlayerInfo(new PlayerId(UUID.randomUUID()), "Bob");
+        platform.playerData.putThrows = new IllegalStateException("disk");
+
+        assertThatThrownBy(() -> sessions.joined(bob)).hasMessage("disk");
+        platform.playerData.putThrows = null;
+
+        assertThat(sessions.left(bob)).isTrue();
+    }
+}
