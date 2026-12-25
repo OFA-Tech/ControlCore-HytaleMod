@@ -204,7 +204,7 @@ class SettingsFileSafetyTest {
 
         assertThat(store.all())
                 .containsEntry("setting:controlcore:a", SettingPermission.of(admins))
-                .containsEntry("setting:controlcore:b", SettingPermission.of(admins, "b.edit"))
+                .containsEntry("setting:controlcore:b", SettingPermission.of(admins))
                 .containsEntry("setting:controlcore:c", SettingPermission.of(null, admins));
         assertThat(log.lines)
                 .hasSize(3)
@@ -324,5 +324,69 @@ class SettingsFileSafetyTest {
         } catch (IOException e) {
             throw new AssertionError(e);
         }
+    }
+
+    @Test
+    void aSecondDifferentHandEditGetsItsOwnCopy() throws IOException {
+        Path file = write("SettingValues.json", "{}");
+        JsonSettingStore store = new JsonSettingStore(file, log);
+
+        write("SettingValues.json", "{\"controlcore:a\": \"first\"}");
+        save(store, "1");
+        write("SettingValues.json", "{\"controlcore:a\": \"second\"}");
+        save(store, "2");
+
+        assertThat(copies())
+                .extracting(SettingsFileSafetyTest::read)
+                .hasSize(2)
+                .anyMatch(text -> text.contains("first"))
+                .anyMatch(text -> text.contains("second"));
+    }
+
+    @Test
+    void onlyTheTenNewestCopiesOfAFileAreKept() throws IOException {
+        Path file = write("SettingValues.json", "{}");
+        JsonSettingStore store = new JsonSettingStore(file, log);
+        for (int n = 1; n <= 11; n++) {
+            write("SettingValues.json.edited-" + n, "old " + n);
+        }
+        write("SettingValues.json.edited-11-1", "old 11-1");
+        List<Path> notOurs = List.of(
+                write("SettingValues.json.edited-1.bak", "mine"),
+                write("SettingValues.json.edited-", "mine"),
+                write("SettingValues.json.edited-before-update", "mine"),
+                write("Other.json.edited-1", "mine"));
+
+        write("SettingValues.json", "{\"controlcore:a\": \"by-hand\"}");
+        save(store, "1");
+
+        assertThat(notOurs).allMatch(Files::exists);
+        List<String> kept = copies().stream()
+                .filter(copy -> !notOurs.contains(copy))
+                .map(copy -> copy.getFileName().toString().replace("SettingValues.json.edited-", ""))
+                .toList();
+        assertThat(kept).hasSize(10).contains("4", "11", "11-1").doesNotContain("1", "2", "3");
+    }
+
+    @Test
+    void aCopyThatCannotBeDeletedIsSaidOnceAndStopsNothing() throws IOException {
+        Path file = write("SettingValues.json", "{}");
+        JsonSettingStore store = new JsonSettingStore(file, log);
+        // A folder with something in it cannot be deleted as a file.
+        Path stuck = Files.createDirectory(directory.resolve("SettingValues.json.edited-1"));
+        write("SettingValues.json.edited-1/inside", "x");
+        for (int n = 2; n <= 10; n++) {
+            write("SettingValues.json.edited-" + n, "old " + n);
+        }
+
+        for (String edit : List.of("first", "second")) {
+            write("SettingValues.json", "{\"controlcore:b\": \"" + edit + "\"}");
+            save(store, edit);
+            assertThat(read(file)).contains("controlcore:a");
+        }
+
+        assertThat(stuck).exists();
+        assertThat(log.lines).filteredOn(line -> line.contains("delete")).hasSize(1);
+        assertThat(directory.resolve("SettingValues.json.edited-2")).doesNotExist();
     }
 }

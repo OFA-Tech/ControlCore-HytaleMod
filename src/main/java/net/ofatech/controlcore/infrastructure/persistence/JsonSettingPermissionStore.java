@@ -3,9 +3,12 @@ package net.ofatech.controlcore.infrastructure.persistence;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import net.ofatech.controlcore.application.settings.SettingsPermissions;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
@@ -78,6 +81,9 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
     private void load() {
         file.<Map<String, JsonElement>>read(JsonFile.AS_READ_TYPE).ifPresent(stored -> {
             entries.putAll(stored);
+            Map<String, String> names = new HashMap<>();
+            Set<String> closedView = new HashSet<>();
+            Set<String> closedEdit = new HashSet<>();
             stored.forEach((target, value) -> {
                 if (value.isJsonNull() || target.isBlank()) {
                     return;
@@ -87,14 +93,27 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
                 // Nothing from the value is logged: it may hold a secret.
                 if (view == null || edit == null) {
                     log.warn("Cannot read the setting permission '" + target + "' in " + file.path()
-                            + ": expected a view and an edit permission. What cannot be read is for only admins"
-                            + " until it is repaired");
+                            + ": expected a view and an edit permission. What cannot be read is for only admins,"
+                            + " and so is changing when seeing cannot be read, until it is repaired");
+                }
+                String key = normalized(target);
+                // Changing includes seeing, and another spelling of the name must not open what cannot be read.
+                if (view == null) {
+                    closedView.add(key);
+                }
+                if (view == null || edit == null) {
+                    closedEdit.add(key);
+                }
+                String other = names.put(key, target);
+                if (other != null && closedEdit.contains(key)) {
+                    log.warn("'" + other + "' and '" + target + "' in " + file.path()
+                            + " are the same rule and one cannot be read: only admins until it is repaired");
                 }
                 SettingPermission rule = SettingPermission.of(
-                        view == null ? ADMINS : view.view().orElse(null),
-                        edit == null ? ADMINS : edit.edit().orElse(null));
+                        closedView.contains(key) ? ADMINS : view.view().orElse(null),
+                        closedEdit.contains(key) ? ADMINS : edit.edit().orElse(null));
                 if (!rule.isInherit()) {
-                    rules.put(normalized(target), rule);
+                    rules.put(key, rule);
                 }
             });
         });

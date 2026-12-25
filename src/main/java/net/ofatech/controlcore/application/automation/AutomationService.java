@@ -823,7 +823,7 @@ public final class AutomationService {
         timerStart.remove(rule.id());
         dailyDone.remove(rule.id());
         cronDone.remove(rule.id());
-        log.info("Automation rule saved: " + rule.name() + " (" + summary(rule, texts.forServer()) + ")");
+        log.info(ChangeContext.current().actor().name() + " saved the automation rule " + rule.name());
         return Result.success(tr.t("controlcore.automation.saved", "name", rule.name()));
     }
 

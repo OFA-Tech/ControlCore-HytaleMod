@@ -549,6 +549,14 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 });
     }
 
+    static Runnable onlyWhileOpen(BooleanSupplier open, Runnable work) {
+        return () -> {
+            if (open.getAsBoolean()) {
+                work.run();
+            }
+        };
+    }
+
     private boolean isOpen(Ref<EntityStore> ref, Store<EntityStore> store) {
         if (!ref.isValid()) {
             return false;
@@ -700,7 +708,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             if (ref == null || !ref.isValid()) {
                 return;
             }
-            WorldTasks.run(ref.getStore().getExternalData().getWorld(), work);
+            Store<EntityStore> store = ref.getStore();
+            // A page closed or replaced meanwhile would draw over whatever is open now.
+            WorldTasks.run(store.getExternalData().getWorld(), onlyWhileOpen(() -> isOpen(ref, store), work));
         }
 
         @Override

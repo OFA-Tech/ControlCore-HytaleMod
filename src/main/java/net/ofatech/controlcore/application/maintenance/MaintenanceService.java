@@ -300,7 +300,7 @@ public final class MaintenanceService {
                     serverConfig.write(MOTD, Optional.empty(), now.savedMotd().get());
             if (written.isFailure()) {
                 log.warn("Could not put the MOTD back after maintenance: "
-                        + written.error().description());
+                        + written.error().code());
                 return;
             }
         }

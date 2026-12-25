@@ -306,8 +306,7 @@ public final class ServerConfigEditor implements SettingsEditor {
                         pending.remove(entry.path());
                     }
                 }
-                log.info((source.world().map(world -> "World " + world + " ").orElse("Server config ")) + entry.path()
-                        + " changed from \"" + entry.value() + "\" to \"" + after.value() + "\"");
+                log.info(ChangeContext.current().actor().name() + " changed " + source.id());
                 HeldChanges.send(
                         () -> publisher.publish(new ServerConfigChanged(source.id(), entry.value(), after.value())));
             }
@@ -328,8 +327,7 @@ public final class ServerConfigEditor implements SettingsEditor {
             }
             String before = lastSeen.put(source.id().toString(), entry.value());
             if (!first && before != null && !before.equals(entry.value())) {
-                log.info(source.id() + " changed outside ControlCore from \"" + before + "\" to \"" + entry.value()
-                        + "\"");
+                log.info(source.id() + " changed outside ControlCore");
                 ChangeContext.fromOutside(() -> HeldChanges.send(
                         () -> publisher.publish(new ServerConfigChanged(source.id(), before, entry.value()))));
             }

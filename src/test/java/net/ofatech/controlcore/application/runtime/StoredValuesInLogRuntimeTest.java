@@ -8,10 +8,12 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.ActionKind;
+import net.ofatech.controlcore.domain.model.automation.AutomationView;
 import net.ofatech.controlcore.domain.model.automation.Rule;
 import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
@@ -155,6 +157,54 @@ class StoredValuesInLogRuntimeTest extends RuntimeTestBase {
         platform.connectedPublisher.publish(new PlayerJoined(bob));
 
         assertLogged("Automation rule Bad");
+    }
+
+    @Test
+    void settingCommandsLogTheSettingAndNeverTheValue() {
+        startUp();
+
+        run("cc-set", Map.of("id", "server:server-name", "value", SECRET));
+        assertLogged("server:server-name");
+        platform.log.lines.clear();
+        run("cc-reset", Map.of("id", "server:server-name"));
+
+        assertLogged("server:server-name");
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("Hytale Server"));
+    }
+
+    @Test
+    void aChangeFromOutsideIsLoggedWithoutTheValue() {
+        startUp();
+        platform.scheduler.runAll();
+
+        platform.serverConfig.write("ServerName", SECRET);
+        platform.scheduler.runAll();
+
+        assertLogged("server:server-name changed outside ControlCore");
+    }
+
+    @Test
+    void aSavedAutomationRuleIsLoggedWithoutItsValues() {
+        startUp();
+        run("open-admin-config", Map.of());
+
+        platform.controlPanel
+                .lastContent
+                .automation()
+                .orElseThrow()
+                .save(
+                        Optional.empty(),
+                        new AutomationView.Form(
+                                "Greeting",
+                                "join",
+                                "",
+                                "none",
+                                "",
+                                List.of(new AutomationView.Step("message-all", SECRET)),
+                                ""));
+
+        assertThat(platform.automationRules.rules).hasSize(1);
+        assertLogged("Greeting");
     }
 
     private void run(String command, Map<String, ?> args) {

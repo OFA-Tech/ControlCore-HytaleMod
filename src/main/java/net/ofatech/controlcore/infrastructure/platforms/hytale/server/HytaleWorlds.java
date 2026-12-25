@@ -27,6 +27,7 @@ import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleCommandRunner;
 
 public final class HytaleWorlds implements Worlds {
 
@@ -305,8 +306,9 @@ public final class HytaleWorlds implements Worlds {
         } catch (NumberFormatException e) {
             return invalid(path, value);
         } catch (RuntimeException e) {
-            log.error("Could not change " + path + " of world " + name, e);
-            return Result.failure(Error.failure("Worlds.WriteFailed", path + ": " + e.getMessage()));
+            log.error("Could not change " + path + " of world " + name, HytaleCommandRunner.withoutText(e));
+            return Result.failure(
+                    Error.failure("Worlds.WriteFailed", path + " could not be changed; see the server log"));
         }
         return entries(name).stream()
                 .filter(entry -> entry.path().equals(path))

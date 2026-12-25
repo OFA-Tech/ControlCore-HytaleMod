@@ -8,14 +8,18 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.math.BigInteger;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,6 +38,8 @@ final class JsonFile {
 
     private static final Pattern PLACE = Pattern.compile("line \\d+ column \\d+");
 
+    private static final int COPIES_KEPT = 10;
+
     private final Path file;
     private final Log log;
     private final String contents;
@@ -43,6 +49,7 @@ final class JsonFile {
     // What we last read or wrote, to notice an edit by hand.
     private byte[] known;
     private boolean copyFailed;
+    private boolean deleteFailed;
 
     JsonFile(Path file, Log log, String contents) {
         this.file = file;
@@ -183,6 +190,7 @@ final class JsonFile {
             known = now;
             log.warn(file.getFileName() + " was changed while the server ran; that version is kept as "
                     + copy.getFileName() + " and the file is saved over");
+            dropOldCopies(copy, prefix);
             return true;
         } catch (IOException e) {
             if (!copyFailed) {
@@ -197,9 +205,40 @@ final class JsonFile {
         }
     }
 
+    private void dropOldCopies(Path newest, String prefix) {
+        Pattern ours = Pattern.compile(Pattern.quote(prefix) + "(\\d+)(?:-(\\d+))?");
+        try (Stream<Path> files = Files.list(file.toAbsolutePath().getParent())) {
+            List<Matcher> older = files.map(path -> path.getFileName().toString())
+                    .filter(name -> !name.equals(newest.getFileName().toString()))
+                    .map(ours::matcher)
+                    .filter(Matcher::matches)
+                    .sorted(Comparator.comparing((Matcher copy) -> new BigInteger(copy.group(1)))
+                            .thenComparing(copy -> new BigInteger(Objects.requireNonNullElse(copy.group(2), "0"))))
+                    .toList();
+            for (Matcher old : older.subList(0, Math.max(0, older.size() - COPIES_KEPT + 1))) {
+                try {
+                    Files.delete(file.resolveSibling(old.group()));
+                } catch (IOException e) {
+                    deleteFailed(e);
+                }
+            }
+        } catch (IOException e) {
+            deleteFailed(e);
+        }
+    }
+
+    private void deleteFailed(IOException e) {
+        if (!deleteFailed) {
+            deleteFailed = true;
+            log.warn("Could not delete an old copy of " + file.getFileName() + " ("
+                    + e.getClass().getSimpleName() + "); delete it by hand");
+        }
+    }
+
     private Optional<Path> copyOf(byte[] content, String prefix) throws IOException {
         try (Stream<Path> files = Files.list(file.toAbsolutePath().getParent())) {
-            for (Path other : files.filter(path -> path.getFileName().toString().startsWith(prefix))
+            for (Path other : files.filter(
+                            path -> path.getFileName().toString().startsWith(prefix) && Files.isRegularFile(path))
                     .toList()) {
                 if (Files.size(other) == content.length && Arrays.equals(Files.readAllBytes(other), content)) {
                     return Optional.of(other);

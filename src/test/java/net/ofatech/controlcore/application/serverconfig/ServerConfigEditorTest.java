@@ -166,7 +166,7 @@ class ServerConfigEditorTest {
             assertThat(change.player()).isEmpty();
             assertThat(change.newValue()).isEqualTo("Welcome back");
         });
-        assertThat(log.contains("Server config ServerName changed")).isTrue();
+        assertThat(log.contains("changed server:server-name")).isTrue();
     }
 
     @Test

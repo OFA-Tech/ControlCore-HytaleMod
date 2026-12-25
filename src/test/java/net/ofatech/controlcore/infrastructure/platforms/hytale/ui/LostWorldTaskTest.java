@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -84,5 +85,25 @@ class LostWorldTaskTest {
                     .as("retry " + attempt)
                     .isTrue();
         }
+    }
+
+    @Test
+    void workForAClosedPageDrawsNothing() {
+        PlayerActionForm form = new PlayerActionForm(view(), TestTexts.english());
+        PanelAction apply = new PanelAction();
+        apply.name = "PlayerActionApply";
+        boolean[] open = {true};
+        List<String> drawn = new ArrayList<>();
+        form.handle(
+                apply,
+                update -> {},
+                pending -> pending.thenAccept(
+                        result -> ControlPanelPage.onlyWhileOpen(() -> open[0], () -> drawn.add("drawn"))
+                                .run()));
+
+        open[0] = false;
+        answer.complete(Result.success("done"));
+
+        assertThat(drawn).isEmpty();
     }
 }

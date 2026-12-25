@@ -22,7 +22,7 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
 
     @Override
     public void runAs(PlayerId player, String command) {
-        runInBackground("command /" + command, () -> {
+        runInBackground("command /" + name(command), () -> {
             PlayerRef sender = Universe.get().getPlayer(player.value());
             if (sender == null) {
                 return;
@@ -34,7 +34,7 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
     @Override
     public void runAsServer(String command) {
         runInBackground(
-                "server command /" + command,
+                "server command /" + name(command),
                 () -> CommandManager.get()
                         .handleCommand(ConsoleSender.INSTANCE, command)
                         .join());
@@ -47,12 +47,28 @@ public final class HytaleCommandRunner implements CommandRunner, AutoCloseable {
                 try {
                     work.run();
                 } catch (RuntimeException e) {
-                    log.error("Failed to run " + description, e);
+                    log.error("Failed to run " + description, withoutText(e));
                 }
             });
         } catch (RejectedExecutionException e) {
             log.warn("Not running " + description + ": the server is shutting down");
         }
+    }
+
+    /** The arguments may hold a secret; only the command's name is logged. */
+    private static String name(String command) {
+        return command.strip().split("\\s+", 2)[0];
+    }
+
+    /** A failure's message may quote what was typed or saved: keeps its kind and where it happened. */
+    public static Throwable withoutText(Throwable failure) {
+        Throwable root = failure;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        RuntimeException safe = new RuntimeException(root.getClass().getName());
+        safe.setStackTrace(root.getStackTrace());
+        return safe;
     }
 
     @Override
