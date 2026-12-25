@@ -28,6 +28,7 @@ API 2.11.0, additions only.
 - One mod's event listener that overflows no longer keeps the listeners after it from hearing the event.
 - A failing combat rule or HUD update no longer leaves a player's HUD behind.
 - A mod action, listener or timer that fails with any error no longer stops the other rules, listeners or timers.
+- A part of ControlCore that fails to shut down, or a mod integration that fails to start, no longer skips the rest.
 - HUD updates for one player reach the screen in the order they were made, and an unanswered one is not sent again every second.
 - Nothing is kept, shown or called for a player who is leaving, so a player no longer comes back with a hidden HUD.
 - A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.

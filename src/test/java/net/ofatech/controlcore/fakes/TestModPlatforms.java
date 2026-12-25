@@ -19,6 +19,8 @@ public final class TestModPlatforms {
         Result<Void> greet(PlayerId player);
     }
 
+    public static Error brokenWith = new NoClassDefFoundError("at/example/MissingApi");
+
     private TestModPlatforms() {}
 
     @AutoService(ModPlatform.class)
@@ -48,7 +50,7 @@ public final class TestModPlatforms {
 
         @Override
         public void bind(CapabilityBinder binder) {
-            throw new NoClassDefFoundError("at/example/MissingApi");
+            throw brokenWith;
         }
     }
 }

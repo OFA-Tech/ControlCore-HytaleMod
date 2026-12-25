@@ -24,6 +24,7 @@ import net.ofatech.controlcore.application.text.CommandTexts;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
@@ -145,17 +146,31 @@ public final class ModRuntime {
         }
         scheduled.forEach(ScheduledTask::cancel);
         scheduled.clear();
-        shutdownTasks.forEach(task -> guarded("run task " + task.getClass().getSimpleName(), task::run));
+        // A fatal error waits until everything else is cleaned up.
+        List<Error> fatal = new ArrayList<>();
+        shutdownTasks.forEach(
+                task -> cleanUp(fatal, "run task " + task.getClass().getSimpleName(), task::run));
         shutdownTasks.clear();
-        reversed(modules).forEach(module -> guarded("shut down module " + module.name(), module::shutdown));
+        reversed(modules).forEach(module -> cleanUp(fatal, "shut down module " + module.name(), module::shutdown));
         modules.clear();
-        reversed(releaseActions).forEach(action -> guarded("release a mod platform", action));
+        reversed(releaseActions).forEach(action -> cleanUp(fatal, "release a mod platform", action));
         releaseActions.clear();
         capabilities.clear();
         subscriptions.forEach(Subscription::close);
         subscriptions.clear();
         if (bus != null) {
             bus.clear();
+        }
+        if (!fatal.isEmpty()) {
+            throw fatal.getFirst();
+        }
+    }
+
+    private void cleanUp(List<Error> fatal, String action, Runnable work) {
+        try {
+            guarded(action, work);
+        } catch (Error e) {
+            fatal.add(e);
         }
     }
 
@@ -199,9 +214,10 @@ public final class ModRuntime {
             descriptor.bind(binding);
             binding.commit();
             log.info("Integrated with " + descriptor.modId());
-        } catch (LinkageError | RuntimeException e) {
+        } catch (Throwable e) {
             binding.rollback();
             log.error("Integration with " + descriptor.modId() + " failed; it stays inactive", e);
+            Failures.throwIfFatal(e);
         }
     }
 
@@ -219,8 +235,9 @@ public final class ModRuntime {
     private void guarded(String action, Runnable work) {
         try {
             work.run();
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             log.error("Failed to " + action, e);
+            Failures.throwIfFatal(e);
         }
     }
 

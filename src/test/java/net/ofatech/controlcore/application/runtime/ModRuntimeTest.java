@@ -10,10 +10,17 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.fakes.TestModPlatforms;
+import net.ofatech.controlcore.fakes.TestModules;
 import org.junit.jupiter.api.Test;
 
 class ModRuntimeTest extends RuntimeTestBase {
+
+    @org.junit.jupiter.api.AfterEach
+    void noFailingModules() {
+        TestModules.failure = null;
+    }
 
     @Test
     void setupResolvesAndRegistersEveryComponent() {
@@ -126,5 +133,54 @@ class ModRuntimeTest extends RuntimeTestBase {
         assertThat(platform.emptyHandKeys).isFalse();
         platform.commands.run("cc-set", admin, Map.of("id", "controlcore:empty-hand-keys", "value", "true"));
         assertThat(platform.emptyHandKeys).as("and back on").isTrue();
+    }
+
+    @Test
+    void aModuleThatFailsToShutDownStopsNoOtherCleanUp() {
+        for (Error failure : new Error[] {
+            new NoClassDefFoundError("gone"), new StackOverflowError("deep"), new AssertionError("wrong")
+        }) {
+            TestModules.failure = failure;
+            TestModules.SHUT_DOWN.clear();
+            ModRuntime again = new ModRuntime(new FakePlatform(), RuntimeTestBase.class.getClassLoader());
+            again.setup();
+
+            again.shutdown();
+
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+        }
+    }
+
+    @Test
+    void aFatalErrorInShutdownIsPassedOnAfterTheRest() {
+        for (Error fatal : new Error[] {new OutOfMemoryError("heap"), new InternalError("vm")}) {
+            TestModules.failure = fatal;
+            TestModules.SHUT_DOWN.clear();
+            FakePlatform other = new FakePlatform();
+            ModRuntime again = new ModRuntime(other, RuntimeTestBase.class.getClassLoader());
+            again.setup();
+
+            assertThatThrownBy(again::shutdown).isSameAs(fatal);
+
+            assertThat(TestModules.SHUT_DOWN).containsExactly("first");
+            assertThat(other.log.lines).anyMatch(line -> line.contains(fatal.getMessage()));
+        }
+    }
+
+    @Test
+    void aModIntegrationThatFailsWithAnyErrorStaysIsolated() {
+        Error before = TestModPlatforms.brokenWith;
+        TestModPlatforms.brokenWith = new AssertionError("integration");
+        try {
+            platform.mods.loaded.add(TestModPlatforms.BROKEN);
+            runtime.setup();
+
+            runtime.start();
+
+            assertThat(platform.log.contains("Integration with Test:Broken failed"))
+                    .isTrue();
+        } finally {
+            TestModPlatforms.brokenWith = before;
+        }
     }
 }
