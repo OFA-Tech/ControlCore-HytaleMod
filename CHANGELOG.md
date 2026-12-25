@@ -17,6 +17,7 @@ API 2.11.0, additions only.
 ### Fixed
 
 - A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.
+- A misspelled or unknown key in `Settings.json`, `SettingValues.json` or `SettingPermissions.json` is no longer erased when ControlCore writes the file.
 
 ## Unreleased: 0.26.0
 

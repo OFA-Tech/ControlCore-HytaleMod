@@ -1,7 +1,7 @@
 package net.ofatech.controlcore.infrastructure.persistence;
 
-import com.google.gson.reflect.TypeToken;
-import java.lang.reflect.Type;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
@@ -14,11 +14,11 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonSettingPermissionStore implements SettingPermissionStore, OwnFile {
 
-    private static final Type FILE_TYPE = new TypeToken<Map<String, Entry>>() {}.getType();
-
     private final JsonFile file;
     private final Log log;
     private final Map<String, SettingPermission> rules = new TreeMap<>();
+    // The file as read, so entries and fields we don't know are written back unchanged.
+    private final Map<String, JsonElement> entries = new TreeMap<>();
 
     public JsonSettingPermissionStore(Path file, Log log) {
         this.file = new JsonFile(file, log, "setting permissions");
@@ -38,50 +38,67 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
 
     @Override
     public synchronized boolean put(String target, SettingPermission rule) {
-        Map<String, SettingPermission> updated = new TreeMap<>(rules);
-        if (rule.isInherit()) {
-            if (updated.remove(target) == null) {
-                return true;
-            }
-        } else {
-            updated.put(target, rule);
+        if (rule.isInherit() && !rules.containsKey(target)) {
+            return true;
         }
-        Map<String, Entry> snapshot = new TreeMap<>();
-        updated.forEach((key, value) -> snapshot.put(
-                key, new Entry(value.view().orElse(null), value.edit().orElse(null))));
-        if (!file.write(snapshot, FILE_TYPE)) {
+        Map<String, JsonElement> updated = new TreeMap<>(entries);
+        JsonObject written = new JsonObject();
+        updated.entrySet().removeIf(entry -> {
+            if (!normalized(entry.getKey()).equals(target)) {
+                return false;
+            }
+            if (entry.getValue() instanceof JsonObject old) {
+                old.deepCopy().entrySet().forEach(field -> written.add(field.getKey(), field.getValue()));
+            }
+            return true;
+        });
+        written.remove("view");
+        written.remove("edit");
+        rule.view().ifPresent(node -> written.addProperty("view", node));
+        rule.edit().ifPresent(node -> written.addProperty("edit", node));
+        if (written.size() > 0) {
+            updated.put(target, written);
+        }
+        if (!file.writeAsRead(updated)) {
             return false;
         }
-        rules.clear();
-        rules.putAll(updated);
+        entries.clear();
+        entries.putAll(updated);
+        if (rule.isInherit()) {
+            rules.remove(target);
+        } else {
+            rules.put(target, rule);
+        }
         return true;
     }
 
     private void load() {
-        file.<Map<String, Entry>>read(FILE_TYPE)
-                .ifPresent(stored -> stored.forEach((target, entry) -> {
-                    if (entry == null || target.isBlank()) {
-                        return;
+        file.<Map<String, JsonElement>>read(JsonFile.AS_READ_TYPE).ifPresent(stored -> {
+            entries.putAll(stored);
+            stored.forEach((target, value) -> {
+                if (value.isJsonNull() || target.isBlank()) {
+                    return;
+                }
+                try {
+                    JsonObject entry = value.getAsJsonObject();
+                    SettingPermission rule = SettingPermission.of(node(entry, "view"), node(entry, "edit"));
+                    if (!rule.isInherit()) {
+                        rules.put(normalized(target), rule);
                     }
-                    try {
-                        SettingPermission rule = SettingPermission.of(entry.view, entry.edit);
-                        if (!rule.isInherit()) {
-                            rules.put(target.strip().toLowerCase(Locale.ROOT), rule);
-                        }
-                    } catch (RuntimeException e) {
-                        log.warn("Ignoring the setting permission '" + target + "' in " + file.path() + ": "
-                                + e.getMessage());
-                    }
-                }));
+                } catch (RuntimeException e) {
+                    log.warn("Ignoring the setting permission '" + target + "' in " + file.path() + ": "
+                            + e.getMessage());
+                }
+            });
+        });
     }
 
-    private static final class Entry {
-        private String view;
-        private String edit;
+    private static String normalized(String target) {
+        return target.strip().toLowerCase(Locale.ROOT);
+    }
 
-        Entry(String view, String edit) {
-            this.view = view;
-            this.edit = edit;
-        }
+    private static String node(JsonObject entry, String side) {
+        JsonElement node = entry.get(side);
+        return node == null || node.isJsonNull() ? null : node.getAsString();
     }
 }

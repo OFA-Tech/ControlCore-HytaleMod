@@ -2,13 +2,17 @@ package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonIOException;
 import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -17,6 +21,10 @@ final class JsonFile {
 
     private static final Gson GSON =
             new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    private static final Gson AS_READ = GSON.newBuilder().serializeNulls().create();
+
+    static final Type AS_READ_TYPE = new TypeToken<LinkedHashMap<String, JsonElement>>() {}.getType();
 
     private final Path file;
     private final Log log;
@@ -85,7 +93,16 @@ final class JsonFile {
         }
     }
 
+    /** Writes what was read back as it was: a null stays in the file. */
+    boolean writeAsRead(Map<String, JsonElement> entries) {
+        return write(AS_READ, entries, AS_READ_TYPE);
+    }
+
     boolean write(Object value, Type type) {
+        return write(GSON, value, type);
+    }
+
+    private boolean write(Gson gson, Object value, Type type) {
         if (readOnly) {
             if (!toldReadOnly) {
                 toldReadOnly = true;
@@ -94,7 +111,7 @@ final class JsonFile {
             return false;
         }
         try {
-            SafeFile.write(file, writer -> GSON.toJson(value, type, writer));
+            SafeFile.write(file, writer -> gson.toJson(value, type, writer));
             return true;
         } catch (IOException | JsonIOException e) {
             log.error("Could not save " + contents + " to " + file, e);

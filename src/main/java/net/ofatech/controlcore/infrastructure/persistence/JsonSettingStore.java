@@ -1,7 +1,7 @@
 package net.ofatech.controlcore.infrastructure.persistence;
 
-import com.google.gson.reflect.TypeToken;
-import java.lang.reflect.Type;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -14,11 +14,11 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonSettingStore implements SettingStore, OwnFile {
 
-    private static final Type FILE_TYPE = new TypeToken<Map<String, String>>() {}.getType();
-
     private final JsonFile file;
     private final Log log;
     private final Map<SettingId, String> values = new ConcurrentHashMap<>();
+    // The file as read, so entries we don't know are written back unchanged.
+    private final Map<String, JsonElement> entries = new TreeMap<>();
     private volatile boolean dirty;
 
     public JsonSettingStore(Path file, Log log) {
@@ -38,16 +38,24 @@ public final class JsonSettingStore implements SettingStore, OwnFile {
     }
 
     @Override
-    public void put(SettingId id, String value) {
-        values.put(id, value);
+    public synchronized void put(SettingId id, String value) {
+        if (!value.equals(values.put(id, value))) {
+            forget(id);
+            entries.put(id.toString(), new JsonPrimitive(value));
+        }
         dirty = true;
     }
 
     @Override
-    public void remove(SettingId id) {
+    public synchronized void remove(SettingId id) {
         if (values.remove(id) != null) {
+            forget(id);
             dirty = true;
         }
+    }
+
+    private void forget(SettingId id) {
+        entries.keySet().removeIf(key -> SettingId.parse(key).map(id::equals).orElse(false));
     }
 
     @Override
@@ -61,22 +69,24 @@ public final class JsonSettingStore implements SettingStore, OwnFile {
             return;
         }
         dirty = false;
-        Map<String, String> snapshot = new TreeMap<>();
-        values.forEach((id, value) -> snapshot.put(id.toString(), value));
-        if (!file.write(snapshot, FILE_TYPE)) {
+        if (!file.writeAsRead(entries)) {
             dirty = true;
         }
     }
 
     private void load() {
-        file.<Map<String, String>>read(FILE_TYPE)
-                .ifPresent(stored -> stored.forEach((key, value) -> SettingId.parse(key)
-                        .onSuccess(id -> {
-                            if (value != null) {
-                                values.put(id, value);
-                            }
-                        })
-                        .onFailure(error ->
-                                log.warn("Ignoring '" + key + "' in " + file.path() + ": " + error.description()))));
+        file.<Map<String, JsonElement>>read(JsonFile.AS_READ_TYPE).ifPresent(stored -> {
+            entries.putAll(stored);
+            stored.forEach((key, value) -> SettingId.parse(key)
+                    .onSuccess(id -> {
+                        if (value.isJsonPrimitive()) {
+                            values.put(id, value.getAsString());
+                        } else if (!value.isJsonNull()) {
+                            log.warn("Ignoring '" + key + "' in " + file.path() + ": it is not a single value");
+                        }
+                    })
+                    .onFailure(error ->
+                            log.warn("Ignoring '" + key + "' in " + file.path() + ": " + error.description())));
+        });
     }
 }
