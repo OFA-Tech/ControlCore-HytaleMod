@@ -326,6 +326,76 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void anAnswerArrivingAfterThePlayerLeftIsNotKeptForTheirNextVisit() {
+        var huds = ControlCoreApi.get().huds();
+        platform.hudLater = true;
+        huds.setHidden(admin.id(), true);
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.players.leave(admin);
+        platform.hudAnswers.getLast().complete(true);
+        platform.hudLater = false;
+        platform.players.join("Admin");
+        int sent = platform.hudShown.size();
+
+        run("cc-set", Map.of("id", "controlcore:hud-rule.chat", "value", "Always shown"));
+
+        assertThat(platform.hudShown).hasSize(sent);
+    }
+
+    @Test
+    void whatWasHiddenBeforeThePlayerLeftIsNotShownAgainForTheirNextVisit() {
+        var huds = ControlCoreApi.get().huds();
+        huds.setHidden(admin.id(), true);
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+        int sent = platform.hudShown.size();
+
+        run("cc-set", Map.of("id", "controlcore:hud-rule.chat", "value", "Always shown"));
+
+        assertThat(platform.hudShown).hasSize(sent);
+    }
+
+    @Test
+    void aHudElementIsShownAgainWhenThePlayerComesBack() {
+        List<String> calls = new java.util.ArrayList<>();
+        ControlCoreApi.get()
+                .huds()
+                .register(net.ofatech.controlcore.domain.model.hud.HudElement.of("minimap", "map")
+                        .onShow(player -> calls.add("show")));
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.players.leave(admin);
+        platform.players.join("Admin");
+
+        platform.connectedPublisher.publish(new PlayerJoined(admin));
+
+        assertThat(calls).containsExactly("show", "show");
+    }
+
+    @Test
+    void aHudElementIsNotCalledForAPlayerWhoLeftWhileItWasBeingWorkedOut() {
+        var huds = (net.ofatech.controlcore.application.hud.HudService)
+                ControlCoreApi.get().huds();
+        List<String> calls = new java.util.ArrayList<>();
+        var element = net.ofatech.controlcore.domain.model.hud.HudElement.of("minimap", "map")
+                .onShow(player -> calls.add("show"))
+                .onHide(player -> calls.add("hide"));
+        huds.register(element);
+        String key = net.ofatech.controlcore.application.settings.SettingsRegistry.PLAYER_KEY_PREFIX
+                + element.preferenceId();
+        platform.playerData.onGet = read -> {
+            if (read.equals(key)) {
+                platform.playerData.onGet = null;
+                new net.ofatech.controlcore.application.hud.ForgetHudOnLeave(huds).handle(new PlayerLeft(admin));
+            }
+        };
+
+        huds.apply(admin.id());
+
+        assertThat(calls).containsExactly("show");
+    }
+
+    @Test
     void nothingIsSentAgainWhileItIsStillWaitingButNotForEver() {
         run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
         platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));

@@ -101,7 +101,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         if (moderation.activeMute(from).isPresent()) {
             return failure("Muted");
         }
-        if (text == null || blank(text) || text.length() > MAX_TEXT || !Names.plain(text)) {
+        if (text == null || blank(text) || text.length() > MAX_TEXT || !Names.plain(text.replace("\u200D", ""))) {
             return failure("BadText");
         }
         if (ignored(from).contains(to)) {
@@ -125,7 +125,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         return text.codePoints()
                 .allMatch(c -> Character.isWhitespace(c)
                         || Character.isSpaceChar(c)
-                        || "\u115F\u1160\u3164\uFFA0\u2800".indexOf(c) >= 0);
+                        || "\u115F\u1160\u3164\uFFA0\u2800\u200D".indexOf(c) >= 0);
     }
 
     /** A refused command is in the server's log too. */

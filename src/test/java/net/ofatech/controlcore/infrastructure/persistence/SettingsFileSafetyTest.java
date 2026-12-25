@@ -75,7 +75,10 @@ class SettingsFileSafetyTest {
                 .anyMatch(text -> text.contains("by-hand-one"))
                 .anyMatch(text -> text.contains("by-hand-two"));
         assertThat(read(file)).contains("\"4\"");
-        assertThat(log.lines).hasSize(2).noneMatch(line -> line.contains("by-hand"));
+        assertThat(log.lines)
+                .hasSize(2)
+                .noneMatch(line -> line.contains("by-hand"))
+                .allMatch(line -> line.startsWith("WARN ") && line.contains("is kept as SettingValues.json.edited-"));
     }
 
     @Test
@@ -228,6 +231,9 @@ class SettingsFileSafetyTest {
 
         assertThat(copies()).hasSize(1);
         assertThat(read(file)).contains("\"3\"");
+        assertThat(log.lines)
+                .hasSize(2)
+                .allMatch(line -> line.startsWith("WARN ") && line.contains("kept as SettingValues.json.edited-"));
     }
 
     @Test

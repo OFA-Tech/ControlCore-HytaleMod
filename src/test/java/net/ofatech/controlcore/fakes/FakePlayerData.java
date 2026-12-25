@@ -13,9 +13,15 @@ public final class FakePlayerData implements PlayerData {
     public int flushes;
     public RuntimeException putThrows;
     public RuntimeException flushThrows;
+    public Error flushFails;
+    public volatile java.util.function.Consumer<String> onGet;
 
     @Override
     public Optional<String> get(PlayerId player, String key) {
+        var hook = onGet;
+        if (hook != null) {
+            hook.accept(key);
+        }
         return Optional.ofNullable(values.getOrDefault(player, Map.of()).get(key));
     }
 
@@ -45,6 +51,9 @@ public final class FakePlayerData implements PlayerData {
         flushes++;
         if (flushThrows != null) {
             throw flushThrows;
+        }
+        if (flushFails != null) {
+            throw flushFails;
         }
         return true;
     }

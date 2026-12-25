@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.RecordingLog;
@@ -21,12 +22,17 @@ import org.junit.jupiter.api.Test;
 class LostWorldTaskTest {
 
     private final CompletableFuture<Result<String>> answer = new CompletableFuture<>();
+    private final AtomicInteger toggles = new AtomicInteger();
 
     private PlayersView view() {
         return (PlayersView) Proxy.newProxyInstance(
                 PlayersView.class.getClassLoader(), new Class<?>[] {PlayersView.class}, (proxy, method, args) -> {
                     if (method.getReturnType() == PlayersView.Rights.class) {
                         return new PlayersView.Rights(true, true, true, true, true, true, true, true, true);
+                    }
+                    if (method.getName().equals("toggleGameMode")) {
+                        toggles.incrementAndGet();
+                        return answer;
                     }
                     if (method.getName().equals("apply")) {
                         return answer;
@@ -53,28 +59,8 @@ class LostWorldTaskTest {
     @Test
     void aLostQuietRetryIsPlannedAgain() throws InterruptedException {
         Semaphore asked = new Semaphore(0);
-        PlayersTab.Host host = new PlayersTab.Host() {
-            @Override
-            public void rebuild() {}
-
-            @Override
-            public void send(UICommandBuilder update) {}
-
-            @Override
-            public void later(Runnable work) {
-                asked.release();
-            }
-
-            @Override
-            public PlayerRef viewer() {
-                return null;
-            }
-
-            @Override
-            public void resize(String element, int pixels, UICommandBuilder update) {}
-        };
-        PlayersTab tab =
-                new PlayersTab(null, view(), null, Optional.empty(), TestTexts.english(), host, new RecordingLog());
+        PlayersTab tab = new PlayersTab(
+                null, view(), null, Optional.empty(), TestTexts.english(), host(asked::release), new RecordingLog());
         PanelAction typed = new PanelAction();
         typed.name = "PlayerSearch";
 
@@ -85,6 +71,45 @@ class LostWorldTaskTest {
                     .as("retry " + attempt)
                     .isTrue();
         }
+    }
+
+    @Test
+    void aRowIsFreeAsSoonAsTheAnswerIsThereWhenTheWorldDropsTheTask() {
+        PlayersTab tab = new PlayersTab(
+                null, view(), null, Optional.empty(), TestTexts.english(), host(() -> {}), new RecordingLog());
+        PanelAction toggle = new PanelAction();
+        toggle.name = "PlayerGameMode";
+        toggle.id = "someone";
+
+        tab.handle(toggle);
+        CompletableFuture.runAsync(() -> answer.complete(Result.success("done")))
+                .join();
+        tab.handle(toggle);
+
+        assertThat(toggles).hasValue(2);
+    }
+
+    private PlayersTab.Host host(Runnable onLater) {
+        return new PlayersTab.Host() {
+            @Override
+            public void rebuild() {}
+
+            @Override
+            public void send(UICommandBuilder update) {}
+
+            @Override
+            public void later(Runnable work) {
+                onLater.run();
+            }
+
+            @Override
+            public PlayerRef viewer() {
+                return null;
+            }
+
+            @Override
+            public void resize(String element, int pixels, UICommandBuilder update) {}
+        };
     }
 
     @Test

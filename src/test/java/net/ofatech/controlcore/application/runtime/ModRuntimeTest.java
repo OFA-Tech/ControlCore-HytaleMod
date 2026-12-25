@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
@@ -254,6 +255,30 @@ class ModRuntimeTest extends RuntimeTestBase {
 
         assertThat(platform.playerData.flushes).isEqualTo(3);
         assertThat(platform.log.lines).filteredOn(line -> line.contains("disk")).hasSize(1);
+    }
+
+    @Test
+    void aTaskThatThrowsAnErrorIsLoggedAndDoesNotEscape() {
+        platform.playerData.flushFails = new AssertionError("disk");
+        runtime.setup();
+        runtime.start();
+
+        assertThatCode(platform.scheduler::runAll).doesNotThrowAnyException();
+
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("disk"));
+    }
+
+    @Test
+    void listenersOfOtherModsHearNothingAfterShutdown() {
+        runtime.setup();
+        PlayerInfo admin = platform.players.join("Admin");
+        var joined = new ArrayList<PlayerJoined>();
+        ControlCoreApi.get().events().subscribe(PlayerJoined.class, joined::add);
+
+        runtime.shutdown();
+        platform.connectedPublisher.publish(new PlayerJoined(admin));
+
+        assertThat(joined).isEmpty();
     }
 
     @Test

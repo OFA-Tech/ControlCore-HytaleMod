@@ -15,6 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.annotation.Nonnull;
+import net.ofatech.controlcore.application.settings.SettingsPermissions;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -35,6 +36,7 @@ final class SpecCommand extends AbstractCommand {
     private final CommandSpec spec;
     private final CommandHandler handler;
     private final Log log;
+    private final String basePermission;
     private final Map<ArgSpec, Argument<?, ?>> arguments = new LinkedHashMap<>();
 
     @SuppressWarnings("this-escape")
@@ -43,6 +45,7 @@ final class SpecCommand extends AbstractCommand {
         this.spec = spec;
         this.handler = handler;
         this.log = log;
+        this.basePermission = basePermission;
         for (ArgSpec arg : spec.args()) {
             arguments.put(arg, declare(arg, argumentType(arg.type())));
         }
@@ -51,6 +54,14 @@ final class SpecCommand extends AbstractCommand {
         }
         spec.permission()
                 .ifPresentOrElse(node -> requirePermission(basePermission + "." + node), this::requireNoPermission);
+    }
+
+    // Hytale asks for one node, and whoever holds `admin` is a ControlCore admin as much as with `settings`.
+    @Override
+    public boolean hasPermission(@Nonnull CommandSender sender) {
+        return super.hasPermission(sender)
+                || spec.permission().filter(SettingsPermissions.ADMIN::equals).isPresent()
+                        && sender.hasPermission(basePermission + ".admin");
     }
 
     @Override
