@@ -121,10 +121,17 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         assertThat(answer.lines())
                 .filteredOn(line -> line.startsWith("SettingPermissions.json"))
                 .hasSize(8)
-                .anySatisfy(line -> assertThat(line)
-                        .contains("teleport-wiat is not known", "Did you mean setting:controlcore:teleport-wait?"));
+                // No hint: the rule that was meant is in the file already.
+                .anySatisfy(line -> assertThat(line).contains("teleport-wiat").doesNotContain("Did you mean"));
         assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
                 .isEqualTo(rules);
+    }
+
+    @Test
+    void aMisspelledRuleGetsTheNameOfTheSettingItMissed() throws IOException {
+        write("SettingPermissions.json", "{\"setting:controlcore:teleport-wiat\": {\"view\": \"a.b\"}}");
+
+        assertThat(check()).contains("Did you mean setting:controlcore:teleport-wait?");
     }
 
     @Test
