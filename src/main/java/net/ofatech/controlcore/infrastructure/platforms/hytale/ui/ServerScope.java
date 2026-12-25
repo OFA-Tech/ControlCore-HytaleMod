@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class ServerScope {
@@ -182,8 +183,8 @@ final class ServerScope {
         SettingId status = new SettingId(ServerConfigEditor.WORLD_NAMESPACE, path.substring(0, dot + 1) + "status");
         Store<EntityStore> store = ref.getStore();
         CompletableFuture.delayedExecutor(500, TimeUnit.MILLISECONDS)
-                .execute(() -> store.getExternalData()
-                        .getWorld()
-                        .execute(() -> host.refresh(ref, store, PanelSection.SERVER_CONFIG, section, status)));
+                .execute(() -> WorldTasks.run(
+                        store.getExternalData().getWorld(),
+                        () -> host.refresh(ref, store, PanelSection.SERVER_CONFIG, section, status)));
     }
 }

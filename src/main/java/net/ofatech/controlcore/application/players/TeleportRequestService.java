@@ -472,32 +472,45 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         if (!clock.now().isBefore(request.ends()) || !pending.replace(request.from(), request, moving)) {
             return;
         }
-        arrival(moving).whenComplete((there, failed) -> {
-            boolean may = failed == null && there.isPresent() && blocked(moving).isEmpty();
-            if (failed != null) {
-                log.error("Could not teleport for a request", failed);
-            }
-            if (clock.now().isBefore(moving.ends()) && pending.remove(moving.from(), moving)) {
-                finish(moving, may ? there : Optional.empty());
-            }
-        });
+        arrival(moving)
+                .whenComplete((there, failed) -> logged(() -> {
+                    boolean may = failed == null
+                            && there.isPresent()
+                            && blocked(moving).isEmpty();
+                    if (failed != null) {
+                        log.error("Could not teleport for a request", failed);
+                    }
+                    if (clock.now().isBefore(moving.ends()) && pending.remove(moving.from(), moving)) {
+                        finish(moving, may ? there : Optional.empty());
+                    }
+                }));
+    }
+
+    /** A future's callback swallows what it throws. */
+    private void logged(Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException e) {
+            log.error("Could not finish a teleport request", e);
+        }
     }
 
     private void finish(Pending request, Optional<PlayerAdmin.Spot> there) {
         CompletableFuture.completedFuture(there)
                 .thenCompose(to -> to.map(spot -> moveTo(request.traveller(), spot))
                         .orElseGet(() -> CompletableFuture.completedFuture(false)))
-                .whenComplete((done, failed) -> {
+                .whenComplete((done, failed) -> logged(() -> {
                     if (failed != null) {
                         log.error("Could not teleport for a request", failed);
+                    }
+                    // Published first: telling a player may fail.
+                    if (!request.hidden()) {
+                        publisher.publish(new TeleportRequestEnded(request.from(), request.to()));
                     }
                     if (failed != null || !done) {
                         tell(request.traveller(), "controlcore.teleport.not_there", request.other());
                     }
-                    if (!request.hidden()) {
-                        publisher.publish(new TeleportRequestEnded(request.from(), request.to()));
-                    }
-                });
+                }));
     }
 
     /** Gives up on a world that takes the move and never runs it; a move that runs after that moves nobody. */
@@ -509,8 +522,11 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                 outcome.complete(false);
             }
         };
-        CompletableFuture<Boolean> moving = admin.teleportTo(traveller, spot, () -> claimed.compareAndSet(false, true));
-        unmoved.put(giveUp, clock.now().plus(ANSWER));
+        Instant until = clock.now().plus(ANSWER);
+        // The clock is asked too: a world may get to the move before our next tick does.
+        CompletableFuture<Boolean> moving = admin.teleportTo(
+                traveller, spot, () -> clock.now().isBefore(until) && claimed.compareAndSet(false, true));
+        unmoved.put(giveUp, until);
         outcome.whenComplete((done, failed) -> unmoved.remove(giveUp));
         moving.whenComplete((done, failed) -> {
             if (failed != null) {

@@ -136,7 +136,8 @@ public final class HistoryApiService implements HistoryApi {
             return Optional.empty();
         }
         return mods.runningId(modId)
-                .filter(id -> !id.substring(id.indexOf(':') + 1).equalsIgnoreCase("controlcore"));
+                .filter(id ->
+                        Names.plain(id) && !id.substring(id.indexOf(':') + 1).equalsIgnoreCase("controlcore"));
     }
 
     private static Result<Long> unknownMod() {

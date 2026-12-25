@@ -16,6 +16,9 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A possible server freeze when a plugin was unloaded while the Mods page, links or History asked for the list of mods.
+- One mod's event listener that overflows no longer keeps the listeners after it from hearing the event.
+- A failing combat rule or HUD update no longer leaves a player's HUD behind.
 - A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.
 - A misspelled or unknown key in `Settings.json`, `SettingValues.json` or `SettingPermissions.json` is no longer erased when ControlCore writes the file.
 

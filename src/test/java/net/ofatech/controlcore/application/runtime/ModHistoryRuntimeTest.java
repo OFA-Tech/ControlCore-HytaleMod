@@ -67,7 +67,9 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     void onlyAModThatIsInstalledAndRunningCanRecord() {
         // Ours is running, and still no mod may record under its name.
         platform.modCatalog.add("OFATech:ControlCore", true);
-        for (String id : List.of("Nobody:Here", "OFATech:ControlCore", "controlcore", "", "x".repeat(65))) {
+        platform.modCatalog.add("Bad:Mo\u202Ed", true);
+        for (String id :
+                List.of("Nobody:Here", "OFATech:ControlCore", "controlcore", "Bad:Mo\u202Ed", "", "x".repeat(65))) {
             assertThat(code(record(id, Optional.empty(), "a", false))).isEqualTo("History.UnknownMod");
         }
         assertNothingRecorded();

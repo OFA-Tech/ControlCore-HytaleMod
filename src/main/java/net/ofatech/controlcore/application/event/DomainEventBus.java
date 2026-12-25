@@ -47,8 +47,11 @@ public final class DomainEventBus implements ControlCoreEvents, EventPublisher {
     private void deliver(Consumer<Object> listener, DomainEvent event) {
         try {
             listener.accept(event);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             log.error("A listener of " + event.getClass().getSimpleName() + " failed", e);
+        } catch (VirtualMachineError e) {
+            log.error("A listener of " + event.getClass().getSimpleName() + " failed", e);
+            throw e;
         }
     }
 }

@@ -274,8 +274,10 @@ public final class HytaleWorlds implements Worlds {
                 if (tps < 1 || tps > MAX_TPS) {
                     return invalid(path, value);
                 }
-                world.execute(() -> world.setTps(tps));
-                tpsApplied.add(name);
+                // A closing world gets the saved rate when it loads again.
+                if (WorldTasks.run(world, () -> world.setTps(tps))) {
+                    tpsApplied.add(name);
+                }
                 if (tps == TickingThread.TPS) {
                     extras.remove(extraId(name, TPS));
                 } else {

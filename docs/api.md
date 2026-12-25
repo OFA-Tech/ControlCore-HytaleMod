@@ -534,6 +534,10 @@ ControlCoreApi.get().history().record(
   also uses up that mod's limits. ControlCore does not try to tell who is calling. A name can be made to look like any
   other, so the id is always shown beside it ("Name (Group:Name)"). A blank or unprintable name shows the id alone.
   Text keys starting with `controlcore.` are refused.
+- `Change.who()` of a mod's entry reads "Name (Group:Name)", so do not compare it with your mod's name.
+- ControlCore reads the list of loaded plugins every 5 seconds, not at each question. A mod is known from its own
+  `start()`, so it can record there, and a switched-off mod stops counting at once. The list of mods can show a mod
+  that was just unloaded for up to 5 seconds, or longer while the server is still unloading it.
 - A player's name in an entry that is not `adminOnly` is seen by everybody who may see History. So do not record
   there what should not be known about that player.
 - `ChangeRecorded` carries admin-only entries too. Do not pass them on to players.

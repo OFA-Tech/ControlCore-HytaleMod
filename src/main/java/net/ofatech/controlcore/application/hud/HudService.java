@@ -216,10 +216,11 @@ public final class HudService implements HudApi {
         Set<HudPart> show = EnumSet.noneOf(HudPart.class);
         show.addAll(before);
         show.removeAll(hide);
-        hiddenByUs.put(player, hide);
         if (!hide.isEmpty() || !show.isEmpty()) {
             display.update(player, hide, show);
         }
+        // Remembered only once it is done, so a failed update is made again in full.
+        hiddenByUs.put(player, hide);
     }
 
     private void applyElements(PlayerId player) {

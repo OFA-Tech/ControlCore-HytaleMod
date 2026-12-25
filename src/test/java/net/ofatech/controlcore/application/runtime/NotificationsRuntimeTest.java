@@ -145,6 +145,43 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aFailingCombatRuleDoesNotLoseTheHudUpdateAndIsNotRunAgain() {
+        save(form("Fight", "combat-enter", "", "none", "", "toast-player", "error: Combat | You are in combat", ""));
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.overlay.toastFails = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+
+        assertThat(platform.hiddenHud.get(admin.id())).contains(HudPart.COMPASS);
+        assertThat(platform.overlay.toastAttempts).isEqualTo(1);
+    }
+
+    @Test
+    void aHudUpdateThatFailsIsTriedAgain() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudBroken = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.hudBroken = false;
+
+        platform.scheduler.runAll();
+
+        assertThat(platform.hiddenHud.get(admin.id())).contains(HudPart.COMPASS);
+        platform.hudBroken = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudBroken = false;
+        platform.scheduler.runAll();
+        assertThat(platform.hiddenHud.get(admin.id())).doesNotContain(HudPart.COMPASS);
+    }
+
+    @Test
     void leveledActionValuesAreParsed() {
         save(form("Clear", "join", "", "none", "", "clear-warning", "all", ""));
         Result<String> bad =

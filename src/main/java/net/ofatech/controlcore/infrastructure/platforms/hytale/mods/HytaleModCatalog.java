@@ -9,6 +9,7 @@ import com.hypixel.hytale.common.plugin.PluginManifest;
 import com.hypixel.hytale.common.semver.Semver;
 import com.hypixel.hytale.common.semver.SemverRange;
 import com.hypixel.hytale.common.util.java.ManifestUtil;
+import com.hypixel.hytale.event.EventRegistry;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.HytaleServerConfig;
 import com.hypixel.hytale.server.core.asset.AssetModule;
@@ -17,10 +18,12 @@ import com.hypixel.hytale.server.core.config.ModConfig;
 import com.hypixel.hytale.server.core.plugin.PluginBase;
 import com.hypixel.hytale.server.core.plugin.PluginManager;
 import com.hypixel.hytale.server.core.plugin.PluginState;
+import com.hypixel.hytale.server.core.plugin.event.PluginSetupEvent;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -31,6 +34,7 @@ import java.util.stream.Stream;
 import net.ofatech.controlcore.domain.model.mods.ModDependency;
 import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -43,27 +47,46 @@ public final class HytaleModCatalog implements ModCatalog {
     private static final int MAX_LINES = 60;
     private static final long MAX_FILE_BYTES = 256 * 1024;
 
+    private static final Duration RENEW_EVERY = Duration.ofSeconds(5);
+
+    private final PluginSnapshot<PluginBase> snapshot = new PluginSnapshot<>(this::readPlugins);
+    private volatile Map<String, PluginManifest> available = Map.of();
     private final HytaleServerConfiguration serverConfig;
     private final Log log;
 
-    public HytaleModCatalog(HytaleServerConfiguration serverConfig, Log log) {
+    public HytaleModCatalog(
+            HytaleServerConfiguration serverConfig, Log log, Scheduler scheduler, EventRegistry events) {
         this.serverConfig = serverConfig;
         this.log = log;
+        // Fires before a plugin's start, so a mod that records there is already known.
+        events.registerGlobal(PluginSetupEvent.class, event -> {
+            PluginBase plugin = event.getPlugin();
+            snapshot.add(plugin.getIdentifier().toString(), plugin);
+        });
+        snapshot.renew();
+        scheduler.schedule(RENEW_EVERY, RENEW_EVERY, snapshot::renew);
+    }
+
+    private Map<String, PluginBase> readPlugins() {
+        PluginManager plugins = PluginManager.get();
+        Map<String, PluginManifest> manifests = new LinkedHashMap<>();
+        plugins.getAvailablePlugins().forEach((id, manifest) -> manifests.put(id.toString(), manifest));
+        available = manifests;
+        Map<String, PluginBase> loaded = new LinkedHashMap<>();
+        for (PluginBase plugin : plugins.getPlugins()) {
+            loaded.put(plugin.getIdentifier().toString(), plugin);
+        }
+        return loaded;
     }
 
     @Override
     public List<ModInfo> mods() {
-        PluginManager plugins = PluginManager.get();
-        Map<String, PluginBase> loaded = new HashMap<>();
-        for (PluginBase plugin : plugins.getPlugins()) {
-            loaded.put(plugin.getIdentifier().toString(), plugin);
-        }
+        Map<String, PluginBase> loaded = snapshot.get();
         Map<String, AssetPack> packs = new HashMap<>();
         for (AssetPack pack : AssetModule.get().getAssetPacks()) {
             packs.put(pack.getName(), pack);
         }
-        Map<String, PluginManifest> manifests = new LinkedHashMap<>();
-        plugins.getAvailablePlugins().forEach((id, manifest) -> manifests.put(id.toString(), manifest));
+        Map<String, PluginManifest> manifests = new LinkedHashMap<>(available);
         loaded.forEach((id, plugin) -> manifests.putIfAbsent(id, plugin.getManifest()));
 
         HytaleServerConfig config = HytaleServer.get().getConfig();
@@ -113,7 +136,7 @@ public final class HytaleModCatalog implements ModCatalog {
     public List<ConfigFile> configFiles(String modId) {
         PluginBase plugin;
         try {
-            plugin = PluginManager.get().getPlugin(PluginIdentifier.fromString(modId));
+            plugin = snapshot.get().get(PluginIdentifier.fromString(modId).toString());
         } catch (RuntimeException e) {
             return List.of();
         }
@@ -143,7 +166,7 @@ public final class HytaleModCatalog implements ModCatalog {
 
     @Override
     public Optional<Object> running(String modId) {
-        for (PluginBase plugin : PluginManager.get().getPlugins()) {
+        for (PluginBase plugin : snapshot.get().values()) {
             if (plugin.getIdentifier().toString().equalsIgnoreCase(modId)) {
                 return plugin.getState() == PluginState.ENABLED ? Optional.of(plugin) : Optional.empty();
             }
@@ -158,10 +181,12 @@ public final class HytaleModCatalog implements ModCatalog {
 
     @Override
     public Optional<String> runningId(String modId) {
-        for (PluginBase plugin : PluginManager.get().getPlugins()) {
+        for (PluginBase plugin : snapshot.get().values()) {
             String id = plugin.getIdentifier().toString();
             if (id.equalsIgnoreCase(modId)) {
-                return plugin.getState() == PluginState.ENABLED ? Optional.of(id) : Optional.empty();
+                // A mod may record from its own start.
+                boolean up = plugin.getState() == PluginState.ENABLED || plugin.getState() == PluginState.START;
+                return up ? Optional.of(id) : Optional.empty();
             }
         }
         return AssetModule.get().getAssetPacks().stream()

@@ -87,6 +87,7 @@ public final class FakePlatform implements Platform {
     /** Set it before setup to use a real file instead of {@link #slowdown}. */
     public net.ofatech.controlcore.domain.ports.config.SlowdownStore slowdownFile;
 
+    public volatile boolean hudBroken;
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
@@ -228,6 +229,9 @@ public final class FakePlatform implements Platform {
         binder.bind(Bans.class, bans);
         binder.bind(EmptyHandInput.class, on -> emptyHandKeys = on);
         binder.bind(HudDisplay.class, (player, hide, show) -> {
+            if (hudBroken) {
+                throw new IllegalStateException("Cannot update the HUD");
+            }
             var hidden = hiddenHud.computeIfAbsent(player, key -> EnumSet.noneOf(HudPart.class));
             hidden.removeAll(show);
             hidden.addAll(hide);

@@ -13,8 +13,13 @@ public final class FakeMessenger implements Messenger {
     public final List<String> broadcasts = new CopyOnWriteArrayList<>();
     public final List<String> titles = new CopyOnWriteArrayList<>();
 
+    public volatile boolean broken;
+
     @Override
     public void send(PlayerId player, String text) {
+        if (broken) {
+            throw new IllegalStateException("Cannot send");
+        }
         sent.add(new Sent(player, text));
     }
 

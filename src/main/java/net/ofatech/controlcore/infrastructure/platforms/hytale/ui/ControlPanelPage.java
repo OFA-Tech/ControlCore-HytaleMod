@@ -708,7 +708,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             if (ref == null || !ref.isValid()) {
                 return;
             }
-            ref.getStore().getExternalData().getWorld().execute(work);
+            WorldTasks.run(ref.getStore().getExternalData().getWorld(), work);
         }
 
         @Override
@@ -760,7 +760,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 return;
             }
             Store<EntityStore> store = ref.getStore();
-            store.getExternalData().getWorld().execute(() -> {
+            boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
                 if (!ControlPanelPage.this.isOpen(ref, store)) {
                     ControlPanelPage.this.stopListening();
                     tell(closedText);
@@ -772,6 +772,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                     log.error("Could not update the control panel of " + playerRef.getUsername(), e);
                 }
             });
+            if (!taken) {
+                tell(closedText);
+            }
         }
 
         private void tell(String text) {

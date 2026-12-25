@@ -38,6 +38,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.Footing;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import org.joml.Vector3d;
 
 public final class HytalePlayerAdmin implements PlayerAdmin {
@@ -353,10 +354,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         if (world.isInThread()) {
             task.run();
         } else {
-            try {
-                world.execute(task);
-            } catch (RuntimeException e) {
-                // A world that is closing takes no more tasks.
+            if (!WorldTasks.run(world, task)) {
                 done.complete(whenMissing);
             }
         }

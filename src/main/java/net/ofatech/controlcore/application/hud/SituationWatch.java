@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hud;
 import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.component.FeatureModule;
@@ -26,6 +27,7 @@ public final class SituationWatch implements FeatureModule {
     private final Scheduler scheduler;
     private final Log log;
     private final Map<PlayerId, PlayerContext.Context> last = new ConcurrentHashMap<>();
+    private final Set<PlayerId> hudBehind = ConcurrentHashMap.newKeySet();
     private Scheduler.ScheduledTask task;
 
     public SituationWatch(
@@ -55,26 +57,38 @@ public final class SituationWatch implements FeatureModule {
         Map<PlayerId, PlayerContext.Context> seen = new ConcurrentHashMap<>();
         for (PlayerInfo player : players.online()) {
             PlayerContext.Context before = last.get(player.id());
+            PlayerContext.Context now;
             try {
-                PlayerContext.Context now = context.current(player.id());
-                seen.put(player.id(), now);
-                if (before == null || before.equals(now)) {
-                    continue;
-                }
-                if (before.inCombat() != now.inCombat()) {
-                    automation.onCombat(player, now.inCombat());
-                }
-                if (hud.hasSituationRules()) {
-                    hud.contextChanged(player.id());
-                }
+                now = context.current(player.id());
             } catch (RuntimeException e) {
                 // One player's world must not keep the others from being looked at.
                 if (before != null) {
-                    seen.putIfAbsent(player.id(), before);
+                    seen.put(player.id(), before);
                 }
                 log.error("Could not look at the situation of " + player.name(), e);
+                continue;
+            }
+            seen.put(player.id(), now);
+            boolean changed = before != null && !before.equals(now);
+            if (changed && before.inCombat() != now.inCombat()) {
+                try {
+                    automation.onCombat(player, now.inCombat());
+                } catch (RuntimeException e) {
+                    log.error("Could not run the combat rules of " + player.name(), e);
+                }
+            }
+            if ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules()) {
+                try {
+                    hud.contextChanged(player.id());
+                    hudBehind.remove(player.id());
+                } catch (RuntimeException e) {
+                    if (hudBehind.add(player.id())) {
+                        log.error("Could not update the HUD of " + player.name(), e);
+                    }
+                }
             }
         }
+        hudBehind.retainAll(seen.keySet());
         last.clear();
         last.putAll(seen);
     }

@@ -211,7 +211,14 @@ public final class HytalePlatform implements Platform {
         binder.bind(ServerBackups.class, new HytaleServerBackups());
         binder.bind(ServerControl.class, new HytaleServerControl(plugin.getEventRegistry(), log));
         binder.bind(Bans.class, new HytaleBans(log));
-        binder.bind(ModCatalog.class, new HytaleModCatalog(serverConfiguration, log));
+        binder.bind(
+                ModCatalog.class,
+                new HytaleModCatalog(
+                        serverConfiguration,
+                        log,
+                        // Its own scheduler: a reading that waits for an unload must not hold up other timed work.
+                        new HytaleScheduler(plugin.getTaskRegistry(), log),
+                        plugin.getEventRegistry()));
         binder.bind(ControlPanelView.class, new HytaleControlPanelView(log, looks));
         binder.bind(HudDisplay.class, new HytaleHudDisplay(log));
         binder.bind(OverlayDisplay.class, new HytaleOverlayDisplay(log, looks));

@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 
 class DomainEventBusTest {
 
-    private final DomainEventBus bus = new DomainEventBus(new RecordingLog());
+    private final RecordingLog log = new RecordingLog();
+    private final DomainEventBus bus = new DomainEventBus(log);
     private final List<DomainEvent> heard = new ArrayList<>();
 
     @Test
@@ -34,6 +35,20 @@ class DomainEventBusTest {
         });
 
         assertThatThrownBy(() -> bus.publish(new Eclipse("default"))).isInstanceOf(OutOfMemoryError.class);
+        assertThat(log.contains("OutOfMemoryError")).isTrue();
+    }
+
+    @Test
+    void aListenerThatOverflowsDoesNotStopTheRest() {
+        bus.subscribe(Eclipse.class, event -> {
+            throw new StackOverflowError();
+        });
+        bus.subscribe(Eclipse.class, heard::add);
+
+        bus.publish(new Eclipse("default"));
+
+        assertThat(heard).hasSize(1);
+        assertThat(log.contains("StackOverflowError")).isTrue();
     }
 
     private record Eclipse(String world) implements DomainEvent {}

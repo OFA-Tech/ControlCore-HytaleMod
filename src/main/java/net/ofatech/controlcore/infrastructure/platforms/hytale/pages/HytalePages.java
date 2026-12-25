@@ -102,7 +102,7 @@ public final class HytalePages {
             return false;
         }
         Store<EntityStore> store = entity.getStore();
-        store.getExternalData().getWorld().execute(() -> {
+        return WorldTasks.run(store.getExternalData().getWorld(), () -> {
             try {
                 Player component = store.getComponent(entity, Player.getComponentType());
                 if (component != null && entity.isValid()) {
@@ -115,6 +115,5 @@ public final class HytalePages {
                 failed.run();
             }
         });
-        return true;
     }
 }

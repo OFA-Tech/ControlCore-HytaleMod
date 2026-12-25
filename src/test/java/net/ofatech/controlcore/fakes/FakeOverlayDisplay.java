@@ -15,8 +15,17 @@ public final class FakeOverlayDisplay implements OverlayDisplay {
     public final List<String> hytaleToasts = new ArrayList<>();
     public final List<String> everToasted = new ArrayList<>();
 
+    public volatile boolean toastFails;
+    public volatile int toastAttempts;
+
     @Override
     public void render(PlayerId player, Overlay overlay) {
+        if (!overlay.toasts().isEmpty()) {
+            toastAttempts++;
+            if (toastFails) {
+                throw new IllegalStateException("Cannot toast");
+            }
+        }
         shown.put(player, overlay);
         overlay.toasts().stream()
                 .map(line -> line.level().id() + ":" + line.text())

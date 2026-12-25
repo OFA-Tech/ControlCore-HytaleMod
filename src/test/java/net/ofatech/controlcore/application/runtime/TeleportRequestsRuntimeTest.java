@@ -431,6 +431,35 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aMoveTheWorldRunsAfterTheLimitButBeforeTheNextTickMovesNobody() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+        platform.admin.holdMoves = true;
+        accept(bob);
+
+        platform.clock.now = platform.clock.now.plusSeconds(10);
+        platform.admin.late.forEach(Runnable::run);
+
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void theEndIsPublishedAndTheFailureLoggedEvenWhenThePlayerCannotBeTold() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+        platform.admin.holdMoves = true;
+        accept(bob);
+        events.clear();
+        platform.messenger.broken = true;
+
+        platform.clock.now = platform.clock.now.plusSeconds(10);
+        platform.admin.late.forEach(Runnable::run);
+
+        assertThat(events).containsExactly(new TeleportRequestEnded(alice.id(), bob.id()));
+        assertThat(platform.log.contains("Cannot send")).isTrue();
+    }
+
+    @Test
     void aMoveTheWorldRefusesIsStillToldAndEnded() {
         set("controlcore:teleport-wait", "0");
         ask(alice, "Bob");

@@ -27,6 +27,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
 final class SettingRowEditor {
@@ -640,7 +641,7 @@ final class SettingRowEditor {
             return;
         }
         Store<EntityStore> store = ref.getStore();
-        store.getExternalData().getWorld().execute(() -> refresh(ref, store, key, section, change.id()));
+        WorldTasks.run(store.getExternalData().getWorld(), () -> refresh(ref, store, key, section, change.id()));
     }
 
     void refresh(
