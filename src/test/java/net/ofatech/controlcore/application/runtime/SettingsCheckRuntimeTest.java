@@ -13,6 +13,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.SettingsCheckApi;
 import net.ofatech.controlcore.api.SettingsIssue;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -202,6 +203,33 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         // The page shows at most 150 characters of a value.
         assertThat(values).allSatisfy(value -> assertThat(value).hasSizeLessThanOrEqualTo(150));
         assertThat(values).anySatisfy(value -> assertThat(value).contains("less protected"));
+    }
+
+    @Test
+    void permissionsThatCouldNotBeLoadedAtStartAreOneFindingThatPointsToSaves() {
+        Path file = directory.resolve("SettingPermissions.json");
+        platform.ownFileProblems.add(new OwnFiles.Problem(file, Optional.of(directory.resolve("moved-aside"))));
+
+        assertThat(ControlCoreApi.get().settingsCheck().check().join().value())
+                .containsExactly(new SettingsIssue(
+                        "SettingPermissions.json", 0, "", SettingsIssue.Kind.UNREADABLE_FILE, Optional.empty()));
+        assertThat(check().lines().filter(line -> line.startsWith("SettingPermissions.json")))
+                .singleElement()
+                .asString()
+                .contains("could not be read at start", "default permissions", "/cc-saves");
+    }
+
+    @Test
+    void aPermissionsFileThatCannotBeReadNowIsReportedAndKept() throws IOException {
+        for (String broken : List.of("{ \"secret\": ", "[\"secret\"]", "{} secret")) {
+            write("SettingPermissions.json", broken);
+
+            assertThat(check())
+                    .contains("SettingPermissions.json cannot be read", "before the next start")
+                    .doesNotContain("secret");
+            assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
+                    .isEqualTo(broken);
+        }
     }
 
     private String health() {

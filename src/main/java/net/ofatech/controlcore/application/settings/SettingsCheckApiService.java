@@ -51,7 +51,11 @@ public final class SettingsCheckApiService implements SettingsCheckApi {
                                 issue.file().fileName(),
                                 issue.line(),
                                 issue.key(),
-                                issue.unknownKey() ? SettingsIssue.Kind.UNKNOWN_KEY : SettingsIssue.Kind.WRONG_VALUE,
+                                issue.wholeFile()
+                                        ? SettingsIssue.Kind.UNREADABLE_FILE
+                                        : issue.unknownKey()
+                                                ? SettingsIssue.Kind.UNKNOWN_KEY
+                                                : SettingsIssue.Kind.WRONG_VALUE,
                                 issue.suggestion()))
                         .toList()));
     }

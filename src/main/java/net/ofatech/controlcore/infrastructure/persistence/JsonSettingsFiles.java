@@ -7,6 +7,7 @@ import com.google.gson.stream.JsonReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,6 +54,17 @@ public final class JsonSettingsFiles implements SettingsFiles {
             return List.of();
         }
         return entries;
+    }
+
+    @Override
+    public boolean unreadable(File file) {
+        try (Reader text = Files.newBufferedReader(directory.resolve(file.fileName()))) {
+            return !JsonParser.parseReader(text).isJsonObject();
+        } catch (NoSuchFileException absent) {
+            return false;
+        } catch (IOException | RuntimeException broken) {
+            return true;
+        }
     }
 
     private static Map<String, Optional<String>> fields(JsonObject object) {

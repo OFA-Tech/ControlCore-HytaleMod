@@ -427,7 +427,8 @@ class ControlPanelServiceTest {
                         registry,
                         catalog,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
-                        log));
+                        log,
+                        java.util.List::of));
         var panelSettings = new ControlPanelSettings(registry, settings);
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,

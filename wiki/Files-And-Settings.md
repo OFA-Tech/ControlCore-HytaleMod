@@ -49,8 +49,8 @@ Snapshots, which an admin replaces on purpose, get no copy.
 `SettingValues.json` and `SettingPermissions.json`: unknown keys (with the one probably meant), values of the wrong
 kind, and permission rules that do nothing or cannot be read. The check runs once after the start and when you ask. It
 never changes a file and never shows a value. A permission target is written `setting:<id>`, `category:<name>` or
-`mod:<mod id>`; a rule without that start does nothing. A file that cannot be read at all is listed under Saves, not
-here.
+`mod:<mod id>`; a rule without that start does nothing. A `SettingPermissions.json` that cannot be read, now or at the last start, is listed here too; other damaged files are
+listed under Saves only.
 
 ## ControlCore's own settings
 

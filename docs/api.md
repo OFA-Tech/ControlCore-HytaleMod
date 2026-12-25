@@ -695,7 +695,8 @@ change. Each step is also in History (`HistoryApi.Kind.SLOWDOWN`, admins only, n
 
 `api.settingsCheck().check()` (API 2.12.0) reads `Settings.json`, `SettingValues.json` and `SettingPermissions.json`
 away from your thread and answers a future with a `SettingsIssue` for each unknown key or unreadable value: file,
-line, key, kind and suggestion, never a value. `actingFor(player)` refuses anyone but an admin
+line, key, kind and suggestion, never a value. A `SettingPermissions.json` that cannot be read, or could not be at
+start, is one `UNREADABLE_FILE` with line 0. `actingFor(player)` refuses anyone but an admin
 (`Settings.Forbidden`). It changes nothing.
 
 ### Shortcuts on Home

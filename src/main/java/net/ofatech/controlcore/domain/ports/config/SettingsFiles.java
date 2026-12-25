@@ -41,6 +41,9 @@ public interface SettingsFiles {
     /** Nothing for a file that is absent or cannot be read: the damaged-save report covers that. */
     List<Entry> entries(File file);
 
+    /** Whether the file is there but cannot be read as the object it should hold. */
+    boolean unreadable(File file);
+
     /** The keys {@code Settings.json} may hold. */
     Map<String, SettingType<?>> settingsKeys();
 }

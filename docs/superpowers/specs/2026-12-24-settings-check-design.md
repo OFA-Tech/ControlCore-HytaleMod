@@ -68,7 +68,7 @@ The hint, the docs and the Health section say so.
 
 Files are byte-for-byte unchanged after a check and after a start; a removed mod's keys stay silent; no value appears
 in the result, the log, the command or the page; the hint rule at its limits; a broken file is left to the damaged-save
-report.
+report, except `SettingPermissions.json`, which the check names too (lead, 2026-12-25).
 
 ## Decided by the lead
 

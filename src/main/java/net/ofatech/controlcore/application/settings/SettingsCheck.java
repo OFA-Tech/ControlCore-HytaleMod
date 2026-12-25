@@ -20,6 +20,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
@@ -36,12 +37,15 @@ public final class SettingsCheck implements FeatureModule {
     private static final String OWN = "controlcore";
     private static final Set<String> SIDES = Set.of("view", "edit");
     private static final int MOST_LINES = 30;
+    private static final String NOT_LOADED = "not-loaded";
+    private static final String BROKEN = "broken";
 
     /** The Health page's button. */
     public static final String AGAIN = "settings.check";
 
     /**
      * @param key empty when the text does not look like a key, so it is never shown
+     * @param line 0 for a finding about the whole file
      * @param expected what the value should be, empty for an unknown key
      */
     public record Issue(
@@ -51,6 +55,10 @@ public final class SettingsCheck implements FeatureModule {
             String namespace,
             Optional<String> suggestion,
             String expected) {
+
+        public boolean wholeFile() {
+            return line == 0;
+        }
 
         public boolean unknownKey() {
             return expected.isEmpty();
@@ -62,12 +70,19 @@ public final class SettingsCheck implements FeatureModule {
     private final ModCatalog mods;
     private final Scheduler scheduler;
     private final Log log;
+    private final OwnFiles ownFiles;
     private Scheduler.ScheduledTask pending;
     // Null until the first check; the Health page shows it without reading a file.
     private volatile List<Issue> last;
 
     public SettingsCheck(
-            SettingsFiles files, SettingsRegistry settings, ModCatalog mods, Scheduler scheduler, Log log) {
+            SettingsFiles files,
+            SettingsRegistry settings,
+            ModCatalog mods,
+            Scheduler scheduler,
+            Log log,
+            OwnFiles ownFiles) {
+        this.ownFiles = ownFiles;
         this.files = files;
         this.settings = settings;
         this.mods = mods;
@@ -157,6 +172,13 @@ public final class SettingsCheck implements FeatureModule {
         String file = issue.file().fileName();
         String at = Integer.toString(issue.line());
         boolean rule = issue.file() == SettingsFiles.File.PERMISSIONS;
+        if (issue.wholeFile()) {
+            return issue.expected().equals(NOT_LOADED)
+                    ? List.of(
+                            tr.t("controlcore.settings_check.not_loaded", "file", file),
+                            tr.t("controlcore.settings_check.see_saves"))
+                    : List.of(tr.t("controlcore.settings_check.broken", "file", file));
+        }
         if (!issue.unknownKey()) {
             return List.of(
                     rule
@@ -197,6 +219,14 @@ public final class SettingsCheck implements FeatureModule {
     }
 
     private void checkPermissions(List<Issue> issues) {
+        String permissions = SettingsFiles.File.PERMISSIONS.fileName();
+        // Moved aside or left closed at start: the rules in it are not in use.
+        if (ownFiles.problems().stream()
+                .anyMatch(problem -> problem.file().getFileName().toString().equals(permissions))) {
+            issues.add(wholeFile(NOT_LOADED));
+        } else if (files.unreadable(SettingsFiles.File.PERMISSIONS)) {
+            issues.add(wholeFile(BROKEN));
+        }
         List<SettingsFiles.Entry> entries = files.entries(SettingsFiles.File.PERMISSIONS);
         Set<String> present =
                 entries.stream().map(entry -> normalized(entry.key())).collect(Collectors.toSet());
@@ -312,6 +342,10 @@ public final class SettingsCheck implements FeatureModule {
     private static Issue unknownRule(
             SettingsFiles.Entry entry, String key, String namespace, Optional<String> suggestion) {
         return new Issue(SettingsFiles.File.PERMISSIONS, entry.line(), key, namespace, suggestion, "");
+    }
+
+    private static Issue wholeFile(String what) {
+        return new Issue(SettingsFiles.File.PERMISSIONS, 0, "", OWN, Optional.empty(), what);
     }
 
     private static Issue wrongRule(SettingsFiles.Entry entry, String key) {
