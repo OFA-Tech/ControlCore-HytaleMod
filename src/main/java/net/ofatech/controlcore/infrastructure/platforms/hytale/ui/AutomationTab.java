@@ -29,6 +29,8 @@ final class AutomationTab {
     private static final String MODE_ANNOUNCEMENTS = "AutomationModeAnnouncements";
     private static final int FORM_BASE = 300;
     private static final int STEP_HEIGHT = 42;
+    private static final int CHECK_HEIGHT = 36;
+    private static final int OFFER_LINE = 18;
 
     private static final String NEW = "RuleNew";
     private static final String SAVE = "RuleSave";
@@ -38,6 +40,7 @@ final class AutomationTab {
     private static final String EDIT = "RuleEdit";
     private static final String REMOVE = "RuleRemove";
     private static final String PICKED = "RulePicked";
+    private static final String CREATE_ON = "RuleCreateOn";
     private static final String ADD_STEP = "RuleStepAdd";
     private static final String STEP_UP = "RuleStepUp";
     private static final String STEP_DOWN = "RuleStepDown";
@@ -75,6 +78,7 @@ final class AutomationTab {
     private final Translator tr;
     private final Host host;
     private boolean formOpen;
+    private boolean createOn = true;
     private Optional<String> editing = Optional.empty();
     private AutomationView.Form draft = blank();
     private Optional<String> armedRemove = Optional.empty();
@@ -130,6 +134,10 @@ final class AutomationTab {
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#RuleFormClose", EventData.of(PanelAction.KEY, CLOSE));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#RuleSave", capture(SAVE, -1));
+        events.addEventBinding(
+                CustomUIEventBindingType.ValueChanged,
+                "#RuleEnabled",
+                new EventData().append(PanelAction.KEY, CREATE_ON).append(PanelAction.CHECKED, "#RuleEnabled.Value"));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#RuleActionAdd", capture(ADD_STEP, -1));
         for (String dropdown : List.of("Trigger", "Condition")) {
             events.addEventBinding(
@@ -308,6 +316,7 @@ final class AutomationTab {
         switch (action.name()) {
             case NEW -> {
                 editing = Optional.empty();
+                createOn = true;
                 draft = blank();
                 formOpen = true;
                 host.rebuild();
@@ -330,6 +339,10 @@ final class AutomationTab {
                 }
             }
             case PICKED -> picked(action);
+            case CREATE_ON -> {
+                createOn = !Boolean.FALSE.equals(action.checked);
+                host.send(new UICommandBuilder());
+            }
             case ADD_STEP, STEP_UP, STEP_DOWN, STEP_REMOVE -> changeSteps(action);
             case SAVE -> save(action);
             case TOGGLE -> refreshAfter(view().toggle(action.id));
@@ -402,10 +415,12 @@ final class AutomationTab {
     private void save(PanelAction action) {
         AutomationView.Form form = captured(action);
         draft = form;
-        Result<String> result = view().save(editing, form);
+        Result<String> result =
+                view().save(editing, form, editing.isEmpty() && !createOn ? Optional.of(false) : Optional.empty());
         if (result.isSuccess()) {
             formOpen = false;
             editing = Optional.empty();
+            createOn = true;
             draft = blank();
             host.rebuild();
         }
@@ -464,6 +479,7 @@ final class AutomationTab {
     }
 
     private void showForm(UICommandBuilder commands) {
+        List<String> offers = view().modOffers();
         commands.set("#RuleForm.Visible", formOpen);
         commands.set(
                 "#RuleFormTitle.Text",
@@ -483,10 +499,19 @@ final class AutomationTab {
             commands.set("#RuleName.PlaceholderText", tr.t("controlcore.panel.automation.name_hint"));
             hints(commands, "Trigger", "trigger", draft.trigger());
             hints(commands, "Condition", "condition", draft.condition());
+            commands.set("#RuleEnabledRow.Visible", editing.isEmpty());
+            commands.set("#RuleEnabled.Value", createOn);
+            commands.set("#RuleModOffers.Visible", !offers.isEmpty());
+            commands.set("#RuleModOffers.Text", String.join("\n", offers));
         }
         commands.set("#NoticeForm.Visible", noticeOpen);
         commands.set("#NoticeOpen.Visible", !noticeOpen);
-        int form = formOpen ? FORM_BASE + STEP_HEIGHT * draft.actions().size() : 0;
+        int form = formOpen
+                ? FORM_BASE
+                        + STEP_HEIGHT * draft.actions().size()
+                        + (editing.isEmpty() ? CHECK_HEIGHT : 0)
+                        + (offers.isEmpty() ? 0 : OFFER_LINE * offers.size() + 8)
+                : 0;
         int full = LIST_HEIGHT - (announcements.isPresent() ? MODES_HEIGHT : 0);
         int height = full - form - (noticeOpen ? NOTICE_HEIGHT : 0);
         host.resize(LIST, height < full ? Math.max(120, height) : full, commands);

@@ -209,10 +209,10 @@ class LandRuntimeTest extends RuntimeTestBase {
         String id = claims.of(owner.id()).getFirst().id();
 
         HubView plain = open(friend);
-        assertThat(ids(plain)).doesNotContain("admin-mode", "search", "server-row", "all");
+        assertThat(ids(plain)).doesNotContain("admin-mode", "server-row", "all", "limit-player", "limit-chunks");
 
         HubView hub = open(admin);
-        assertThat(ids(hub)).contains("admin-mode", "search", "server-row", "all");
+        assertThat(ids(hub)).contains("admin-mode", "search", "server-row", "all", "limit-player", "limit-chunks");
         click(admin, hub, id, null);
         click(admin, hub, "limit:" + id, "40");
         assertThat(claims.limit(owner.id())).isEqualTo(40);
@@ -221,6 +221,90 @@ class LandRuntimeTest extends RuntimeTestBase {
         assertThat(claims.of(friend.id())).isEmpty();
         click(admin, hub, "give-now:" + id + "/Friend", null);
         assertThat(claims.of(friend.id())).hasSize(1);
+    }
+
+    @Test
+    void thePageClaimsUnderAChosenNameAndSaysWhichClaimToGrow() {
+        run("cc-claim", owner, Map.of("name", "base"));
+        standIn(owner, 2, 0);
+        run("cc-claim", owner, Map.of("name", "farm"));
+        standIn(owner, 1, 0);
+        HubView hub = open(owner);
+
+        assertThat(click(owner, hub, "claim-here", null).notice()).contains("--name");
+        assertThat(claims.of(owner.id())).extracting(Claim::name).containsExactlyInAnyOrder("base", "farm");
+
+        click(owner, hub, "claim-name", "BASE");
+        assertThat(click(owner, hub, "claim-here", null).notice()).contains("base", "2");
+        assertThat(claims.at(WORLD, 32, 0).orElseThrow().name()).isEqualTo("base");
+
+        standIn(owner, 1, 1);
+        click(owner, hub, "claim-name", "garden");
+        click(owner, hub, "claim-here", null);
+        assertThat(claims.at(WORLD, 32, 32).orElseThrow().name()).isEqualTo("garden");
+
+        click(owner, hub, "claim-name", "");
+        standIn(owner, 8, 8);
+        click(owner, hub, "claim-here", null);
+        assertThat(claims.at(WORLD, 256, 256).orElseThrow().name()).isEqualTo("claim-1");
+    }
+
+    @Test
+    void theChosenNameIsAlsoUsedForAServerClaim() {
+        standIn(admin, 7, 7);
+        HubView hub = open(admin);
+
+        click(admin, hub, "claim-name", "spawn");
+        click(admin, hub, "server-claim", null);
+
+        assertThat(claims.at(WORLD, 224, 224).orElseThrow()).satisfies(claim -> {
+            assertThat(claim.name()).isEqualTo("spawn");
+            assertThat(claim.owner()).isEmpty();
+        });
+    }
+
+    @Test
+    void anyPlayerSearchesTheirOwnClaims() {
+        run("cc-claim", owner, Map.of("name", "base"));
+        standIn(owner, 5, 5);
+        run("cc-claim", owner, Map.of("name", "farm"));
+        String base = idOf("base");
+        String farm = idOf("farm");
+        HubView hub = open(owner);
+
+        assertThat(ids(hub)).contains("search");
+        assertThat(cards(hub)).containsExactlyInAnyOrder(base, farm);
+        click(owner, hub, "search", "FAR");
+        assertThat(cards(hub)).containsExactly(farm);
+        click(owner, hub, "search", "nothing like it");
+        assertThat(cards(hub)).isEmpty();
+        click(owner, hub, "search", "");
+        assertThat(cards(hub)).containsExactlyInAnyOrder(base, farm);
+    }
+
+    @Test
+    void anAdminSetsALimitForAPlayerByNameWhoHasNoClaim() {
+        HubView hub = open(admin);
+
+        click(admin, hub, "limit-player", "Friend");
+        assertThat(click(admin, hub, "limit-chunks", "40").notice()).contains("Friend", "40");
+        assertThat(claims.limit(friend.id())).isEqualTo(40);
+        click(admin, hub, "limit-chunks", "");
+        assertThat(claims.limit(friend.id())).isEqualTo(16);
+        assertThat(click(admin, hub, "limit-chunks", "many").notice()).isNotEmpty();
+        click(admin, hub, "limit-player", "Nobody Of That Name");
+        assertThat(click(admin, hub, "limit-chunks", "40").notice()).isNotEmpty();
+        assertThat(claims.limit(friend.id())).isEqualTo(16);
+    }
+
+    @Test
+    void aPlayerWhoPressesTheLimitControlsOfAnAdminChangesNothing() {
+        HubView hub = open(friend);
+
+        click(friend, hub, "limit-player", "Friend");
+        click(friend, hub, "limit-chunks", "500");
+
+        assertThat(claims.limit(friend.id())).isEqualTo(16);
     }
 
     @Test
@@ -366,10 +450,30 @@ class LandRuntimeTest extends RuntimeTestBase {
         assertThat(claims.of(owner.id())).hasSize(1);
     }
 
+    private String idOf(String claimName) {
+        return claims.of(owner.id()).stream()
+                .filter(claim -> claim.name().equals(claimName))
+                .findFirst()
+                .orElseThrow()
+                .id();
+    }
+
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(
-                player.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                player.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         return player;
     }
 
@@ -430,7 +534,6 @@ class LandRuntimeTest extends RuntimeTestBase {
         return platform.controlPanel.lastContent.translator().translate(text);
     }
 
-    @SuppressWarnings("unused")
     private static List<String> cards(HubView hub) {
         return hub.current().elements().stream()
                 .filter(CardGrid.class::isInstance)

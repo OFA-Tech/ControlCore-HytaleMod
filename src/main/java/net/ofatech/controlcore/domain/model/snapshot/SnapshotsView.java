@@ -2,7 +2,6 @@ package net.ofatech.controlcore.domain.model.snapshot;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
@@ -49,7 +48,7 @@ public interface SnapshotsView {
 
     List<ModChoice> mods();
 
-    Result<String> save(String name, Set<Snapshot.Part> parts, Optional<String> mod);
+    Result<String> save(String name, Set<Snapshot.Part> parts, Set<String> mods);
 
     Result<Preview> preview(String name);
 

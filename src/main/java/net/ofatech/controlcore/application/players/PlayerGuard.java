@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.application.players;
 
+import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -29,8 +30,11 @@ public final class PlayerGuard {
         this.bans = bans;
     }
 
+    // players.inventory is left out: the inventory view also needs the players node, so it alone gives nothing to do.
+    private static final List<String> ACTION_NODES = List.of(KICK, GAME_MODE, TELEPORT, WHITELIST, MUTE, FREEZE);
+
     public boolean maySee(Optional<PlayerId> who) {
-        return may(who, NODE) || bans.mayManage(who);
+        return may(who, NODE) || bans.mayManage(who) || ACTION_NODES.stream().anyMatch(node -> may(who, node));
     }
 
     public boolean mayInspect(Optional<PlayerId> who) {
@@ -77,7 +81,8 @@ public final class PlayerGuard {
                 mayChangeGroups(who),
                 may(who, MUTE),
                 may(who, FREEZE),
-                may(who, INVENTORY));
+                may(who, INVENTORY),
+                mayInspect(who));
     }
 
     private boolean isAdmin(Optional<PlayerId> who) {

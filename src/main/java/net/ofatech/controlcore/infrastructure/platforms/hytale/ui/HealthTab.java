@@ -47,6 +47,7 @@ final class HealthTab {
     }
 
     void build(UICommandBuilder commands, UIEventBuilder events) {
+        commands.set("#HealthPauseMinutes.PlaceholderText", tr.t("controlcore.panel.health.pause_hint"));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#HealthRefresh", EventData.of(PanelAction.KEY, REFRESH));
         events.addEventBinding(
@@ -77,7 +78,10 @@ final class HealthTab {
                     events.addEventBinding(
                             CustomUIEventBindingType.Activating,
                             row + " #Delete",
-                            new EventData().append(PanelAction.KEY, ACT).append(PanelAction.ID, line.action()));
+                            new EventData()
+                                    .append(PanelAction.KEY, ACT)
+                                    .append(PanelAction.ID, line.action())
+                                    .append("@SlowdownMinutes", "#HealthPauseMinutes.Value"));
                 }
                 if (!line.copyId().isEmpty()) {
                     commands.set(row + " #Delete.Visible", true);
@@ -98,7 +102,13 @@ final class HealthTab {
             }
             case REPORT -> footer(view.writeReport());
             case DELETE_COPY -> deleteCopy(action.id);
-            case ACT -> act(action.id);
+            case ACT -> {
+                String minutes = action.form("SlowdownMinutes").strip();
+                act(
+                        action.id.equals(SlowdownService.PAUSE) && !minutes.isEmpty()
+                                ? action.id + ":" + minutes
+                                : action.id);
+            }
             default -> {
                 return false;
             }

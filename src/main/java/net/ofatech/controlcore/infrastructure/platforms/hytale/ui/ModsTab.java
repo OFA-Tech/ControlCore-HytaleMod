@@ -133,7 +133,7 @@ final class ModsTab {
                 row + " #Settings.Visible",
                 (entry.hasServerSettings() && settingsTab) || (entry.hasPreferences() && prefsTab));
         commands.set(row + " #Keys.Visible", entry.hasKeys() && keysTab);
-        commands.set(row + " #Config.Visible", admin && mod.running() && !mod.core());
+        commands.set(row + " #Config.Visible", admin);
         commands.set(row + " #Info.Visible", !row.equals(HEADER));
         commands.set(row + " #EnabledBox.Visible", entry.manageable());
         if (entry.manageable()) {

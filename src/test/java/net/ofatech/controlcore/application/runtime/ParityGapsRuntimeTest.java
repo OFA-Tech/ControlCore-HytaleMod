@@ -67,7 +67,10 @@ class ParityGapsRuntimeTest extends RuntimeTestBase {
         assertThat(all).contains("(27)", "and 7 more");
         assertThat(all.lines()).hasSize(1 + 20 + 1);
 
-        platform.deniedNodesFor.put(builder.id(), List.of("settings", "admin", "players", "bans"));
+        platform.deniedNodesFor.put(
+                builder.id(),
+                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(
+                        List.of("settings", "admin", "players", "bans")));
         assertThat(code(platform.commands.run("cc-players", builder, Map.of()))).isEqualTo("Players.Forbidden");
     }
 

@@ -32,7 +32,19 @@ class HubRuntimeTest extends RuntimeTestBase {
         admin = platform.players.join("Admin");
         guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                guest.id(),
+                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots")));
         ControlCoreApi.get().events().subscribe(HubPageOpened.class, events::add);
         ControlCoreApi.get().events().subscribe(HubPageClosed.class, events::add);
     }
@@ -50,7 +62,8 @@ class HubRuntimeTest extends RuntimeTestBase {
                         ControlPanelTab.PLAYER_PREFS,
                         ControlPanelTab.KEYMAPS,
                         ControlPanelTab.MODS,
-                        ControlPanelTab.MOD_HUB);
+                        ControlPanelTab.MOD_HUB,
+                        ControlPanelTab.MATERIALS);
     }
 
     @Test

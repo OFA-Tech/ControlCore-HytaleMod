@@ -79,6 +79,17 @@ class HealthTabTest {
         assertThat(acted).containsExactly("slowdown:restore", "slowdown:pause");
     }
 
+    @Test
+    void pausingTakesTheMinutesFromTheField() {
+        PanelAction action = new PanelAction();
+        action.name = "HealthAct";
+        action.id = "slowdown:pause";
+        action.form.put("SlowdownMinutes", " 240 ");
+        assertThat(tab.handle(action)).isTrue();
+
+        assertThat(acted).containsExactly("slowdown:pause:240");
+    }
+
     private void press(String id) {
         press("HealthDeleteCopy", id);
     }

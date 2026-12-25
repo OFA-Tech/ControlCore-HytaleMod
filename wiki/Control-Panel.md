@@ -79,8 +79,8 @@ number comes from, and which items are made of them. "unknown" means that nobody
 the page shows 30 at a time.
 
 Admins can change a value for this server and choose which mod's item machines make. **Back to default** undoes a value, and
-every change is in History. Only admins have the page in the menu; everyone can open it with
-`/cc-hub --page=controlcore:materials`, without the controls. The same with commands: [Commands](Commands).
+every change is in History. Everybody has the page in the menu, under Mods. Other players see the list, the search, the
+sort and each material, without the controls, as the commands show them: [Commands](Commands).
 
 ### Server Configs
 
@@ -148,11 +148,13 @@ a group (the form then lists that group's own permissions), **Mute** / **Unmute*
 players' messages are blocked and they are told so) or **Freeze** / **Unfreeze** (an online player can't move or
 jump until unfrozen or until they leave), type a
 name or UUID and press **Apply**. Bans work for offline players too, permanently or for 1 hour, 1 day, 7 days or 30
-days, with an optional reason; an online player is kicked at once. **Ban** on a row opens the form with that player
+days from the list, or for any length typed in the field beside it (`30m`, `12h`, `3d`, `2w`, as in `/cc-ban`; a typed
+length wins over the list), with an optional reason; an online player is kicked at once. **Ban** on a row opens the form with that player
 filled in. Bans made with Hytale's own `/ban` and `/unban` appear here too, and every ban and unban is in History.
 
-Admins can do everything. Others need `ofatech.controlcore.players` to see the list, plus
-`ofatech.controlcore.players.gamemode`, `ofatech.controlcore.players.teleport` or `ofatech.controlcore.players.kick`
+Admins can do everything. Others need `ofatech.controlcore.players` to see the list, **Details** and **Recent chat**;
+holding only one of the nodes below (or `ofatech.controlcore.bans`) already opens the panel on this page with the list
+and that action. They need `ofatech.controlcore.players.gamemode`, `ofatech.controlcore.players.teleport` or `ofatech.controlcore.players.kick`
 for each button, `ofatech.controlcore.players.whitelist` for the whitelist, `.players.mute`, `.players.freeze` and
 `.players.inventory` for those, and `ofatech.controlcore.bans` for bans. **Recent chat** shows the last 50 messages
 since the server started (kept in memory only).
@@ -163,7 +165,7 @@ in config.json, applies at once and shows up in History as that key. **Set as on
 line per group added or removed; nobody can take their own operator group away this way. Under it, the
 **maintenance bar** (admins and `ofatech.controlcore.maintenance`) shows "Maintenance on since 18:00 - 3 players kept"
 or that it is off, with fields for the message kicked players see, a MOTD to show while it is on and when to turn it
-off by itself (never, 15 min to 4 h). **Maintenance on** (press twice) kicks every online player who is not an admin
+off by itself (empty is never; `30m`, `2h`, `1d`, `1w`). Someone who holds only the maintenance right finds the same bar on the Health tab. **Maintenance on** (press twice) kicks every online player who is not an admin
 and lacks `ofatech.controlcore.maintenance.join` and `ofatech.controlcore.maintenance`, and refuses them until
 **Maintenance off** (only admins may set the MOTD); the old MOTD comes back
 then. It is in History (rolling it back turns it the other way) and is the same as `/cc-maintenance`. The change works at
@@ -252,7 +254,7 @@ are not recorded. Non-admins don't see changes to mods hidden from players or to
 world keys they have no view right on.
 
 - The dropdown limits the list to one kind; the search matches names, people, values and `#number`. The newest 200
-  changes are listed; `/cc-history --filter=<text>` searches further back.
+  changes are listed; **Show older changes** below the search adds 200 more each press, so any change can be found and rolled back. `/cc-history --filter=<text>` searches the same way. Someone who holds only the history, history.rollback or snapshots right opens the panel on the History tab; with only history.rollback the list stays empty because they may not read it.
 - **Roll back** puts back the old value and records the rollback; a change can be rolled back once.
 - Rows in Server Configs, Mod Settings and the server's Keymaps that have changes show a **History** button that
   opens this tab filtered to them.
@@ -263,7 +265,7 @@ world keys they have no view right on.
 **History** → **Snapshots** (admins, or `ofatech.controlcore.snapshots`):
 
 - **New snapshot:** a name (letters, digits, `-`, `_`), what to include (config.json, mod settings, keys and binds,
-  permissions, mods on/off, players' preferences) and, for mod settings, all mods or one. A snapshot with the same
+  permissions, mods on/off, players' preferences) and, for mod settings, the mods to include (type `a/b`; empty is all mods). A snapshot with the same
   name is replaced.
 - **Preview restore** lists every difference as `current -> snapshot`, and how many saved values are skipped
   (a mod that is gone, a read-only key). **Restore** applies them; **Save current state, then restore** first keeps
@@ -275,8 +277,8 @@ world keys they have no view right on.
 - **Use as profile** turns a snapshot into a profile (see below); snapshots used as profiles can't be deleted until
   you remove them from the profiles.
 - **Delete all snapshots** (press twice) deletes every snapshot that is not a profile.
-- In **Changes**, the dropdown next to **Clear** deletes changes older than 7, 30 or 90 days, or all of them (press
-  twice, admins only).
+- In **Changes**, the field next to **Clear** takes a number of days (1 to 3650, `30` or `30d`) or `all` and deletes
+  the changes older than that (press twice, admins only).
 
 ### Profiles
 

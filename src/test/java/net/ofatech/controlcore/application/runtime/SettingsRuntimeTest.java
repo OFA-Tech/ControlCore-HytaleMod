@@ -79,6 +79,8 @@ class SettingsRuntimeTest extends RuntimeTestBase {
         platform.deniedNodes.add("announcements");
         platform.deniedNodes.add("backups");
         platform.deniedNodes.add("restart");
+        platform.deniedNodes.addAll(net.ofatech.controlcore.fakes.FakePlatform.PLAYER_ACTION_NODES);
+        platform.deniedNodes.addAll(List.of("maintenance", "history", "history.rollback", "snapshots"));
         assertThat(platform.commands.run(COMMAND, moderator, Map.of()).error().code())
                 .isEqualTo("ControlPanel.Forbidden");
     }
@@ -130,7 +132,9 @@ class SettingsRuntimeTest extends RuntimeTestBase {
         platform.connectedPublisher.publish(new PlayerJoined(admin));
         platform.connectedPublisher.publish(new PlayerJoined(quiet));
 
-        assertThat(platform.messenger.textsTo(admin.id())).containsExactly("Hi Admin!");
-        assertThat(platform.messenger.textsTo(quiet.id())).isEmpty();
+        assertThat(platform.messenger.textsTo(admin.id()).stream().filter(text -> !text.contains("/prefs")))
+                .containsExactly("Hi Admin!");
+        assertThat(platform.messenger.textsTo(quiet.id()).stream().filter(text -> !text.contains("/prefs")))
+                .isEmpty();
     }
 }

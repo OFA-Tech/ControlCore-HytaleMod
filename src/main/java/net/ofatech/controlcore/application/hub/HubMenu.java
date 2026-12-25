@@ -61,19 +61,23 @@ public final class HubMenu {
         boolean admin = request.includeServerSettings();
         return switch (tab) {
             // Everyone may open it, but only admins have it in the menu.
-            case SERVER_CONFIGS, MOD_SETTINGS, MATERIALS -> admin;
+            case SERVER_CONFIGS, MOD_SETTINGS -> admin;
             case PLAYERS -> admin && content.players().isPresent();
             case PERMISSIONS -> admin && content.permissions().isPresent();
             case HISTORY ->
                 admin && (content.history().isPresent() || content.snapshots().isPresent());
-            case HEALTH -> admin && content.diagnostics().isPresent();
+            case HEALTH ->
+                admin
+                        && (content.diagnostics().isPresent()
+                                || content.restart().isPresent()
+                                || content.maintenance().isPresent());
             case AUTOMATION ->
                 admin
                         && (content.automation().isPresent()
                                 || content.announcements().isPresent());
             case PLAYER_PREFS -> request.includePlayerPreferences();
             case KEYMAPS -> request.includeRegisteredActions();
-            case HOME, LAND, PEOPLE, MODS, MOD_HUB -> true;
+            case HOME, LAND, PEOPLE, MODS, MOD_HUB, MATERIALS -> true;
         };
     }
 
@@ -138,8 +142,8 @@ public final class HubMenu {
         return tab(entry.id())
                 .map(tab -> switch (tab) {
                     case HOME, LAND, PEOPLE, PLAYER_PREFS, KEYMAPS -> Group.YOU;
-                    case MODS, MOD_HUB -> Group.MODS;
-                    case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MATERIALS ->
+                    case MODS, MOD_HUB, MATERIALS -> Group.MODS;
+                    case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION ->
                         Group.SERVER;
                 })
                 .orElse(Group.MODS);

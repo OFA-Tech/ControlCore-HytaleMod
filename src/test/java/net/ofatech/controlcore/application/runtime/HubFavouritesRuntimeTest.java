@@ -167,6 +167,18 @@ class HubFavouritesRuntimeTest extends RuntimeTestBase {
 
     private void loseRights() {
         platform.deniedNodesFor.put(
-                ana.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                ana.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
     }
 }

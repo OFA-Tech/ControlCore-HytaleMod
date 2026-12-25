@@ -217,7 +217,13 @@ public final class HomePage implements HubHomeApi {
         item.answers().forEach((answer, label) -> {
             String onPage = id + "/" + answer;
             answers.add(HubButton.of(onPage, label));
-            actions.put(onPage, click -> reply(texts, player, waiting.answer(player, item, answer), Text.of("")));
+            actions.put(
+                    onPage,
+                    click -> reply(
+                            texts,
+                            player,
+                            waiting.answer(player, item, answer),
+                            Text.key("controlcore.hub.waiting.answered", "Your answer was sent.")));
         });
         List<HubElement> elements = new ArrayList<>();
         elements.add(Card.of(id, item.title(), item.body())

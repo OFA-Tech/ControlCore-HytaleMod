@@ -1,16 +1,15 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
-import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
-import com.hypixel.hytale.server.core.ui.LocalizableString;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
-import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part;
 import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -31,7 +30,6 @@ final class SnapshotsTab {
     private static final String CLOSE_PREVIEW = "SnapshotPreviewClose";
     private static final String PROFILE = "SnapshotProfile";
     private static final String DELETE_ALL = "SnapshotDeleteAll";
-    private static final String ALL_MODS = "*";
     private static final String ROW = "SnapshotRow.ui";
     private static final String LIST = "#SnapshotList";
 
@@ -52,7 +50,7 @@ final class SnapshotsTab {
     private final Set<Part> parts = EnumSet.of(
             Part.CONFIG, Part.WORLDS, Part.SETTINGS, Part.KEYS, Part.PERMISSIONS, Part.MODS, Part.ANNOUNCEMENTS);
     private String name = "";
-    private String mod = ALL_MODS;
+    private String mods = "";
     private Optional<String> previewing = Optional.empty();
     private Optional<String> armedDelete = Optional.empty();
     private boolean armedDeleteAll;
@@ -70,13 +68,13 @@ final class SnapshotsTab {
     void build(UICommandBuilder commands, UIEventBuilder events) {
         commands.set("#SnapshotName.Value", name);
         commands.set("#SnapshotName.PlaceholderText", tr.t("controlcore.panel.snapshots.name_hint"));
-        List<DropdownEntryInfo> mods = new ArrayList<>();
-        mods.add(entry(tr.t("controlcore.panel.snapshots.all_mods"), ALL_MODS));
-        for (SnapshotsView.ModChoice choice : view.mods()) {
-            mods.add(entry(tr.t("controlcore.panel.snapshots.only_mod", "name", choice.name()), choice.id()));
-        }
-        commands.set("#SnapshotMods.Entries", mods);
-        commands.set("#SnapshotMods.Value", mod);
+        commands.set(
+                "#SnapshotMods.PlaceholderText",
+                tr.t(
+                        "controlcore.panel.snapshots.mods_hint",
+                        "mods",
+                        view.mods().stream().map(SnapshotsView.ModChoice::id).collect(Collectors.joining("/"))));
+        commands.set("#SnapshotMods.Value", mods);
         for (Part part : Part.values()) {
             String box = "#SnapPart" + label(part);
             commands.set(box + ".Value", parts.contains(part));
@@ -201,9 +199,14 @@ final class SnapshotsTab {
 
     private void save(PanelAction action) {
         name = action.value == null ? "" : action.value.strip();
-        mod = action.filter == null || action.filter.isBlank() ? ALL_MODS : action.filter;
-        Optional<String> onlyMod = ALL_MODS.equals(mod) ? Optional.empty() : Optional.of(mod);
-        Result<String> result = view.save(name, parts, onlyMod);
+        mods = action.filter == null ? "" : action.filter.strip();
+        Set<String> onlyMods = new LinkedHashSet<>();
+        for (String id : mods.split("[/,+\\s]+")) {
+            if (!id.isEmpty()) {
+                onlyMods.add(id);
+            }
+        }
+        Result<String> result = view.save(name, parts, onlyMods);
         if (result.isSuccess()) {
             name = "";
             host.rebuild();
@@ -297,10 +300,6 @@ final class SnapshotsTab {
         update.set("#FooterStatus.Text", result.isSuccess() ? result.value() : tr.error(result.error()));
         host.showRestartNotice(update);
         host.send(update);
-    }
-
-    private static DropdownEntryInfo entry(String text, String value) {
-        return new DropdownEntryInfo(LocalizableString.fromString(text), value);
     }
 
     private static String label(Part part) {

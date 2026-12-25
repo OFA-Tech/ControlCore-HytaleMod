@@ -142,7 +142,11 @@ public final class ControlPanelService implements ControlPanelApi {
                 || playerAdmin.maySee(Optional.of(player))
                 || announcements.mayManage(Optional.of(player))
                 || backups.mayManage(Optional.of(player))
-                || restart.mayManage(Optional.of(player));
+                || restart.mayManage(Optional.of(player))
+                || maintenance.mayManage(Optional.of(player))
+                || history.maySee(Optional.of(player))
+                || history.mayRollBack(Optional.of(player))
+                || snapshots.mayUse(Optional.of(player));
     }
 
     private PermittedSettingsEditor permitted(SettingsEditor editor, PlayerId player) {
@@ -185,10 +189,10 @@ public final class ControlPanelService implements ControlPanelApi {
         return wanted.flatMap(page -> tabFor(page, pages, hub)).orElse(pages.getFirst());
     }
 
-    /** The tab that shows a page. A mod's page is opened in the Mod Hub, and Materials too for who has no tab of it. */
+    /** The tab that shows a page. A mod's page is opened in the Mod Hub. */
     private static Optional<ControlPanelTab> tabFor(String pageId, List<ControlPanelTab> pages, HubView hub) {
         Optional<ControlPanelTab> builtIn = HubMenu.tab(pageId);
-        if (builtIn.isPresent() && (pages.contains(builtIn.get()) || builtIn.get() != ControlPanelTab.MATERIALS)) {
+        if (builtIn.isPresent()) {
             return builtIn.filter(pages::contains);
         }
         return hub.open(pageId).closed() ? Optional.empty() : Optional.of(ControlPanelTab.MOD_HUB);
@@ -267,7 +271,10 @@ public final class ControlPanelService implements ControlPanelApi {
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));
                 });
-        opened.onSuccess(nothing -> keyDetection.cancel(player));
+        opened.onSuccess(nothing -> {
+            keyDetection.cancel(player);
+            settings.markHintDone(player);
+        });
         return opened;
     }
 
@@ -296,7 +303,7 @@ public final class ControlPanelService implements ControlPanelApi {
                         ? Optional.of(permissionRules.viewedBy(
                                 texts.forPlayer(Optional.of(player)), () -> permissions.isAdmin(player)))
                         : Optional.empty(),
-                history.maySee(Optional.of(player))
+                history.maySee(Optional.of(player)) || history.mayRollBack(Optional.of(player))
                         ? Optional.of(history.viewedBy(player, nameOf(player)))
                         : Optional.empty(),
                 snapshots.mayUse(Optional.of(player))

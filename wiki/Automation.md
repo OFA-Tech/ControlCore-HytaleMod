@@ -23,7 +23,9 @@ Press **+ New rule** and fill in:
 | Then | a list of actions, run from top to bottom: **+ Add action** adds one (up to 8), **Up** and **Down** change the order, **-** removes one |
 | Cooldown | seconds before the same rule can run again (for the same player); empty uses the trigger's default |
 
-The value field shows what it expects for the option you picked.
+The value field shows what it expects for the option you picked. **Turn the rule on when saved** can be unticked to create it
+turned off (as `on=no` does). Below it the form lists the triggers and actions that mods offer (`mod:name`), the same
+as `/cc-rules`.
 
 ### When
 

@@ -34,7 +34,13 @@ public interface AutomationView {
 
     Optional<Form> form(String id);
 
-    Result<String> save(Optional<String> editing, Form form);
+    default Result<String> save(Optional<String> editing, Form form) {
+        return save(editing, form, Optional.empty());
+    }
+
+    Result<String> save(Optional<String> editing, Form form, Optional<Boolean> enabled);
+
+    List<String> modOffers();
 
     Result<String> toggle(String id);
 

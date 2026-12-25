@@ -6,12 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Field;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,6 +91,70 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void ignoringTakingBackAndTheTeleportAnswersSayWhatTheCommandsSay() {
+        var requests = ControlCoreApi.get().teleportRequests();
+        HubView hub = open(bob);
+        click(bob, hub, alice.id().toString(), null);
+
+        assertThat(click(bob, hub, "ignore:" + alice.id(), null).notice()).isEqualTo("You now ignore Alice.");
+        assertThat(click(bob, hub, "unignore:" + alice.id(), null).notice()).isEqualTo("You no longer ignore Alice.");
+
+        requests.ask(alice.id(), bob.id(), true);
+        assertThat(click(bob, open(bob), "deny:" + alice.id(), null).notice()).isEqualTo("You said no to Alice.");
+
+        platform.clock.now = platform.clock.now.plusSeconds(31);
+        requests.ask(bob.id(), alice.id(), false);
+        assertThat(click(bob, open(bob), "tp-cancel", null).notice()).isEqualTo("Your teleport request is taken back.");
+
+        platform.clock.now = platform.clock.now.plusSeconds(31);
+        requests.ask(alice.id(), bob.id(), false);
+        assertThat(click(bob, open(bob), "accept:" + alice.id(), null).notice())
+                .isEqualTo("Accepting the request from Alice.");
+
+        ControlCoreApi.get().messages().ignore(bob.id(), alice.id());
+        assertThat(click(bob, open(bob), "forget:" + alice.id(), null).notice())
+                .isEqualTo("You no longer ignore Alice.");
+    }
+
+    @Test
+    void aReplyFieldNamesWhoWroteLastAndAnswersThem() {
+        assertThat(replyLabel(open(alice))).isEmpty();
+        platform.commands.run("cc-msg", bob, Map.of("player", "Alice", "text", "hi"));
+        HubView hub = open(alice);
+
+        assertThat(replyLabel(hub)).contains("Reply to Bob");
+        HubView.View after = click(alice, hub, "reply", "back at you");
+
+        assertThat(platform.messenger.textsTo(bob.id())).containsExactly("From Alice: back at you");
+        assertThat(after.notice()).contains("To Bob: back at you");
+        assertThat(click(alice, hub, "reply", "  ").notice()).isEmpty();
+    }
+
+    @Test
+    void aReplyIsRefusedLikeTheCommandWhenTheWriterIsGone() {
+        platform.commands.run("cc-msg", bob, Map.of("player", "Alice", "text", "hi"));
+        HubView hub = open(alice);
+        platform.players.leave(bob);
+
+        assertThat(click(alice, hub, "reply", "wait").notice()).contains("not online");
+    }
+
+    @Test
+    void anOfflinePlayerIsIgnoredAndTakenBackByName() {
+        PlayerId carol = PlayerId.of(UUID.randomUUID());
+        platform.playerData.put(carol, "session.name", "Carol");
+        HubView hub = open(alice);
+
+        assertThat(click(alice, hub, "ignore-name", "Carol").notice()).isEqualTo("You now ignore Carol.");
+        assertThat(ControlCoreApi.get().messages().ignored(alice.id())).containsExactly(carol);
+        assertThat(click(alice, hub, "forget:" + carol, null).notice()).isEqualTo("You no longer ignore Carol.");
+        assertThat(click(alice, hub, "ignore-name", "Nobody Known").notice())
+                .isEqualTo("No player by that name is known.");
+        assertThat(click(alice, hub, "ignore-name", "Alice").notice()).isEqualTo("That is you.");
+        assertThat(ControlCoreApi.get().messages().ignored(alice.id())).isEmpty();
+    }
+
+    @Test
     void aRefusalIsSaidOnThePage() {
         platform.commands.run("cc-mute", platform.players.join("Admin"), Map.of("player", "Alice", "length", "1h"));
         HubView hub = open(alice);
@@ -154,7 +221,19 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(
-                player.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                player.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         return player;
     }
 
@@ -162,6 +241,15 @@ class PeopleRuntimeTest extends RuntimeTestBase {
         assertThat(platform.commands.run("cc-hub", player, Map.of("page", PAGE)).isSuccess())
                 .isTrue();
         return platform.controlPanel.lastContent.hub();
+    }
+
+    private static Optional<String> replyLabel(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(Field.class::isInstance)
+                .map(Field.class::cast)
+                .filter(field -> field.id().equals("reply"))
+                .map(field -> field.label().fallbackText())
+                .findFirst();
     }
 
     private static List<String> cards(HubView hub) {

@@ -84,7 +84,8 @@ public interface PlayersView {
             boolean groups,
             boolean mute,
             boolean freeze,
-            boolean inventory) {}
+            boolean inventory,
+            boolean inspect) {}
 
     record Line(String text, boolean heading) {}
 

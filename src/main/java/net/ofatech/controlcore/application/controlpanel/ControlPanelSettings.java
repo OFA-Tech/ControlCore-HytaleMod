@@ -9,17 +9,20 @@ import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
+import net.ofatech.controlcore.domain.ports.game.PlayerData;
 
 public final class ControlPanelSettings {
 
     static final String ENABLED_ID = "controlcore:control-panel-enabled";
     static final String START_TAB_ID = "controlcore:panel-start-tab";
     static final String LAST_PAGE = "Last page used";
+    static final String HINT_KEY = "panel-hint";
 
     private final Setting<Boolean> enabled;
     private final Setting<String> startTab;
+    private final PlayerData playerData;
 
-    public ControlPanelSettings(SettingsRegistry settings, SettingsProvider defaults) {
+    public ControlPanelSettings(SettingsRegistry settings, SettingsProvider defaults, PlayerData playerData) {
         this.enabled = settings.register(SettingDefinition.server(
                                 "controlcore",
                                 "control-panel-enabled",
@@ -41,10 +44,21 @@ public final class ControlPanelSettings {
                                 Text.key("controlcore.settings.panel_start_tab.desc", "The page the panel opens on."))
                         .optionsKey("controlcore.tabs"))
                 .value();
+        this.playerData = playerData;
     }
 
     public boolean panelEnabled() {
         return enabled.get();
+    }
+
+    public boolean hintDone(PlayerId player) {
+        return playerData.get(player, HINT_KEY).isPresent();
+    }
+
+    public void markHintDone(PlayerId player) {
+        if (!hintDone(player)) {
+            playerData.put(player, HINT_KEY, "done");
+        }
     }
 
     public boolean startsOnLastPage(PlayerId player) {

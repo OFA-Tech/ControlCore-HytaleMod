@@ -431,7 +431,7 @@ class ControlPanelServiceTest {
                         log,
                         java.util.List::of),
                 maintenance);
-        var panelSettings = new ControlPanelSettings(registry, settings);
+        var panelSettings = new ControlPanelSettings(registry, settings, new FakePlayerData());
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,
                 modNames,

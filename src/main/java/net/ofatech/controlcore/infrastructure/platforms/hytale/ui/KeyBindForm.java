@@ -61,7 +61,9 @@ final class KeyBindForm {
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#NewBindToggle", EventData.of(PanelAction.KEY, TOGGLE));
         commands.set("#NewBindName.PlaceholderText", tr.t("controlcore.panel.bind.name_hint"));
-        SettingRows.showKeys(tr, "#NewBindHold", "#NewBindKey", formKeys, allKeys.getAsBoolean(), commands);
+        SettingRows.showKeys(
+                tr, "#NewBindHold", "#NewBindKey", "#NewBindKeys", formKeys, allKeys.getAsBoolean(), commands);
+        commands.set("#NewBindKeys.PlaceholderText", tr.t("controlcore.panel.keypick.typed_hint"));
         commands.set("#NewBindCommand.PlaceholderText", tr.t("controlcore.panel.bind.command_hint"));
         draft.ifPresent(saved -> {
             commands.set("#NewBindName.Value", saved.name());
@@ -79,6 +81,7 @@ final class KeyBindForm {
                 .append(PanelAction.NAME, "#NewBindName.Value")
                 .append(PanelAction.KEYS, "#NewBindKey.Value")
                 .append(PanelAction.EDIT, "#NewBindHold.Value")
+                .append(PanelAction.TYPED_KEYS, "#NewBindKeys.Value")
                 .append(PanelAction.VALUE, "#NewBindCommand.Value")
                 .append(PanelAction.CHECKED, "#NewBindAsServer.Value");
     }
@@ -131,7 +134,13 @@ final class KeyBindForm {
                             formKeys = bind.keys();
                             update.set("#NewBindName.Value", bind.name());
                             SettingRows.showKeys(
-                                    tr, "#NewBindHold", "#NewBindKey", bind.keys(), allKeys.getAsBoolean(), update);
+                                    tr,
+                                    "#NewBindHold",
+                                    "#NewBindKey",
+                                    "#NewBindKeys",
+                                    bind.keys(),
+                                    allKeys.getAsBoolean(),
+                                    update);
                             update.set("#NewBindCommand.Value", bind.command());
                             update.set("#NewBindAsServer.Value", bind.runAsServer());
                             update.set(STATUS, tr.t("controlcore.panel.bind.editing", "name", bind.name()));
@@ -154,7 +163,7 @@ final class KeyBindForm {
     }
 
     private void add(PanelAction action) {
-        String keys = KeyPicker.compose(action.edit, action.bindKeys, formKeys);
+        String keys = keysOf(action, formKeys);
         Result<String> result = binds.add(action.bindName, keys, action.value, Boolean.TRUE.equals(action.checked));
         if (result.isSuccess()) {
             host.rebuild();
@@ -164,7 +173,8 @@ final class KeyBindForm {
         if (result.isSuccess()) {
             clearDraft();
             update.set("#NewBindName.Value", "");
-            SettingRows.showKeys(tr, "#NewBindHold", "#NewBindKey", "none", allKeys.getAsBoolean(), update);
+            SettingRows.showKeys(
+                    tr, "#NewBindHold", "#NewBindKey", "#NewBindKeys", KeyBinds.NONE, allKeys.getAsBoolean(), update);
             update.set("#NewBindCommand.Value", "");
             update.set("#NewBindAsServer.Value", false);
         }
@@ -173,7 +183,7 @@ final class KeyBindForm {
 
     private void detect(PanelAction action) {
         open = true;
-        formKeys = KeyPicker.compose(action.edit, action.bindKeys, formKeys);
+        formKeys = keysOf(action, formKeys);
         Draft typed = new Draft(
                 action.bindName == null ? "" : action.bindName,
                 action.value == null ? "" : action.value,
@@ -185,11 +195,20 @@ final class KeyBindForm {
             update.set("#NewBindName.Value", typed.name());
             update.set("#NewBindCommand.Value", typed.command());
             update.set("#NewBindAsServer.Value", typed.asServer());
-            SettingRows.showKeys(tr, "#NewBindHold", "#NewBindKey", formKeys, allKeys.getAsBoolean(), update);
+            SettingRows.showKeys(
+                    tr, "#NewBindHold", "#NewBindKey", "#NewBindKeys", formKeys, allKeys.getAsBoolean(), update);
             host.send(update);
             String text = tr.t("controlcore.keys.detect.filled", "keys", KeyPicker.describe(tr, keys));
             return KeyPicker.heard(keys) ? text : text + " " + tr.t("controlcore.keys.detect.unheard");
         });
+    }
+
+    /** Typed keys win once they differ from what the form showed; otherwise the lists decide. */
+    static String keysOf(PanelAction action, String shown) {
+        String typed = action.typedKeys == null ? "" : action.typedKeys.strip();
+        return typed.isEmpty() || typed.equalsIgnoreCase(shown.strip())
+                ? KeyPicker.compose(action.edit, action.bindKeys, shown)
+                : typed;
     }
 
     private void clearDraft() {

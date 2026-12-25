@@ -51,7 +51,19 @@ class HubExtensionsRuntimeTest extends RuntimeTestBase {
         admin = platform.players.join("Admin");
         guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                guest.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         pages = ControlCoreApi.get().hub().pages();
         extensions = ControlCoreApi.get().hub().extensions();
         pages.register(
@@ -75,6 +87,25 @@ class HubExtensionsRuntimeTest extends RuntimeTestBase {
                 .extracting(HubExtension::id)
                 .containsExactly("zebras:first", "bears:early", "wolves:late");
         assertThat(extensions.all()).hasSize(3);
+    }
+
+    @Test
+    void theSettingRowsOfAPageAndAnAdditionNameTheModThatAddedThem() {
+        extensions.register("wolves", 0, adding("wolves:late", CLAN, "w"));
+        platform.commands.run(COMMAND, admin, java.util.Map.of());
+
+        var rows = platform
+                .controlPanel
+                .lastContent
+                .settings()
+                .snapshot(net.ofatech.controlcore.domain.model.settings.SettingScope.SERVER, java.util.Optional.empty())
+                .stream()
+                .filter(row -> row.id().toString().startsWith("controlcore:hub-page.vampires.clan.")
+                        || row.id().toString().startsWith("controlcore:hub-extension.wolves"))
+                .toList();
+
+        assertThat(rows).hasSize(4);
+        assertThat(rows).extracting(row -> row.definition().modName()).containsOnly("Vampires", "Wolves");
     }
 
     @Test

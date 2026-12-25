@@ -91,19 +91,19 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| List the latest changes | History tab -> Changes | `/cc-history` | `history().list` |
+| List the latest changes | History tab -> Changes (newest 200, then "Show older changes") | `/cc-history` | `history().list` |
 | Search the changes, or one row's changes | History search; History button on a row | `/cc-history --filter=<text>` | `history().list` with a search |
 | Show one kind of change | History: kind dropdown | `/cc-history --kind=<kind>` | `history().list` with a kind |
-| Roll back a change | History row: Roll back | `/cc-rollback <number>` | `history().rollback` |
-| Delete changes older than N days | History: Clear dropdown (7, 30, 90 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
-| Delete every change | History: Clear dropdown (all) | `/cc-history-clear all` | `history().clearAll` |
+| Roll back a change | History row: Roll back; "Show 200 older changes" below the list reaches older rows | `/cc-rollback <number>` | `history().rollback` |
+| Delete changes older than N days | History: Clear field (1 to 3650 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
+| Delete every change | History: Clear field (`all`) | `/cc-history-clear all` | `history().clearAll` |
 | What a mod did | History tab -> Changes (rows written by mods) | `/cc-history` | `history().record` |
 
 ## Snapshots
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| Save a snapshot | History -> Snapshots: New snapshot | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
+| Save a snapshot | History -> Snapshots: New snapshot (mods field: `a/b`) | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
 | List the snapshots | History -> Snapshots | `/cc-snapshots` | `snapshots().list` |
 | Preview a restore | Snapshots row: Preview restore | `/cc-snapshot-diff <name>` | `snapshots().preview` |
 | Restore | Snapshots preview: Restore | `/cc-snapshot-restore <name>` | `snapshots().restore` |
@@ -134,20 +134,20 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
 | Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
-| See the materials, their values and the kinds of value | Materials | `/cc-materials`, `/cc-material <id>` | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
+| See the materials, their values and the kinds of value | Materials (everybody, read only) | `/cc-materials`, `/cc-material <id>` | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
 | Set a material's value for this server, or take it back | Materials: a material | `/cc-material-set <id> <value> <number>`, `/cc-material-reset <id> <value>` | `materials().setValue`, `materials().resetValue` |
 | Add a material or a kind of value, or change another mod's value | - | - (mods do this) | `materials().add`, `materials().addKind`, `materials().changeValue` |
 | See which items and liquids are a material | Materials: a material | `/cc-material <id>` | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
 | Choose the item machines make, or take the choice back | Materials: a material | `/cc-material-item <id> <form> <item>`, `/cc-material-item-reset <id> <form>` | `materials().setPreferredItem`, `materials().resetPreferredItem` |
 | Link an item or a liquid to a material | - | - (mods do this) | `materials().addItem`, `materials().addLiquid` |
-| See claims and whose land it is | Land | `/cc-claims`, `/cc-claim-here` | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
+| See claims and whose land it is | Land: search field | `/cc-claims`, `/cc-claim-here` | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
 | Ask whether a player may build or use blocks | - | - (mods do this) | `claims().mayBuild`, `claims().mayUse` |
-| Claim land, add or give up a chunk, delete a claim | Land | `/cc-claim`, `/cc-unclaim`, `/cc-claim-delete <claim>` | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
+| Claim land, add or give up a chunk, delete a claim | Land: claim name field and buttons | `/cc-claim`, `/cc-unclaim`, `/cc-claim-delete <claim>` | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
 | Rename a claim, trust players, open it to use | Land: a claim | `/cc-claim-name <claim> <name>`, `/cc-claim-trust <claim> <player> <level>`, `/cc-claim-untrust <claim> <player>`, `/cc-claim-open <claim> <open>` | `claims().rename`, `claims().trust`, `claims().untrust`, `claims().setOpenToUse` |
-| Move a claim to another owner, set a player's limit | Land: a claim (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
+| Move a claim to another owner, set a player's limit | Land: a claim, and the player and chunks fields (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
 | Work in others' claims as an admin | Land (admins) | `/cc-claim-admin <on>` | `claims().setAdminMode` |
 | See that the claims file could not be read, and accept what is left | Land | `/cc-claims`, `/cc-claims-accept` | `claims().problem`, `claims().acceptWhatIsLeft` |
-| See the frequencies a player may use | Land | `/cc-frequencies` | `frequencies().all`, `frequencies().visibleTo`, `frequencies().find` |
+| See the frequencies a player may use | Land: mine, public ones of others (read only), all for admins | `/cc-frequencies` | `frequencies().all`, `frequencies().visibleTo`, `frequencies().find` |
 | Ask whether a player may use a frequency | - | - (mods do this) | `frequencies().mayUse` |
 | Make, rename, publish or delete a frequency | Land | `/cc-frequency-add <name>`, `/cc-frequency-rename <frequency> <name>`, `/cc-frequency-public <frequency> <on>`, `/cc-frequency-delete <frequency>` | `frequencies().create`, `frequencies().rename`, `frequencies().setPublic`, `frequencies().delete` |
 | Break or place a block for a machine, a power or the weather | - | - (mods do this) | `blockChanges().prepareBreak`, `blockChanges().place`, `blockChanges().ask` |
@@ -158,8 +158,8 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| Send a message, answer the last one | People | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
-| Ignore a player, stop ignoring, see the list | People | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
+| Send a message, answer the last one | People: card Message, Reply to {player} | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
+| Ignore a player, stop ignoring, see the list | People: card Ignore, Ignore a player by name, You ignore | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
 
 ## Teleport requests
 
@@ -177,7 +177,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | See what is lowered | Health | `/cc-slowdown` | `slowdown().status` |
 | Put everything back now | Health | `/cc-slowdown-restore` | `slowdown().restoreNow` |
-| Pause the protection | Health (1 hour) | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
+| Pause the protection | Health: minutes field (1 to 1440, empty is 1 hour), Pause | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
 
 ## Automation
 
@@ -185,13 +185,13 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | List the rules | Automation tab | `/cc-rules` | `rules().list` |
 | Read one rule | Automation row: Edit (opens the form) | `/cc-rules` (summary) | `rules().get` |
-| Create a rule | Automation: + New rule, Save | `/cc-rule-add <fields>` | `rules().save` (no `editing`) |
+| Create a rule | Automation: + New rule, "Turn the rule on when saved", Save | `/cc-rule-add <fields>` | `rules().save` (no `editing`) |
 | Change a rule | Automation row: Edit, Save | `/cc-rule-edit <id> <fields>` | `rules().save` (with `editing`) |
 | Turn a rule on or off | Automation row: toggle | `/cc-rule-toggle <id>` | `rules().toggle` |
 | Run a rule once now | Automation row: Test | `/cc-rule-test <id>` | `rules().test` |
 | Delete a rule | Automation row: Remove | `/cc-rule-remove <id>` | `rules().remove` |
 | Built-in triggers, conditions and actions | Rule form dropdowns | `/cc-rule-add` lists them for an unknown id | `rules().triggers`, `rules().conditions`, `rules().actions` |
-| Triggers and actions mods offer | Rule form dropdowns | `/cc-rules` | `rules().modTriggers`, `rules().modActions` |
+| Triggers and actions mods offer | Rule form: list of the ids mods offer | `/cc-rules` | `rules().modTriggers`, `rules().modActions` |
 
 ## Announcements
 
@@ -227,7 +227,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Cancel the planned restore | Backups: Cancel restore | `/cc-backup-restore-cancel` | `backups().cancelRestore` |
 | Restart after a countdown | Restart banner, Health tab: countdown, Restart (press twice) | `/cc-restart [--in=] [--reason=]` | `server().restart` |
 | Cancel the restart | Restart banner or Health tab: Cancel restart | `/cc-restart-cancel` | `server().cancelRestart` |
-| Restart countdown and next scheduled restart | Restart banner, Health tab | `/cc-restart-status` | `server().restartStatus` |
+| Restart countdown and next scheduled restart | Restart banner, Health tab (also for who holds only the restart right) | `/cc-restart-status` | `server().restartStatus` |
 | Countdown length, backup first, scheduled restarts | Mod Settings: Restarts | `/cc-set controlcore:restart-countdown <seconds>` | `settings().write` |
 ## Players & moderation
 
@@ -238,13 +238,13 @@ the API acts with full rights or a player's through `actingFor`.
 | List players (filter, search) | Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
 | List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
-| Inventory as text | - | `/cc-inventory <player>` | `players().inventory` |
+| Inventory as text | Players row: Details, the Inventory part | `/cc-inventory <player>` | `players().inventory` |
 | Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
-| Ban | Players row: Ban; + Player action | `/cc-ban <player> <length> <reason>` | `players().ban` |
+| Ban | Players row: Ban; + Player action (length list or typed length) | `/cc-ban <player> <length> <reason>` | `players().ban` |
 | Unban | Players row: Unban; + Player action | `/cc-unban <player>` | `players().unban` |
-| Mute | + Player action: Mute | `/cc-mute <player> <length>` | `players().mute` |
+| Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |
 | Unfreeze | + Player action: Unfreeze | `/cc-unfreeze <player>` | `players().unfreeze` |
@@ -255,8 +255,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Add to or remove from the whitelist | + Player action | `/cc-whitelist-add <player>`, `/cc-whitelist-remove <player>` | `players().whitelist` |
 | List the whitelist | Players: Whitelisted filter | `/cc-whitelist` | `players().list` (`WHITELISTED`) |
 | Require the whitelist to join | Players, Whitelisted filter: Require whitelist / Stop requiring | `/cc-whitelist-require <on or off>` | `players().whitelistRequired`, `players().requireWhitelist` |
-| Maintenance mode status | Players, Whitelisted filter: maintenance bar | `/cc-maintenance status` | `server().maintenance` |
-| Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after, Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
+| Maintenance mode status | Players, Whitelisted filter: maintenance bar; Health tab for who holds only the maintenance right | `/cc-maintenance status` | `server().maintenance` |
+| Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after (any 30m, 2h, 1d, 1w), Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
 | Turn maintenance mode off | Players, Whitelisted filter: Maintenance off | `/cc-maintenance off` | `server().setMaintenance` (`false`) |
 | Make or remove an operator | + Player action: Make / Remove operator | `/cc-op <player>`, `/cc-deop <player>` | `players().operator` |
 | List groups and their permissions | + Player action: group dropdown | `/cc-groups` | `players().groups`, `players().groupPermissions` |

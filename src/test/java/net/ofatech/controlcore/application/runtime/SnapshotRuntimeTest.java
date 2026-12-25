@@ -121,6 +121,31 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theScreenCanSaveTheSettingsOfSeveralChosenMods() {
+        ControlCoreApi.get()
+                .settings()
+                .register(net.ofatech.controlcore.domain.model.settings.SettingDefinition.server(
+                        "homes", "max", net.ofatech.controlcore.domain.model.settings.SettingType.integer(1, 9), 3));
+        ControlCoreApi.get()
+                .settings()
+                .register(net.ofatech.controlcore.domain.model.settings.SettingDefinition.server(
+                        "chat",
+                        "mode",
+                        net.ofatech.controlcore.domain.model.settings.SettingType.choice("Local", "Global"),
+                        "Local"));
+        run("open-admin-config", Map.of());
+        var view = platform.controlPanel.lastContent.snapshots().orElseThrow();
+
+        var saved = view.save(
+                "two",
+                java.util.Set.of(net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part.SETTINGS),
+                java.util.Set.of("controlcore", "homes"));
+
+        assertThat(saved.isSuccess()).isTrue();
+        assertThat(platform.snapshots.snapshots.get("two").mods()).containsExactlyInAnyOrder("controlcore", "homes");
+    }
+
+    @Test
     void playersPreferencesAreRestoredWhenIncluded() {
         run("cc-snapshot-save", Map.of("name", "prefs", "parts", "players"));
         run("cc-pref", Map.of("id", "controlcore:show-welcome-message", "value", "false"));

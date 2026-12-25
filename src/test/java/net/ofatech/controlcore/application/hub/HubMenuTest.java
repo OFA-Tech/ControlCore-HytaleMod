@@ -55,10 +55,15 @@ class HubMenuTest {
                         ControlPanelTab.PERMISSIONS,
                         ControlPanelTab.HISTORY,
                         ControlPanelTab.HEALTH,
-                        ControlPanelTab.AUTOMATION,
-                        ControlPanelTab.MATERIALS))
+                        ControlPanelTab.AUTOMATION))
                 .allSatisfy(tab ->
                         assertThat(headings(List.of(HubMenu.entry(tab, 0)))).containsExactly("Server"));
+    }
+
+    @Test
+    void materialsIsInTheModsGroupBecauseEveryoneHasIt() {
+        assertThat(headings(List.of(HubMenu.entry(ControlPanelTab.MATERIALS, 0))))
+                .containsExactly("Mods");
     }
 
     private static List<String> headings(List<MenuEntry> menu) {

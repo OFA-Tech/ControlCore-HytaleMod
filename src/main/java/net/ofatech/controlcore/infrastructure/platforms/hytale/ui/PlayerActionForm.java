@@ -23,8 +23,9 @@ final class PlayerActionForm {
     private static final String TYPED = "PlayerActionTyped";
     private static final String APPLY = "PlayerActionApply";
     private static final String PERMANENT = "permanent";
-    private static final List<String> TEXT_FIELDS = List.of("Player", "Node", "Reason");
-    private static final List<String> ALL_FIELDS = List.of("Kind", "Group", "Player", "Node", "Length", "Reason");
+    private static final List<String> TEXT_FIELDS = List.of("Player", "Node", "LengthText", "Reason");
+    private static final List<String> ALL_FIELDS =
+            List.of("Kind", "Group", "Player", "Node", "Length", "LengthText", "Reason");
 
     private final PlayersView view;
     private final Translator tr;
@@ -35,6 +36,7 @@ final class PlayerActionForm {
     private String node = "";
     private String group = "";
     private String length = PERMANENT;
+    private String lengthText = "";
     private String reason = "";
 
     PlayerActionForm(PlayersView view, Translator tr) {
@@ -60,6 +62,7 @@ final class PlayerActionForm {
         player = name;
         reason = "";
         length = PERMANENT;
+        lengthText = "";
     }
 
     void build(UICommandBuilder commands, UIEventBuilder events) {
@@ -84,6 +87,8 @@ final class PlayerActionForm {
         }
         commands.set("#PlayerActionLength.Entries", PlayersTab.entries(view.lengths()));
         commands.set("#PlayerActionLength.Value", length);
+        commands.set("#PlayerActionLengthText.Value", lengthText);
+        commands.set("#PlayerActionLengthText.PlaceholderText", tr.t("controlcore.players.length_hint"));
         commands.set("#PlayerActionPlayer.Value", player);
         commands.set("#PlayerActionPlayer.PlaceholderText", tr.t("controlcore.panel.players.player_hint"));
         commands.set("#PlayerActionNode.Value", node);
@@ -133,6 +138,7 @@ final class PlayerActionForm {
         commands.set("#PlayerActionPlayer.Visible", action.needs(Field.PLAYER));
         commands.set("#PlayerActionNode.Visible", action.needs(Field.NODE));
         commands.set("#PlayerActionLength.Visible", action.needs(Field.LENGTH));
+        commands.set("#PlayerActionLengthText.Visible", action.needs(Field.LENGTH));
         commands.set("#PlayerActionReason.Visible", action.needs(Field.REASON));
         commands.set(
                 "#PlayerActionReason.PlaceholderText",
@@ -196,6 +202,7 @@ final class PlayerActionForm {
             case "Node" -> node = value;
             case "Reason" -> reason = value;
             case "Length" -> length = value.isBlank() ? PERMANENT : value;
+            case "LengthText" -> lengthText = value;
             case "Group" -> group = value.isBlank() ? group : value.strip();
             default -> {}
         }
@@ -224,7 +231,13 @@ final class PlayerActionForm {
         CompletableFuture<Result<String>> pending;
         try {
             pending = view.apply(
-                    action, new PlayerAction.Input(player.strip(), length, reason.strip(), group, node.strip()));
+                    action,
+                    new PlayerAction.Input(
+                            player.strip(),
+                            lengthText.isBlank() ? length : lengthText.strip(),
+                            reason.strip(),
+                            group,
+                            node.strip()));
         } catch (RuntimeException e) {
             busy = false;
             throw e;
@@ -239,6 +252,7 @@ final class PlayerActionForm {
             open = false;
             player = "";
             node = "";
+            lengthText = "";
             reason = "";
         }
     }
