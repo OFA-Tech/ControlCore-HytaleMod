@@ -9,6 +9,11 @@ public final class FakeSlowdownStore implements SlowdownStore {
     public boolean writable = true;
 
     @Override
+    public boolean usable() {
+        return true;
+    }
+
+    @Override
     public SlowdownState load() {
         return state;
     }

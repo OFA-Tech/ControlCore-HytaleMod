@@ -32,9 +32,16 @@ public final class FakeScheduler implements Scheduler {
         return add(new Entry(delay, null, work));
     }
 
+    public boolean holdApart;
+    public final List<Runnable> held = new CopyOnWriteArrayList<>();
+
     @Override
     public void runApart(Runnable work) {
-        work.run();
+        if (holdApart) {
+            held.add(work);
+        } else {
+            work.run();
+        }
     }
 
     public void runAll() {

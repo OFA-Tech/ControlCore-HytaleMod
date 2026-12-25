@@ -3,8 +3,11 @@ package net.ofatech.controlcore.application.slowdown;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 
 public final class SlowdownSettings {
 
@@ -61,6 +64,20 @@ public final class SlowdownSettings {
                                 "Also stops spawn markers: camps and bosses stop too while the server lags."))
                         .inCategory(CATEGORY))
                 .value();
+        settings.require(
+                SettingId.of("controlcore:slowdown-below"), value -> ordered(Integer.parseInt(value), above.get()));
+        settings.require(
+                SettingId.of("controlcore:slowdown-above"), value -> ordered(below.get(), Integer.parseInt(value)));
+    }
+
+    private static Result<Void> ordered(int below, int above) {
+        return below < above
+                ? Result.success()
+                : Result.failure(Error.validation(
+                        "Slowdown.Limits",
+                        Text.key(
+                                "controlcore.errors.slowdown.limits",
+                                "\"Act below\" must be lower than \"Restore above\".")));
     }
 
     boolean on() {

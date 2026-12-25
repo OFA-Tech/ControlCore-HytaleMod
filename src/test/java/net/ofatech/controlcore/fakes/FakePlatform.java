@@ -84,6 +84,9 @@ public final class FakePlatform implements Platform {
     public final FakeServerHealth health = new FakeServerHealth();
     public FakeLoadControl load = new FakeLoadControl();
     public FakeSlowdownStore slowdown = new FakeSlowdownStore();
+    /** Set it before setup to use a real file instead of {@link #slowdown}. */
+    public net.ofatech.controlcore.domain.ports.config.SlowdownStore slowdownFile;
+
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
@@ -160,7 +163,9 @@ public final class FakePlatform implements Platform {
         binder.bind(RecentProblems.class, () -> problems);
         binder.bind(ServerHealth.class, health);
         binder.bind(net.ofatech.controlcore.domain.ports.game.LoadControl.class, load);
-        binder.bind(net.ofatech.controlcore.domain.ports.config.SlowdownStore.class, slowdown);
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
+                slowdownFile != null ? slowdownFile : slowdown);
         binder.bind(ReportWriter.class, reports);
         binder.bind(Clock.class, clock);
         binder.bind(SettingsProvider.class, settings);

@@ -22,9 +22,14 @@ public final class JsonSlowdownStore implements SlowdownStore, OwnFile {
     }
 
     @Override
+    public boolean usable() {
+        return file.problem().isEmpty();
+    }
+
+    @Override
     public synchronized SlowdownState load() {
         return file.<FileForm>read(FileForm.class)
-                .map(form -> new SlowdownState(form.viewOld, form.viewSet, form.viewBefore, form.spawningOff))
+                .map(form -> new SlowdownState(form.viewOld, form.viewSet, form.viewLowest, form.spawningOff))
                 .orElse(SlowdownState.NONE);
     }
 
@@ -33,7 +38,7 @@ public final class JsonSlowdownStore implements SlowdownStore, OwnFile {
         FileForm form = new FileForm();
         form.viewOld = state.viewOld();
         form.viewSet = state.viewSet();
-        form.viewBefore = state.viewBefore();
+        form.viewLowest = state.viewLowest();
         form.spawningOff = state.spawningOff();
         return file.write(form, FileForm.class);
     }
@@ -41,7 +46,7 @@ public final class JsonSlowdownStore implements SlowdownStore, OwnFile {
     private static final class FileForm {
         private int viewOld;
         private int viewSet;
-        private int viewBefore;
+        private int viewLowest;
         private List<String> spawningOff;
     }
 }

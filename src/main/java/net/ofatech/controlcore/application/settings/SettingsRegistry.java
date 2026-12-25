@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.history.HeldChanges;
@@ -37,6 +38,7 @@ public final class SettingsRegistry implements SettingsEditor {
                     (SettingSnapshot snapshot) -> snapshot.definition().heading())
             .thenComparing(SettingSnapshot::id);
 
+    private final Map<SettingId, Function<String, Result<Void>>> rules = new ConcurrentHashMap<>();
     private final SettingStore store;
     private final PlayerData playerData;
     private final EventPublisher publisher;
@@ -149,18 +151,20 @@ public final class SettingsRegistry implements SettingsEditor {
 
     @Override
     public Result<SettingSnapshot> reset(SettingId id, Optional<PlayerId> player) {
-        return find(id).flatMap(definition -> checkScope(definition, player).map(ignored -> {
-            String before = effective(definition, player);
-            if (player.isPresent()) {
-                playerData.remove(player.get(), PLAYER_KEY_PREFIX + id);
-            } else {
-                store.remove(id);
-                store.flush();
-            }
-            reportedInvalid.remove(reportKey(id, player));
-            changed(definition, player, before);
-            return snapshotOf(definition, player);
-        }));
+        return find(id).flatMap(definition -> checkScope(definition, player)
+                .flatMap(ok -> allowedDefault(definition))
+                .map(ignored -> {
+                    String before = effective(definition, player);
+                    if (player.isPresent()) {
+                        playerData.remove(player.get(), PLAYER_KEY_PREFIX + id);
+                    } else {
+                        store.remove(id);
+                        store.flush();
+                    }
+                    reportedInvalid.remove(reportKey(id, player));
+                    changed(definition, player, before);
+                    return snapshotOf(definition, player);
+                }));
     }
 
     private Result<SettingDefinition<?>> find(SettingId id) {
@@ -173,16 +177,32 @@ public final class SettingsRegistry implements SettingsEditor {
                                 .with("id", id)));
     }
 
+    /** A rule between settings, asked before a value is kept. */
+    public void require(SettingId id, Function<String, Result<Void>> rule) {
+        rules.put(id, rule);
+    }
+
+    private <T> Result<Void> allowed(SettingDefinition<T> definition, T value) {
+        Function<String, Result<Void>> rule = rules.get(definition.id());
+        return rule == null ? Result.success() : rule.apply(definition.type().format(value));
+    }
+
+    private <T> Result<Void> allowedDefault(SettingDefinition<T> definition) {
+        return allowed(definition, definition.defaultValue());
+    }
+
     private <T> Result<SettingSnapshot> writeText(
             SettingDefinition<T> definition, Optional<PlayerId> player, String text) {
         return checkScope(definition, player)
                 .flatMap(ignored -> definition.type().parse(text))
+                .flatMap(value -> allowed(definition, value).map(ignored -> value))
                 .map(value -> store(definition, player, definition.type().format(value)));
     }
 
     private <T> Result<Void> writeValue(SettingDefinition<T> definition, Optional<PlayerId> player, T value) {
         return checkScope(definition, player)
                 .flatMap(ignored -> definition.type().validate(value))
+                .flatMap(valid -> allowed(definition, valid).map(ignored -> valid))
                 .map(valid -> {
                     store(definition, player, definition.type().format(valid));
                     return null;

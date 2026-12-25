@@ -46,6 +46,20 @@ public final class FakeWorlds implements Worlds {
             return List.of();
         }
         List<ConfigEntry> entries = new ArrayList<>();
+        if (config.containsKey("IsSpawningNPC")) {
+            entries.add(new ConfigEntry(
+                    "IsSpawningNPC",
+                    "Gameplay",
+                    "NPC spawning",
+                    "",
+                    ConfigValueKind.BOOLEAN,
+                    List.of(),
+                    0,
+                    0,
+                    config.get("IsSpawningNPC"),
+                    Optional.of("true"),
+                    SettingAccess.EDITABLE));
+        }
         entries.add(new ConfigEntry(
                 "Status",
                 "Performance",

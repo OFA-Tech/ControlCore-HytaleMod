@@ -29,6 +29,6 @@ public final class SlowdownModule implements FeatureModule {
 
     @Override
     public void shutdown() {
-        slowdown.restore();
+        slowdown.stop();
     }
 }

@@ -2,16 +2,24 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.server.SlowdownState;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth.WorldHealth;
 import net.ofatech.controlcore.fakes.FakePlatform;
+import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** A lagging server sends less and spawns less, and gets exactly its own values back. */
 class SlowdownRuntimeTest extends RuntimeTestBase {
@@ -127,11 +135,16 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
     /** The record says 10 was being lowered to 8, from 12. */
     private FakePlatform startAfterACrash(int view) {
+        return startAfterACrash(new SlowdownState(12, 8, 8, List.of("default")), view);
+    }
+
+    private FakePlatform startAfterACrash(SlowdownState left, int view) {
         runtime.shutdown();
         FakePlatform server = new FakePlatform();
         server.load.view = view;
         server.load.spawning.put("default", false);
-        server.slowdown.state = new SlowdownState(12, 8, 10, List.of("default"));
+        server.slowdown.state = left;
+        server.load.gone.addAll(platform.load.gone);
         next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
         next.setup();
         next.start();
@@ -221,6 +234,244 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         pass(Duration.ofSeconds(10));
 
         assertThat(platform.load.view).isEqualTo(12);
+    }
+
+    @Test
+    void theLoweredValueIsNotKeptInTheConfigButTheOldOneIs() {
+        lag();
+        assertThat(platform.load.saved).isEmpty();
+        tps(30, 30);
+        pass(Duration.ofSeconds(320));
+
+        assertThat(platform.load.saved).containsExactly(12);
+    }
+
+    @Test
+    void afterACrashAnyValueDownToTheLowestOneSetIsOurs() {
+        assertThat(startAfterACrash(new SlowdownState(12, 10, 6, List.of()), 7).load.view)
+                .isEqualTo(12);
+    }
+
+    @Test
+    void afterACrashAValueUnderTheLowestOneSetIsSomebodyElses() {
+        assertThat(startAfterACrash(new SlowdownState(12, 10, 6, List.of()), 5).load.view)
+                .isEqualTo(5);
+    }
+
+    @Test
+    void anAdminWhoGoesBackToTheValueBeforeTheLastStepWins() {
+        lag();
+        pass(Duration.ofSeconds(60));
+        assertThat(platform.load.view).isEqualTo(8);
+
+        platform.load.view = 10;
+        set("controlcore:slowdown-protection", "false");
+        pass(Duration.ofSeconds(10));
+
+        assertThat(platform.load.view).isEqualTo(10);
+    }
+
+    @Test
+    void aDamagedRecordFileMeansNothingIsChanged(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("slowdown.json");
+        Files.writeString(file, "not json");
+        runtime.shutdown();
+        FakePlatform server = new FakePlatform();
+        server.slowdownFile = new JsonSlowdownStore(file, server.log);
+        server.settingStore.values.putAll(platform.settingStore.values);
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        next.setup();
+        next.start();
+
+        server.health.worlds.add(new WorldHealth("default", 1, 10, 30, 100, true, false));
+        for (int i = 0; i < 30; i++) {
+            server.clock.now = server.clock.now.plusSeconds(10);
+            server.scheduler.runAll();
+        }
+
+        assertThat(server.load.view).isEqualTo(12);
+    }
+
+    @Test
+    void ourOwnStepsAreNotChangesFromOutside() {
+        platform.load.onView = chunks -> platform.serverConfig.write("MaxViewRadius", String.valueOf(chunks));
+        tps(30, 30);
+        pass(Duration.ofMinutes(2));
+
+        lag();
+        pass(Duration.ofSeconds(40));
+
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("max-view-radius changed outside ControlCore"));
+    }
+
+    @Test
+    void aTickThatWasAlreadyWaitingDoesNotLowerAfterTheStop() {
+        lag();
+        platform.clock.now = platform.clock.now.plusSeconds(70);
+
+        runtime.shutdown();
+        platform.scheduler.entries.forEach(entry -> entry.work.run());
+
+        assertThat(platform.load.view).isEqualTo(12);
+    }
+
+    @Test
+    void aViewDistanceThatCannotBeRestoredDoesNotStopSpawning() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+        platform.load.viewFails = true;
+
+        set("controlcore:slowdown-protection", "false");
+        pass(Duration.ofSeconds(10));
+
+        assertThat(platform.load.spawning).containsEntry("default", true);
+        assertThat(platform.slowdown.state.viewOld()).isEqualTo(12);
+    }
+
+    @Test
+    void turningOffOnlySpawningBringsItBackAtTheNextCheck() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+
+        set("controlcore:slowdown-spawning", "false");
+        pass(Duration.ofSeconds(10));
+
+        assertThat(platform.load.spawning).containsEntry("default", true);
+        assertThat(platform.load.view).isEqualTo(10);
+    }
+
+    @Test
+    void anAdminsChoiceForAWorldWinsOverTheCrashRecovery() {
+        runtime.shutdown();
+        FakePlatform server = new FakePlatform();
+        server.worlds.add("far").values.get("far").put("IsSpawningNPC", "true");
+        server.slowdown.state = new SlowdownState(0, 0, 0, List.of("far"));
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        next.setup();
+        next.start();
+        PlayerInfo boss = server.players.join("Admin");
+        assertThat(server.commands
+                        .run("cc-set", boss, Map.of("id", "world:far.is-spawning-npc", "value", "false"))
+                        .isSuccess())
+                .isTrue();
+
+        server.load.spawning.put("far", false);
+        server.scheduler.runAll();
+
+        assertThat(server.load.spawning).containsEntry("far", false);
+    }
+
+    @Test
+    void aWorldThatNoLongerExistsLeavesTheRecord() {
+        platform.load.gone.add("dungeon-1");
+        SlowdownState left = new SlowdownState(0, 0, 0, List.of("dungeon-1"));
+
+        FakePlatform server = startAfterACrash(left, 12);
+        server.scheduler.runAll();
+
+        assertThat(server.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void theLowerLimitMustStayUnderTheUpperOne() {
+        assertThat(platform.commands
+                        .run("cc-set", admin, Map.of("id", "controlcore:slowdown-below", "value", "75"))
+                        .isSuccess())
+                .isFalse();
+        assertThat(platform.commands
+                        .run("cc-set", admin, Map.of("id", "controlcore:slowdown-above", "value", "65"))
+                        .isSuccess())
+                .isFalse();
+        set("controlcore:slowdown-above", "90");
+        set("controlcore:slowdown-below", "80");
+    }
+
+    @Test
+    void anAdminsWriteDoesNotSaveTheRecordOnTheCallingThread() {
+        lag();
+        platform.scheduler.holdApart = true;
+
+        set("server:max-view-radius", "9");
+        assertThat(platform.slowdown.state.viewOld()).isEqualTo(12);
+        platform.scheduler.held.forEach(Runnable::run);
+
+        assertThat(platform.slowdown.state).isEqualTo(SlowdownState.NONE);
+    }
+
+    @Test
+    void aWorldWhoseSpawningWasAlreadyOffStaysOff() {
+        set("controlcore:slowdown-spawning", "true");
+        platform.load.spawning.put("quiet", false);
+        lagIn("default", "quiet");
+        assertThat(platform.load.spawning).containsEntry("default", false);
+
+        set("controlcore:slowdown-protection", "false");
+        pass(Duration.ofSeconds(10));
+
+        assertThat(platform.load.spawning).containsEntry("default", true).containsEntry("quiet", false);
+    }
+
+    @Test
+    void spawningIsNotTouchedWhileItsSwitchIsOff() {
+        lag();
+
+        assertThat(platform.load.view).isEqualTo(10);
+        assertThat(platform.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void bothSwitchesAreOffToStartWith() {
+        runtime.shutdown();
+        FakePlatform server = new FakePlatform();
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        next.setup();
+        next.start();
+
+        for (String id : List.of("controlcore:slowdown-protection", "controlcore:slowdown-spawning")) {
+            assertThat(ControlCoreApi.get()
+                            .settings()
+                            .read(SettingId.of(id), Optional.empty())
+                            .value()
+                            .value())
+                    .isEqualTo("false");
+        }
+    }
+
+    @Test
+    void worldsThatLoadAndUnloadWhileLoweredGetTheirSpawningBack() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+        platform.load.spawning.put("new", true);
+        lagIn("default", "new");
+        pass(Duration.ofSeconds(60));
+        assertThat(platform.load.spawning).containsEntry("new", false);
+        platform.load.spawning.remove("default");
+
+        set("controlcore:slowdown-protection", "false");
+        pass(Duration.ofSeconds(10));
+        assertThat(platform.load.spawning).containsEntry("new", true);
+        assertThat(platform.slowdown.state.spawningOff()).containsExactly("default");
+
+        platform.load.spawning.put("default", false);
+        pass(Duration.ofSeconds(10));
+        assertThat(platform.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void betweenTheTwoLimitsNothingChanges() {
+        lag();
+        tps(21, 30);
+        pass(Duration.ofMinutes(20));
+
+        assertThat(platform.load.view).isEqualTo(10);
+    }
+
+    private void lagIn(String... worlds) {
+        platform.health.worlds.clear();
+        for (String world : worlds) {
+            platform.health.worlds.add(new WorldHealth(world, 1, 10, 30, 100, true, false));
+        }
+        pass(Duration.ofSeconds(70));
     }
 
     private void lag() {

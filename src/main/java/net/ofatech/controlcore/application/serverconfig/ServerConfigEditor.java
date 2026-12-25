@@ -170,6 +170,16 @@ public final class ServerConfigEditor implements SettingsEditor {
         writes.add(listener);
     }
 
+    /** A change ControlCore makes by itself, so the outside check does not take it for somebody else's. */
+    public synchronized void quietly(Optional<String> world, String path, Runnable change) {
+        change.run();
+        SettingId id = world.map(name -> worldIdOf(name, path)).orElseGet(() -> idOf(path));
+        sources().stream()
+                .filter(source -> source.id().equals(id))
+                .findFirst()
+                .ifPresent(source -> lastSeen.put(id.toString(), source.entry().value()));
+    }
+
     public static SettingId idOf(String path) {
         String key = path.replaceAll("([a-z0-9])([A-Z])", "$1-$2")
                 .replaceAll("([A-Z]+)([A-Z][a-z])", "$1-$2")

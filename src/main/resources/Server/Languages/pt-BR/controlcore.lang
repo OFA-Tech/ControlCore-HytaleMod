@@ -1735,6 +1735,7 @@ errors.claims.bad_name = O nome de um terreno precisa de 1 a {max} letras, sem q
 errors.claims.bad_limit = Escreva 0 ou mais.
 errors.claims.off = Os terrenos de jogadores estão desligados neste servidor.
 errors.claims.unreadable = Não foi possível ler {file}, então os terrenos não podem ser mudados até um administrador decidir o que fazer.
+errors.slowdown.limits = "Agir abaixo" precisa ser menor que "Restaurar acima".
 errors.claims.no_rollback = Isto não pode ser desfeito.
 errors.materials.unknown = Não existe o material {id}.
 errors.materials.unknown_kind = Não existe o tipo de valor {id}.

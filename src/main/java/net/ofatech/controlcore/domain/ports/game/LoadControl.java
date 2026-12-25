@@ -8,7 +8,10 @@ public interface LoadControl {
     int viewDistance();
 
     /** Applies it to the players online without saving it to the server config. */
-    void setViewDistance(int chunks);
+    void setViewDistance(int chunks, boolean save);
+
+    /** False once the world is neither loaded nor on disk. */
+    boolean exists(String world);
 
     /** Empty while the world is not loaded. */
     Optional<Boolean> spawning(String world);

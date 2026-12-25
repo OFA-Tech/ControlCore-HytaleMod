@@ -1735,6 +1735,7 @@ errors.claims.bad_name = A claim's name needs 1 to {max} letters, with no line b
 errors.claims.bad_limit = Write 0 or more.
 errors.claims.off = Player claims are turned off on this server.
 errors.claims.unreadable = {file} could not be read, so claims can't be changed until an admin decides what to do.
+errors.slowdown.limits = "Act below" must be lower than "Restore above".
 errors.claims.no_rollback = This can't be rolled back.
 errors.materials.unknown = There is no material {id}.
 errors.materials.unknown_kind = There is no kind of value {id}.

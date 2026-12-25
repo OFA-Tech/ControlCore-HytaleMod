@@ -1,13 +1,24 @@
 package net.ofatech.controlcore.fakes;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.IntConsumer;
 import net.ofatech.controlcore.domain.ports.game.LoadControl;
 
 public final class FakeLoadControl implements LoadControl {
 
     public int view = 12;
+    /** Every view distance that was to be kept in config.json. */
+    public final List<Integer> saved = new ArrayList<>();
+
+    public final Set<String> gone = new HashSet<>();
+    public boolean viewFails;
+    public IntConsumer onView = chunks -> {};
     public final Map<String, Boolean> spawning = new LinkedHashMap<>();
 
     @Override
@@ -16,8 +27,20 @@ public final class FakeLoadControl implements LoadControl {
     }
 
     @Override
-    public void setViewDistance(int chunks) {
+    public void setViewDistance(int chunks, boolean save) {
+        if (viewFails) {
+            throw new IllegalStateException("no view distance");
+        }
         view = chunks;
+        if (save) {
+            saved.add(chunks);
+        }
+        onView.accept(chunks);
+    }
+
+    @Override
+    public boolean exists(String world) {
+        return !gone.contains(world);
     }
 
     @Override
