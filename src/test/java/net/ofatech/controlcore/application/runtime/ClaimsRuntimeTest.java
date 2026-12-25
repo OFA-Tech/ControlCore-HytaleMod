@@ -601,6 +601,16 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         assertThat(copiesBeforeAdmin()).isEmpty();
     }
 
+    @Test
+    void aNewCopyIsTheNewestEvenWhenTheClockWentBack() throws IOException {
+        String id = home().id();
+        Files.writeString(
+                platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".before-admin-9000000000000"),
+                "from a clock ahead");
+
+        kept("rename", () -> ok(claims.actingFor(admin.id()).rename(id, "Theirs")));
+    }
+
     private void kept(String change, Runnable act) {
         String before = text(platform.claimFile);
         int had = copiesBeforeAdmin().size();
