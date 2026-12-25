@@ -26,6 +26,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.persistence.DeathRuleRows;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 public final class HytaleWorlds implements Worlds {
 
@@ -342,8 +343,11 @@ public final class HytaleWorlds implements Worlds {
             extras.get(extraId(world.getName(), TPS)).ifPresent(text -> {
                 try {
                     int tps = Integer.parseInt(text);
-                    if (tps >= 1 && tps <= MAX_TPS && world.getTps() != tps) {
-                        world.execute(() -> world.setTps(tps));
+                    if (tps >= 1
+                            && tps <= MAX_TPS
+                            && world.getTps() != tps
+                            && !WorldTasks.run(world, () -> world.setTps(tps))) {
+                        tpsApplied.remove(world.getName());
                     }
                 } catch (NumberFormatException e) {
                     log.warn("Ignored the saved TPS \"" + text + "\" of world " + world.getName());

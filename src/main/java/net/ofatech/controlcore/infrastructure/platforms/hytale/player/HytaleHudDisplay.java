@@ -15,6 +15,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 public final class HytaleHudDisplay implements HudDisplay {
 
@@ -40,7 +41,7 @@ public final class HytaleHudDisplay implements HudDisplay {
             return;
         }
         Store<EntityStore> store = entity.getStore();
-        store.getExternalData().getWorld().execute(() -> {
+        WorldTasks.run(store.getExternalData().getWorld(), () -> {
             try {
                 if (!entity.isValid()) {
                     return;

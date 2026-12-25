@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.Footing;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
@@ -224,7 +225,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
-    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot) {
+    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot, BooleanSupplier claim) {
         CompletableFuture<Boolean> done = new CompletableFuture<>();
         onWorldThread(player, "teleport", done, false, (ref, store) -> {
             TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
@@ -233,7 +234,9 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             if (transform == null
                     || !here.getName().equals(spot.world())
                     || store.getComponent(ref, DeathComponent.getComponentType()) != null
-                    || mounted(ref, store)) {
+                    || mounted(ref, store)
+                    // Asked last: once claimed, the service no longer gives up on this move.
+                    || !claim.getAsBoolean()) {
                 done.complete(false);
                 return;
             }

@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.model.hud.Overlay;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.HytaleLooks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
@@ -95,7 +96,7 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
             return;
         }
         Store<EntityStore> store = entity.getStore();
-        store.getExternalData().getWorld().execute(() -> {
+        WorldTasks.run(store.getExternalData().getWorld(), () -> {
             try {
                 if (!entity.isValid()) {
                     return;

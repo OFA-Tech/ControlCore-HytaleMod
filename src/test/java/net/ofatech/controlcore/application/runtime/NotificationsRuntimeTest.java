@@ -99,6 +99,31 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void oneClosingWorldDoesNotKeepTheOthersHudBehind() {
+        PlayerInfo bob = platform.players.join("Bob");
+        for (PlayerInfo closing : List.of(admin, bob)) {
+            PlayerInfo fine = closing == admin ? bob : admin;
+            platform.contextClosing.clear();
+            platform.hiddenHud.clear();
+            platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", true));
+            platform.contextClosing.add(closing.id());
+
+            run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+
+            assertThat(platform.hiddenHud.get(fine.id())).contains(HudPart.COMPASS);
+            platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", false));
+            platform.scheduler.runAll();
+            platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", true));
+            platform.scheduler.runAll();
+            assertThat(platform.hiddenHud.get(fine.id())).contains(HudPart.COMPASS);
+            platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", false));
+            platform.scheduler.runAll();
+            assertThat(platform.hiddenHud.get(fine.id())).doesNotContain(HudPart.COMPASS);
+            run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", ""));
+        }
+    }
+
+    @Test
     void modsCanAskWhetherAPlayerIsInCombat() {
         var sessions = ControlCoreApi.get().sessions();
         assertThat(sessions.inCombat(admin.id())).isFalse();

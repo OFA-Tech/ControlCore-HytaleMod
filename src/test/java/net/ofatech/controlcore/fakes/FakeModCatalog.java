@@ -73,6 +73,14 @@ public final class FakeModCatalog implements ModCatalog {
     }
 
     @Override
+    public Optional<String> runningId(String modId) {
+        return mods.stream()
+                .filter(mod -> mod.id().equalsIgnoreCase(modId) && mod.running())
+                .map(ModInfo::id)
+                .findFirst();
+    }
+
+    @Override
     public List<ConfigFile> configFiles(String modId) {
         return files.getOrDefault(modId, List.of());
     }

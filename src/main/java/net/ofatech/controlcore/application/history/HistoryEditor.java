@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -418,23 +417,14 @@ public final class HistoryEditor {
     /** Always the mod first, so its entry never reads as a player's own change or one of ours. */
     private static String recorder(ModEntry entry, Actor actor, Map<String, String> names, Translator tr) {
         String id = entry.modId();
-        String mod = shownName(id, names.getOrDefault(id.toLowerCase(Locale.ROOT), id), names.values());
+        String mod = shownName(id, names.getOrDefault(id.toLowerCase(Locale.ROOT), id));
         return actor.player().isEmpty() ? mod : tr.t("controlcore.history.mod_for", "mod", mod, "player", actor.name());
     }
 
-    /** A name that could be read as ours or another mod's gets the id beside it. */
-    private static String shownName(String id, String name, Collection<String> all) {
+    /** The id always beside the name, since a name can be made to look like anybody's. */
+    private static String shownName(String id, String name) {
         String shown = name.strip();
-        if (name.equals(id) || shown.isEmpty() || !Names.plain(shown)) {
-            return id;
-        }
-        boolean mistakable = shown.equalsIgnoreCase("ControlCore")
-                || shown.contains(":")
-                || all.stream()
-                                .filter(other -> other.strip().equalsIgnoreCase(shown))
-                                .count()
-                        > 1;
-        return mistakable ? shown + " (" + id + ")" : shown;
+        return name.equals(id) || shown.isEmpty() || !Names.plain(shown) ? id : shown + " (" + id + ")";
     }
 
     public String who(Actor actor, Translator tr) {

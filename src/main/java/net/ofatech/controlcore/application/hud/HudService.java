@@ -184,7 +184,13 @@ public final class HudService implements HudApi {
         SettingId id = change.id();
         if (NAMESPACE.equals(id.namespace())
                 && (id.key().startsWith(RULE_PREFIX) || id.key().equals(CONTEXT_RULES))) {
-            players.online().forEach(player -> applyParts(player.id()));
+            players.online().forEach(player -> {
+                try {
+                    applyParts(player.id());
+                } catch (RuntimeException e) {
+                    log.error("Could not update the HUD of " + player.name(), e);
+                }
+            });
         } else if (NAMESPACE.equals(id.namespace()) && id.key().startsWith(PART_PREFIX)) {
             change.player().ifPresent(this::applyParts);
         } else if (elements.values().stream()

@@ -12,6 +12,7 @@ import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
+import net.ofatech.controlcore.domain.ports.system.Log;
 
 @AutoService(FeatureModule.class)
 public final class SituationWatch implements FeatureModule {
@@ -23,11 +24,18 @@ public final class SituationWatch implements FeatureModule {
     private final AutomationService automation;
     private final Players players;
     private final Scheduler scheduler;
+    private final Log log;
     private final Map<PlayerId, PlayerContext.Context> last = new ConcurrentHashMap<>();
     private Scheduler.ScheduledTask task;
 
     public SituationWatch(
-            PlayerContext context, HudService hud, AutomationService automation, Players players, Scheduler scheduler) {
+            PlayerContext context,
+            HudService hud,
+            AutomationService automation,
+            Players players,
+            Scheduler scheduler,
+            Log log) {
+        this.log = log;
         this.context = context;
         this.hud = hud;
         this.automation = automation;
@@ -46,17 +54,25 @@ public final class SituationWatch implements FeatureModule {
     void check() {
         Map<PlayerId, PlayerContext.Context> seen = new ConcurrentHashMap<>();
         for (PlayerInfo player : players.online()) {
-            PlayerContext.Context now = context.current(player.id());
-            seen.put(player.id(), now);
             PlayerContext.Context before = last.get(player.id());
-            if (before == null || before.equals(now)) {
-                continue;
-            }
-            if (before.inCombat() != now.inCombat()) {
-                automation.onCombat(player, now.inCombat());
-            }
-            if (hud.hasSituationRules()) {
-                hud.contextChanged(player.id());
+            try {
+                PlayerContext.Context now = context.current(player.id());
+                seen.put(player.id(), now);
+                if (before == null || before.equals(now)) {
+                    continue;
+                }
+                if (before.inCombat() != now.inCombat()) {
+                    automation.onCombat(player, now.inCombat());
+                }
+                if (hud.hasSituationRules()) {
+                    hud.contextChanged(player.id());
+                }
+            } catch (RuntimeException e) {
+                // One player's world must not keep the others from being looked at.
+                if (before != null) {
+                    seen.putIfAbsent(player.id(), before);
+                }
+                log.error("Could not look at the situation of " + player.name(), e);
             }
         }
         last.clear();

@@ -10,6 +10,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
@@ -138,13 +139,28 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     }
 
     @Override
-    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot) {
+    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot, BooleanSupplier claim) {
         if (refusesMoves.contains(player)) {
             throw new IllegalStateException("World thread is not accepting tasks");
         }
-        moved.add(Map.entry(player, spot));
-        return CompletableFuture.completedFuture(true);
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        Runnable move = () -> {
+            boolean wanted = claim.getAsBoolean();
+            if (wanted) {
+                moved.add(Map.entry(player, spot));
+            }
+            done.complete(wanted);
+        };
+        if (holdMoves) {
+            late.add(move);
+        } else {
+            move.run();
+        }
+        return done;
     }
+
+    /** The world takes the move and runs it only when the test says so. */
+    public boolean holdMoves;
 
     public final List<String> heldBack = new ArrayList<>();
     public volatile boolean failGameMode;

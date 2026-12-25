@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 public final class HytalePlayerContext implements PlayerContext {
 
@@ -36,7 +37,8 @@ public final class HytalePlayerContext implements PlayerContext {
         }
         Store<EntityStore> store = entity.getStore();
         World world = store.getExternalData().getWorld();
-        world.execute(() -> {
+        // A refused task leaves the last known mode.
+        WorldTasks.run(world, () -> {
             try {
                 if (entity.isValid()) {
                     modes.put(player, mode(store, entity));

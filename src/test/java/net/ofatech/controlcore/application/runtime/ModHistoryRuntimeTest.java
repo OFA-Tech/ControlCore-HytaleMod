@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 class ModHistoryRuntimeTest extends RuntimeTestBase {
 
     private static final String ECLIPSE = "OFATech:Eclipse";
+    private static final String ECLIPSE_SHOWN = "Eclipse (OFATech:Eclipse)";
     private static final Text STARTED = Text.key("eclipse.history.started", "Started an eclipse");
 
     private PlayerInfo admin;
@@ -51,7 +52,9 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
         ok(record(ECLIPSE, Optional.empty(), "world:default", false));
 
         List<HistoryApi.Change> shown = modEntries(history());
-        assertThat(shown).extracting(HistoryApi.Change::who).containsExactly("Eclipse", "Eclipse, for Bob");
+        assertThat(shown)
+                .extracting(HistoryApi.Change::who)
+                .containsExactly("Eclipse (OFATech:Eclipse)", "Eclipse (OFATech:Eclipse), for Bob");
         assertThat(shown.get(1).actor()).contains(bob.id());
         assertThat(shown.get(1).what()).isEqualTo("Started an eclipse");
         assertThat(shown.get(1).source()).isEqualTo(HistoryApi.Source.API);
@@ -200,7 +203,7 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
                 .extracting(HistoryApi.Change::who)
                 .containsExactly(
                         "Eclipse (OFATech:Eclipse)",
-                        "Fine",
+                        "Fine (Evil:Fine)",
                         "Evil:Blank",
                         "eclipse (Evil:Copy)",
                         "controlCORE (Evil:Us)");
@@ -249,9 +252,54 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
             who.add(modEntries(history().actingFor(bob.id())).get(0).who());
         }
 
-        assertThat(who).containsExactly("Eclipse, for Bob", "Eclipse, para Bob", "Eclipse, para Bob");
+        assertThat(who)
+                .containsExactly(
+                        ECLIPSE_SHOWN + ", for Bob", ECLIPSE_SHOWN + ", para Bob", ECLIPSE_SHOWN + ", para Bob");
         platform.players.languages.put(admin.id(), "es-ES");
         assertThat(history().actingFor(admin.id()).clearAll().value()).endsWith("1 de ellos los anotaron mods.");
+    }
+
+    @Test
+    void anotherSpellingOfTheIdSharesTheModsLimits() {
+        // The dotless i is equal to "i" when case is ignored, and lower case keeps it apart.
+        for (int i = 0; i < 30; i++) {
+            ok(record("OFATech:Ecl\u0131pse", Optional.empty(), "a", false));
+        }
+
+        assertThat(code(record(ECLIPSE, Optional.empty(), "a", false))).isEqualTo("History.TooMany");
+        assertThat(modEntries(history())).extracting(HistoryApi.Change::who).containsOnly(ECLIPSE_SHOWN);
+    }
+
+    @Test
+    void aClockSetBackNeitherBlocksTheMinuteNorResetsTheDay() {
+        for (int i = 0; i < 30; i++) {
+            ok(record(ECLIPSE, Optional.empty(), "a", false));
+        }
+        platform.clock.now = platform.clock.now.minus(Duration.ofHours(1));
+        ok(record(ECLIPSE, Optional.empty(), "a", false));
+        for (int i = 31; i < 2000; i++) {
+            record(i);
+        }
+
+        platform.clock.now = platform.clock.now.minus(Duration.ofDays(1));
+
+        assertThat(code(record(ECLIPSE, Optional.empty(), "over", false))).isEqualTo("History.TooMany");
+    }
+
+    @Test
+    void theDaysCountSurvivesARestart() {
+        var store = new FakeChangeLogStore();
+        var changes = history(store);
+        for (int i = 0; i < 2000; i++) {
+            changes.recordFromMod(ChangeRecord.Actor.MOD, "a", "", "", new ModEntry(ECLIPSE, STARTED, false));
+        }
+
+        var loaded = history(store);
+        loaded.load(90);
+
+        assertThat(loaded.admit(ECLIPSE)).isPresent();
+        platform.clock.now = platform.clock.now.plus(Duration.ofDays(1));
+        assertThat(loaded.admit(ECLIPSE)).isEmpty();
     }
 
     private void named(String id, String name) {

@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.ofatech.controlcore.api.TeleportGuard;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.application.claims.ClaimService;
@@ -108,6 +109,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     private final TeleportSettings settings;
     private final Map<PlayerId, Pending> pending = new ConcurrentHashMap<>();
     private final Map<Pair, Instant> askAgain = new ConcurrentHashMap<>();
+    private final Map<Runnable, Instant> unmoved = new ConcurrentHashMap<>();
     private final List<Asked> guards = new CopyOnWriteArrayList<>();
     private Scheduler.ScheduledTask task;
 
@@ -389,6 +391,11 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     private void tick() {
         Instant now = clock.now();
         askAgain.values().removeIf(until -> !now.isBefore(until));
+        unmoved.forEach((giveUp, until) -> {
+            if (!now.isBefore(until)) {
+                giveUp.run();
+            }
+        });
         for (Pending request : List.copyOf(pending.values())) {
             try {
                 look(request, now);
@@ -400,11 +407,14 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     }
 
     private void look(Pending request, Instant now) {
+        // First, so a request runs out whatever the checks below throw.
+        if (!now.isBefore(request.ends())) {
+            stop(request, "controlcore.teleport.ended.ran_out");
+            return;
+        }
         Optional<String> no = settings.on() ? blocked(request) : Optional.of("Off");
         if (no.isPresent()) {
             stop(request, "controlcore.teleport.ended." + reason(no.get()));
-        } else if (!now.isBefore(request.ends())) {
-            stop(request, "controlcore.teleport.ended.ran_out");
         } else if (request.stage() != Stage.MOVING) {
             watch(request, now);
         }
@@ -475,7 +485,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
 
     private void finish(Pending request, Optional<PlayerAdmin.Spot> there) {
         CompletableFuture.completedFuture(there)
-                .thenCompose(to -> to.map(spot -> admin.teleportTo(request.traveller(), spot))
+                .thenCompose(to -> to.map(spot -> moveTo(request.traveller(), spot))
                         .orElseGet(() -> CompletableFuture.completedFuture(false)))
                 .whenComplete((done, failed) -> {
                     if (failed != null) {
@@ -488,6 +498,28 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                         publisher.publish(new TeleportRequestEnded(request.from(), request.to()));
                     }
                 });
+    }
+
+    /** Gives up on a world that takes the move and never runs it; a move that runs after that moves nobody. */
+    private CompletableFuture<Boolean> moveTo(PlayerId traveller, PlayerAdmin.Spot spot) {
+        AtomicBoolean claimed = new AtomicBoolean();
+        CompletableFuture<Boolean> outcome = new CompletableFuture<>();
+        Runnable giveUp = () -> {
+            if (claimed.compareAndSet(false, true)) {
+                outcome.complete(false);
+            }
+        };
+        CompletableFuture<Boolean> moving = admin.teleportTo(traveller, spot, () -> claimed.compareAndSet(false, true));
+        unmoved.put(giveUp, clock.now().plus(ANSWER));
+        outcome.whenComplete((done, failed) -> unmoved.remove(giveUp));
+        moving.whenComplete((done, failed) -> {
+            if (failed != null) {
+                outcome.completeExceptionally(failed);
+            } else {
+                outcome.complete(done);
+            }
+        });
+        return outcome;
     }
 
     private boolean end(Pending request) {

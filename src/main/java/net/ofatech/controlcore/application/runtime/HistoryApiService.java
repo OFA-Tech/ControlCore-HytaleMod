@@ -16,7 +16,6 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
 import net.ofatech.controlcore.domain.model.history.ModEntry;
-import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.model.text.Names;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -99,11 +98,12 @@ public final class HistoryApiService implements HistoryApi {
             String after,
             boolean adminOnly) {
         Objects.requireNonNull(player, "player");
-        // Cheap checks and the limits first; the list of all mods is only built for an entry that will be kept.
-        if (!installed(modId)) {
+        // The mod's own spelling from here on, so another spelling gets no limits of its own.
+        Optional<String> mod = recordingMod(modId);
+        if (mod.isEmpty()) {
             return unknownMod();
         }
-        Optional<Error> refused = history.admit(modId);
+        Optional<Error> refused = history.admit(mod.get());
         if (refused.isPresent()) {
             return Result.failure(refused.get());
         }
@@ -123,13 +123,6 @@ public final class HistoryApiService implements HistoryApi {
                             "controlcore.errors.history.bad_entry",
                             "That entry is too long or holds characters that can't be shown.")));
         }
-        Optional<String> mod = mods.mods().stream()
-                .map(ModInfo::id)
-                .filter(id -> id.equalsIgnoreCase(modId))
-                .findFirst();
-        if (mod.isEmpty()) {
-            return unknownMod();
-        }
         ChangeRecord.Actor by = actor.who()
                 .or(() -> player)
                 .map(id -> ChangeRecord.Actor.player(id, directory.nameOf(id)))
@@ -138,11 +131,12 @@ public final class HistoryApiService implements HistoryApi {
     }
 
     /** No mod may record under our name. */
-    private boolean installed(String modId) {
-        return modId != null
-                && modId.length() <= 64
-                && !modId.substring(modId.indexOf(':') + 1).equalsIgnoreCase("controlcore")
-                && mods.running(modId).isPresent();
+    private Optional<String> recordingMod(String modId) {
+        if (modId == null || modId.length() > 64) {
+            return Optional.empty();
+        }
+        return mods.runningId(modId)
+                .filter(id -> !id.substring(id.indexOf(':') + 1).equalsIgnoreCase("controlcore"));
     }
 
     private static Result<Long> unknownMod() {

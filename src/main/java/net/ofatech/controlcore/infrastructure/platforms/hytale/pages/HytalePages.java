@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
 
 public final class HytalePages {
@@ -37,7 +38,7 @@ public final class HytalePages {
     public static void onWorldThread(PlayerRef playerRef, Runnable work) {
         Ref<EntityStore> ref = playerRef.getReference();
         if (ref != null && ref.isValid()) {
-            ref.getStore().getExternalData().getWorld().execute(work);
+            WorldTasks.run(ref.getStore().getExternalData().getWorld(), work);
         }
     }
 

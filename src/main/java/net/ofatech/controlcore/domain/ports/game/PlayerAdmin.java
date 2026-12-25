@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
 
 public interface PlayerAdmin {
@@ -71,7 +72,7 @@ public interface PlayerAdmin {
     CompletableFuture<Optional<Stance>> stance(PlayerId player);
 
     /** False when the player is not in the spot's world: this never moves anybody between worlds. */
-    CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot);
+    CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot, BooleanSupplier claim);
 
     CompletableFuture<Boolean> keepAt(PlayerId player, Spot spot);
 }

@@ -48,6 +48,7 @@ import net.ofatech.controlcore.domain.ports.game.ServerConfiguration;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
@@ -504,7 +505,7 @@ public final class HytaleServerConfiguration implements ServerConfiguration {
 
     static void applyViewRadius(int radius) {
         for (World world : Universe.get().getWorlds().values()) {
-            world.execute(() -> {
+            WorldTasks.run(world, () -> {
                 Store<EntityStore> store = world.getEntityStore().getStore();
                 for (PlayerRef playerRef : world.getPlayerRefs()) {
                     Ref<EntityStore> ref = playerRef.getReference();

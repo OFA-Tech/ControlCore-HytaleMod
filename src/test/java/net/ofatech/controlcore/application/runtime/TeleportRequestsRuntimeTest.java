@@ -386,24 +386,48 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aClosingWorldHoldsNobodyElseUp() {
-        List<PlayerInfo> askers = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            PlayerInfo asker = normal("Asker" + i);
-            PlayerInfo other = normal("Other" + i);
-            ask(asker, "Other" + i);
-            accept(other);
-            askers.add(asker);
+        PlayerInfo carol = normal("Carol");
+        PlayerInfo dave = normal("Dave");
+        // Each side closes once, so whichever the service looks at first is the closing one in one round.
+        for (PlayerInfo closing : List.of(alice, carol)) {
+            PlayerInfo fine = closing == alice ? carol : alice;
+            ask(alice, "Bob");
+            accept(bob);
+            ask(carol, "Dave");
+            accept(dave);
+            platform.contextClosing.add(closing.id());
+            platform.admin.moved.clear();
+
+            tick(3);
+
+            assertThat(platform.admin.moved).extracting(Map.Entry::getKey).containsExactly(fine.id());
+
+            tick(61);
+
+            assertThat(platform.contextClosing).contains(closing.id());
+            platform.contextClosing.clear();
+            assertThat(api().open(closing.id())).isEmpty();
+            tick(31);
         }
+        assertThat(ask(alice, "Bob")).doesNotStartWith("refused");
+    }
+
+    @Test
+    void aMoveTheWorldNeverRunsEndsAndMovesNobodyLater() {
+        set("controlcore:teleport-wait", "0");
         ask(alice, "Bob");
+        platform.admin.holdMoves = true;
         accept(bob);
-        platform.admin.closing.add(bob.id());
+        platform.messenger.sent.clear();
+        events.clear();
 
-        tick(3);
+        tick(11);
 
-        assertThat(platform.admin.moved)
-                .extracting(Map.Entry::getKey)
-                .containsExactlyInAnyOrderElementsOf(
-                        askers.stream().map(PlayerInfo::id).toList());
+        assertThat(told(alice)).hasSize(1);
+        assertThat(events).containsExactly(new TeleportRequestEnded(alice.id(), bob.id()));
+        platform.admin.late.forEach(Runnable::run);
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(events).hasSize(1);
     }
 
     @Test

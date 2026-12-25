@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerTuning;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 public final class HytalePlayerTuning implements PlayerTuning {
 
@@ -47,7 +48,7 @@ public final class HytalePlayerTuning implements PlayerTuning {
         if (world == null) {
             return;
         }
-        world.execute(() -> {
+        WorldTasks.run(world, () -> {
             try {
                 applyChunks(playerRef, tuning);
                 applyMovement(playerRef, tuning);

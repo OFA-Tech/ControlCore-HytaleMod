@@ -2,9 +2,9 @@
 
 `api.history().record(modId, player, target, what, before, after, adminOnly)`. `player` is optional, `what` is a `Text`.
 
-- **Who it shows:** a new kind, `MOD_ACTION`, which only this call writes. Every entry starts with the mod: "Eclipse Mod", or
-  "Eclipse Mod, for Bob". The mod cannot give a player's name; ControlCore looks it up. `controlcore` is refused as `modId`.
-  **Limit:** `modId` is what the mod says it is, so one mod can still name another. It can never look like ControlCore.
+- **Who it shows:** a new kind, `MOD_ACTION`, which only this call writes. Every entry starts with the mod and its id: "Eclipse Mod
+  (Group:Eclipse)", or the same with ", for Bob". A blank or unprintable name shows the id alone. The mod cannot give a player's name; ControlCore looks it up. `controlcore` is refused as `modId`.
+  **Limit:** `modId` is what the mod says it is, so one mod can still name another. A name can look like ControlCore's, so the id beside it is what tells.
 - **Before equals after:** kept for `MOD_ACTION` only, so "started an eclipse" is recorded. Both may be empty.
 - **Admin only:** yes, the mod chooses each time (no default), and it holds in the panel, the command and `actingFor`.
   `ChangeRecorded` still carries the entry to other mods, as it does claims.

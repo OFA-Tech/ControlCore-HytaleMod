@@ -528,12 +528,12 @@ ControlCoreApi.get().history().record(
         Text.key("multiversaltale.history.eclipse", "Started an eclipse"), "", "", false);
 ```
 
-- Every entry shows your mod first ("MultiversalTale", or "MultiversalTale, for Bob"). Only a mod that is installed
+- Every entry shows your mod first ("MultiversalTale (OFATech:MultiversalTale)", then ", for Bob" with a player). Only a mod that is installed
   and running can record; `modId` is `Group:Name`.
-- **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id. ControlCore
-  does not try to tell who is calling. What it does prevent is a look-alike name: the id is shown beside the name
-  ("Name (Group:Name)") when two mods share it, when it is "ControlCore" or looks like an id, and the id alone when it
-  is blank. Text keys starting with `controlcore.` are refused.
+- **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id, and doing so
+  also uses up that mod's limits. ControlCore does not try to tell who is calling. A name can be made to look like any
+  other, so the id is always shown beside it ("Name (Group:Name)"). A blank or unprintable name shows the id alone.
+  Text keys starting with `controlcore.` are refused.
 - A player's name in an entry that is not `adminOnly` is seen by everybody who may see History. So do not record
   there what should not be known about that player.
 - `ChangeRecorded` carries admin-only entries too. Do not pass them on to players.
@@ -544,8 +544,8 @@ ControlCoreApi.get().history().record(
 - Limits: `target` 100 characters; `before`, `after`, the text and its key 200; 8 text parameters of 100; no control,
   line break or text direction characters. A refused call records nothing.
 - Each mod may make 30 calls a minute, refused ones included, and record 2000 entries a day (UTC). Beyond either the
-  answer is `History.TooMany`, and the server log says once that a mod reached its day's limit. Both counts start again
-  after a restart.
+  answer is `History.TooMany`, and the server log says once that a mod reached its day's limit. After a restart the minute starts
+  again, and the day's count is read back from the History files.
 - A mod's newest 200 entries are listed, and 1000 of all mods together; they never push out ControlCore's own 5000.
   The files on disk keep every line for as long as History is kept, so a mod at its limit still adds up to 2000 lines
   a day.

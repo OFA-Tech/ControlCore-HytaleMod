@@ -22,6 +22,9 @@ public interface ModCatalog {
      */
     Optional<Object> running(String modId);
 
+    /** The running mod's id as it writes it itself, whatever spelling it was asked by. */
+    Optional<String> runningId(String modId);
+
     record ConfigFile(String name, List<String> lines) {
         public ConfigFile {
             lines = List.copyOf(lines);

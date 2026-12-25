@@ -66,6 +66,8 @@ public final class ChangeHistory implements ChangeRecorder {
         keepDays = days;
         records.clear();
         perMod.clear();
+        daily.clear();
+        LocalDate today = day(clock.now());
         ours = 0;
         ofMods = 0;
         Instant from = cutoff();
@@ -73,6 +75,10 @@ public final class ChangeHistory implements ChangeRecorder {
         for (ChangeRecord record : store.since(from)) {
             add(record);
             lastId = Math.max(lastId, record.id());
+            // Counted from every line read, also those the list no longer has room for.
+            if (record.mod().isPresent() && !day(record.at()).isBefore(today)) {
+                countDay(record.mod().get().modId().toLowerCase(Locale.ROOT), today);
+            }
         }
     }
 
@@ -113,7 +119,8 @@ public final class ChangeHistory implements ChangeRecorder {
         String mod = modId.toLowerCase(Locale.ROOT);
         Instant now = clock.now();
         Deque<Instant> recent = lately.computeIfAbsent(mod, id -> new ArrayDeque<>());
-        recent.removeIf(at -> !at.isAfter(now.minus(Duration.ofMinutes(1))));
+        // A time in the future is from before the clock was set back.
+        recent.removeIf(at -> at.isAfter(now) || !at.isAfter(now.minus(Duration.ofMinutes(1))));
         boolean often = recent.size() >= PER_MINUTE;
         if (!often) {
             recent.add(now);
@@ -136,7 +143,20 @@ public final class ChangeHistory implements ChangeRecorder {
 
     private int recorded(String mod, Instant now) {
         Day day = daily.get(mod);
-        return day != null && day.on().equals(LocalDate.ofInstant(now, ZoneOffset.UTC)) ? day.recorded() : 0;
+        // An earlier date than the count's is a clock set back, not a new day.
+        return day != null && !day.on().isBefore(day(now)) ? day.recorded() : 0;
+    }
+
+    private int countDay(String mod, LocalDate on) {
+        return daily.merge(
+                        mod,
+                        new Day(on, 1),
+                        (had, one) -> on.isAfter(had.on()) ? one : new Day(had.on(), had.recorded() + 1))
+                .recorded();
+    }
+
+    private static LocalDate day(Instant at) {
+        return LocalDate.ofInstant(at, ZoneOffset.UTC);
     }
 
     /** Writes down what another mod did. The caller has asked {@link #admit} and checked the values. */
@@ -145,9 +165,7 @@ public final class ChangeHistory implements ChangeRecorder {
         synchronized (this) {
             Instant now = clock.now();
             String mod = entry.modId().toLowerCase(Locale.ROOT);
-            int today = recorded(mod, now) + 1;
-            daily.put(mod, new Day(LocalDate.ofInstant(now, ZoneOffset.UTC), today));
-            if (today == PER_DAY) {
+            if (countDay(mod, day(now)) == PER_DAY) {
                 log.warn(entry.modId() + " reached " + PER_DAY + " History entries today and can record no more.");
             }
             record = new ChangeRecord(

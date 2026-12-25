@@ -156,6 +156,20 @@ public final class HytaleModCatalog implements ModCatalog {
         return Optional.empty();
     }
 
+    @Override
+    public Optional<String> runningId(String modId) {
+        for (PluginBase plugin : PluginManager.get().getPlugins()) {
+            String id = plugin.getIdentifier().toString();
+            if (id.equalsIgnoreCase(modId)) {
+                return plugin.getState() == PluginState.ENABLED ? Optional.of(id) : Optional.empty();
+            }
+        }
+        return AssetModule.get().getAssetPacks().stream()
+                .map(AssetPack::getName)
+                .filter(name -> name.equalsIgnoreCase(modId))
+                .findFirst();
+    }
+
     private ConfigFile read(Path file) {
         List<String> lines = new ArrayList<>();
         try {

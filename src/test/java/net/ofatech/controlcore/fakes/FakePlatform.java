@@ -102,6 +102,7 @@ public final class FakePlatform implements Platform {
     public final FakePendingRestoreStore pendingRestore = new FakePendingRestoreStore();
     public final java.util.Map<PlayerId, net.ofatech.controlcore.domain.ports.game.PlayerContext.Context> context =
             new java.util.concurrent.ConcurrentHashMap<>();
+    public final java.util.Set<PlayerId> contextClosing = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public final FakeReportWriter reports = new FakeReportWriter();
     public final List<RecentProblems.Problem> problems = new java.util.concurrent.CopyOnWriteArrayList<>();
     public final FakeSettingPermissionStore settingPermissions = new FakeSettingPermissionStore();
@@ -244,10 +245,13 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.ServerBackups.class, backups);
         binder.bind(net.ofatech.controlcore.domain.ports.game.ServerControl.class, control);
         binder.bind(net.ofatech.controlcore.domain.ports.config.PendingRestoreStore.class, pendingRestore);
-        binder.bind(
-                net.ofatech.controlcore.domain.ports.game.PlayerContext.class,
-                player -> context.getOrDefault(
-                        player, net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN));
+        binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerContext.class, player -> {
+            if (contextClosing.contains(player)) {
+                throw new IllegalStateException("World thread is not accepting tasks");
+            }
+            return context.getOrDefault(
+                    player, net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
+        });
         binder.bind(KeyCapture.class, keyCapture);
         binder.bind(InputProbe.class, new InputProbe() {
             @Override
