@@ -611,6 +611,20 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         kept("rename", () -> ok(claims.actingFor(admin.id()).rename(id, "Theirs")));
     }
 
+    @Test
+    void aDamagedNewestCopyDoesNotStopTheNextOne() throws IOException {
+        String id = home().id();
+        Path damaged =
+                platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".before-admin-9000000000000");
+        Files.write(damaged, new byte[] {(byte) 0xff, (byte) 0xfe, 0});
+
+        String before = text(platform.claimFile);
+        ok(claims.actingFor(admin.id()).rename(id, "Theirs"));
+
+        assertThat(copiesBeforeAdmin()).hasSize(2);
+        assertThat(text(copiesBeforeAdmin().getLast())).isEqualTo(before);
+    }
+
     private void kept(String change, Runnable act) {
         String before = text(platform.claimFile);
         int had = copiesBeforeAdmin().size();
