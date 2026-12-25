@@ -6,6 +6,8 @@ result in the changelog or the design.
 
 Rules: a guess sits behind one small class, so a wrong one costs that class. Compiling and unit tests are not proof.
 
+**Before the first server run:** renew `ControlCore-HytaleMod-api-0.27`. It is at `04953b8` and lacks later fixes.
+
 ## 0.23.0
 
 | # | Guess | How to check | If it is wrong |

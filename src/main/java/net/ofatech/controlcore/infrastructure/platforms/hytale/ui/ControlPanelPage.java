@@ -46,6 +46,7 @@ import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
@@ -536,7 +537,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                         return;
                     }
                     Store<EntityStore> store = ref.getStore();
-                    store.getExternalData().getWorld().execute(() -> {
+                    boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
                         playersRefreshPending.set(false);
                         try {
                             if (!isOpen(ref, store)) {
@@ -550,6 +551,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                             log.error("Could not refresh the Players list of " + playerRef.getUsername(), e);
                         }
                     });
+                    if (!taken) {
+                        playersRefreshPending.set(false);
+                    }
                 });
     }
 

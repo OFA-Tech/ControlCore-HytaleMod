@@ -1,6 +1,6 @@
 # Settings check: design
 
-Status: waiting for approval. No code yet. Source: FRAMEWORK-PLAN.md section 2.
+Status: approved with changes by the lead on 2026-12-24; the changes are in. Source: FRAMEWORK-PLAN.md section 2.
 
 ## What exists today
 
@@ -28,15 +28,17 @@ Status: waiting for approval. No code yet. Source: FRAMEWORK-PLAN.md section 2.
 2. **Known keys.** `Settings.json`: the codec's own entry list. `SettingValues.json`: the settings registry.
    `SettingPermissions.json`: registered ids and categories. No list by hand. `WorldSettings.json` comes later,
    because its keys are built from world names.
-3. **Never changes anything.** The checker only reads. An unknown key is a warning. The two losses above are fixed:
-   save `Settings.json` only when it does not exist, and carry unrecognised `SettingValues.json` entries through a
-   rewrite unchanged.
+3. **Never changes anything.** The checker only reads. An unknown key is a warning. The losses above are fixed for
+   every save: `Settings.json` is written only when it does not exist (nothing else ever writes it), so a file that
+   could not be read is never rewritten and new settings are listed in the docs, not added to an old file.
+   `SettingValues.json` and `SettingPermissions.json` carry unrecognised entries, and unrecognised fields inside a
+   permission rule, through every rewrite with their values unchanged.
 4. **Removed or switched-off mods.** Keys of a mod id that has registered nothing are not reported. One exception: the
    id is not an installed mod and is very close to a registered one (`contrlcore:`), which gets a hint.
 5. **Newer versions.** A key alone cannot show which version wrote it. So the wording never says "misspelled":
-   "not known to this version of <mod>". To meet the rule fully, step 2 keeps `KnownKeys.json`, a list of every id that
-   has ever registered, written by ControlCore. A key on that list is "from another version or removed", with no hint.
-   It cannot know keys of a version that never ran on this server.
+   "not known to this version of <mod>", and a hint stays a question ("did you mean ...?"). No list of past keys is
+   kept. An unknown key in `SettingPermissions.json` also warns that the setting may be less protected than the admin
+   believes.
 6. **Hint.** Only when exactly one known key of the same mod is closest, at most 2 letter changes (a swap counts as
    one) and at most a quarter of the key's length. Otherwise just "unknown key". No hint toward a key that is already
    in the file.
@@ -57,9 +59,9 @@ The hint, the docs and the Health section say so.
 
 ## Steps
 
-1. Stop losing keys (decision 3), test first. Worth doing even if the rest is refused.
-2. Checker for `Settings.json` and `SettingValues.json`, with `/cc-settings-check`.
-3. `KnownKeys.json`, permissions file, Health section, API, docs in three languages.
+1. Stop losing keys (decision 3), test first. In 0.27.0.
+2. Checker for `Settings.json` and `SettingValues.json`, with `/cc-settings-check`. Own branch, 0.28.0, API 2.12.0.
+3. Permissions file, Health section, API, docs in three languages. Same branch.
 4. Later, if wanted: `WorldSettings.json`.
 
 ## Tests
@@ -68,7 +70,6 @@ Files are byte-for-byte unchanged after a check and after a start; a removed mod
 in the result, the log, the command or the page; the hint rule at its limits; a broken file is left to the damaged-save
 report.
 
-## For the lead
+## Decided by the lead
 
-- Version: its own branch, 0.28.0 with API 2.12.0, unless you want it inside 0.27.0.
-- Is leaving out mods' own config files right?
+Mods' own config files are left out.
