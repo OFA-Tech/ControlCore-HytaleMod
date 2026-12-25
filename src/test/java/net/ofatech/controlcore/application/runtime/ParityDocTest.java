@@ -15,10 +15,12 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.ports.command.ArgSpec;
 import net.ofatech.controlcore.domain.ports.command.ArgType;
 import net.ofatech.controlcore.domain.ports.command.CommandSpec;
 import net.ofatech.controlcore.fakes.FakeCommandRegistrar;
+import net.ofatech.controlcore.infrastructure.i18n.BundledTranslations;
 import org.junit.jupiter.api.Test;
 
 class ParityDocTest extends RuntimeTestBase {
@@ -59,6 +61,16 @@ class ParityDocTest extends RuntimeTestBase {
         assertThat(registered).isNotEmpty();
         assertThat(documented).as("commands in docs/parity.md").isSubsetOf(registered);
         assertThat(registered).as("registered commands").isSubsetOf(documented);
+    }
+
+    @Test
+    void everyCommandHasATranslatedDescription() {
+        runtime.setup();
+        var english = new BundledTranslations().messages(Texts.ENGLISH);
+
+        assertThat(platform.commands.commands.keySet())
+                .filteredOn(name -> !english.containsKey("controlcore.commands." + name + ".desc"))
+                .isEmpty();
     }
 
     @Test

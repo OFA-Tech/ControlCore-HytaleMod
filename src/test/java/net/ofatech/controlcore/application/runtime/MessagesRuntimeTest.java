@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.MessagesApi;
@@ -139,6 +140,93 @@ class MessagesRuntimeTest extends RuntimeTestBase {
         }
 
         assertThat(code(api().ignore(bob.id(), admin.id()))).isEqualTo("Messages.IgnoreFull");
+    }
+
+    @Test
+    void anIgnoredSenderCannotTellFromAnswersOrErrorCodes() {
+        msg(alice, "Bob", "first");
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(11));
+        List<String> ignoredNot = answers();
+        platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(11));
+        run("cc-ignore", bob, Map.of("player", "Alice"));
+
+        assertThat(answers()).isEqualTo(ignoredNot);
+    }
+
+    private List<String> answers() {
+        var answers = new java.util.ArrayList<String>();
+        for (int i = 0; i < 4; i++) {
+            answers.add(msg(alice, "Bob", "same"));
+        }
+        answers.add(run("cc-reply", alice, Map.of("text", "same")));
+        answers.add(code(api().send(alice.id(), bob.id(), "same")));
+        answers.add(code(api().send(alice.id(), bob.id(), "same")));
+        return answers;
+    }
+
+    @Test
+    void aDamagedIgnoreEntryIsSkipped() {
+        run("cc-ignore", bob, Map.of("player", "Alice"));
+        String stored = platform.playerData.get(bob.id(), "messages.ignored").orElseThrow();
+        platform.playerData.put(bob.id(), "messages.ignored", "broken,," + stored);
+
+        assertThat(api().ignored(bob.id())).containsExactly(alice.id());
+        assertThat(code(api().send(bob.id(), admin.id(), "hi"))).isEqualTo("ok");
+        assertThat(platform.chat.hears(bob.id(), alice.id())).isFalse();
+    }
+
+    @Test
+    void aRefusedCommandAlsoSaysThatTheServerLogKeepsIt() {
+        run("cc-mute", admin, Map.of("player", "Alice", "length", "1h"));
+        platform.messenger.sent.clear();
+
+        assertThat(msg(alice, "Bob", "hi")).isEqualTo("refused: Messages.Muted");
+        msg(alice, "Nobody", "hi");
+
+        assertThat(platform.messenger.textsTo(alice.id()))
+                .singleElement()
+                .asString()
+                .contains("server's log keeps commands");
+    }
+
+    @Test
+    void leavingAndComingBackDoesNotResetTheLimit() {
+        for (int i = 0; i < 5; i++) {
+            api().send(alice.id(), bob.id(), "n" + i);
+        }
+        platform.players.leave(alice);
+        platform.connectedPublisher.publish(new PlayerLeft(alice));
+        alice = normal("Alice");
+
+        assertThat(code(api().send(alice.id(), bob.id(), "again"))).isEqualTo("Messages.TooFast");
+    }
+
+    @Test
+    void onlyBlankLookingLettersIsAnEmptyMessage() {
+        assertThat(code(api().send(alice.id(), bob.id(), "\u3164\u115F \u2800")))
+                .isEqualTo("Messages.BadText");
+        assertThat(code(api().send(alice.id(), bob.id(), "a\u2800"))).isEqualTo("ok");
+    }
+
+    @Test
+    void placeholderNamesInATextArriveUnchanged() {
+        String echo = msg(alice, "Bob", "a {player} {text} b");
+
+        assertThat(echo).startsWith("To Bob: a {player} {text} b\n");
+        assertThat(platform.messenger.textsTo(bob.id())).containsExactly("From Alice: a {player} {text} b");
+    }
+
+    @Test
+    void anUnknownHealthButtonIsAFailureAndNotAnError() {
+        platform.commands.run("cc-hub", admin, Map.of());
+
+        assertThat(platform.controlPanel
+                        .lastContent
+                        .diagnostics()
+                        .orElseThrow()
+                        .act("nope")
+                        .isFailure())
+                .isTrue();
     }
 
     private PlayerInfo normal(String name) {

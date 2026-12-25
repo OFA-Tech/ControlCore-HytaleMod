@@ -4,6 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.ofatech.controlcore.domain.guard.Guard;
 
 /**
@@ -26,6 +28,8 @@ import net.ofatech.controlcore.domain.guard.Guard;
  * @since API 1.5.0
  */
 public record Text(Optional<String> key, String fallback, Map<String, String> params) {
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]*)}");
 
     /**
      * Creates a text. The key is stripped of surrounding whitespace, and a blank key counts as empty (fixed
@@ -123,10 +127,9 @@ public record Text(Optional<String> key, String fallback, Map<String, String> pa
         if (params.isEmpty() || template.indexOf('{') < 0) {
             return template;
         }
-        String result = template;
-        for (Map.Entry<String, String> param : params.entrySet()) {
-            result = result.replace("{" + param.getKey() + "}", param.getValue());
-        }
-        return result;
+        // One pass, so a name in braces inside a value stays as typed.
+        return PLACEHOLDER
+                .matcher(template)
+                .replaceAll(found -> Matcher.quoteReplacement(params.getOrDefault(found.group(1), found.group())));
     }
 }

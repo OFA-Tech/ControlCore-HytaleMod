@@ -267,6 +267,8 @@ public final class HubSession implements HubView {
         }
         HubContent content = page.get().content().value();
         Optional<HubExtensions.Added> from = content.addedBy(elementId);
+        // Our own element ids name players and claims, so no mod hears those.
+        boolean told = from.isPresent() || pageBelow().isEmpty();
         if (pageId.equals(MOD_HUB) && from.isEmpty()) {
             return clickInModHub(elementId);
         }
@@ -277,7 +279,9 @@ public final class HubSession implements HubView {
             if (element.id().equals(elementId) && isControl(element)) {
                 confirm.disarm();
                 Optional<String> taken = value.flatMap(text -> taken(element, text));
-                return taken.isPresent() ? run(onClick, elementId, taken) : view(tr.t("controlcore.hub.value_refused"));
+                return taken.isPresent()
+                        ? run(onClick, elementId, taken, told)
+                        : view(tr.t("controlcore.hub.value_refused"));
             }
             if (element instanceof HubElement.CardGrid grid && grid.details().containsKey(elementId)) {
                 confirm.disarm();
@@ -286,7 +290,7 @@ public final class HubSession implements HubView {
             }
             for (HubButton button : HubContent.buttonsOf(element)) {
                 if (button.id().equals(elementId)) {
-                    return press(onClick, button);
+                    return press(onClick, button, told);
                 }
             }
         }
@@ -314,7 +318,7 @@ public final class HubSession implements HubView {
                 .fold(saved -> "", tr::error));
     }
 
-    private View press(Function<HubClick, HubReply> onClick, HubButton button) {
+    private View press(Function<HubClick, HubReply> onClick, HubButton button, boolean told) {
         if (button.unavailable().isPresent()) {
             confirm.disarm();
             return view(tr.translate(button.unavailable().get()));
@@ -324,13 +328,15 @@ public final class HubSession implements HubView {
         } else if (!confirm.confirmed(button.id())) {
             return view(tr.t("controlcore.hub.confirm", "button", tr.translate(button.label())));
         }
-        return run(onClick, button.id(), Optional.empty());
+        return run(onClick, button.id(), Optional.empty(), told);
     }
 
-    private View run(Function<HubClick, HubReply> onClick, String elementId, Optional<String> value) {
+    private View run(Function<HubClick, HubReply> onClick, String elementId, Optional<String> value, boolean told) {
         String clicked = pageId;
         HubReply reply = onClick.apply(new HubClick(player, clicked, elementId, value));
-        publisher.publish(new HubButtonPressed(player, clicked, elementId));
+        if (told) {
+            publisher.publish(new HubButtonPressed(player, clicked, elementId));
+        }
         Optional<ControlPanelTab> builtIn = reply.openPage()
                 .flatMap(HubMenu::tab)
                 .filter(tab -> tab == ControlPanelTab.MATERIALS

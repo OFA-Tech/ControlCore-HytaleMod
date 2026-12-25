@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.application.component.ModEventHandler;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
@@ -100,7 +101,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         if (moderation.activeMute(from).isPresent()) {
             return failure("Muted");
         }
-        if (text == null || text.isBlank() || text.length() > MAX_TEXT || !Names.plain(text)) {
+        if (text == null || blank(text) || text.length() > MAX_TEXT || !Names.plain(text)) {
             return failure("BadText");
         }
         if (ignored(from).contains(to)) {
@@ -119,6 +120,21 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         return Result.success(to);
     }
 
+    /** Some letters show as nothing without counting as spaces. */
+    private static boolean blank(String text) {
+        return text.codePoints()
+                .allMatch(c -> Character.isWhitespace(c)
+                        || Character.isSpaceChar(c)
+                        || "\u115F\u1160\u3164\uFFA0\u2800".indexOf(c) >= 0);
+    }
+
+    /** A refused command is in the server's log too. */
+    public void tellAboutTheLog(PlayerId player) {
+        if (firstByCommand(player)) {
+            messenger.send(player, texts.forPlayer(Optional.of(player)).t("controlcore.messages.logged"));
+        }
+    }
+
     public Optional<PlayerId> lastWriter(PlayerId player) {
         return Optional.ofNullable(replyTo.get(player));
     }
@@ -135,8 +151,16 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
     public List<PlayerId> ignored(PlayerId player) {
         return data.get(player, IGNORED).filter(stored -> !stored.isBlank()).stream()
                 .flatMap(stored -> List.of(stored.split(",")).stream())
-                .map(id -> PlayerId.of(UUID.fromString(id)))
+                .flatMap(MessageService::stored)
                 .toList();
+    }
+
+    private static Stream<PlayerId> stored(String id) {
+        try {
+            return Stream.of(PlayerId.of(UUID.fromString(id)));
+        } catch (IllegalArgumentException damaged) {
+            return Stream.empty();
+        }
     }
 
     public synchronized Result<PlayerId> ignore(PlayerId player, PlayerId other) {
@@ -174,10 +198,17 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         PlayerId left = event.player().id();
         replyTo.remove(left);
         toldAboutTheLog.remove(left);
+        forgetOldSends();
     }
 
     private boolean hears(PlayerId listener, PlayerId sender) {
         return !settings.ignoreHidesChat() || reaches(sender, listener);
+    }
+
+    // Only times too old to count are dropped, so leaving and coming back does not reset the limit.
+    private synchronized void forgetOldSends() {
+        Instant old = clock.now().minus(BURST_TIME);
+        sentAt.values().removeIf(times -> times.isEmpty() || !times.peekLast().isAfter(old));
     }
 
     private synchronized boolean withinRate(PlayerId from) {

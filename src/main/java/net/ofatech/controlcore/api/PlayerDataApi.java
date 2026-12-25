@@ -67,7 +67,7 @@ public interface PlayerDataApi {
 
     /**
      * Erases everything all mods stored here for a player, for example when the player asks for it, and saves at once.
-     * ControlCore's own values (mutes, playtime, death rule) stay. A mod that still holds the player's data in memory
+     * ControlCore's own values (mutes, playtime, death rule, ignore list) stay. A mod that still holds the player's data in memory
      * can write it again, so do this while the player is offline.
      *
      * @param player the player whose values to erase

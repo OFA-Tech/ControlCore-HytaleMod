@@ -41,9 +41,13 @@ public final class MessageCommand implements ModCommand {
             return Result.failure(PlayerErrors.onlyPlayers());
         }
         PlayerId me = who.get();
-        return messages.online(context.string("player"))
+        Result<Reply> result = messages.online(context.string("player"))
                 .map(to -> sent(me, to, context.string("text"), tr))
                 .orElseGet(() -> MessageService.failure("NotOnline"));
+        if (result.isFailure()) {
+            messages.tellAboutTheLog(me);
+        }
+        return result;
     }
 
     private Result<Reply> sent(PlayerId from, PlayerId to, String text, Translator tr) {

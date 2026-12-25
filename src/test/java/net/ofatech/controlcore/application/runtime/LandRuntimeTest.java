@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.hub.HubMenu;
+import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -220,6 +222,20 @@ class LandRuntimeTest extends RuntimeTestBase {
         click(admin, hub, "limit:" + id, "40");
 
         assertThat(claims.limit(owner.id())).isEqualTo(16);
+    }
+
+    @Test
+    void noModHearsWhichButtonsOfTheLandPageWerePressed() {
+        var heard = new ArrayList<HubButtonPressed>();
+        ControlCoreApi.get().events().subscribe(HubButtonPressed.class, heard::add);
+        HubView hub = open(owner);
+
+        click(owner, hub, "claim-here", null);
+        String id = claims.of(owner.id()).getFirst().id();
+        click(owner, hub, id, null);
+        click(owner, hub, "build:" + id, "Friend");
+
+        assertThat(heard).isEmpty();
     }
 
     @Test

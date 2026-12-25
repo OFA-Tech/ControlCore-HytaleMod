@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.application.serverconfig.BackupDirectory;
+import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -89,7 +90,12 @@ public final class PermittedSettingsEditor implements SettingsEditor {
         return policy.rights(viewer, snapshot.definition());
     }
 
-    private SettingSnapshot limited(SettingSnapshot snapshot) {
+    private SettingSnapshot limited(SettingSnapshot row) {
+        // Notes on the server config say what ControlCore is doing to it, which is for admins.
+        SettingSnapshot snapshot = settings instanceof ServerConfigEditor config
+                        && viewer.filter(id -> !policy.isAdmin(id)).isPresent()
+                ? config.withoutNote(row)
+                : row;
         if (rights(snapshot).canEdit() || snapshot.access() == SettingAccess.READ_ONLY) {
             return snapshot;
         }

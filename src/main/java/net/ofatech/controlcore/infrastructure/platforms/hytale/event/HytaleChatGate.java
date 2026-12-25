@@ -12,6 +12,8 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -98,12 +100,27 @@ public final class HytaleChatGate implements ChatGate {
             return;
         }
         try {
-            event.setTargets(targets.stream()
-                    .filter(target -> hearing.test(PlayerId.of(target.getUuid()), sender))
-                    .toList());
+            event.setTargets(keeping(
+                    targets,
+                    target -> hearing.test(PlayerId.of(target.getUuid()), sender),
+                    e -> log.error("Could not hide a chat message from a player who may ignore its sender", e)));
         } catch (RuntimeException e) {
             log.error("Could not hide a chat message from players who ignore its sender", e);
         }
+    }
+
+    /** A listener whose check fails still gets the message, and the others are still checked. */
+    static <T> List<T> keeping(List<T> listeners, Predicate<T> hears, Consumer<RuntimeException> failed) {
+        return listeners.stream()
+                .filter(listener -> {
+                    try {
+                        return hears.test(listener);
+                    } catch (RuntimeException e) {
+                        failed.accept(e);
+                        return true;
+                    }
+                })
+                .toList();
     }
 
     private static boolean toEveryone(PlayerChatEvent event) {

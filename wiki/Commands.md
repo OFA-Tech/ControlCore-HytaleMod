@@ -294,6 +294,9 @@ See [Key binds](Key-Binds) for the key syntax and which keys work.
 | `/cc-unignore <player>` | everyone | Get them again |
 | `/cc-ignored` | everyone | List who you ignore |
 
+Messages and chat from admins always arrive, also from those you ignore. The server's log keeps commands, refused ones
+too, so whoever runs the server can read what you send and ignore by command. The People page is not logged.
+
 ## Teleport requests
 
 | Command | Who | Does |

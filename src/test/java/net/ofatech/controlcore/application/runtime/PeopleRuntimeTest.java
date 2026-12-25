@@ -2,11 +2,14 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubView;
@@ -101,6 +104,51 @@ class PeopleRuntimeTest extends RuntimeTestBase {
         click(bob, hub, "forget:" + alice.id(), null);
 
         assertThat(ControlCoreApi.get().messages().ignored(bob.id())).isEmpty();
+    }
+
+    @Test
+    void noModHearsWhichButtonsOfThisPageWerePressed() {
+        var heard = new ArrayList<HubButtonPressed>();
+        ControlCoreApi.get().events().subscribe(HubButtonPressed.class, heard::add);
+        HubView hub = open(bob);
+        click(bob, hub, alice.id().toString(), null);
+
+        click(bob, hub, "message:" + alice.id(), "hi");
+        click(bob, hub, "goto:" + alice.id(), null);
+        click(bob, hub, "tp-cancel", null);
+        click(bob, hub, "ignore:" + alice.id(), null);
+        click(bob, hub, "forget:" + alice.id(), null);
+
+        assertThat(heard).isEmpty();
+    }
+
+    @Test
+    void aTextSentFromThePageIsInNoLogHistoryEntryEventOrError() {
+        var events = new ArrayList<DomainEvent>();
+        ControlCoreApi.get().events().subscribe(DomainEvent.class, events::add);
+        HubView hub = open(alice);
+        click(alice, hub, bob.id().toString(), null);
+
+        click(alice, hub, "message:" + bob.id(), "secretword");
+        platform.commands.run("cc-mute", platform.players.join("Admin"), Map.of("player", "Alice", "length", "1h"));
+        String refusal = click(alice, hub, "message:" + bob.id(), "secretword").notice();
+
+        assertThat(platform.log.contains("secretword")).isFalse();
+        assertThat(ControlCoreApi.get()
+                        .history()
+                        .list(Optional.empty(), "", 100)
+                        .toString())
+                .doesNotContain("secretword");
+        assertThat(events.toString()).doesNotContain("secretword");
+        assertThat(refusal).doesNotContain("secretword");
+    }
+
+    @Test
+    void aSearchLongerThanTheFieldIsRefusedByTheServer() {
+        HubView hub = open(alice);
+
+        assertThat(click(alice, hub, "search", "x".repeat(41)).notice()).isNotEmpty();
+        assertThat(cards(hub)).contains("Bob");
     }
 
     private PlayerInfo normal(String name) {

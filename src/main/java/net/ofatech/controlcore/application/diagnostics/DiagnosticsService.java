@@ -123,7 +123,11 @@ public final class DiagnosticsService {
                     case SlowdownService.PAUSE ->
                         slowdown.pause(who, Duration.ofHours(1))
                                 .map(done -> tr.t("controlcore.slowdown.paused", "minutes", 60));
-                    default -> throw new IllegalArgumentException(action);
+                    default ->
+                        Result.failure(Error.notFound(
+                                "Diagnostics.UnknownAction",
+                                Text.key("controlcore.diagnostics.unknown_action", "There is no button {name} here.")
+                                        .with("name", action)));
                 };
             }
         };

@@ -40,9 +40,13 @@ public final class ReplyCommand implements ModCommand {
             return Result.failure(PlayerErrors.onlyPlayers());
         }
         PlayerId me = who.get();
-        return messages.lastWriter(me)
+        Result<Reply> result = messages.lastWriter(me)
                 .map(to -> sent(me, to, context.string("text"), tr))
                 .orElseGet(() -> MessageService.failure("NoReply"));
+        if (result.isFailure()) {
+            messages.tellAboutTheLog(me);
+        }
+        return result;
     }
 
     private Result<Reply> sent(PlayerId from, PlayerId to, String text, Translator tr) {

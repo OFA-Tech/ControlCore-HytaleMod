@@ -648,6 +648,47 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
                 .contains("normally 12");
     }
 
+    @Test
+    void onlyAdminsReadThatTheViewDistanceIsLowered() {
+        lag();
+        PlayerInfo viewer = platform.players.join("Viewer");
+        platform.commands.run(
+                "cc-perm", admin, Map.of("target", "server:max-view-radius", "side", "view", "node", "everyone"));
+        platform.deniedNodesFor.put(viewer.id(), List.of("settings", "admin"));
+
+        assertThat(ControlCoreApi.get()
+                        .settings()
+                        .actingFor(viewer.id())
+                        .read(SettingId.of("server:max-view-radius"), Optional.empty())
+                        .value()
+                        .definition()
+                        .description())
+                .doesNotContain("normally");
+    }
+
+    @Test
+    void theEventIsSentWithoutHoldingTheLock() {
+        var blocked = new java.util.concurrent.atomic.AtomicBoolean();
+        var asked = new java.util.concurrent.atomic.AtomicBoolean();
+        ControlCoreApi.get().events().subscribe(SlowdownChanged.class, changed -> {
+            if (asked.compareAndSet(false, true)) {
+                Thread other = new Thread(() -> ControlCoreApi.get().slowdown().pause(Duration.ofHours(1)));
+                other.start();
+                try {
+                    other.join(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                blocked.set(other.isAlive());
+            }
+        });
+
+        lag();
+
+        assertThat(asked).isTrue();
+        assertThat(blocked).isFalse();
+    }
+
     private String run(String command, PlayerInfo sender, Map<String, Object> arguments) {
         var result = platform.commands.run(command, sender, arguments);
         assertThat(result.isSuccess()).as(command).isTrue();

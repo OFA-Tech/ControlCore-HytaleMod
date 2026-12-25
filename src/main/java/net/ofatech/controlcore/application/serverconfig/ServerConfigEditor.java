@@ -188,6 +188,14 @@ public final class ServerConfigEditor implements SettingsEditor {
                         .orElse(row);
     }
 
+    /** The row as it is without what a note says, for those who may not read the note. */
+    public SettingSnapshot withoutNote(SettingSnapshot row) {
+        SettingId id = row.definition().id();
+        return notes.containsKey(id)
+                ? find(id).map(ServerConfigEditor::snapshotOf).fold(plain -> plain, error -> row)
+                : row;
+    }
+
     /** A change ControlCore makes by itself, so the outside check does not take it for somebody else's. */
     public synchronized void quietly(Optional<String> world, String path, Runnable change) {
         change.run();

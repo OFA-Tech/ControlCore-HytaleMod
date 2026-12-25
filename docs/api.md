@@ -561,6 +561,8 @@ Subscription page = api.hub().pages().register("vampires", 0, clan);
   page they may no longer see closes, a button that is gone or `unavailable` does nothing, a `dangerous` one needs a
   second press, and a value the control does not offer is refused. Your code only runs after all of that, and then
   `HubButtonPressed` is sent.
+  It is not sent for ControlCore's own buttons (People, Land and the other built-in pages), whose ids name players and
+  claims.
 - `onlyFor` covers the whole page. If one button needs more rights, leave it out of `content` for the players without
   them: a click on a button that is not in their page never reaches your code.
 - A click counts only on the page, and the opened card, it was drawn on. The second click of a double click never reaches
@@ -782,8 +784,8 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 - `send` obeys mute, ignore, length (256) and rate (5 in 10 seconds). Success does not mean it arrived: an ignored
   sender is not told. Admins' messages always arrive.
 - There are no events and nothing reads a message back. ControlCore neither stores nor logs the text.
-- Hytale writes every command a player types to the server log, so `/cc-msg` and `/cc-reply` are readable by whoever
-  runs the server. `send` does not pass through there.
+- Hytale writes every command a player types to the server log, refused ones too, so `/cc-msg` and `/cc-reply` are
+  readable by whoever runs the server, and `/cc-ignore` and `/cc-unignore` show who ignores whom. `send` does not pass through there.
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can write in a player's name and read ignore
   lists: never show those to others.
 - From a command, Hytale itself refuses text with an unmatched quote or bracket, a stray backslash or a word starting with
