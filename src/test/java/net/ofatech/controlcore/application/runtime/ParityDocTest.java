@@ -64,6 +64,33 @@ class ParityDocTest extends RuntimeTestBase {
     }
 
     @Test
+    void everyRegisteredCommandHasAScreenInTheDoc() throws IOException {
+        runtime.setup();
+        Set<String> withScreen = new TreeSet<>();
+        int command = -1;
+        int panel = -1;
+        for (String line : Files.readAllLines(DOC)) {
+            if (!line.startsWith("|")) {
+                command = panel = -1;
+                continue;
+            }
+            List<String> cells =
+                    Arrays.stream(line.split("\\|")).map(String::strip).toList();
+            if (command < 0) {
+                command = cells.indexOf("Command");
+                panel = cells.indexOf("Panel (where)");
+            } else if (panel >= 0 && !cells.get(panel).matches("-*|—")) {
+                COMMAND.matcher(cells.get(command)).results().forEach(found -> withScreen.add(found.group(1)));
+            }
+        }
+
+        assertThat(platform.commands.commands.keySet())
+                .as("commands with a screen in docs/parity.md")
+                .isNotEmpty()
+                .allMatch(withScreen::contains);
+    }
+
+    @Test
     void everyCommandHasATranslatedDescription() {
         runtime.setup();
         var english = new BundledTranslations().messages(Texts.ENGLISH);
