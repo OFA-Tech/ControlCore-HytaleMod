@@ -45,9 +45,14 @@ public final class SettingsCheckCommand implements ModCommand {
                             "controlcore.errors.settings.check_forbidden",
                             "Only admins can check the settings files.")));
         }
-        return Result.success(Reply.later(check.checkLater()
-                .thenApply(found -> found.total() == 0
-                        ? tr.t("controlcore.settings_check.none")
-                        : String.join("\n", check.describe(found, tr)))));
+        return Result.success(Reply.later(check.checkLater().thenApply(found -> {
+            // Asked again: the right can be taken away while the files are read.
+            if (!saves.mayManage(who)) {
+                return tr.t("controlcore.errors.settings.check_forbidden");
+            }
+            return found.total() == 0
+                    ? tr.t("controlcore.settings_check.none")
+                    : String.join("\n", check.describe(found, tr));
+        })));
     }
 }

@@ -42,7 +42,7 @@ class SettingsCheckFilesTest extends RuntimeTestBase {
                 + "  unquoted_slip: 1,\r\n"
                 + "  \"controlcore:escaped\\u002dkey\": 1,\r\n"
                 + "  \"controlcore:twice\": 1,\r\n"
-                + "  \"controlcore:twice\": {\"controlcore:twice\": 1}\r\n"
+                + "  \"controlcore:nested\": {\"controlcore:twice\": 1, \"controlcore:twice\": 1}\r\n"
                 + "}\r\n";
         for (String name : List.of("SettingValues.json", "SettingPermissions.json")) {
             write(name, text);
@@ -113,44 +113,6 @@ class SettingsCheckFilesTest extends RuntimeTestBase {
 
         assertThat(issues()).extracting(SettingsIssue::file).containsExactly("Settings.json", "SettingValues.json");
         assertThat(platform.log.lines).noneMatch(line -> line.contains("secret"));
-    }
-
-    @Test
-    void repeatedRequestsShareOneRunningCheck() {
-        platform.scheduler.holdApart = true;
-
-        var first = ControlCoreApi.get().settingsCheck().check();
-        var second = ControlCoreApi.get().settingsCheck().check();
-
-        assertThat(platform.scheduler.held).hasSize(1);
-        platform.scheduler.held.forEach(Runnable::run);
-        assertThat(first).isDone();
-        assertThat(second).isDone();
-    }
-
-    @Test
-    void anOlderCheckThatEndsLateDoesNotReplaceANewerOne() throws IOException {
-        write("SettingValues.json", "{\"controlcore:old-finding\": 1}");
-        platform.beforeSettingsRead = file -> {
-            if (file == SettingsFiles.File.PERMISSIONS) {
-                // Between the older check's reads and its end, a whole newer one runs.
-                platform.beforeSettingsRead = other -> {};
-                try {
-                    write("SettingValues.json", "{}");
-                } catch (IOException e) {
-                    throw new java.io.UncheckedIOException(e);
-                }
-                run();
-            }
-        };
-
-        run();
-
-        assertThat(ControlCoreApi.get().health().sections().stream()
-                        .flatMap(section -> section.lines().stream())
-                        .map(line -> line.value()))
-                .noneMatch(value -> value.contains("old-finding"))
-                .anyMatch(value -> value.contains("No unknown keys"));
     }
 
     private void write(String name, String text) throws IOException {

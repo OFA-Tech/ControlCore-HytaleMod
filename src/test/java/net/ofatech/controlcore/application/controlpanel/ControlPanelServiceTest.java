@@ -424,7 +424,7 @@ class ControlPanelServiceTest {
                         policy),
                 new net.ofatech.controlcore.application.settings.SettingsCheck(
                         new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
-                                java.nio.file.Path.of("no-such-directory"), java.util.Map.of()),
+                                java.nio.file.Path.of("no-such-directory"), java.util.Map.of(), text -> true),
                         registry,
                         catalog,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),

@@ -697,8 +697,10 @@ change. Each step is also in History (`HistoryApi.Kind.SLOWDOWN`, admins only, n
 away from your thread and answers a future with a `SettingsIssue` for each unknown key or unreadable value: file,
 line, key, kind and suggestion, never a value. A file that cannot be read or is larger than 1 MB, or a
 `SettingPermissions.json` that could not be read at start, is one `UNREADABLE_FILE` with line 0. At most 100 findings
-are returned. Calls made while a check is running get that check's answer. `actingFor(player)` refuses anyone but an admin
-(`Settings.Forbidden`). It changes nothing.
+are returned. A key written twice at the top of `SettingValues.json` or `SettingPermissions.json` is a
+`DUPLICATE_KEY`: the file is moved aside at the next start. Calls made while a check is running share one more check
+that starts after it. `actingFor(player)` refuses anyone but an admin (`Settings.Forbidden`), also one who stops being
+an admin before the answer is ready. It changes nothing.
 
 ### Shortcuts on Home
 

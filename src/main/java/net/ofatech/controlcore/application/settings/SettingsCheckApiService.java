@@ -39,24 +39,30 @@ public final class SettingsCheckApiService implements SettingsCheckApi {
     @Override
     public CompletableFuture<Result<List<SettingsIssue>>> check() {
         if (!saves.mayManage(as)) {
-            return CompletableFuture.completedFuture(Result.failure(Error.forbidden(
-                    "Settings.Forbidden",
-                    Text.key(
-                            "controlcore.errors.settings.check_forbidden",
-                            "Only admins can check the settings files."))));
+            return CompletableFuture.completedFuture(forbidden());
         }
         return check.checkLater()
-                .thenApply(found -> Result.success(found.issues().stream()
-                        .map(issue -> new SettingsIssue(
-                                issue.file().fileName(),
-                                issue.line(),
-                                issue.key(),
-                                issue.wholeFile()
-                                        ? SettingsIssue.Kind.UNREADABLE_FILE
-                                        : issue.unknownKey()
-                                                ? SettingsIssue.Kind.UNKNOWN_KEY
-                                                : SettingsIssue.Kind.WRONG_VALUE,
-                                issue.suggestion()))
-                        .toList()));
+                .thenApply(found -> !saves.mayManage(as)
+                        ? forbidden()
+                        : Result.success(found.issues().stream()
+                                .map(issue -> new SettingsIssue(
+                                        issue.file().fileName(),
+                                        issue.line(),
+                                        issue.key(),
+                                        issue.duplicate()
+                                                ? SettingsIssue.Kind.DUPLICATE_KEY
+                                                : issue.wholeFile()
+                                                        ? SettingsIssue.Kind.UNREADABLE_FILE
+                                                        : issue.unknownKey()
+                                                                ? SettingsIssue.Kind.UNKNOWN_KEY
+                                                                : SettingsIssue.Kind.WRONG_VALUE,
+                                        issue.suggestion()))
+                                .toList()));
+    }
+
+    private static Result<List<SettingsIssue>> forbidden() {
+        return Result.failure(Error.forbidden(
+                "Settings.Forbidden",
+                Text.key("controlcore.errors.settings.check_forbidden", "Only admins can check the settings files.")));
     }
 }

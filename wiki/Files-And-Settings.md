@@ -53,8 +53,10 @@ never changes a file and never shows a value. A permission target is written `se
 is not close to one that does, is left alone: it may belong to a mod that is not installed.
 
 A file that cannot be read, or is larger than 1 MB, is said to be unchecked, never to be fine. Comments and unquoted
-keys are read in the two files where ControlCore accepts them; `Settings.json` takes neither, and one wrong value there
-means none of that file is used. At most 100 findings are kept and 30 listed, with the full count.
+keys are read in the two files where ControlCore accepts them; an empty file there is fine, and a key written twice at
+the top means the file is moved aside at the next start. `Settings.json` is read by Hytale: it must begin with `{` (no
+blank line, space or byte order mark before it) and takes no comments, unquoted keys or trailing commas; text after the
+closing `}` is ignored, and one wrong value means none of the file is used. At most 100 findings are kept and 30 listed, with the full count.
 
 ## ControlCore's own settings
 

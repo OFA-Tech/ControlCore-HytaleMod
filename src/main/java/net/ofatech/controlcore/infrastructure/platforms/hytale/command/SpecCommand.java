@@ -70,11 +70,20 @@ final class SpecCommand extends AbstractCommand {
                 .onFailure(error -> context.sendMessage(Messages.error(error)))
                 .fold(done -> done, error -> Reply.none());
         reply.text().ifPresent(send);
+        return later(
+                reply,
+                spec.name(),
+                log,
+                send,
+                () -> context.sendMessage(Messages.error("Something went wrong while running this command.")));
+    }
+
+    static CompletableFuture<Void> later(Reply reply, String name, Log log, Consumer<String> send, Runnable failed) {
         return reply.later()
                 .map(later -> later.thenAccept(send)
                         .exceptionally(failure -> {
-                            log.error("Command /" + spec.name() + " failed", Failures.withoutText(failure));
-                            context.sendMessage(Messages.error("Something went wrong while running this command."));
+                            log.error("Command /" + name + " failed", Failures.withoutText(failure));
+                            failed.run();
                             return null;
                         })
                         .toCompletableFuture())

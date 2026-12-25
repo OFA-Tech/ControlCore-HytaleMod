@@ -30,7 +30,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 
 final class JsonFile {
 
-    private static final Gson GSON =
+    static final Gson GSON =
             new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static final Gson AS_READ = GSON.newBuilder().serializeNulls().create();

@@ -181,7 +181,9 @@ public final class HytalePlatform implements Platform {
                         log));
         binder.bind(Clock.class, new SystemClock());
         binder.bind(
-                SettingsFiles.class, new JsonSettingsFiles(plugin.getDataDirectory(), HytaleSettingsProvider.keys()));
+                SettingsFiles.class,
+                new JsonSettingsFiles(
+                        plugin.getDataDirectory(), HytaleSettingsProvider.keys(), HytaleSettingsProvider::reads));
         binder.bind(SettingsProvider.class, new HytaleSettingsProvider(plugin.getDataDirectory(), log));
         binder.bind(Players.class, players);
         binder.bind(Messenger.class, new HytaleMessenger());

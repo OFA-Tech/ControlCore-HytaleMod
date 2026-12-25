@@ -335,7 +335,8 @@ public final class FakePlatform implements Platform {
         var real = new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
                 settingsDirectory,
                 java.util.Map.of(
-                        "ControlPanelEnabled", net.ofatech.controlcore.domain.model.settings.SettingType.bool()));
+                        "ControlPanelEnabled", net.ofatech.controlcore.domain.model.settings.SettingType.bool()),
+                net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider::reads);
         return (net.ofatech.controlcore.domain.ports.config.SettingsFiles) java.lang.reflect.Proxy.newProxyInstance(
                 getClass().getClassLoader(),
                 new Class<?>[] {net.ofatech.controlcore.domain.ports.config.SettingsFiles.class},

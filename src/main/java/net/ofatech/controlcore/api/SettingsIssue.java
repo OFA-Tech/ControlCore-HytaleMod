@@ -21,6 +21,8 @@ public record SettingsIssue(String file, int line, String key, Kind kind, Option
         UNKNOWN_KEY,
         /** A value, or a permission rule, that cannot be read. */
         WRONG_VALUE,
+        /** A key written twice: the file is moved aside at the next start and none of it is used. */
+        DUPLICATE_KEY,
         /** A whole file that cannot be read now, or could not be at start. */
         UNREADABLE_FILE
     }

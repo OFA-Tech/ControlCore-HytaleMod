@@ -1,6 +1,10 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.config;
 
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.hypixel.hytale.server.core.util.Config;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -12,6 +16,10 @@ import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class HytaleSettingsProvider implements SettingsProvider {
+
+    // Knows no key, so every value is only skipped, as Hytale skips one of an unknown key.
+    private static final BuilderCodec<Object> SYNTAX =
+            BuilderCodec.builder(Object.class, Object::new).build();
 
     private final ModSettings settings;
 
@@ -26,6 +34,16 @@ public final class HytaleSettingsProvider implements SettingsProvider {
     public static Map<String, SettingType<?>> keys() {
         return ControlCoreConfig.CODEC.getEntries().keySet().stream()
                 .collect(Collectors.toMap(Function.identity(), key -> SettingType.bool()));
+    }
+
+    /** Whether Hytale's reader takes this text as the file's JSON. */
+    public static boolean reads(String text) {
+        try {
+            SYNTAX.decodeJson(RawJsonReader.fromBuffer(text.toCharArray()), new ExtraInfo());
+            return true;
+        } catch (IOException | RuntimeException refused) {
+            return false;
+        }
     }
 
     @Override
