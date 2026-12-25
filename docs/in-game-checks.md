@@ -6,7 +6,7 @@ result in the changelog or the design.
 
 Rules: a guess sits behind one small class, so a wrong one costs that class. Compiling and unit tests are not proof.
 
-**Before the first server run:** renew `ControlCore-HytaleMod-api-0.27`. It is at `04953b8` and lacks later fixes.
+**Before the first server run:** `ControlCore-HytaleMod-api-0.27`, which MultiversalTale and HelixCore build against, must be at the 0.27.0 commit under test.
 
 No row is proven fully by a test: each one is about what Hytale, the disk or a player's screen does.
 

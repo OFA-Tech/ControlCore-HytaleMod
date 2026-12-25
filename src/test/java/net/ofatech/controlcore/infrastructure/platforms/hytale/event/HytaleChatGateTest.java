@@ -2,6 +2,9 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import java.util.AbstractList;
 import java.util.List;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
@@ -55,6 +58,28 @@ class HytaleChatGateTest {
 
         HytaleChatGate.tell(List.of(observer), SENDER, "Bob", "hunter2", log);
 
+        assertThat(log.lines).hasSize(1).noneMatch(line -> line.contains("hunter2"));
+    }
+
+    @Test
+    void aChatMessageWhoseListenersCannotBeReadIsLeftAloneAndNotQuotedInTheLog() {
+        var log = new RecordingLog();
+        List<PlayerRef> unreadable = new AbstractList<>() {
+            @Override
+            public PlayerRef get(int index) {
+                throw quoting("hunter2");
+            }
+
+            @Override
+            public int size() {
+                return 1;
+            }
+        };
+        var event = new PlayerChatEvent(null, unreadable, "hunter2");
+
+        new HytaleChatGate(null, log).hideFromThoseWhoIgnore(event, SENDER);
+
+        assertThat(event.getTargets()).isSameAs(unreadable);
         assertThat(log.lines).hasSize(1).noneMatch(line -> line.contains("hunter2"));
     }
 

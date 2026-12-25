@@ -83,7 +83,7 @@ public final class HytaleChatGate implements ChatGate {
         return event;
     }
 
-    private void hideFromThoseWhoIgnore(PlayerChatEvent event, PlayerId sender) {
+    void hideFromThoseWhoIgnore(PlayerChatEvent event, PlayerId sender) {
         List<PlayerRef> targets = event.getTargets();
         if (targets == null) {
             return;
