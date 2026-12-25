@@ -195,7 +195,8 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
         named("Evil:Copy", "eclipse");
         named("Evil:Blank", " ");
         named("Evil:Fine", "Fine");
-        for (String id : List.of("Evil:Us", "Evil:Copy", "Evil:Blank", "Evil:Fine", ECLIPSE)) {
+        named("Evil:Turned", "Ecli\u202Epse");
+        for (String id : List.of("Evil:Us", "Evil:Copy", "Evil:Blank", "Evil:Fine", "Evil:Turned", ECLIPSE)) {
             ok(record(id, Optional.empty(), id, false));
         }
 
@@ -204,6 +205,7 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
                 .containsExactly(
                         "Eclipse (OFATech:Eclipse)",
                         "Fine (Evil:Fine)",
+                        "Evil:Turned",
                         "Evil:Blank",
                         "eclipse (Evil:Copy)",
                         "controlCORE (Evil:Us)");
