@@ -27,6 +27,7 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- Machines and other mods can no longer break blocks a hand can't, such as portals.
 - Somebody who holds only one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute` or `.freeze` can open
   the panel and use that action on the Players page, which no longer offers Details and Recent chat without the
   `players` node.
