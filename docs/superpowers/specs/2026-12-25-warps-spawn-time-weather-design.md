@@ -1,6 +1,7 @@
 # Warps, spawn, time and weather: screens, API and History over Hytale's own (CC-116 to CC-119)
 
-Status: waiting for the lead's review. No code.
+Status: approved by the lead with changes (2026-12-25), folded in below. Weather and Time in MultiversalTale's worlds wait
+for an answer. No code.
 
 ControlCore keeps no storage and adds no commands: Hytale's `/warp`, `/spawn`, `/time` and `/weather` stay as they
 are. Everything below was read from the decompiled 0.8.3 source; nothing was run.
@@ -42,7 +43,12 @@ So an ordinary (Adventurer) player has none of these until the server grants one
 
 One **World** tab in the panel, with a part each for Warps, Spawn, Time and Weather. A part, and each button, shows
 only with the Hytale permission above, asked again on every press by asking Hytale's registered command (so node names
-are not copied into ControlCore). A player with none does not see the tab.
+are not copied into ControlCore). A permission that cannot be found or resolved hides the button and refuses the call.
+A player with none does not see the tab. The wiki names Hytale's own command next to each button.
+
+Go and sending a player also pass what ControlCore's Teleport and Bring check (`PlayerControl.teleport`): sending
+another player refuses a target the sender may not act on (`PlayerGuard.protects`). Teleport and Bring ask **no** other
+mod's teleport guard and have no fight rule; both exist only for player requests (`TeleportRequestService`).
 
 - **Warps:** searchable list; Go; Set here (name field, confirm on overwrite); Remove (confirm).
 - **Spawn:** Go to spawn; send a player (picked from a list); Set here (confirm); Back to default (confirm). World
@@ -59,17 +65,26 @@ moves to the world's thread.
 ## History
 
 Recorded: every change made through the screen or the API (who, which world or warp, before, after). **Not recorded:**
-changes by Hytale's own commands, trigger volumes or other mods, because Hytale has no event after a change. The wiki
-says so.
+changes by Hytale's own commands, trigger volumes, MultiversalTale or other mods, because Hytale has no event after a
+change. The wiki says so. There is no rollback button and no handler: rollback waits for the owner's decision.
 
-| Entry | Roll back |
+## MultiversalTale (read from its source, not run)
+
+**Weather.** It forces the live weather only (`WeatherResource`), never the saved config, and only when a sky event
+starts or ends. It writes the config once, when it makes a place's world with its own sky.
+
+| Case | What happens |
 |---|---|
-| warp set, moved, removed | restores the old point, or removes a new warp |
-| spawn | restores the old point, or the default; not offered if the old provider had its own several points |
-| weather, pause | restores the old value |
-| time of day | not offered: time has moved on |
+| Admin sets weather while an event runs | The admin's weather shows and stays. MultiversalTale sees it is not its own, so the event's harm stops (`shownKind` is empty) while the event still counts as running. At its end the admin's weather is left alone |
+| Event starts while an admin's weather is forced | The event stays hidden and players are told so |
+| "Let it change again" during an event | Normal weather; MultiversalTale does not force the event again until its next change |
+| Set or "Let it change again" in a place's world with its own sky | The saved sky is replaced or cleared. MultiversalTale does not put it back |
 
-A rollback is refused when the current value is no longer what the entry left.
+The two do not overwrite each other in a loop. The last row loses data: the screen names the weather already saved for
+the world and asks before replacing or clearing it.
+
+**Time.** In a place's world that follows the month (a moon facing its planet), MultiversalTale sets the time and the
+pause again on its own turn. An admin's time or pause there is undone. This is a fight: question sent to the lead.
 
 ## Choices [call]
 
