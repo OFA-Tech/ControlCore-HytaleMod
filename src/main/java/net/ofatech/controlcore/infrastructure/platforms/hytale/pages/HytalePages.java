@@ -110,11 +110,11 @@ public final class HytalePages {
                 } else {
                     failed.run();
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 log.error("Could not open " + what + " for " + playerRef.getUsername(), e);
                 failed.run();
             }
         };
-        return WorldTasks.run(store.getExternalData().getWorld(), task, failed);
+        return WorldTasks.run(store.getExternalData().getWorld(), task, failed, log);
     }
 }

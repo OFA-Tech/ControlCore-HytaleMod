@@ -374,4 +374,22 @@ class AutomationRuntimeTest extends RuntimeTestBase {
 
         assertThat(ran).containsExactly("Second");
     }
+
+    @Test
+    void aModActionThatThrowsAnErrorOnAnEventStopsNoOtherRule() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi api = ControlCoreApi.get();
+        api.actions().register(AutomationAction.of("arena", "broken").run(context -> {
+            throw new NoSuchMethodError("old mod");
+        }));
+        api.actions().register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Broken", "join", "", "none", "", "mod-action", "arena:broken", "none", "", ""));
+        save(form("Fine", "join", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("old mod"));
+        assertThat(reply("cc-rule-test", Map.of("rule", "broken"))).contains("0/1");
+    }
 }

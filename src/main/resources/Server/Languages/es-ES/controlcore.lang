@@ -887,6 +887,7 @@ automation.list.trigger = Disparador de mod {id}: {name}
 automation.globally_off = La automatización está desactivada (controlcore:automation-enabled).
 errors.automation.no_player = {action} necesita un jugador, y este disparador no tiene.
 errors.automation.unknown_action = Ningún mod ofrece la acción {id}.
+errors.automation.action_failed = La acción {id} falló.
 errors.automation.too_many = Puede haber como mucho {max} reglas.
 errors.automation.invalid_name = Dale a la regla un nombre de 1 a {max} caracteres.
 errors.automation.invalid_trigger = Elige cuándo se ejecuta la regla.

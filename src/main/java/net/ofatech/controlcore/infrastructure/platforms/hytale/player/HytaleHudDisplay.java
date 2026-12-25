@@ -15,11 +15,18 @@ import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
+import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 public final class HytaleHudDisplay implements HudDisplay {
 
     private static final Map<HudPart, HudComponent> COMPONENTS = new EnumMap<>(HudPart.class);
+
+    private final Log log;
+
+    public HytaleHudDisplay(Log log) {
+        this.log = log;
+    }
 
     static {
         for (HudPart part : HudPart.values()) {
@@ -50,11 +57,11 @@ public final class HytaleHudDisplay implements HudDisplay {
                     component.getHudManager().hideHudComponents(playerRef, components(hide));
                 }
                 done.complete(true);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 done.completeExceptionally(e);
             }
         };
-        if (!WorldTasks.run(store.getExternalData().getWorld(), task, () -> done.complete(false))) {
+        if (!WorldTasks.run(store.getExternalData().getWorld(), task, () -> done.complete(false), log)) {
             done.complete(false);
         }
         return done;

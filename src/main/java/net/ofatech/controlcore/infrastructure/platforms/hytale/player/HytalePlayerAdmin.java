@@ -354,7 +354,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
                     return;
                 }
                 work.accept(ref, store);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 log.error("Could not " + doing + " " + playerRef.getUsername(), e);
                 done.complete(whenMissing);
             }
@@ -363,7 +363,7 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             task.run();
         } else {
             // completeAsync: what waits for the answer must not run on a closing world's thread.
-            if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> whenMissing))) {
+            if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> whenMissing), log)) {
                 done.complete(whenMissing);
             }
         }

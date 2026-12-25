@@ -135,7 +135,8 @@ class ControlPanelServiceTest {
                 (player, hide, show) -> java.util.concurrent.CompletableFuture.completedFuture(true),
                 players,
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN,
-                log);
+                log,
+                new FakeClock());
         var notifications = new NotificationService(
                 new FakeMessenger(),
                 players,

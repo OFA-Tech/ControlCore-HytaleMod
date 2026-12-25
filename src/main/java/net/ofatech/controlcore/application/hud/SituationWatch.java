@@ -60,7 +60,7 @@ public final class SituationWatch implements FeatureModule {
             PlayerContext.Context now;
             try {
                 now = context.current(player.id());
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 // One player's world must not keep the others from being looked at.
                 if (before != null) {
                     seen.put(player.id(), before);
@@ -73,7 +73,7 @@ public final class SituationWatch implements FeatureModule {
             if (changed && before.inCombat() != now.inCombat()) {
                 try {
                     automation.onCombat(player, now.inCombat());
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
                     log.error("Could not run the combat rules of " + player.name(), e);
                 }
             }
@@ -81,7 +81,7 @@ public final class SituationWatch implements FeatureModule {
                 try {
                     hud.contextChanged(player.id());
                     hudBehind.remove(player.id());
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
                     if (hudBehind.add(player.id())) {
                         log.error("Could not update the HUD of " + player.name(), e);
                     }

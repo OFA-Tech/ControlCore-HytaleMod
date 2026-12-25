@@ -7,6 +7,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -58,5 +61,32 @@ class PluginSnapshotTest {
 
         assertThat(seenMeanwhile).containsExactly(Set.of("early", "late"));
         assertThat(reading.get().get()).containsOnlyKeys("a", "early", "late");
+    }
+
+    @Test
+    void askingDoesNotWaitForAReadingThatIsStuck() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        PluginSnapshot<String> stuck = new PluginSnapshot<>(() -> {
+            entered.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return loaded;
+        });
+        stuck.add("b", "new");
+        Thread reading = new Thread(stuck::renew);
+        reading.start();
+        try {
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+
+            assertThat(CompletableFuture.supplyAsync(stuck::get).get(2, TimeUnit.SECONDS))
+                    .containsOnlyKeys("b");
+        } finally {
+            release.countDown();
+            reading.join(5000);
+        }
     }
 }

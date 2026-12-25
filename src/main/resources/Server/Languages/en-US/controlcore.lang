@@ -887,6 +887,7 @@ automation.list.trigger = Mod trigger {id}: {name}
 automation.globally_off = Automation is turned off (controlcore:automation-enabled).
 errors.automation.no_player = {action} needs a player, and this trigger has none.
 errors.automation.unknown_action = No mod offers the action {id}.
+errors.automation.action_failed = The action {id} failed.
 errors.automation.too_many = There can be at most {max} rules.
 errors.automation.invalid_name = Give the rule a name of 1 to {max} characters.
 errors.automation.invalid_trigger = Pick when the rule runs.

@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
+import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.automation.AutomationView;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
@@ -259,5 +260,90 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
         platform.scheduler.runAll();
 
         assertThat(platform.hudShown).allMatch(Set::isEmpty);
+    }
+
+    @Test
+    void anErrorForOnePlayerDoesNotEndTheRoundForTheOthers() {
+        PlayerInfo bob = platform.players.join("Bob");
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        for (PlayerInfo broken : List.of(admin, bob)) {
+            PlayerInfo fine = broken == admin ? bob : admin;
+            for (var fault : List.of(platform.contextOverflows, platform.hudOverflows)) {
+                platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", false));
+                platform.context.put(broken.id(), new PlayerContext.Context("default", "adventure", false));
+                platform.scheduler.runAll();
+                fault.add(broken.id());
+                platform.context.put(fine.id(), new PlayerContext.Context("default", "adventure", true));
+                platform.context.put(broken.id(), new PlayerContext.Context("default", "adventure", true));
+
+                platform.scheduler.runAll();
+
+                assertThat(platform.hiddenHud.get(fine.id())).contains(HudPart.COMPASS);
+                fault.clear();
+            }
+        }
+    }
+
+    @Test
+    void twoUpdatesAtOnceReachTheWorldInTheirOrder() throws InterruptedException {
+        var huds = ControlCoreApi.get().huds();
+        var hold = new java.util.concurrent.CountDownLatch(1);
+        platform.hudHold = hold;
+        Thread hide = new Thread(() -> huds.setHidden(admin.id(), true));
+        hide.start();
+        assertThat(platform.hudEntered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                .isTrue();
+        Thread show = new Thread(() -> huds.setHidden(admin.id(), false));
+        show.start();
+        show.join(500);
+
+        hold.countDown();
+        hide.join(5000);
+        show.join(5000);
+
+        assertThat(platform.hiddenHud.get(admin.id())).isEmpty();
+    }
+
+    @Test
+    void anAnswerForAPlayerWhoLeftLeavesNothingAndNobodyOfflineIsSentAnything() {
+        var huds = ControlCoreApi.get().huds();
+        platform.hudLater = true;
+        huds.setHidden(admin.id(), true);
+        platform.players.leave(admin);
+        platform.connectedPublisher.publish(new PlayerLeft(admin));
+        platform.hudAnswers.getLast().complete(true);
+        int sent = platform.hudShown.size();
+
+        huds.setHidden(admin.id(), true);
+        huds.setHidden(admin.id(), false);
+
+        assertThat(platform.hudShown).hasSize(sent);
+        platform.hudLater = false;
+        platform.players.join("Admin");
+        huds.setHidden(admin.id(), true);
+        huds.setHidden(admin.id(), false);
+        assertThat(platform.hiddenHud.get(admin.id())).isEmpty();
+    }
+
+    @Test
+    void nothingIsSentAgainWhileItIsStillWaitingButNotForEver() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudRefuses = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.hudRefuses = false;
+        platform.hudLater = true;
+        int waiting = platform.hudAnswers.size();
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+
+        assertThat(platform.hudAnswers).hasSize(waiting + 1);
+        platform.clock.now = platform.clock.now.plus(java.time.Duration.ofSeconds(11));
+        platform.scheduler.runAll();
+        assertThat(platform.hudAnswers).hasSize(waiting + 2);
     }
 }

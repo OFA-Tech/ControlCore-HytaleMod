@@ -275,8 +275,9 @@ public final class HytaleWorlds implements Worlds {
                     return invalid(path, value);
                 }
                 // A closing world gets the saved rate when it loads again.
-                if (WorldTasks.run(world, () -> world.setTps(tps))) {
-                    tpsApplied.add(name);
+                tpsApplied.add(name);
+                if (!WorldTasks.run(world, () -> world.setTps(tps), () -> tpsApplied.remove(name), log)) {
+                    tpsApplied.remove(name);
                 }
                 if (tps == TickingThread.TPS) {
                     extras.remove(extraId(name, TPS));
@@ -351,7 +352,8 @@ public final class HytaleWorlds implements Worlds {
                     if (tps >= 1
                             && tps <= MAX_TPS
                             && world.getTps() != tps
-                            && !WorldTasks.run(world, () -> world.setTps(tps))) {
+                            && !WorldTasks.run(
+                                    world, () -> world.setTps(tps), () -> tpsApplied.remove(world.getName()), log)) {
                         tpsApplied.remove(world.getName());
                     }
                 } catch (NumberFormatException e) {

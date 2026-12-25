@@ -1,6 +1,8 @@
 package net.ofatech.controlcore.application.hud;
 
 import com.google.auto.service.AutoService;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.Setting;
@@ -26,6 +29,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.game.HudDisplay;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -42,6 +46,7 @@ public final class HudService implements HudApi {
     static final String ALWAYS_SHOWN = "Always shown";
     static final String CONTEXT_RULES = "hud-context-rules";
 
+    private static final Duration ANSWER_TIME = Duration.ofSeconds(10);
     private static final Text CATEGORY = Text.key("controlcore.hud.category", "HUD");
 
     private final SettingsRegistry settings;
@@ -55,18 +60,28 @@ public final class HudService implements HudApi {
     private final Map<PlayerId, Set<HudPart>> hiddenByUs = new ConcurrentHashMap<>();
     // Sent to be hidden with no yes yet: a later change has to undo these too.
     private final Map<PlayerId, Set<HudPart>> unconfirmed = new ConcurrentHashMap<>();
-    private final Map<PlayerId, Object> latest = new ConcurrentHashMap<>();
+    private final Map<PlayerId, Sent> latest = new ConcurrentHashMap<>();
+    // Held while an update is worked out and handed over, never by the answer.
+    private final Map<PlayerId, Object> order = new ConcurrentHashMap<>();
+    private final Clock clock;
     private final Set<PlayerId> unshown = ConcurrentHashMap.newKeySet();
     private final Map<PlayerId, Map<SettingId, Boolean>> shownElements = new ConcurrentHashMap<>();
     private final PlayerContext context;
     private final Setting<List<String>> contextRules;
 
-    public HudService(SettingsRegistry settings, HudDisplay display, Players players, PlayerContext context, Log log) {
+    public HudService(
+            SettingsRegistry settings,
+            HudDisplay display,
+            Players players,
+            PlayerContext context,
+            Log log,
+            Clock clock) {
         this.settings = settings;
         this.display = display;
         this.players = players;
         this.context = context;
         this.log = log;
+        this.clock = clock;
         this.contextRules = settings.register(SettingDefinition.server(
                                 NAMESPACE, CONTEXT_RULES, SettingType.textList(30, 80), List.<String>of())
                         .named(Text.key("controlcore.settings.hud_context_rules.name", "HUD by situation"))
@@ -191,7 +206,7 @@ public final class HudService implements HudApi {
             players.online().forEach(player -> {
                 try {
                     applyParts(player.id());
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
                     log.error("Could not update the HUD of " + player.name(), e);
                 }
             });
@@ -204,15 +219,28 @@ public final class HudService implements HudApi {
     }
 
     void forget(PlayerId player) {
-        hiddenAll.remove(player);
-        hiddenByUs.remove(player);
-        unconfirmed.remove(player);
-        latest.remove(player);
-        unshown.remove(player);
-        shownElements.remove(player);
+        synchronized (order.computeIfAbsent(player, key -> new Object())) {
+            // First, so that an answer arriving now finds nothing to write back.
+            latest.remove(player);
+            hiddenAll.remove(player);
+            hiddenByUs.remove(player);
+            unconfirmed.remove(player);
+            unshown.remove(player);
+            shownElements.remove(player);
+        }
+        order.remove(player);
     }
 
     private void applyParts(PlayerId player) {
+        // One at a time for each player, so that the world gets the updates in the order they were made.
+        synchronized (order.computeIfAbsent(player, key -> new Object())) {
+            if (players.find(player).isPresent()) {
+                sendParts(player);
+            }
+        }
+    }
+
+    private void sendParts(PlayerId player) {
         Set<HudPart> hide = EnumSet.noneOf(HudPart.class);
         for (HudPart part : HudPart.values()) {
             if (!isVisible(player, part)) {
@@ -225,28 +253,59 @@ public final class HudService implements HudApi {
         Set<HudPart> show = EnumSet.noneOf(HudPart.class);
         show.addAll(before);
         show.removeAll(hide);
-        Object mine = new Object();
+        Sent last = latest.get(player);
+        Instant now = clock.now();
+        if (last != null && !last.answered && last.same(hide, show) && now.isBefore(last.at.plus(ANSWER_TIME))) {
+            return;
+        }
+        Sent mine = new Sent(hide, show, now);
         latest.put(player, mine);
         if (hide.isEmpty() && show.isEmpty()) {
+            mine.answered = true;
             unshown.remove(player);
             return;
         }
         before.addAll(hide);
         unconfirmed.put(player, before);
         // The answer may come later: an older one, or one for a player who left, changes nothing.
-        display.update(player, hide, show)
-                .whenComplete((shown, failure) -> latest.computeIfPresent(player, (key, now) -> {
-                    if (now == mine) {
-                        if (Boolean.TRUE.equals(shown)) {
-                            hiddenByUs.put(player, hide);
-                            unconfirmed.remove(player);
-                            unshown.remove(player);
-                        } else if (unshown.add(player) && failure != null) {
-                            log.error("Could not update the HUD of " + player.value(), failure);
-                        }
-                    }
-                    return now;
-                }));
+        CompletableFuture<Boolean> answer;
+        try {
+            answer = display.update(player, hide, show);
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            mine.answered = true;
+            throw e;
+        }
+        answer.whenComplete((shown, failure) -> latest.computeIfPresent(player, (key, current) -> {
+            if (current == mine) {
+                mine.answered = true;
+                if (Boolean.TRUE.equals(shown)) {
+                    hiddenByUs.put(player, hide);
+                    unconfirmed.remove(player);
+                    unshown.remove(player);
+                } else if (unshown.add(player) && failure != null) {
+                    log.error("Could not update the HUD of " + player.value(), failure);
+                }
+            }
+            return current;
+        }));
+    }
+
+    /** An update handed to the display, which may answer late or, from a stuck world, never. */
+    private static final class Sent {
+        private final Set<HudPart> hide;
+        private final Set<HudPart> show;
+        private final Instant at;
+        private volatile boolean answered;
+
+        private Sent(Set<HudPart> hide, Set<HudPart> show, Instant at) {
+            this.hide = hide;
+            this.show = show;
+            this.at = at;
+        }
+
+        private boolean same(Set<HudPart> otherHide, Set<HudPart> otherShow) {
+            return hide.equals(otherHide) && show.equals(otherShow);
+        }
     }
 
     /** The last update was not shown, so it has to be made again. */
@@ -267,7 +326,7 @@ public final class HudService implements HudApi {
             }
             try {
                 (visible ? element.onShow() : element.onHide()).accept(player);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 log.error("The HUD " + element.id() + " failed to " + (visible ? "show" : "hide"), e);
             }
         }

@@ -528,9 +528,17 @@ public final class AutomationService {
                             Text.key("controlcore.errors.automation.unknown_action", "No mod offers the action {id}.")
                                     .with("id", parts[0]));
                 }
-                found.get()
-                        .work()
-                        .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
+                try {
+                    found.get()
+                            .work()
+                            .accept(new ActionContext(rule.name(), player, parts.length > 1 ? parts[1] : "", values));
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                    log.error("The automation action " + parts[0] + " of a mod failed", e);
+                    return failure(
+                            "Automation.ActionFailed",
+                            Text.key("controlcore.errors.automation.action_failed", "The action {id} failed.")
+                                    .with("id", parts[0]));
+                }
             }
             case MAINTENANCE_ON -> {
                 Result<String> on = maintenance.turnOn(text, "", Optional.empty(), Optional.empty(), tr);

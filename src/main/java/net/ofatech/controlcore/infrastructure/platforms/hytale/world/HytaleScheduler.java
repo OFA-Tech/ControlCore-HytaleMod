@@ -39,16 +39,20 @@ public final class HytaleScheduler implements Scheduler {
                 work.run();
             } catch (Throwable e) {
                 log.error("A mod's scheduled task failed", e);
+                if (e instanceof OutOfMemoryError full) {
+                    throw full;
+                }
             }
         });
     }
 
-    private Runnable safe(Runnable work) {
+    Runnable safe(Runnable work) {
         return () -> {
             turn.lock();
             try {
                 work.run();
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                // Hytale never runs a repeating task again after a run that threw.
                 log.error("A scheduled task failed", e);
             } finally {
                 turn.unlock();

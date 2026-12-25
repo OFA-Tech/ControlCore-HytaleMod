@@ -9,6 +9,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -60,6 +62,10 @@ public final class FakePlatform implements Platform {
 
     public final List<String> locksHeldInListeners = new CopyOnWriteArrayList<>();
     public final RecordingLog log = new RecordingLog();
+    public final Set<PlayerId> contextOverflows = ConcurrentHashMap.newKeySet();
+    public final Set<PlayerId> hudOverflows = ConcurrentHashMap.newKeySet();
+    public volatile CountDownLatch hudHold;
+    public final CountDownLatch hudEntered = new CountDownLatch(1);
     public final FakeClock clock = new FakeClock();
     public final FakeSettings settings = new FakeSettings();
     public final FakePlayers players = new FakePlayers();
@@ -237,6 +243,15 @@ public final class FakePlatform implements Platform {
         binder.bind(Bans.class, bans);
         binder.bind(EmptyHandInput.class, on -> emptyHandKeys = on);
         binder.bind(HudDisplay.class, (player, hide, show) -> {
+            if (hudOverflows.contains(player)) {
+                throw new StackOverflowError("hud");
+            }
+            CountDownLatch hold = hudHold;
+            if (hold != null) {
+                hudHold = null;
+                hudEntered.countDown();
+                await(hold);
+            }
             if (hudBroken) {
                 throw new IllegalStateException("Cannot update the HUD");
             }
@@ -268,6 +283,9 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.ServerControl.class, control);
         binder.bind(net.ofatech.controlcore.domain.ports.config.PendingRestoreStore.class, pendingRestore);
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerContext.class, player -> {
+            if (contextOverflows.contains(player)) {
+                throw new StackOverflowError("context");
+            }
             if (contextClosing.contains(player)) {
                 throw new IllegalStateException("World thread is not accepting tasks");
             }
@@ -299,5 +317,13 @@ public final class FakePlatform implements Platform {
         ((ControlCoreEvents) publisher)
                 .subscribe(
                         DomainEvent.class, event -> noteLocks(event.getClass().getSimpleName()));
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

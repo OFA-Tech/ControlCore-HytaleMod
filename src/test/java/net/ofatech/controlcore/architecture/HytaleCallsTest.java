@@ -115,4 +115,20 @@ class HytaleCallsTest {
         }
         return sources.entrySet();
     }
+
+    @Test
+    void everyAdapterSomebodyWaitsForPassesADropOn() throws IOException {
+        Map<String, String> passesOn = Map.of(
+                "HytaleHudDisplay.java", "task,()->done.complete(false),log)",
+                "HytaleWorlds.java", "()->tpsApplied.remove(name),log)",
+                "HytalePlayerAdmin.java", "task,()->done.completeAsync(()->whenMissing),log)",
+                "HytalePages.java", "task,failed,log)",
+                "ControlPanelPage.java", "task,gone,log)");
+        Map<String, String> sources = new LinkedHashMap<>();
+        sources()
+                .forEach(
+                        source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
+
+        passesOn.forEach((file, call) -> assertThat(sources.get(file)).as(file).contains(call));
+    }
 }

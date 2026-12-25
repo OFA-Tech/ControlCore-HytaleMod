@@ -768,7 +768,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                     log.error("Could not update the control panel of " + playerRef.getUsername(), e);
                 }
             };
-            if (!WorldTasks.run(store.getExternalData().getWorld(), task, gone)) {
+            if (!WorldTasks.run(store.getExternalData().getWorld(), task, gone, log)) {
                 gone.run();
             }
         }
