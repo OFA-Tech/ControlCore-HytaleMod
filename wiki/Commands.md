@@ -318,7 +318,7 @@ must be in the same world, and the place must be safe to stand on.
 |---|---|---|
 | `/cc-slowdown` | admins | What is lowered now |
 | `/cc-slowdown-restore` | admins | Put everything back now |
-| `/cc-slowdown-pause <minutes>` | admins | Put everything back and lower nothing for 1 to 1440 minutes |
+| `/cc-slowdown-pause <minutes>` | admins | Put everything back and lower nothing for 1 to 1440 minutes (Health: the minutes field next to Pause) |
 
 What is lowered is written down first, so a restart after a crash puts your values back. A crash right after they were
 put back can lose only that note, and they are put back again. If the server crashes just as a lowering step is being written down and you act at the same moment, it goes back to your original values and your last slowdown action has to be given again. When the note cannot be saved, `/cc-slowdown` and Health

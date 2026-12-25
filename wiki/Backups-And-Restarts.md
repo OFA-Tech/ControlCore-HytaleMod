@@ -81,9 +81,10 @@ you are happy with the restore. They take as much disk space as the universe.
 ## Restarts
 
 **Restart** (press twice) is in the restart banner when changes wait for a restart (also on the Mods tab after turning
-mods on or off) and in the Health tab, with a countdown: 10 s, 1 min, 5 min, 10 min or the **Restart countdown**
-setting (default 60 s). `/cc-restart --in=5m --reason=Update` does the same; it needs `ofatech.controlcore.restart`
-(admins have it).
+mods on or off) and in the Health tab, with a countdown typed in the field next to it (`90s`, `5m`, `1h`, up to 24 h; empty uses the **Restart countdown**
+setting, default 60 s) and, on Health, a reason. `/cc-restart --in=5m --reason=Update` does the same; it needs `ofatech.controlcore.restart`
+(admins have it). Someone who holds only that right opens the panel on the Health tab, where the restart line shows
+the countdown and the next scheduled restart, the same text as `/cc-restart-status`.
 
 - Everyone gets a warning bar "Server restarting in 4:32" and chat warnings at 10 min, 5 min, 1 min, 30 s and 10 s
   (those that fit in the countdown). While it counts down, the banner and the Health tab show "Restarting in 0:42" with

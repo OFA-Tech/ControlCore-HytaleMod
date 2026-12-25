@@ -39,6 +39,21 @@ class MaintenanceStartTest extends RuntimeTestBase {
     }
 
     @Test
+    void theScreenTakesAnyLengthTheCommandTakes() {
+        runtime.setup();
+        runtime.start();
+        var admin = platform.players.join("Admin");
+        platform.commands.run(COMMAND, admin, java.util.Map.of());
+        var view = platform.controlPanel.lastContent.maintenance().orElseThrow();
+
+        assertThat(view.turnOn("", "", "soon").error().code()).isEqualTo("Maintenance.BadLength");
+        assertThat(view.turnOn("", "", "3d").isSuccess()).isTrue();
+
+        assertThat(platform.maintenance.state.until().orElseThrow())
+                .isEqualTo(platform.clock.now.plus(java.time.Duration.ofDays(3)));
+    }
+
+    @Test
     void aMotdStillWaitingToBePutBackIsKeptWhenMaintenanceTurnsOnAgain() {
         platform.serverConfig.entries.add(new ConfigEntry(
                 "MOTD",

@@ -18,6 +18,8 @@ import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.fakes.RecordingControlPanelView;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ControlPanelRuntimeTest extends RuntimeTestBase {
 
@@ -58,8 +60,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         runtime.start();
         PlayerInfo admin = platform.players.join("Admin");
         PlayerInfo guest = platform.players.join("Guest");
-        platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+        platform.deniedNodesFor.put(guest.id(), OPERATION_NODES);
 
         pressPanelKey(admin);
         assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);
@@ -100,6 +101,74 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         assertThat(HubMenu.tabs(ControlPanelRequest.ALL, platform.controlPanel.lastContent))
                 .contains(ControlPanelTab.SERVER_CONFIGS)
                 .doesNotContain(ControlPanelTab.PLAYERS);
+    }
+
+    private static final List<String> OPERATION_NODES = List.of(
+            "admin",
+            "settings",
+            "announcements",
+            "backups",
+            "bans",
+            "players",
+            "restart",
+            "maintenance",
+            "history",
+            "history.rollback",
+            "snapshots");
+
+    @ParameterizedTest
+    @CsvSource({
+        "history,HISTORY",
+        "history.rollback,HISTORY",
+        "snapshots,HISTORY",
+        "maintenance,HEALTH",
+        "restart,HEALTH"
+    })
+    void aHolderOfOneNodeOpensThePanelOnTheTabForItAndSeesNothingElse(String node, ControlPanelTab tab) {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo holder = platform.players.join("Holder");
+        platform.deniedNodesFor.put(
+                holder.id(),
+                OPERATION_NODES.stream().filter(other -> !other.equals(node)).toList());
+
+        pressPanelKey(holder);
+
+        assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);
+        var content = platform.controlPanel.lastContent;
+        assertThat(HubMenu.tabs(ControlPanelRequest.ALL, content))
+                .contains(tab)
+                .doesNotContain(ControlPanelTab.PLAYERS, ControlPanelTab.PERMISSIONS, ControlPanelTab.AUTOMATION);
+        assertThat(content.players()).isEmpty();
+        assertThat(content.permissions()).isEmpty();
+        assertThat(content.diagnostics()).isEmpty();
+        assertThat(content.history().isPresent()).isEqualTo(node.startsWith("history"));
+        assertThat(content.snapshots().isPresent()).isEqualTo(node.equals("snapshots"));
+        assertThat(content.maintenance().isPresent()).isEqualTo(node.equals("maintenance"));
+        assertThat(content.restart().isPresent()).isEqualTo(node.equals("restart"));
+    }
+
+    @Test
+    void aHolderOfOnlyTheRollbackNodeSeesNoChangesButMayRollOneBack() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo admin = platform.players.join("Admin");
+        PlayerInfo holder = platform.players.join("Holder");
+        platform.deniedNodesFor.put(
+                holder.id(),
+                OPERATION_NODES.stream()
+                        .filter(other -> !other.equals("history.rollback"))
+                        .toList());
+        platform.commands.run("cc-set", admin, Map.of("id", "controlcore:welcome-message", "value", "Hi"));
+
+        pressPanelKey(holder);
+
+        var history = platform.controlPanel.lastContent.history().orElseThrow();
+        assertThat(history.canRollback()).isTrue();
+        assertThat(history.entries()).isEmpty();
+        assertThat(history.entries(200)).isEmpty();
+        assertThat(history.total()).isZero();
+        assertThat(history.targets()).isEmpty();
     }
 
     private void pressPanelKey(PlayerInfo player) {

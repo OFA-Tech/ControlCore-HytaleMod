@@ -45,7 +45,6 @@ import net.ofatech.controlcore.domain.result.Result;
 public final class RestartService {
 
     public static final String NODE = "restart";
-    public static final List<String> DELAYS = List.of("default", "10s", "1m", "5m", "10m");
     static final List<Integer> STEPS = List.of(600, 300, 60, 30, 10);
     static final Duration MIN = Duration.ofSeconds(10);
     static final Duration MAX = Duration.ofHours(24);
@@ -552,15 +551,8 @@ public final class RestartService {
             }
 
             @Override
-            public List<Choice> delays() {
-                return DELAYS.stream()
-                        .map(id -> new Choice(id, tr.t("controlcore.restart.delay." + id)))
-                        .toList();
-            }
-
-            @Override
-            public Result<String> restart(String delay) {
-                return RestartService.delay(delay).flatMap(length -> start(length, "", who, tr));
+            public Result<String> restart(String delay, String reason) {
+                return RestartService.delay(delay).flatMap(length -> start(length, reason, who, tr));
             }
 
             @Override

@@ -125,17 +125,23 @@ public final class HistoryEditor {
         return new HistoryView() {
             @Override
             public List<Entry> entries() {
-                return HistoryEditor.this.entries(history.newestFirst(), tr, who);
+                return maySee(who) ? HistoryEditor.this.entries(history.newestFirst(), tr, who) : List.of();
             }
 
             @Override
             public List<Entry> entries(int newest) {
+                if (!maySee(who)) {
+                    return List.of();
+                }
                 List<ChangeRecord> records = visible(history.newestFirst(), who);
                 return HistoryEditor.this.entries(records.subList(0, Math.min(newest, records.size())), tr, who);
             }
 
             @Override
             public int total() {
+                if (!maySee(who)) {
+                    return 0;
+                }
                 return everything(who)
                         ? history.size()
                         : visible(history.newestFirst(), who).size();
@@ -148,6 +154,9 @@ public final class HistoryEditor {
 
             @Override
             public Set<String> targets() {
+                if (!maySee(who)) {
+                    return Set.of();
+                }
                 if (everything(who)) {
                     return history.targets();
                 }

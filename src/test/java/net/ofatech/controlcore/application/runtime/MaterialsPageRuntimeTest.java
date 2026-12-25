@@ -44,7 +44,19 @@ class MaterialsPageRuntimeTest extends RuntimeTestBase {
         admin = platform.players.join("Admin");
         guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                guest.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
         materials = ControlCoreApi.get().materials();
     }
 

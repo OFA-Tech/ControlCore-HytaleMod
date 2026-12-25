@@ -163,7 +163,7 @@ in config.json, applies at once and shows up in History as that key. **Set as on
 line per group added or removed; nobody can take their own operator group away this way. Under it, the
 **maintenance bar** (admins and `ofatech.controlcore.maintenance`) shows "Maintenance on since 18:00 - 3 players kept"
 or that it is off, with fields for the message kicked players see, a MOTD to show while it is on and when to turn it
-off by itself (never, 15 min to 4 h). **Maintenance on** (press twice) kicks every online player who is not an admin
+off by itself (empty is never; `30m`, `2h`, `1d`, `1w`). Someone who holds only the maintenance right finds the same bar on the Health tab. **Maintenance on** (press twice) kicks every online player who is not an admin
 and lacks `ofatech.controlcore.maintenance.join` and `ofatech.controlcore.maintenance`, and refuses them until
 **Maintenance off** (only admins may set the MOTD); the old MOTD comes back
 then. It is in History (rolling it back turns it the other way) and is the same as `/cc-maintenance`. The change works at
@@ -252,7 +252,7 @@ are not recorded. Non-admins don't see changes to mods hidden from players or to
 world keys they have no view right on.
 
 - The dropdown limits the list to one kind; the search matches names, people, values and `#number`. The newest 200
-  changes are listed; `/cc-history --filter=<text>` searches further back.
+  changes are listed; **Show older changes** below the search adds 200 more each press, so any change can be found and rolled back. `/cc-history --filter=<text>` searches the same way. Someone who holds only the history, history.rollback or snapshots right opens the panel on the History tab; with only history.rollback the list stays empty because they may not read it.
 - **Roll back** puts back the old value and records the rollback; a change can be rolled back once.
 - Rows in Server Configs, Mod Settings and the server's Keymaps that have changes show a **History** button that
   opens this tab filtered to them.
@@ -263,7 +263,7 @@ world keys they have no view right on.
 **History** → **Snapshots** (admins, or `ofatech.controlcore.snapshots`):
 
 - **New snapshot:** a name (letters, digits, `-`, `_`), what to include (config.json, mod settings, keys and binds,
-  permissions, mods on/off, players' preferences) and, for mod settings, all mods or one. A snapshot with the same
+  permissions, mods on/off, players' preferences) and, for mod settings, the mods to include (type `a/b`; empty is all mods). A snapshot with the same
   name is replaced.
 - **Preview restore** lists every difference as `current -> snapshot`, and how many saved values are skipped
   (a mod that is gone, a read-only key). **Restore** applies them; **Save current state, then restore** first keeps
@@ -275,8 +275,8 @@ world keys they have no view right on.
 - **Use as profile** turns a snapshot into a profile (see below); snapshots used as profiles can't be deleted until
   you remove them from the profiles.
 - **Delete all snapshots** (press twice) deletes every snapshot that is not a profile.
-- In **Changes**, the dropdown next to **Clear** deletes changes older than 7, 30 or 90 days, or all of them (press
-  twice, admins only).
+- In **Changes**, the field next to **Clear** takes a number of days (1 to 3650, `30` or `30d`) or `all` and deletes
+  the changes older than that (press twice, admins only).
 
 ### Profiles
 

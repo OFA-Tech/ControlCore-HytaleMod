@@ -45,7 +45,6 @@ public final class MaintenanceService {
     public static final String NODE = "maintenance";
     public static final String JOIN = "maintenance.join";
     public static final String TARGET = "maintenance";
-    public static final List<String> OFF_AFTER = List.of("never", "15m", "30m", "1h", "2h", "4h");
     static final int MAX_TEXT = 256;
 
     private static final SettingId MOTD = ServerConfigEditor.idOf("MOTD");
@@ -497,13 +496,6 @@ public final class MaintenanceService {
             @Override
             public String motd() {
                 return state().motd();
-            }
-
-            @Override
-            public List<Choice> offAfterChoices() {
-                return OFF_AFTER.stream()
-                        .map(id -> new Choice(id, tr.t("controlcore.maintenance.off_after." + id)))
-                        .toList();
             }
 
             @Override

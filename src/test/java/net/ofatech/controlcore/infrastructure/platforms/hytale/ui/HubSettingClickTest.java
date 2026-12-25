@@ -61,7 +61,19 @@ class HubSettingClickTest {
     void aSettingClickFromAModsPageIsRefusedWithoutTheRight() {
         PlayerInfo guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                guest.id(),
+                List.of(
+                        "admin",
+                        "settings",
+                        "announcements",
+                        "backups",
+                        "bans",
+                        "players",
+                        "restart",
+                        "maintenance",
+                        "history",
+                        "history.rollback",
+                        "snapshots"));
 
         save(guest, "5");
 

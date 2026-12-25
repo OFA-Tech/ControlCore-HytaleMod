@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import net.ofatech.controlcore.application.history.ClearHistoryCommand;
 import net.ofatech.controlcore.application.history.HistoryCommand;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
 import net.ofatech.controlcore.domain.model.history.HistoryView.Filter;
@@ -26,7 +27,7 @@ final class HistoryTab {
     private static final String SEARCH = "HistorySearch";
     private static final String ROLLBACK = "HistoryRollback";
     private static final String CLEAR = "HistoryClear";
-    private static final List<String> AGES = List.of("7", "30", "90", "all");
+    private static final String OLDER = "HistoryOlder";
     private static final String ROW = "HistoryRow.ui";
     private static final String LIST = "#HistoryList";
     private static final String ICONS = "Pages/ControlCore/Icons/";
@@ -49,6 +50,7 @@ final class HistoryTab {
     private String query = "";
     private Filter filter = Filter.ALL;
     private Set<String> targets;
+    private int rows = ROWS;
     private String clearAge = "90";
     private String armedClear;
 
@@ -61,8 +63,14 @@ final class HistoryTab {
 
     void build(UICommandBuilder commands, UIEventBuilder events) {
         targets = null;
-        entries = view.entries(ROWS);
+        entries = view.entries(rows);
         total = Math.max(entries.size(), view.total());
+        commands.set("#HistoryOlder.Visible", total > entries.size());
+        commands.set(
+                "#HistoryOlder.Text",
+                tr.t("controlcore.panel.history.older", "count", Math.min(ROWS, total - entries.size())));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating, "#HistoryOlder", EventData.of(PanelAction.KEY, OLDER));
         newest = view.newest();
         commands.set(
                 "#HistoryFilter.Entries",
@@ -84,13 +92,7 @@ final class HistoryTab {
         commands.set("#HistoryClearAge.Visible", view.canClear());
         commands.set("#HistoryClear.Visible", view.canClear());
         if (view.canClear()) {
-            commands.set(
-                    "#HistoryClearAge.Entries",
-                    AGES.stream()
-                            .map(age -> new DropdownEntryInfo(
-                                    LocalizableString.fromString(tr.t("controlcore.panel.history.clear_age." + age)),
-                                    age))
-                            .toList());
+            commands.set("#HistoryClearAge.PlaceholderText", tr.t("controlcore.panel.history.clear_hint"));
             commands.set("#HistoryClearAge.Value", clearAge);
             events.addEventBinding(
                     CustomUIEventBindingType.Activating,
@@ -151,6 +153,10 @@ final class HistoryTab {
                 applySearch(update);
                 host.send(update);
             }
+            case OLDER -> {
+                rows += ROWS;
+                host.rebuild();
+            }
             case ROLLBACK -> rollback(action.id);
             case CLEAR -> clear(action.value);
             default -> {
@@ -161,8 +167,15 @@ final class HistoryTab {
     }
 
     private void clear(String age) {
-        String chosen = age != null && AGES.contains(age) ? age : clearAge;
+        String chosen = age == null || age.isBlank() ? clearAge : age.strip().toLowerCase(Locale.ROOT);
         UICommandBuilder update = new UICommandBuilder();
+        Result<Optional<Duration>> parsed = ClearHistoryCommand.age(chosen);
+        if (parsed.isFailure()) {
+            armedClear = null;
+            update.set("#FooterStatus.Text", tr.error(parsed.error()));
+            host.send(update);
+            return;
+        }
         if (!chosen.equals(armedClear)) {
             armedClear = chosen;
             clearAge = chosen;
@@ -171,15 +184,18 @@ final class HistoryTab {
                     tr.t(
                             "controlcore.panel.history.confirm_clear",
                             "what",
-                            tr.t("controlcore.panel.history.clear_age." + chosen)));
+                            parsed.value().isEmpty()
+                                    ? tr.t("controlcore.panel.history.clear_age.all")
+                                    : tr.t(
+                                            "controlcore.panel.history.clear_age.days",
+                                            "days",
+                                            parsed.value().get().toDays())));
             update.set("#HistoryClear.Text", tr.t("controlcore.panel.confirm"));
             host.send(update);
             return;
         }
         armedClear = null;
-        Optional<Duration> olderThan =
-                chosen.equals("all") ? Optional.empty() : Optional.of(Duration.ofDays(Integer.parseInt(chosen)));
-        Result<String> result = view.clear(olderThan);
+        Result<String> result = view.clear(parsed.value());
         if (result.isSuccess()) {
             host.rebuild();
         }

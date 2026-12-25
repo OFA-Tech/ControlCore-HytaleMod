@@ -142,7 +142,11 @@ public final class ControlPanelService implements ControlPanelApi {
                 || playerAdmin.maySee(Optional.of(player))
                 || announcements.mayManage(Optional.of(player))
                 || backups.mayManage(Optional.of(player))
-                || restart.mayManage(Optional.of(player));
+                || restart.mayManage(Optional.of(player))
+                || maintenance.mayManage(Optional.of(player))
+                || history.maySee(Optional.of(player))
+                || history.mayRollBack(Optional.of(player))
+                || snapshots.mayUse(Optional.of(player));
     }
 
     private PermittedSettingsEditor permitted(SettingsEditor editor, PlayerId player) {
@@ -296,7 +300,7 @@ public final class ControlPanelService implements ControlPanelApi {
                         ? Optional.of(permissionRules.viewedBy(
                                 texts.forPlayer(Optional.of(player)), () -> permissions.isAdmin(player)))
                         : Optional.empty(),
-                history.maySee(Optional.of(player))
+                history.maySee(Optional.of(player)) || history.mayRollBack(Optional.of(player))
                         ? Optional.of(history.viewedBy(player, nameOf(player)))
                         : Optional.empty(),
                 snapshots.mayUse(Optional.of(player))

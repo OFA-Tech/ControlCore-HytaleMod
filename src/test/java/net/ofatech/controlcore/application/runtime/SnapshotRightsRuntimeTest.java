@@ -472,10 +472,9 @@ class SnapshotRightsRuntimeTest {
 
         @Test
         void panelSaveWithKeysIsRefusedForModeratorAndAllowedForAdmin() {
-            Result<String> mod =
-                    snapshotsFor(moderator).save("x", Set.of(Snapshot.Part.KEYS), java.util.Optional.empty());
-            Result<String> adm = snapshotsFor(admin)
-                    .save("x", Set.of(Snapshot.Part.KEYS, Snapshot.Part.PERMISSIONS), java.util.Optional.empty());
+            Result<String> mod = snapshotsFor(moderator).save("x", Set.of(Snapshot.Part.KEYS), Set.of());
+            Result<String> adm =
+                    snapshotsFor(admin).save("x", Set.of(Snapshot.Part.KEYS, Snapshot.Part.PERMISSIONS), Set.of());
 
             assertThat(mod.error().code()).isEqualTo("Snapshots.AdminParts");
             assertThat(adm.isSuccess()).isTrue();
@@ -656,7 +655,7 @@ class SnapshotRightsRuntimeTest {
                             .code())
                     .isEqualTo("Snapshots.AdminParts");
             assertThat(snapshotsFor(moderator)
-                            .save("m3", Set.of(Snapshot.Part.MODS), Optional.empty())
+                            .save("m3", Set.of(Snapshot.Part.MODS), Set.of())
                             .error()
                             .code())
                     .isEqualTo("Snapshots.AdminParts");
@@ -810,13 +809,13 @@ class SnapshotRightsRuntimeTest {
         @Test
         void replacingAProfileKeepsTheMarkAndSaysReplaced() {
             SnapshotsView view = snapshotsFor(admin);
-            String first = view.save("prof", Set.of(Snapshot.Part.CONFIG), Optional.empty())
-                    .value();
+            String first =
+                    view.save("prof", Set.of(Snapshot.Part.CONFIG), Set.of()).value();
             assertThat(first).startsWith("Saved snapshot prof");
             markProfile("prof");
 
-            String second = view.save("prof", Set.of(Snapshot.Part.SETTINGS), Optional.empty())
-                    .value();
+            String second =
+                    view.save("prof", Set.of(Snapshot.Part.SETTINGS), Set.of()).value();
 
             assertThat(second).startsWith("Replaced snapshot prof: ").endsWith("It is still a profile.");
             assertThat(platform.snapshots.snapshots.get("prof").profile()).isTrue();
@@ -840,10 +839,9 @@ class SnapshotRightsRuntimeTest {
         @Test
         void replacingAPlainSnapshotStaysPlain() {
             SnapshotsView view = snapshotsFor(admin);
-            view.save("plain", Set.of(Snapshot.Part.CONFIG), Optional.empty());
+            view.save("plain", Set.of(Snapshot.Part.CONFIG), Set.of());
 
-            assertThat(view.save("plain", Set.of(Snapshot.Part.KEYS), Optional.empty())
-                            .value())
+            assertThat(view.save("plain", Set.of(Snapshot.Part.KEYS), Set.of()).value())
                     .isEqualTo("Replaced snapshot plain: keys and binds.");
             assertThat(platform.snapshots.snapshots.get("plain").profile()).isFalse();
         }
@@ -853,8 +851,7 @@ class SnapshotRightsRuntimeTest {
             ok(as(admin, "cc-snapshot-save", Map.of("name", "full")));
             markProfile("full");
 
-            Result<String> result =
-                    snapshotsFor(moderator).save("full", Set.of(Snapshot.Part.CONFIG), Optional.empty());
+            Result<String> result = snapshotsFor(moderator).save("full", Set.of(Snapshot.Part.CONFIG), Set.of());
 
             assertThat(result.error().code()).isIn("Snapshots.AdminParts", "Snapshots.ProfileReplace");
             assertThat(platform.snapshots.snapshots.get("full").profile()).isTrue();
@@ -998,8 +995,7 @@ class SnapshotRightsRuntimeTest {
             ok(as(admin, "cc-snapshot-save", Map.of("name", "cfgprof", "parts", "config")));
             markProfile("cfgprof");
 
-            Result<String> byPanel =
-                    snapshotsFor(moderator).save("cfgprof", Set.of(Snapshot.Part.SETTINGS), Optional.empty());
+            Result<String> byPanel = snapshotsFor(moderator).save("cfgprof", Set.of(Snapshot.Part.SETTINGS), Set.of());
             Result<Reply> byCommand = as(moderator, "cc-snapshot-save", Map.of("name", "cfgprof", "parts", "settings"));
             Result<Reply> byCommandNoParts = as(moderator, "cc-snapshot-save", Map.of("name", "cfgprof"));
 

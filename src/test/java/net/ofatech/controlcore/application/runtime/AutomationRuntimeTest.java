@@ -321,6 +321,24 @@ class AutomationRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.broadcasts).isEmpty();
     }
 
+    @Test
+    void aRuleCanBeCreatedTurnedOffAndTheViewListsWhatModsOffer() {
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> {}));
+        ControlCoreApi.get().actions().registerTrigger("arena", "match-won", "An arena match is won");
+
+        Result<String> saved = view().save(
+                        Optional.empty(),
+                        form("Quiet", "join", "", "none", "", "message-player", "Hi", "none", "", ""),
+                        Optional.of(false));
+
+        assertThat(saved.isSuccess()).isTrue();
+        assertThat(view().list().stream().filter(entry -> entry.id().equals("quiet")))
+                .allSatisfy(entry -> assertThat(entry.enabled()).isFalse());
+        assertThat(String.join("\n", view().modOffers())).contains("arena:note").contains("arena:match-won");
+    }
+
     private void save(AutomationView.Form form) {
         Result<String> saved = view().save(Optional.empty(), form);
         assertThat(saved.isSuccess()).as(saved.toString()).isTrue();

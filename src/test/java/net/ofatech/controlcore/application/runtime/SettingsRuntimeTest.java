@@ -79,6 +79,7 @@ class SettingsRuntimeTest extends RuntimeTestBase {
         platform.deniedNodes.add("announcements");
         platform.deniedNodes.add("backups");
         platform.deniedNodes.add("restart");
+        platform.deniedNodes.addAll(List.of("maintenance", "history", "history.rollback", "snapshots"));
         assertThat(platform.commands.run(COMMAND, moderator, Map.of()).error().code())
                 .isEqualTo("ControlPanel.Forbidden");
     }

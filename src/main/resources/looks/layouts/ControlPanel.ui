@@ -55,8 +55,10 @@ $C.@PageOverlay {
               FlexWeight: 1;
             }
 
-            $C.@DropdownBox #RestartDelay {
-              Style: $K.@DropdownStyle;
+            $C.@TextField #RestartDelay {
+              Style: $K.@FieldStyle;
+              PlaceholderStyle: $K.@FieldHintStyle;
+              Background: $K.@FieldBackground;
               Visible: false;
               Anchor: (Width: 200, Height: 30, Top: 3, Left: 6);
             }
@@ -486,8 +488,10 @@ $C.@PageOverlay {
                   Anchor: (Width: 100, Left: 10, Right: 6);
                 }
 
-                $C.@DropdownBox #MaintenanceOffAfter {
-                  Style: $K.@DropdownStyle;
+                $C.@TextField #MaintenanceOffAfter {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 220);
                 }
               }
@@ -1217,8 +1221,10 @@ $C.@PageOverlay {
                   Anchor: (Left: 14, Right: 6);
                 }
 
-                $C.@DropdownBox #HistoryClearAge {
-                  Style: $K.@DropdownStyle;
+                $C.@TextField #HistoryClearAge {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
                   Anchor: (Width: 190);
                 }
 
@@ -1235,10 +1241,17 @@ $C.@PageOverlay {
                 Visible: false;
               }
 
+              $C.@SmallTertiaryTextButton #HistoryOlder {
+                @Text = %controlcore.ui.history.older;
+                Style: $K.@TertiaryButton;
+                Visible: false;
+                Anchor: (Height: 32, Bottom: 6);
+              }
+
               Group #HistoryList {
                 LayoutMode: TopScrolling;
                 ScrollbarStyle: $K.@ScrollStyle;
-                Anchor: (Height: 580);
+                Anchor: (Height: 540);
                 Padding: (Right: 10);
               }
             }
@@ -1287,8 +1300,10 @@ $C.@PageOverlay {
                     Anchor: (Width: 260, Right: 6);
                   }
 
-                  $C.@DropdownBox #SnapshotMods {
-                    Style: $K.@DropdownStyle;
+                  $C.@TextField #SnapshotMods {
+                    Style: $K.@FieldStyle;
+                    PlaceholderStyle: $K.@FieldHintStyle;
+                    Background: $K.@FieldBackground;
                     Anchor: (Width: 280, Right: 6);
                   }
 
@@ -1562,6 +1577,13 @@ $C.@PageOverlay {
                 FlexWeight: 1;
               }
 
+              $C.@TextField #HealthPauseMinutes {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 190, Height: 32, Left: 10);
+              }
+
               $C.@SmallTertiaryTextButton #HealthRefresh {
                 @Text = %controlcore.ui.health.refresh;
                 Style: $K.@TertiaryButton;
@@ -1587,15 +1609,64 @@ $C.@PageOverlay {
                 FlexWeight: 1;
               }
 
-              $C.@DropdownBox #HealthRestartDelay {
-                Style: $K.@DropdownStyle;
-                Anchor: (Width: 200, Height: 30, Top: 3, Left: 6);
+              $C.@TextField #HealthRestartDelay {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 150, Height: 30, Top: 3, Left: 6);
+              }
+
+              $C.@TextField #HealthRestartReason {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 230, Height: 30, Top: 3, Left: 6);
               }
 
               $C.@SmallSecondaryTextButton #HealthRestart {
                 @Text = %controlcore.ui.restart.now;
                 Style: $K.@SecondaryButton;
                 Anchor: (Width: 190, Height: 30, Top: 3, Left: 6);
+              }
+            }
+
+            Group #HealthMaintRow {
+              LayoutMode: Left;
+              Visible: false;
+              Anchor: (Height: 36, Bottom: 4);
+              Background: $K.@Banner;
+              Padding: (Horizontal: 10);
+
+              Label #HealthMaintText {
+                Style: $K.@BannerStyle;
+                FlexWeight: 1;
+              }
+
+              $C.@TextField #HealthMaintMessage {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 200, Height: 30, Top: 3, Left: 6);
+              }
+
+              $C.@TextField #HealthMaintMotd {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 160, Height: 30, Top: 3, Left: 6);
+              }
+
+              $C.@TextField #HealthMaintOffAfter {
+                Style: $K.@FieldStyle;
+                PlaceholderStyle: $K.@FieldHintStyle;
+                Background: $K.@FieldBackground;
+                Anchor: (Width: 150, Height: 30, Top: 3, Left: 6);
+              }
+
+              $C.@SmallSecondaryTextButton #HealthMaintToggle {
+                @Text = %controlcore.ui.maintenance.turnOn;
+                Style: $K.@SecondaryButton;
+                Anchor: (Width: 240, Height: 30, Top: 3, Left: 6);
               }
             }
 
@@ -1991,6 +2062,27 @@ $C.@PageOverlay {
                 }
               }
 
+              Group #RuleEnabledRow {
+                LayoutMode: Left;
+                Anchor: (Height: 30, Bottom: 6);
+
+                Group {
+                  Anchor: (Width: 90);
+                }
+
+                $C.@CheckBox #RuleEnabled {
+                  Style: $K.@CheckStyle;
+                  Background: $K.@CheckFrame;
+                  Anchor: (Width: 26, Height: 26, Right: 6);
+                }
+
+                Label {
+                  Text: %controlcore.ui.automation.createOn;
+                  Style: (...$K.@NoteStyle, VerticalAlignment: Center);
+                  Anchor: (Height: 26);
+                }
+              }
+
               Group {
                 LayoutMode: Left;
                 Anchor: (Height: 22, Bottom: 4);
@@ -2025,6 +2117,12 @@ $C.@PageOverlay {
                   Style: $K.@TertiaryButton;
                   Anchor: (Width: 190, Height: 32);
                 }
+              }
+
+              Label #RuleModOffers {
+                Style: (...$K.@NoteStyle, Wrap: true);
+                Visible: false;
+                Anchor: (Bottom: 8);
               }
 
               Group {
