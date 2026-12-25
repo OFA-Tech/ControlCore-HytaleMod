@@ -21,6 +21,8 @@ public final class TestModPlatforms {
 
     public static Error brokenWith = new NoClassDefFoundError("at/example/MissingApi");
 
+    public static Error brokenAtCreation;
+
     private TestModPlatforms() {}
 
     @AutoService(ModPlatform.class)
@@ -42,6 +44,12 @@ public final class TestModPlatforms {
 
     @AutoService(ModPlatform.class)
     public static final class Broken implements ModPlatform {
+
+        public Broken() {
+            if (brokenAtCreation != null) {
+                throw brokenAtCreation;
+            }
+        }
 
         @Override
         public String modId() {

@@ -183,4 +183,18 @@ class ModRuntimeTest extends RuntimeTestBase {
             TestModPlatforms.brokenWith = before;
         }
     }
+
+    @Test
+    void aModIntegrationThatCannotBeCreatedStaysIsolated() {
+        TestModPlatforms.brokenAtCreation = new NoClassDefFoundError("at/example/Gone");
+        try {
+            runtime.setup();
+
+            runtime.start();
+
+            assertThat(platform.log.contains("Could not create mod platform")).isTrue();
+        } finally {
+            TestModPlatforms.brokenAtCreation = null;
+        }
+    }
 }
