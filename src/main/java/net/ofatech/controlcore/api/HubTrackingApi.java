@@ -8,7 +8,7 @@ import net.ofatech.controlcore.domain.model.hub.Tracked;
  * "Track on HUD": each player sees at most one box, with what one mod gave them. ControlCore draws it, at most once a
  * second, and calls no mod code to do so. It stays until the player stops it (Home or {@code /cc-untrack}), a mod
  * tracks something else, or the mod ends it. It survives leaving and joining again, not a server restart: track again
- * on join only for a player who had chosen it. Players and HUD rules can hide it ({@code controlcore:tracked}).
+ * on join only for a player who had chosen it. Players can hide it ({@code controlcore:tracked}).
  * Get it with {@link HubApi#tracking()}.
  *
  * @since API 2.13.0

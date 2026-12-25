@@ -747,7 +747,7 @@ Optional<String> id = api.hub().tracking().of(player);
   only for a player who had chosen it in your own saved data.
 - `.until(instant)` counts down to a moment and stays at 0:00 until you replace or end it. The title is cut after 60
   characters, the line after 100.
-- The player stops it on Home or with `/cc-untrack`. They, and HUD rules, can hide it as `controlcore:tracked`.
+- The player stops it on Home or with `/cc-untrack`. They can also hide it with the HUD element `controlcore:tracked`.
 
 ### Asking a player something (waiting items)
 
