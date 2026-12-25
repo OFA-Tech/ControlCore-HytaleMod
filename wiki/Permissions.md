@@ -11,7 +11,7 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | `ofatech.controlcore.keys.server` | may use key binds that run as the server (when the bind sets no permission of its own) |
 | `ofatech.controlcore.debug` | the debug commands `/cc-input-probe` and `/cc-key-probe` |
 | `ofatech.controlcore.history` | see the change history (History tab, `/cc-history`) |
-| `ofatech.controlcore.history.rollback` | roll changes back; for settings it still needs the right to change that setting |
+| `ofatech.controlcore.history.rollback` | roll changes back; for settings it still needs the right to change that setting, and server config, key binds, permission rules, bans and game actions only admins can roll back |
 | `ofatech.controlcore.snapshots` | save, restore and delete snapshots |
 | `ofatech.controlcore.players` | see the Players page |
 | `ofatech.controlcore.bans` | see and manage bans (Server Configs -> Bans, `/cc-bans`, `/cc-ban`, `/cc-unban`) |
@@ -21,15 +21,15 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | `ofatech.controlcore.players.whitelist` | add players to or remove them from the whitelist, and turn requiring it on or off |
 | `ofatech.controlcore.players.mute` | mute and unmute players |
 | `ofatech.controlcore.players.freeze` | freeze and unfreeze players |
-| `ofatech.controlcore.players.inventory` | see a player's inventory (**Open inventory** on their Details page, `/cc-inventory`, `/cc-inventory-open`) |
+| `ofatech.controlcore.players.inventory` | see a player's inventory (**Open inventory** on their Details page, `/cc-inventory`, `/cc-inventory-open`); needs `.players` too |
 | `ofatech.controlcore.maintenance` | turn maintenance mode on and off (`/cc-maintenance`, the maintenance bar in Players); may also join during maintenance. Only admins and the console may set the maintenance MOTD; for others it is ignored and the reply says so |
 | `ofatech.controlcore.maintenance.join` | join, and stay online, while maintenance mode is on |
 | `ofatech.controlcore.backups` | make, list, delete and restore backups (Server Configs -> Backups, `/cc-backup*`). Changing the backup directory needs an admin or the console |
 | `ofatech.controlcore.restart` | restart the server and cancel a restart (Restart buttons, `/cc-restart`) |
 | `ofatech.controlcore.announcements` | manage rotating announcements (Automation -> Announcements, `/cc-announce-*`) |
 
-Players without any node can still use `/prefs`, their own preferences and keys, `/cc-keys`, `/cc-settings` (showing
-only what they may see) and the Mods tab.
+Players without any node can still use `/prefs`, their own preferences and keys, `/cc-keys`, and the Mods tab. `/cc-settings` is for admins and for those who may see at
+least one server setting.
 
 ## Who may see and change each setting
 

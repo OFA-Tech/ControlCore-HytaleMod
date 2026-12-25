@@ -40,7 +40,7 @@ does not search for both words.
 
 | Command | Who | Does |
 |---|---|---|
-| `/cc-settings` | anyone | list mods' server settings you may see, with their values (`(default)` if unchanged) |
+| `/cc-settings` | admins, and anyone who may see at least one server setting | list mods' server settings you may see, with their values (`(default)` if unchanged) |
 | `/cc-get <id>` | who may see it | name, description, value, default, type and scope of one setting or `config.json` key |
 | `/cc-set <id> <value>` | who may change it | change a server setting or `config.json` key; the value may contain spaces |
 | `/cc-reset <id>` | who may change it | put a server setting or `config.json` key back to its default |
@@ -108,8 +108,8 @@ The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` n
 | `/cc-group-perm <give\|take> <group> <node>` | admins | give a group a permission node or take it away |
 | `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players` or bans | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
-| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` | what an online player carries; recorded in History |
-| `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` | look at an online player's hotbar, storage, backpack, armor and utility slots (in that order) in the game's own window; nothing can be taken or moved. You must be in the same world |
+| `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` and `ofatech.controlcore.players` | what an online player carries; recorded in History |
+| `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` and `ofatech.controlcore.players` | look at an online player's hotbar, storage, backpack, armor and utility slots (in that order) in the game's own window; nothing can be taken or moved. You must be in the same world |
 | `/cc-chat` | `ofatech.controlcore.players` | the last 50 chat messages |
 
 ```
@@ -139,7 +139,7 @@ Also in the panel's **History** tab.
 | Command | Who | Does |
 |---|---|---|
 | `/cc-history [--filter=text] [--kind=kind]` | admins or `ofatech.controlcore.history` | the latest 10 changes, optionally only those whose name, who or value contains the filter, and only one kind like the History dropdown: `all`, `settings`, `config`, `worlds`, `keys`, `binds`, `permissions`, `mods`, `bans`, `players` |
-| `/cc-rollback <number>` | admins or `ofatech.controlcore.history.rollback` | put back the value change `#number` replaced |
+| `/cc-rollback <number>` | admins or `ofatech.controlcore.history.rollback` | put back the value change `#number` replaced; server config, key binds, permission rules, bans and game actions need an admin |
 | `/cc-history-clear <days\|all>` | admins | delete changes older than a number of days (`30` or `30d`), or all of them |
 
 Other mods can add what they did; those rows start with the mod's name and cannot be rolled back.
