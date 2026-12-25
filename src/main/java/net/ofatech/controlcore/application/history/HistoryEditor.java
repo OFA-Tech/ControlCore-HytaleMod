@@ -476,6 +476,13 @@ public final class HistoryEditor {
                                 Text.key(
                                         "controlcore.errors.spawn.no_rollback",
                                         "A spawn can't be rolled back. Set it again or go back to the default on the World tab.")));
+            case TIME ->
+                Result.failure(
+                        Error.conflict(
+                                "Time.NoRollback",
+                                Text.key(
+                                        "controlcore.errors.time.no_rollback",
+                                        "A change of the time can't be undone. Set the time or the pause again on the World tab.")));
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -587,6 +594,7 @@ public final class HistoryEditor {
             case CLAIM -> claims.what(target, tr);
             case WARP -> tr.t("controlcore.history.what.warp", "name", target);
             case SPAWN -> tr.t("controlcore.history.what.spawn", "world", target);
+            case TIME -> tr.t("controlcore.history.what.time", "world", target);
             case MOD_ACTION -> target;
             case FREQUENCY -> frequencies.what(target, tr);
             case SLOWDOWN ->
@@ -641,6 +649,7 @@ public final class HistoryEditor {
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case WARP -> value.isEmpty() ? tr.t("controlcore.history.value.warp_none") : value;
             case SPAWN -> value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value;
+            case TIME -> time(value, tr);
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case BAN -> bans.shown(value, tr);
@@ -652,6 +661,20 @@ public final class HistoryEditor {
                                 .id());
             default -> value.isEmpty() ? tr.t("controlcore.history.value.empty") : value;
         };
+    }
+
+    /** A stored time, {@code 14:30|3|paused}, as words. */
+    private static String time(String value, Translator tr) {
+        String[] parts = value.split("\\|", -1);
+        if (parts.length != 3) {
+            return value;
+        }
+        return tr.t(
+                parts[2].isEmpty() ? "controlcore.history.value.time" : "controlcore.history.value.time_paused",
+                "time",
+                parts[0],
+                "day",
+                parts[1]);
     }
 
     private String permissionTarget(String target, Translator tr) {

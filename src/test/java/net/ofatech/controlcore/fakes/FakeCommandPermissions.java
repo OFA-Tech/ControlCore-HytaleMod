@@ -33,6 +33,14 @@ public final class FakeCommandPermissions implements CommandPermissions {
         }
     }
 
+    /** What Hytale gives a world editor: the time of day, its four named times and the pause. */
+    public void grantTime(PlayerId player) {
+        for (String command :
+                List.of("time", "time <1>", "time dawn", "time midday", "time dusk", "time midnight", "time pause")) {
+            set(player, command, true);
+        }
+    }
+
     @Override
     public Optional<Boolean> may(PlayerId player, List<String> command) {
         if (fails) {

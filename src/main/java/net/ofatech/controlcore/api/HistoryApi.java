@@ -237,6 +237,12 @@ public interface HistoryApi {
          */
         SPAWN,
         /**
+         * A world's time or pause changed through ControlCore's screen or API. These cannot be undone.
+         *
+         * @since API 2.14.0
+         */
+        TIME,
+        /**
          * Something another mod did, written with {@link #record}. Only those recorded with an undo can be rolled
          * back.
          *

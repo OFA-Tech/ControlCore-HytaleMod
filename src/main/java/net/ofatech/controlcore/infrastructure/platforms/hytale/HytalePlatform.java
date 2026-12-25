@@ -209,6 +209,9 @@ public final class HytalePlatform implements Platform {
         binder.bind(PlayerAdmin.class, playerAdmin);
         binder.bind(Warps.class, new HytaleWarps(playerAdmin, log));
         binder.bind(Spawns.class, new HytaleSpawns(playerAdmin, log));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.game.WorldTimes.class,
+                new net.ofatech.controlcore.infrastructure.platforms.hytale.player.HytaleWorldTimes(log));
         binder.bind(CommandPermissions.class, new HytaleCommandPermissions());
         binder.bind(AccessLists.class, new HytaleAccessLists());
         binder.bind(ChatGate.class, new HytaleChatGate(plugin.getEventRegistry(), log));

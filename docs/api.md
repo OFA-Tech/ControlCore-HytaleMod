@@ -863,8 +863,8 @@ player ids only. A request the receiver ignores sends no event and is not in the
 
 ## World: Hytale's warps (API 2.14.0)
 
-`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()` and `world().spawn()` (below) are
-here so far; time and weather come later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
+`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()`, `world().spawn()` and
+`world().time()` (below) are here so far; weather comes later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
 commands (`/warp list`, `go`, `set`, `remove`) stay as they are. Each method below is the same action as the command
 named next to it on the wiki page "World".
 
@@ -939,6 +939,50 @@ method is the same action as the command named next to it on the wiki page "Worl
 - Calls may come from any thread. Reading a player's place, changing the config and moving a player happen on the world's
   thread; the History write happens off it.
 - Without `actingFor` a mod can change any world's spawn in anybody's name.
+
+## World: Hytale's time (API 2.14.0)
+
+`world().time()` is the game time of Hytale's worlds. ControlCore keeps nothing of its own: the world holds the time and
+its config holds the pause, and Hytale's `/time` commands stay as they are. Each method is the same action as the
+command named next to it on the wiki page "World". Time dilation (`/time dilation`) is not offered.
+
+- `list()` gives `Time(world, hour, minute, day, paused, keptBy)` for each loaded world. `day` is the day of the year
+  that Hytale's `/time` shows. `keptBy` names the running mods that declared, with `world().keepsTime`, that they keep the
+  world's time (see below).
+- `set(world, hour)` is `/time <hour>`: 0 to 24, with a fraction for minutes (`Time.BadHour` for anything else, including
+  `NaN`). `set(world, period)` is `/time Dawn`, `Midday`, `Dusk` or `Midnight`; Hytale works those out from its day
+  (dawn 04:48, dusk 19:12). **Time only moves forward in Hytale:** an earlier time of the day means that time
+  tomorrow, as with the command.
+- `setPaused(world, paused)` pauses or resumes. Hytale's `/time pause` only flips the state; this sets it, so asking for
+  what already is changes and records nothing. Everything answers a future with the world's name or an error.
+- Errors: `Time.Forbidden`, `Time.PermissionUnknown`, `Time.BadHour`, `Time.UnknownWorld`, `Time.Kept`, `Time.Failed`.
+  The world's name is not case sensitive.
+- **Saved by Hytale, not by us.** Hytale copies the time of a world into its config only when the world stops, so a
+  time set through this API or `/time` is written at shutdown, and a crash loses it. A pause is marked changed, as
+  `/time pause` does, and is written with the next periodic save. A temporary world is never written.
+- **Interpolations.** Hytale can sweep the time toward a target over several seconds (`startDayTimeInterpolation`, used
+  by other code). `set` does not cancel one, as `/time` does not.
+- **History.** Changes through this API or the World tab are recorded (kind `TIME`): who, which world, the time, day and
+  pause before and after. Changes made by Hytale's commands or by other mods are not recorded, because Hytale has no
+  event for them. A time record **cannot be undone**: there is no Roll back (`Time.NoRollback`).
+- **`actingFor(player)`** on `world()` and on `time()` asks Hytale, at every call, whether the player may run the
+  matching command (`time <hour>`, `time Dawn`, `Midday`, `Dusk`, `Midnight`, `time pause`), from the registered command
+  itself, so the node names are Hytale's. A permission that cannot be found or resolved refuses the call
+  (`Time.PermissionUnknown`), never allows it. `list()` is empty for a player who may use none of them. Ordinary players
+  have none until an admin grants it.
+- **`world().keepsTime(modId, world)`** is for a mod that sets the time or the pause of a world itself, on its own turn,
+  so that anything set here would be undone. It returns a `Subscription`: close it when the mod stops keeping the time.
+  While a mod has declared a world and is running, the World tab names it and greys out the Time buttons, and `set` and
+  `setPaused` for that world answer `Time.Kept` with its name, **for every caller, `actingFor` or not** (the permission
+  is asked first). Several mods may keep one world. Declaring the same mod and world again replaces the earlier
+  declaration, and closing an **older** handle leaves the newer one in place; closing twice does nothing. A mod that is
+  not running (unloaded, or not yet loaded) counts for nothing, with no close needed. The mod id is taken as given, as
+  with `history().record`; the world name is matched without case and need not be loaded. Nothing is kept over a
+  restart, so declare again at start. Through `actingFor`, only an admin declares; for anybody else the handle does
+  nothing. ControlCore names no mod itself, and without a declaration nothing changes.
+- Calls may come from any thread. Reading and changing the time and the pause happen on the world's thread; the History
+  write happens off it. A world that does not answer within ten seconds fails the call (`Time.Failed`).
+- Without `actingFor` a mod can change any world's time in anybody's name.
 
 ## Settings check (API 2.12.0)
 

@@ -38,6 +38,7 @@ public record ChangeRecord(
         SLOWDOWN,
         WARP,
         SPAWN,
+        TIME,
         MOD_ACTION
     }
 
