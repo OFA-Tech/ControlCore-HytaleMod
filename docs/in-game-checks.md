@@ -94,3 +94,5 @@ Rows 46 to 52 need two players: one owns a claim, the other is a stranger withou
 |---|---|---|
 | 65 | Turn on slowdown protection, set `/world tps` high enough that the server cannot keep up: after a minute the view distance drops for players online, without a restart, and `config.json` still has your value | `HytaleLoadControl.setViewDistance` |
 | 66 | With "also stop creature spawning" on, no creatures, camps or bosses appear while lowered, and all come back after | `HytaleLoadControl.setSpawning` |
+| 67 | Player B ignores A; A writes in public chat: B does not see it, everybody else does, and it still shows in recent chat | `HytaleChatGate.hideFromThoseWhoIgnore` (and whether another chat mod rebuilds the targets) |
+| 68 | `/cc-msg B don't move, I'm here` arrives whole; `/cc-msg B 'tis late` gets Hytale's own error | `CommandTextTest`; if apostrophes fail, take the text from `CommandContext.getInputString` |

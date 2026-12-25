@@ -4,7 +4,7 @@ Your mod can register **settings**, **key actions** and **HUD elements** with Co
 shows them in its panel (with search, permissions and translations), lets admins and players change them, and tells
 your mod when they change. You write no UI, no config files and no commands.
 
-Current API version: **2.10.0** (`ControlCoreApi.VERSION`), since ControlCore 0.26.0. Mods built for 2.0.0 and later keep working. 2.4.0 adds the [server management API](Server-Management-API): everything the panel and commands do; 2.5.0 adds `server()` (maintenance mode) and `announcements()`; 2.6.0 adds `playerData()`, death rules, `permissions().has` and the `ChangeRecorded` event; 2.7.0 adds `saves()`, `links()`, `clashes()` and your own events; 2.8.0 adds `hub()` and `themes()`; 2.9.0 adds `materials()`; 2.10.0 adds `claims()`.
+Current API version: **2.11.0** (`ControlCoreApi.VERSION`), since ControlCore 0.27.0. Mods built for 2.0.0 and later keep working. 2.4.0 adds the [server management API](Server-Management-API): everything the panel and commands do; 2.5.0 adds `server()` (maintenance mode) and `announcements()`; 2.6.0 adds `playerData()`, death rules, `permissions().has` and the `ChangeRecorded` event; 2.7.0 adds `saves()`, `links()`, `clashes()` and your own events; 2.8.0 adds `hub()` and `themes()`; 2.9.0 adds `materials()`; 2.10.0 adds `claims()`; 2.11.0 adds `messages()`.
 
 ## 1. Add the dependency
 
@@ -31,8 +31,8 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.ofatech:controlcore:0.26.0")
-    vineImplementation("net.ofatech:controlcore:0.26.0") // load it in your dev server (runServer)
+    compileOnly("net.ofatech:controlcore:0.27.0")
+    vineImplementation("net.ofatech:controlcore:0.27.0") // load it in your dev server (runServer)
 }
 ```
 

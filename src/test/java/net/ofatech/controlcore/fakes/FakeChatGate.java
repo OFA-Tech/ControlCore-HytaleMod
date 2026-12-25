@@ -2,6 +2,7 @@ package net.ofatech.controlcore.fakes;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 
@@ -18,6 +19,17 @@ public final class FakeChatGate implements ChatGate {
     @Override
     public void observe(Observer observer) {
         observers.add(observer);
+    }
+
+    private BiPredicate<PlayerId, PlayerId> hearing = (listener, sender) -> true;
+
+    @Override
+    public void hearing(BiPredicate<PlayerId, PlayerId> hears) {
+        this.hearing = hears;
+    }
+
+    public boolean hears(PlayerId listener, PlayerId sender) {
+        return hearing.test(listener, sender);
     }
 
     public boolean say(PlayerId sender, String name, String text) {

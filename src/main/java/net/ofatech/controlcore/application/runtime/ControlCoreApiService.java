@@ -19,6 +19,7 @@ import net.ofatech.controlcore.api.HudApi;
 import net.ofatech.controlcore.api.KeymapsApi;
 import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.api.MaterialsApi;
+import net.ofatech.controlcore.api.MessagesApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
@@ -207,6 +208,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public MaterialsApi materials() {
         return server.materials();
+    }
+
+    @Override
+    public MessagesApi messages() {
+        return server.messages();
     }
 
     @Override

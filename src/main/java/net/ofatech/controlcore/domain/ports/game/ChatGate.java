@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.domain.ports.game;
 
+import java.util.function.BiPredicate;
 import net.ofatech.controlcore.domain.model.PlayerId;
 
 public interface ChatGate {
@@ -23,4 +24,7 @@ public interface ChatGate {
     void listen(Listener listener);
 
     void observe(Observer observer);
+
+    /** A player's chat message is not shown to a listener for whom this says false. */
+    default void hearing(BiPredicate<PlayerId, PlayerId> listenerHearsSender) {}
 }

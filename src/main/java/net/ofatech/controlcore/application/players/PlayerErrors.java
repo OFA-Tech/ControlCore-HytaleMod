@@ -28,6 +28,12 @@ public final class PlayerErrors {
         return BansService.protectedAdmin(shown(player));
     }
 
+    static Error onlyPlayers() {
+        return Error.validation(
+                "Players.OnlyPlayers",
+                Text.key("controlcore.errors.players.only_players", "Only a player can use this command."));
+    }
+
     static Error self() {
         return Error.validation(
                 "Players.Self", Text.key("controlcore.errors.players.self", "You can't do that to yourself."));

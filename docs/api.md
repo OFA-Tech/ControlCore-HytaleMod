@@ -769,6 +769,20 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 - `current()` tells your block event listener that a change is a machine's, not the player's own work, so it should earn
   no quest progress or experience.
 
+## Private messages (API 2.11.0)
+
+`messages()` sends a private message and keeps each player's ignore list.
+
+- `send` obeys mute, ignore, length (256) and rate (5 in 10 seconds). Success does not mean it arrived: an ignored
+  sender is not told. Admins' messages always arrive.
+- There are no events and nothing reads a message back. ControlCore neither stores nor logs the text.
+- Hytale writes every command a player types to the server log, so `/cc-msg` and `/cc-reply` are readable by whoever
+  runs the server. `send` does not pass through there.
+- Use `actingFor(player)` for anything a player asked for. Without it a mod can write in a player's name and read ignore
+  lists: never show those to others.
+- From a command, Hytale itself refuses text with an unmatched quote or bracket, a stray backslash or a word starting with
+  `--`, before ControlCore sees it.
+
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public
    packages: use a personal access token with `read:packages` (as `gpr.user`/`gpr.key` in

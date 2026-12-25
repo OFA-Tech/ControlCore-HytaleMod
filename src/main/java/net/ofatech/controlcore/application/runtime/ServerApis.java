@@ -12,6 +12,7 @@ import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.api.MaterialsApi;
+import net.ofatech.controlcore.api.MessagesApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
 import net.ofatech.controlcore.api.PlayersApi;
@@ -43,4 +44,5 @@ public record ServerApis(
         MaterialsApi materials,
         ClaimsApi claims,
         BlockChangesApi blockChanges,
-        FrequenciesApi frequencies) {}
+        FrequenciesApi frequencies,
+        MessagesApi messages) {}

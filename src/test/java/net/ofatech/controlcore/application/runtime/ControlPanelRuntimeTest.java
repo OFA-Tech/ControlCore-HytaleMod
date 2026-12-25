@@ -186,6 +186,8 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:nature-changes-blocks",
                         "controlcore:nature-in-claims",
                         "controlcore:player-claims",
+                        "controlcore:ignore-hides-chat",
+                        "controlcore:private-messages",
                         "controlcore:mods-hidden",
                         "controlcore:player-jump",
                         "controlcore:player-speed",

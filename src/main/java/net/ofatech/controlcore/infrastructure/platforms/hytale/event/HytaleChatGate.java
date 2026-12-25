@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiPredicate;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -23,6 +24,7 @@ public final class HytaleChatGate implements ChatGate {
     private final List<Observer> observers = new CopyOnWriteArrayList<>();
     private final AtomicBoolean listening = new AtomicBoolean();
     private final AtomicBoolean observing = new AtomicBoolean();
+    private volatile BiPredicate<PlayerId, PlayerId> hearing = (listener, sender) -> true;
 
     public HytaleChatGate(EventRegistry registry, Log log) {
         this.registry = registry;
@@ -47,6 +49,12 @@ public final class HytaleChatGate implements ChatGate {
         }
     }
 
+    @Override
+    public void hearing(BiPredicate<PlayerId, PlayerId> listenerHearsSender) {
+        hearing = listenerHearsSender;
+        observe((sender, name, text) -> {});
+    }
+
     private PlayerChatEvent filter(PlayerChatEvent event) {
         if (event == null || event.isCancelled() || event.getSender() == null) {
             return event;
@@ -67,19 +75,35 @@ public final class HytaleChatGate implements ChatGate {
     }
 
     private PlayerChatEvent sent(PlayerChatEvent event) {
-        if (event == null || event.isCancelled() || event.getSender() == null || !toEveryone(event)) {
+        if (event == null || event.isCancelled() || event.getSender() == null) {
             return event;
         }
         PlayerRef sender = event.getSender();
         PlayerId id = PlayerId.of(sender.getUuid());
-        for (Observer observer : observers) {
+        // Whether it went to everyone is decided before the listeners who ignore the sender are taken out.
+        for (Observer observer : toEveryone(event) ? observers : List.<Observer>of()) {
             try {
                 observer.sent(id, sender.getUsername(), event.getContent());
             } catch (RuntimeException e) {
                 log.error("Could not keep a chat message", e);
             }
         }
+        hideFromThoseWhoIgnore(event, id);
         return event;
+    }
+
+    private void hideFromThoseWhoIgnore(PlayerChatEvent event, PlayerId sender) {
+        List<PlayerRef> targets = event.getTargets();
+        if (targets == null) {
+            return;
+        }
+        try {
+            event.setTargets(targets.stream()
+                    .filter(target -> hearing.test(PlayerId.of(target.getUuid()), sender))
+                    .toList());
+        } catch (RuntimeException e) {
+            log.error("Could not hide a chat message from players who ignore its sender", e);
+        }
     }
 
     private static boolean toEveryone(PlayerChatEvent event) {

@@ -152,6 +152,13 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Refuse other mods' block changes, tell a machine from a hand | - | - (mods do this) | `blockChanges().guard`, `blockChanges().current` |
 | List what more than one mod added, and whose is used | Health: Clashes | `/cc-clashes` | `clashes().list` |
 
+## Private messages
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| Send a message, answer the last one | - | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
+| Ignore a player, stop ignoring, see the list | - | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
+
 ## Automation
 
 | Operation | Panel (where) | Command | API method |

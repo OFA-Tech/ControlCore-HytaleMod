@@ -284,6 +284,16 @@ creatures, items on the ground, fire, flowing liquids or falling blocks.
 
 See [Key binds](Key-Binds) for the key syntax and which keys work.
 
+## Private messages
+
+| Command | Who | Does |
+|---|---|---|
+| `/cc-msg <player> <text>` | everyone | Send a private message. The server's log keeps commands |
+| `/cc-reply <text>` | everyone | Answer the last message you got |
+| `/cc-ignore <player>` | everyone | Stop getting that player's messages and chat |
+| `/cc-unignore <player>` | everyone | Get them again |
+| `/cc-ignored` | everyone | List who you ignore |
+
 ## Mods
 
 | Command | Who | Does |
