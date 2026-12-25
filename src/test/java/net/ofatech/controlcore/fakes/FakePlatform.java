@@ -61,6 +61,7 @@ public final class FakePlatform implements Platform {
     public final RecordingLog log = new RecordingLog();
     public final FakeClock clock = new FakeClock();
     public final FakeSettings settings = new FakeSettings();
+    public java.nio.file.Path settingsDirectory = java.nio.file.Path.of("build/no-settings-files");
     public final FakePlayers players = new FakePlayers();
     public final List<net.ofatech.controlcore.domain.ports.config.OwnFiles.Problem> ownFileProblems =
             new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -171,6 +172,13 @@ public final class FakePlatform implements Platform {
         binder.bind(ReportWriter.class, reports);
         binder.bind(Clock.class, clock);
         binder.bind(SettingsProvider.class, settings);
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SettingsFiles.class,
+                new net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles(
+                        settingsDirectory,
+                        java.util.Map.of(
+                                "ControlPanelEnabled",
+                                net.ofatech.controlcore.domain.model.settings.SettingType.bool())));
         binder.bind(Players.class, players);
         binder.bind(Translations.class, translations);
         binder.bind(Messenger.class, messenger);

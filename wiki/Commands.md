@@ -240,6 +240,7 @@ Backups need `ofatech.controlcore.backups`, restarts `ofatech.controlcore.restar
 | `/cc-diagnostics` | admins | show the server's health and write a report to `diagnostics/` without passwords, tokens or IP addresses |
 | `/cc-links` | admins | list the links between mods and why one is off |
 | `/cc-clashes` | admins | list what more than one mod added under the same id, and whose is used |
+| `/cc-settings-check` | admins | list unknown keys and wrong values in ControlCore's settings files; changes nothing, and never shows a value. Stop the server before you edit those files |
 | `/cc-saves` | admins | list the saves that are not being kept, with the reason, the damaged ones with where they were kept, and the copies made before upgrades |
 | `/cc-save-copy-delete <id> confirm` | admins | delete one of those copies; `/cc-saves` shows the id |
 

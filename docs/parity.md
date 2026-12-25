@@ -129,6 +129,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Write a shareable report | Health: Write report | `/cc-diagnostics` | `health().writeReport` |
 | List the saves that are not being kept | Health: Saves | `/cc-saves` | `saves().protectedSaves` |
 | List the damaged saves and where they were kept | Health: Saves | `/cc-saves` | `saves().damagedSaves` |
+| Check the settings files for unknown keys and wrong values | (the Health section comes in 0.28.0) | `/cc-settings-check` | (`settingsCheck()` comes in 0.28.0) |
 | List the copies made before upgrades | Health: Saves | `/cc-saves` | `saves().copies` |
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |

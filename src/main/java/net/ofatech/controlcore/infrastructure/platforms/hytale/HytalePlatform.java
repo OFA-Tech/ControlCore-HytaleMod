@@ -24,6 +24,7 @@ import net.ofatech.controlcore.domain.ports.config.SaveFiles;
 import net.ofatech.controlcore.domain.ports.config.SaveText;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
+import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.config.ShortcutFile;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
@@ -88,6 +89,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonPendingRestoreStor
 import net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
+import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
@@ -178,6 +180,8 @@ public final class HytalePlatform implements Platform {
                         "mods/" + plugin.getDataDirectory().getFileName() + "/diagnostics",
                         log));
         binder.bind(Clock.class, new SystemClock());
+        binder.bind(
+                SettingsFiles.class, new JsonSettingsFiles(plugin.getDataDirectory(), HytaleSettingsProvider.keys()));
         binder.bind(SettingsProvider.class, new HytaleSettingsProvider(plugin.getDataDirectory(), log));
         binder.bind(Players.class, players);
         binder.bind(Messenger.class, new HytaleMessenger());
