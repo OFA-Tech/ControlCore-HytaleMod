@@ -8,7 +8,8 @@ import net.ofatech.controlcore.domain.model.block.BlockSpot;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
- * Changes blocks for machines, powers and weather, after asking the claims, the admin's settings and other mods. Get it
+ * Changes blocks for machines, powers and weather, after asking the claims, the admin's settings and other mods. A placement with no
+ * player body there (weather, or a machine whose owner is away) is not put to other mods. Get it
  * from {@link ControlCoreApi#blockChanges()}.
  *
  * <p>Call it on the thread of the block's world. {@code Blocks.Busy} means the limit of this tick is reached: try again
