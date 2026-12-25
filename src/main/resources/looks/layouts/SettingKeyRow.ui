@@ -107,6 +107,24 @@ Group {
     }
   }
 
+  Group #TypeKeys {
+    LayoutMode: Left;
+    Anchor: (Left: 28, Top: 3, Height: 32);
+
+    $C.@TextField #Extra {
+      Style: $K.@FieldStyle;
+      PlaceholderStyle: $K.@FieldHintStyle;
+      Background: $K.@FieldBackground;
+      FlexWeight: 1;
+    }
+
+    $C.@SmallSecondaryTextButton #SaveKeys {
+      @Text = %controlcore.ui.save;
+      Style: $K.@SecondaryButton;
+      Anchor: (Width: 98, Height: 32, Left: 6);
+    }
+  }
+
   Group {
     Anchor: (Height: 1, Top: 9);
     Background: $K.@Line;

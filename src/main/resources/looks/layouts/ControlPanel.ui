@@ -738,6 +738,18 @@ $C.@PageOverlay {
 
                 Group {
                   LayoutMode: Left;
+                  Anchor: (Height: 38, Top: 4);
+
+                  $C.@TextField #NewBindKeys {
+                    Style: $K.@FieldStyle;
+                    PlaceholderStyle: $K.@FieldHintStyle;
+                    Background: $K.@FieldBackground;
+                    FlexWeight: 1;
+                  }
+                }
+
+                Group {
+                  LayoutMode: Left;
                   Anchor: (Height: 34, Top: 4);
 
                   $C.@CheckBox #NewBindAsServer {
@@ -800,30 +812,6 @@ $C.@PageOverlay {
                 Anchor: (Height: 494);
                 Padding: (Right: 10);
               }
-
-              Group #DebugTools {
-                LayoutMode: Left;
-                Visible: false;
-                Anchor: (Height: 34, Top: 8);
-
-                Label {
-                  Text: %controlcore.ui.debug.title;
-                  FlexWeight: 1;
-                  Style: $K.@FooterStyle;
-                }
-
-                $C.@SmallTertiaryTextButton #ProbeToggle {
-                  @Text = %controlcore.ui.debug.probe;
-                  Style: $K.@TertiaryButton;
-                  Anchor: (Width: 270, Height: 32, Left: 6);
-                }
-
-                $C.@SmallTertiaryTextButton #KeyTest {
-                  @Text = %controlcore.ui.debug.keyTest;
-                  Style: $K.@TertiaryButton;
-                  Anchor: (Width: 230, Height: 32, Left: 6);
-                }
-              }
             }
 
             Group #MyKeymaps {
@@ -881,6 +869,30 @@ $C.@PageOverlay {
                 ScrollbarStyle: $K.@ScrollStyle;
                 Anchor: (Height: 580);
                 Padding: (Right: 10);
+              }
+            }
+
+            Group #DebugTools {
+              LayoutMode: Left;
+              Visible: false;
+              Anchor: (Height: 34, Top: 8);
+
+              Label {
+                Text: %controlcore.ui.debug.title;
+                FlexWeight: 1;
+                Style: $K.@FooterStyle;
+              }
+
+              $C.@SmallTertiaryTextButton #ProbeToggle {
+                @Text = %controlcore.ui.debug.probe;
+                Style: $K.@TertiaryButton;
+                Anchor: (Width: 270, Height: 32, Left: 6);
+              }
+
+              $C.@SmallTertiaryTextButton #KeyTest {
+                @Text = %controlcore.ui.debug.keyTest;
+                Style: $K.@TertiaryButton;
+                Anchor: (Width: 230, Height: 32, Left: 6);
               }
             }
           }

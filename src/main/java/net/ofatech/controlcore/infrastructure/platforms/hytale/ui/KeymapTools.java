@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBindEditor;
@@ -54,6 +55,7 @@ final class KeymapTools {
     private final Optional<InputProbe> probe;
     private final PanelKeyDetect keyDetect;
     private final PlayerId viewerId;
+    private final BooleanSupplier mayProbe;
     private final Translator tr;
     private final Host host;
     private boolean editingServerKeys = true;
@@ -66,8 +68,10 @@ final class KeymapTools {
             Optional<InputProbe> probe,
             PanelKeyDetect keyDetect,
             PlayerId viewerId,
+            BooleanSupplier mayProbe,
             Translator tr,
             Host host) {
+        this.mayProbe = mayProbe;
         this.look = look;
         this.states = states;
         this.customKeyBinds = customKeyBinds;
@@ -163,7 +167,9 @@ final class KeymapTools {
         }
         InputProbe tool = probe.get();
         UICommandBuilder update = new UICommandBuilder();
-        if (PROBE_TOGGLE.equals(name)) {
+        if (!mayProbe.getAsBoolean()) {
+            SettingRowEditor.footer(update, tr.t("controlcore.debug.forbidden"));
+        } else if (PROBE_TOGGLE.equals(name)) {
             boolean on = tool.toggle(viewerId);
             showProbeButton(update);
             SettingRowEditor.footer(update, tr.t(on ? "controlcore.debug.probe_on" : "controlcore.debug.probe_off"));
@@ -297,8 +303,9 @@ final class KeymapTools {
         boolean admin = bindForm.isPresent();
         int server = 536
                 - (probe.isPresent() ? 42 : 0)
-                - (bindForm.map(KeyBindForm::isOpen).orElse(false) ? 112 : 0);
+                - (bindForm.map(KeyBindForm::isOpen).orElse(false) ? 150 : 0);
         commands.setObject("#ServerKeymapList.Anchor", ControlPanelPage.height(server));
-        commands.setObject("#KeymapList.Anchor", ControlPanelPage.height(admin ? 538 : 540));
+        commands.setObject(
+                "#KeymapList.Anchor", ControlPanelPage.height((admin ? 538 : 540) - (probe.isPresent() ? 42 : 0)));
     }
 }

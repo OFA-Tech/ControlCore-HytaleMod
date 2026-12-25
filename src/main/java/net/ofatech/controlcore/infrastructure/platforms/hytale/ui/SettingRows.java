@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
+import net.ofatech.controlcore.domain.model.keys.KeyBinds;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -86,8 +87,15 @@ final class SettingRows {
     }
 
     static void showKeys(
-            Translator tr, String hold, String key, String value, boolean allKeys, UICommandBuilder commands) {
+            Translator tr,
+            String hold,
+            String key,
+            String typed,
+            String value,
+            boolean allKeys,
+            UICommandBuilder commands) {
         KeyPicker.Picked picked = KeyPicker.read(value, allKeys);
+        commands.set(typed + ".Value", KeyBinds.NONE.equalsIgnoreCase(value.strip()) ? "" : value);
         commands.set(hold + ".Entries", entries(KeyPicker.holds(tr)));
         commands.set(key + ".Entries", entries(KeyPicker.keys(tr, picked, allKeys)));
         commands.set(hold + ".Value", picked.hold());
@@ -153,7 +161,15 @@ final class SettingRows {
                 });
                 boolean locked = snapshot.access() == SettingAccess.READ_ONLY;
                 commands.set(element + " #Detect.Visible", !locked);
+                commands.set(element + " #TypeKeys.Visible", !locked);
+                commands.set(
+                        element + " #Extra.PlaceholderText",
+                        section.translator().t("controlcore.panel.keypick.typed_hint"));
                 if (!locked) {
+                    events.addEventBinding(
+                            CustomUIEventBindingType.Activating,
+                            element + " #SaveKeys",
+                            event(SAVE, key, id).append(PanelAction.VALUE, element + " #Extra.Value"));
                     events.addEventBinding(
                             CustomUIEventBindingType.Activating, element + " #Detect", event(DETECT, key, id));
                 }
@@ -300,6 +316,7 @@ final class SettingRows {
                         section.translator(),
                         element + " #Hold",
                         element + " #Key",
+                        element + " #Extra",
                         snapshot.value(),
                         section.allKeys(),
                         commands);

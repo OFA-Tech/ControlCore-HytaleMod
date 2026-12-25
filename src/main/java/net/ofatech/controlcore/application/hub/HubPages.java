@@ -65,7 +65,7 @@ public final class HubPages implements HubPagesApi {
     public Subscription register(String modId, int priority, HubPage page) {
         Owner owner =
                 new Owner(folded(Guard.notBlank(modId, "modId")), page(page).id());
-        define(page);
+        define(owner.modId(), page);
         Subscription entry =
                 table.put(modId, page.id(), priority, new Added(owner.modId(), page, code(owner.modId(), page)));
         registered.put(owner, entry);
@@ -219,14 +219,15 @@ public final class HubPages implements HubPagesApi {
     }
 
     private void defineWinner(String pageId) {
-        table.find(pageId).map(Added::page).ifPresent(this::define);
+        table.find(pageId).ifPresent(added -> define(added.modId(), added.page()));
     }
 
-    private void define(HubPage page) {
+    private void define(String modId, HubPage page) {
         switches.put(
                 page.id(),
                 new Switches(
                         setting(
+                                modId,
                                 page,
                                 ENABLED,
                                 SettingType.bool(),
@@ -236,6 +237,7 @@ public final class HubPages implements HubPagesApi {
                                         "controlcore.hub.page.enabled.desc",
                                         "Off hides the page {page} from everyone.")),
                         setting(
+                                modId,
                                 page,
                                 PINNED,
                                 SettingType.bool(),
@@ -245,6 +247,7 @@ public final class HubPages implements HubPagesApi {
                                         "controlcore.hub.page.pinned.desc",
                                         "Gives the page {page} its own entry in the menu on the left.")),
                         setting(
+                                modId,
                                 page,
                                 ORDER,
                                 SettingType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE),
@@ -256,12 +259,13 @@ public final class HubPages implements HubPagesApi {
     }
 
     private <T> Setting<T> setting(
-            HubPage page, String key, SettingType<T> type, T defaultValue, Text name, Text description) {
+            String modId, HubPage page, String key, SettingType<T> type, T defaultValue, Text name, Text description) {
         Result<Setting<T>> result = settings.register(
                 SettingDefinition.server("controlcore", settingKey(page.id(), key), type, defaultValue)
                         .named(name)
                         .describedAs(description.with("page", page.id()))
-                        .inCategory(page.name()));
+                        .inCategory(page.name()),
+                modNames.of(modId));
         if (result.isFailure()) {
             throw new DomainException(result.error().description());
         }

@@ -46,6 +46,7 @@ public final class SettingsRegistry implements SettingsEditor {
     private final Log log;
     private final ModNames modNames;
     private final Map<SettingId, SettingDefinition<?>> definitions = new ConcurrentHashMap<>();
+    private final Map<SettingId, Text> listedUnder = new ConcurrentHashMap<>();
     private final Set<String> reportedInvalid = ConcurrentHashMap.newKeySet();
     private final Map<String, SettingPermission> categoryPermissions = new ConcurrentHashMap<>();
 
@@ -64,9 +65,17 @@ public final class SettingsRegistry implements SettingsEditor {
         this.modNames = modNames;
     }
 
+    /** Registers a setting of this mod that is listed under another mod's name, the one that added what it is about. */
+    public <T> Result<Setting<T>> register(SettingDefinition<T> definition, Text shownUnder) {
+        listedUnder.put(definition.id(), shownUnder);
+        return register(definition);
+    }
+
     public <T> Result<Setting<T>> register(SettingDefinition<T> definition) {
         Objects.requireNonNull(definition, "definition");
-        definition = definition.withModName(modNames.of(definition.id().namespace()));
+        Text listed = listedUnder.get(definition.id());
+        definition = definition.withModName(
+                listed != null ? listed : modNames.of(definition.id().namespace()));
         SettingDefinition<?> existing = definitions.putIfAbsent(definition.id(), definition);
         if (existing != null) {
             if (existing.scope() != definition.scope()
@@ -88,8 +97,10 @@ public final class SettingsRegistry implements SettingsEditor {
         Objects.requireNonNull(modId, "modId");
         modNames.set(modId, name);
         Text shown = modNames.of(modId);
-        definitions.replaceAll((id, definition) ->
-                id.namespace().equalsIgnoreCase(modId.strip()) ? definition.withModName(shown) : definition);
+        definitions.replaceAll(
+                (id, definition) -> id.namespace().equalsIgnoreCase(modId.strip()) && !listedUnder.containsKey(id)
+                        ? definition.withModName(shown)
+                        : definition);
     }
 
     public Text modName(String modId) {

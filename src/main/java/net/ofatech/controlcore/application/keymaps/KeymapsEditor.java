@@ -107,9 +107,12 @@ public final class KeymapsEditor implements SettingsEditor, CustomKeyBindEditor 
 
     @Override
     public Result<String> add(String name, String keys, String command, boolean runAsServer) {
-        return serverChange()
-                .flatMap(nothing -> keymaps.addCustom(name, keys, command, runAsServer))
-                .map(action -> KeymapsText.created(tr, action));
+        return serverChange().flatMap(nothing -> {
+            boolean existed = keymaps.findCustom(name).isPresent();
+            return keymaps.addCustom(name, keys, command, runAsServer)
+                    .map(action ->
+                            (existed ? tr.t("controlcore.keys.replaced") + " " : "") + KeymapsText.created(tr, action));
+        });
     }
 
     @Override
