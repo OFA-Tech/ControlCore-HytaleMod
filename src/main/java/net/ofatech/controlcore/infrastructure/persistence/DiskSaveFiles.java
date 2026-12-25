@@ -81,8 +81,7 @@ public final class DiskSaveFiles implements SaveFiles {
                     .sorted()
                     .toList();
             long newest = stamps.isEmpty() ? 0 : stamps.getLast();
-            if (newest > 0
-                    && Files.readString(file.resolveSibling(prefix + newest)).equals(text)) {
+            if (newest > 0 && holds(file.resolveSibling(prefix + newest), text)) {
                 return true;
             }
             // Later than the newest, so the names stay in order within one millisecond and when the clock goes back.
@@ -94,6 +93,16 @@ public final class DiskSaveFiles implements SaveFiles {
             return true;
         } catch (IOException | UncheckedIOException e) {
             log.error("Could not keep a copy of " + file, e);
+            return false;
+        }
+    }
+
+    // A copy that cannot be read counts as different, or it would stop every later one.
+    private boolean holds(Path copy, String text) {
+        try {
+            return Files.readString(copy).equals(text);
+        } catch (IOException e) {
+            log.error("Could not read " + copy, e);
             return false;
         }
     }
