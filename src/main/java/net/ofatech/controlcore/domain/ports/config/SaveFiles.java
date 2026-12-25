@@ -15,6 +15,12 @@ public interface SaveFiles {
     /** Keeps a copy next to the file, without replacing an earlier copy. */
     boolean copy(Path file, int version);
 
+    /**
+     * Writes the text to a new copy beside the file, named for {@code label}, and keeps the newest {@code kept} of those.
+     * A text equal to the newest copy is not written again.
+     */
+    boolean keep(Path file, String label, String text, int kept);
+
     /** Renames the file and returns where it went, or empty if it is still in place. */
     Optional<String> moveAside(Path file);
 

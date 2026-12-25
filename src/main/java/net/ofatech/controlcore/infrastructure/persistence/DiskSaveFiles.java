@@ -70,6 +70,35 @@ public final class DiskSaveFiles implements SaveFiles {
     }
 
     @Override
+    public boolean keep(Path file, String label, String text, int kept) {
+        String prefix = file.getFileName() + "." + label + "-";
+        Pattern name = Pattern.compile(Pattern.quote(prefix) + "(\\d{1,18})");
+        try (Stream<Path> files = Files.list(file.toAbsolutePath().getParent())) {
+            List<Long> stamps = files.map(
+                            path -> name.matcher(path.getFileName().toString()))
+                    .filter(Matcher::matches)
+                    .map(match -> Long.parseLong(match.group(1)))
+                    .sorted()
+                    .toList();
+            long newest = stamps.isEmpty() ? 0 : stamps.getLast();
+            if (newest > 0
+                    && Files.readString(file.resolveSibling(prefix + newest)).equals(text)) {
+                return true;
+            }
+            // Later than the newest, so the names stay in order within one millisecond and when the clock goes back.
+            Path copy = file.resolveSibling(prefix + Math.max(System.currentTimeMillis(), newest + 1));
+            SafeFile.write(copy, writer -> writer.write(text));
+            for (Long old : stamps.subList(0, Math.max(0, stamps.size() - kept + 1))) {
+                Files.deleteIfExists(file.resolveSibling(prefix + old));
+            }
+            return true;
+        } catch (IOException | UncheckedIOException e) {
+            log.error("Could not keep a copy of " + file, e);
+            return false;
+        }
+    }
+
+    @Override
     public Optional<String> moveAside(Path file) {
         try {
             return Optional.of(SafeFile.moveAside(file).toString());

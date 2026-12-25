@@ -332,6 +332,11 @@ class FileSaveTest {
         }
 
         @Override
+        public boolean keep(Path file, String label, String text, int kept) {
+            return real.keep(file, label, text, kept);
+        }
+
+        @Override
         public Optional<String> moveAside(Path path) {
             return failMove ? Optional.empty() : real.moveAside(path);
         }
