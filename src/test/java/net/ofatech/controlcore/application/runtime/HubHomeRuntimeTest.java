@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubHomeApi;
+import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -114,6 +115,15 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
         platform.clock.now = platform.clock.now.plusSeconds(1);
         assertThat(body(admin, "controlcore:server-health")).isNotEqualTo(health);
         assertThat(body(admin, "controlcore:last-backup")).isNotEqualTo(backup);
+    }
+
+    @Test
+    void theMaintenanceCardSaysWhenTheStateIsNotSavedYet() {
+        platform.maintenance.failWrites = true;
+
+        ControlCoreApi.get().server().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(body(admin, "controlcore:maintenance-mode")).contains("Not saved yet");
     }
 
     private String body(PlayerInfo player, String cardId) {

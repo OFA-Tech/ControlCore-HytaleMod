@@ -418,6 +418,24 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void anErrorOutsideAModActionStopsNoOtherRuleOnAnEvent() {
+        List<String> ran = new ArrayList<>();
+        ControlCoreApi.get()
+                .actions()
+                .register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("Talks", "join", "", "none", "", "message-all", "hello", "none", "", ""));
+        save(form("Fine", "join", "", "none", "", "mod-action", "arena:note", "none", "", ""));
+        platform.messenger.onBroadcast = () -> {
+            throw new AssertionError("broadcast");
+        };
+
+        platform.connectedPublisher.publish(new PlayerJoined(platform.players.join("Bob")));
+
+        assertThat(ran).containsExactly("Fine");
+        assertThat(platform.log.lines).anyMatch(line -> line.startsWith("ERROR") && line.contains("Talks"));
+    }
+
+    @Test
     void outOfMemoryInAnActionIsLoggedAndThrownOn() {
         ControlCoreApi.get()
                 .actions()

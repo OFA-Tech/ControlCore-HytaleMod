@@ -83,6 +83,22 @@ class KeymapsEditorTest {
         }
 
         @Test
+        void aKeyListenerThatThrowsAnyErrorStopsNoOtherListener() {
+            List<String> heard = new ArrayList<>();
+            keymaps.onChange(event -> {
+                throw new StackOverflowError("deep");
+            });
+            keymaps.onChange(event -> {
+                throw new AssertionError("wrong");
+            });
+            keymaps.onChange(event -> heard.add("last"));
+
+            assertThat(keymaps.bindServer(HOME, "ctrl+f").isSuccess()).isTrue();
+
+            assertThat(heard).containsExactly("last");
+        }
+
+        @Test
         void keysGoFromTheModToTheServerToThePlayer() {
             assertThat(value(Optional.of(alice))).isEqualTo("F");
 

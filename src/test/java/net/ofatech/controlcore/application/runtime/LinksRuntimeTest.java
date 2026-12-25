@@ -363,6 +363,21 @@ class LinksRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aCleanupThatFailsIsLoggedWithoutItsMessage() {
+        links.register(link(
+                SUIT,
+                context -> context.onStop(() -> {
+                    throw new IllegalStateException("the code is hunter2");
+                })));
+        serverStarted();
+
+        runtime.shutdown();
+
+        assertThat(errors()).anyMatch(line -> line.contains("did not clean up everything"));
+        assertThat(platform.log.lines).noneMatch(line -> line.contains("hunter2"));
+    }
+
+    @Test
     void askFirstTakesTheHigherPriorityThenTheModIdThenTheNextIfOneFails() {
         links.register(link("night:r", context -> context.offer(Radiation.class, 0, place -> 1)));
         links.register(link("blood:r", context -> context.offer(Radiation.class, 0, place -> 2)));

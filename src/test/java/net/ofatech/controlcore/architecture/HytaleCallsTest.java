@@ -105,6 +105,17 @@ class HytaleCallsTest {
                 .isEqualTo(2);
     }
 
+    // Its constructor reads the real plugin manager, so no test can build it.
+    @Test
+    void theModCatalogRenewsItsSnapshotWhileTheServerRuns() throws IOException {
+        String catalog = Files.readString(
+                        Path.of(
+                                "src/main/java/net/ofatech/controlcore/infrastructure/platforms/hytale/mods/HytaleModCatalog.java"))
+                .replaceAll("\\s+", "");
+
+        assertThat(catalog).contains("scheduler.schedule(RENEW_EVERY,RENEW_EVERY,snapshot::renew);");
+    }
+
     private static java.util.Set<Map.Entry<String, String>> sources() throws IOException {
         Map<String, String> sources = new LinkedHashMap<>();
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
@@ -164,6 +175,9 @@ class HytaleCallsTest {
                 .forEach(
                         source -> sources.put(source.getKey(), source.getValue().replaceAll("\\s+", "")));
 
+        assertThat(sources.get("SettingRowEditor.java"))
+                .contains("catch(RuntimeExceptione){log.error(\"Couldnotrefreshthecontrolpanelof\"+host.viewer()"
+                        + ".getUsername(),Failures.withoutText(e));");
         assertThat(sources.get("PlayersTab.java")).contains("Failures.withoutText(failure)");
         assertThat(sources.get("PanelKeyDetect.java"))
                 .contains("catch(Throwablee){", "Failures.withoutText(e));Failures.throwIfFatal(e);");

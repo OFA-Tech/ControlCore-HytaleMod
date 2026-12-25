@@ -950,6 +950,20 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aStopDoesNotWaitForAHungDisk() {
+        lag();
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.slowdown.block = disk;
+        platform.scheduler.holdApart = true;
+
+        runtime.shutdown();
+
+        assertThat(platform.log.contains("was not written before the server stopped"))
+                .isTrue();
+        disk.countDown();
+    }
+
+    @Test
     void aDamagedRecordFileCanStillBeWritten(@TempDir Path folder) throws IOException {
         Path file = folder.resolve("slowdown.json");
         Files.writeString(file, "not json");
