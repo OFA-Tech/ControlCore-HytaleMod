@@ -119,9 +119,10 @@ public interface HistoryApi {
      * older one, and closing the older one then changes nothing.
      *
      * <p>Only admins can roll a mod's entry back. It is refused with {@code History.ModGone} while the mod has no
-     * handler or is not running, and with {@code History.Changed} while a newer entry of the same mod and target still
-     * stands. The handler cannot know of changes made outside History unless it checks: answer a failure if what it
-     * would change is no longer as the entry left it.
+     * handler or is not running, and with {@code History.Changed} while a newer entry of the same mod and target that
+     * can itself be undone still stands. A newer entry without an undo does not block, and neither does anything changed
+     * outside History: check the current value in the handler, and answer a failure if it is no longer as the entry left
+     * it.
      *
      * @param modId the mod, as given to {@code record}
      * @param handler the handler
