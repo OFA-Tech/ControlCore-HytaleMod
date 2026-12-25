@@ -294,6 +294,19 @@ See [Key binds](Key-Binds) for the key syntax and which keys work.
 | `/cc-unignore <player>` | everyone | Get them again |
 | `/cc-ignored` | everyone | List who you ignore |
 
+## Teleport requests
+
+| Command | Who | Does |
+|---|---|---|
+| `/cc-tpa <player>` | everyone | Ask to teleport to a player |
+| `/cc-tpahere <player>` | everyone | Ask a player to teleport to you |
+| `/cc-tpaccept`, or `/cc-tpaccept --player=<name>` | everyone | Accept. The name is needed only with several requests |
+| `/cc-tpdeny`, or `/cc-tpdeny --player=<name>` | everyone | Say no |
+| `/cc-tpcancel` | everyone | Take your own request back |
+
+A request ends after 60 seconds. After accepting there is a short wait: stand still and stay out of fights. Both players
+must be in the same world, and the place must be safe to stand on.
+
 ## Slowdown protection
 
 | Command | Who | Does |

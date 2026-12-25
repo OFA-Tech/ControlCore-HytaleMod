@@ -34,6 +34,7 @@ import net.ofatech.controlcore.api.SessionsApi;
 import net.ofatech.controlcore.api.SettingsApi;
 import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
+import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.api.ThemesApi;
 
 @AutoService(ControlCoreApi.class)
@@ -234,6 +235,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public BlockChangesApi blockChanges() {
         return server.blockChanges();
+    }
+
+    @Override
+    public TeleportRequestsApi teleportRequests() {
+        return server.teleportRequests();
     }
 
     @Override

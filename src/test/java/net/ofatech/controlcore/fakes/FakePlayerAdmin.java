@@ -1,11 +1,13 @@
 package net.ofatech.controlcore.fakes;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -97,6 +99,29 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     }
 
     public final Map<PlayerId, Spot> spots = new ConcurrentHashMap<>();
+    public final List<Map.Entry<PlayerId, Spot>> moved = new ArrayList<>();
+    public final Set<PlayerId> dead = new HashSet<>();
+    /** Players nobody may arrive beside. */
+    public final Set<PlayerId> unsafe = new HashSet<>();
+    /** Players whose place the server cannot tell. */
+    public final Set<PlayerId> unknown = new HashSet<>();
+
+    @Override
+    public CompletableFuture<Optional<Stance>> stance(PlayerId player) {
+        if (unknown.contains(player)) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        Spot at = spots.getOrDefault(player, new Spot("default", 0, 64, 0));
+        return CompletableFuture.completedFuture(
+                Optional.of(new Stance(at, dead.contains(player), !unsafe.contains(player))));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot) {
+        moved.add(Map.entry(player, spot));
+        return CompletableFuture.completedFuture(true);
+    }
+
     public final List<String> heldBack = new ArrayList<>();
     public volatile boolean failGameMode;
 

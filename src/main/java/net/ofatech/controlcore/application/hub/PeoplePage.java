@@ -9,7 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.application.players.MessageService;
+import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
@@ -33,13 +35,20 @@ final class PeoplePage {
     private final PlayerId player;
     private final MessageService messages;
     private final Players players;
+    private final TeleportRequestService teleports;
     private final Translator tr;
     private String search = "";
 
-    PeoplePage(PlayerId player, MessageService messages, Players players, Translator tr) {
+    PeoplePage(
+            PlayerId player,
+            MessageService messages,
+            TeleportRequestService teleports,
+            Players players,
+            Translator tr) {
         this.player = player;
         this.messages = messages;
         this.players = players;
+        this.teleports = teleports;
         this.tr = tr;
     }
 
@@ -49,6 +58,7 @@ final class PeoplePage {
         List<PlayerId> ignored = messages.ignored(player);
         elements.add(HubElement.Paragraph.of(
                 "admins", Text.key("controlcore.people.admins", "Messages and chat from admins always arrive.")));
+        requests(elements, actions);
         elements.add(HubElement.Field.of(
                 "search", Text.key("controlcore.people.search", "Search by name"), search, SEARCH_LENGTH));
         actions.put("search", click -> {
@@ -111,6 +121,12 @@ final class PeoplePage {
             about.add(HubElement.Field.of(
                     "message:" + id, Text.key("controlcore.people.message", "Message"), "", TEXT_LENGTH));
             actions.put("message:" + id, click -> send(other, click.value().orElse("")));
+            about.add(HubElement.Buttons.of(
+                    "tp-row:" + id,
+                    HubButton.of("goto:" + id, Text.key("controlcore.people.goto", "Go to")),
+                    HubButton.of("bring:" + id, Text.key("controlcore.people.bring", "Bring here"))));
+            actions.put("goto:" + id, click -> ask(other, false));
+            actions.put("bring:" + id, click -> ask(other, true));
             String toggle = (ignoring ? "unignore:" : "ignore:") + id;
             about.add(HubElement.Buttons.of(
                     "ignore-row:" + id,
@@ -127,6 +143,52 @@ final class PeoplePage {
             details.put(id, about);
         }
         return CardGrid.of("people", cards).withDetails(details);
+    }
+
+    private void requests(List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {
+        List<TeleportRequestsApi.Request> open = teleports.open(player);
+        if (open.isEmpty()) {
+            return;
+        }
+        elements.add(HubElement.Heading.of("requests", Text.key("controlcore.people.requests", "Teleport requests")));
+        for (TeleportRequestsApi.Request request : open) {
+            if (request.from().equals(player)) {
+                elements.add(HubElement.Buttons.of(
+                        "cancel-row",
+                        HubButton.of(
+                                "tp-cancel",
+                                Text.key("controlcore.people.cancel", "Take back the request to {player}")
+                                        .with("player", teleports.name(request.to())))));
+                actions.put("tp-cancel", click -> reply(teleports.cancel(player)));
+            } else if (!request.accepted()) {
+                PlayerId from = request.from();
+                String name = teleports.name(from);
+                elements.add(HubElement.Buttons.of(
+                        "answer-row:" + from,
+                        HubButton.of(
+                                "accept:" + from,
+                                (request.here()
+                                                ? Text.key(
+                                                        "controlcore.people.accept_bring",
+                                                        "{player} wants you to come: Accept")
+                                                : Text.key(
+                                                        "controlcore.people.accept_go",
+                                                        "{player} wants to come to you: Accept"))
+                                        .with("player", name)),
+                        HubButton.of(
+                                "deny:" + from,
+                                Text.key("controlcore.people.deny", "Deny {player}")
+                                        .with("player", name))));
+                actions.put("accept:" + from, click -> reply(teleports.accept(player, from)));
+                actions.put("deny:" + from, click -> reply(teleports.deny(player, from)));
+            }
+        }
+    }
+
+    private HubReply ask(PlayerInfo other, boolean here) {
+        return HubReply.of(Text.of(teleports
+                .ask(player, other.id(), here)
+                .fold(done -> tr.t("controlcore.teleport.asked", "player", other.name()), tr::error)));
     }
 
     private HubReply send(PlayerInfo other, String text) {

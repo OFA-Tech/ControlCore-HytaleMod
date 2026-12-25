@@ -159,6 +159,16 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Send a message, answer the last one | People | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
 | Ignore a player, stop ignoring, see the list | People | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
 
+## Teleport requests
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| Ask to go to a player, or ask them to come | People | `/cc-tpa <player>`, `/cc-tpahere <player>` | `teleportRequests().ask` |
+| Accept or deny | People | `/cc-tpaccept`, `/cc-tpdeny` | `teleportRequests().accept`, `teleportRequests().deny` |
+| Take your own request back | People | `/cc-tpcancel` | `teleportRequests().cancel` |
+| See open requests | People | - | `teleportRequests().open` |
+| Add a mod's travel rule | - | - | `teleportRequests().guard` |
+
 ## Slowdown protection
 
 | Operation | Panel (where) | Command | API method |

@@ -3,18 +3,25 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.player;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Transform;
+import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.io.ConnectionRegistry;
 import com.hypixel.hytale.server.core.io.PacketHandler;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -189,6 +196,77 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
                     new Spot(store.getExternalData().getWorld().getName(), position.x, position.y, position.z)));
         });
         return done;
+    }
+
+    @Override
+    public CompletableFuture<Optional<Stance>> stance(PlayerId player) {
+        CompletableFuture<Optional<Stance>> done = new CompletableFuture<>();
+        onWorldThread(player, "read the stance of", done, Optional.empty(), (ref, store) -> {
+            TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
+            if (transform == null) {
+                done.complete(Optional.empty());
+                return;
+            }
+            World world = store.getExternalData().getWorld();
+            Vector3d position = transform.getPosition();
+            boolean dead = store.getComponent(ref, DeathComponent.getComponentType()) != null;
+            MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+            done.complete(Optional.of(new Stance(
+                    new Spot(world.getName(), position.x, position.y, position.z),
+                    dead,
+                    movement != null && onFoot(movement.getMovementStates()) && firm(world, position))));
+        });
+        return done;
+    }
+
+    @Override
+    public CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot) {
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        onWorldThread(player, "teleport", done, false, (ref, store) -> {
+            TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
+            World here = store.getExternalData().getWorld();
+            if (transform == null || !here.getName().equals(spot.world())) {
+                done.complete(false);
+                return;
+            }
+            Transform destination = transform.getTransform().clone();
+            destination.getPosition().set(spot.x(), spot.y(), spot.z());
+            store.addComponent(ref, Teleport.getComponentType(), Teleport.createForPlayer(here, destination));
+            done.complete(true);
+        });
+        return done;
+    }
+
+    /** The client's word, so it only ever refuses. */
+    private static boolean onFoot(MovementStates states) {
+        return states.onGround
+                && !(states.flying
+                        || states.falling
+                        || states.fallingFar
+                        || states.gliding
+                        || states.swimming
+                        || states.climbing
+                        || states.inFluid
+                        || states.mounting
+                        || states.passenger);
+    }
+
+    /** The server's own look at the blocks. Nothing is loaded: what is not in memory counts as not firm. */
+    private static boolean firm(World world, Vector3d feet) {
+        SectionReader blocks = new SectionReader(world.getChunkStore());
+        int x = (int) Math.floor(feet.x);
+        int z = (int) Math.floor(feet.z);
+        int ground = (int) Math.floor(feet.y - 0.1);
+        int low = (int) Math.floor(feet.y + 0.1);
+        int high = (int) Math.floor(feet.y + 1.5);
+        if (!blocks.hasStorageInMemory(x, ground, z) || !blocks.hasStorageInMemory(x, high, z)) {
+            return false;
+        }
+        BlockType under = BlockType.getAssetMap().getAsset(blocks.getBlock(x, ground, z));
+        return under != null
+                && under.getMaterial() == BlockMaterial.Solid
+                && blocks.getFluidId(x, low, z) == Fluid.EMPTY_ID
+                && blocks.getFluidId(x, high, z) == Fluid.EMPTY_ID;
     }
 
     @Override

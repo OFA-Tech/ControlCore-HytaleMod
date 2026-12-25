@@ -23,6 +23,12 @@ public interface PlayerAdmin {
 
     record Spot(String world, double x, double y, double z) {}
 
+    /**
+     * How a player stands now. {@code firmGround} is the server's own check that somebody may arrive there: a solid
+     * block under the feet and no fluid at feet or head. What the player's client reports only ever makes it false.
+     */
+    record Stance(Spot spot, boolean dead, boolean firmGround) {}
+
     enum Look {
         OPENED,
         OTHER_WORLD,
@@ -60,6 +66,12 @@ public interface PlayerAdmin {
     Map<PlayerId, PlayerId> openInventories();
 
     CompletableFuture<Optional<Spot>> spot(PlayerId player);
+
+    /** Empty when the server cannot tell. */
+    CompletableFuture<Optional<Stance>> stance(PlayerId player);
+
+    /** False when the player is not in the spot's world: this never moves anybody between worlds. */
+    CompletableFuture<Boolean> teleportTo(PlayerId player, Spot spot);
 
     CompletableFuture<Boolean> keepAt(PlayerId player, Spot spot);
 }

@@ -76,7 +76,7 @@ Each step is in History and tells the admins. No rollback for these entries `[ca
 - **The request or the wait is cancelled** when either player leaves, changes world or enters combat, or when the traveller
   moves more than one block during the wait `[call]`. Both are told why, in one line.
 - Making or accepting one is refused while either is in combat or the traveller is frozen.
-- **Other worlds:** off by default. When on, never into or out of temporary worlds (dungeon copies) `[call]`.
+- **Other worlds: never** (the lead's later decision). There is no setting for it.
 
 **At the target**, checked when accepting and again when moving:
 
@@ -96,7 +96,6 @@ Each step is in History and tells the admins. No rollback for these entries `[ca
 | Setting | Default |
 |---|---|
 | Teleport requests | on |
-| Between worlds | off |
 | Worlds without teleport requests | none |
 | Wait before teleporting (0 to 30 seconds) | 3 |
 

@@ -789,6 +789,19 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 - From a command, Hytale itself refuses text with an unmatched quote or bracket, a stray backslash or a word starting with
   `--`, before ControlCore sees it.
 
+## Teleport requests (API 2.11.0)
+
+`teleportRequests()` lets a player ask to go to another, or ask the other to come: `ask`, `accept`, `deny`, `cancel`,
+`open` and `guard`. The events `TeleportRequestMade`, `TeleportRequestAccepted` and `TeleportRequestEnded` carry the two
+player ids only. A request the receiver ignores sends no event and is not in their `open`.
+
+- **A mod with its own travel rules (an arena, a quest area, a place behind a permission) must register a `guard`.**
+  It is asked at accept and again before the move. An error counts as no.
+- Nobody moves between worlds. A player's claim lets in only its owner's guests and those who may use it.
+- `accept` succeeding means the place is being checked; a refusal reaches both players as a message.
+- Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
+  moves a player who agreed to nothing.
+
 ## Using it from another mod
 1. **Dependency.** Releases are published to GitHub Packages. GitHub asks for a login even for public
    packages: use a personal access token with `read:packages` (as `gpr.user`/`gpr.key` in

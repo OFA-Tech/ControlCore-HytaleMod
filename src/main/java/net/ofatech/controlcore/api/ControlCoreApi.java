@@ -304,4 +304,7 @@ public interface ControlCoreApi {
      * @since API 2.10.0
      */
     BlockChangesApi blockChanges();
+
+    /** Teleport requests between players. */
+    TeleportRequestsApi teleportRequests();
 }

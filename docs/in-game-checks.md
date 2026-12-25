@@ -97,3 +97,5 @@ Rows 46 to 52 need two players: one owns a claim, the other is a stranger withou
 | 69 | While lowered, the Health page shows Slowdown protection with its buttons on the rows, Restore now asks for a second press, and the view distance row in the server config says what it is normally | `HealthTab`, `ServerConfigEditor.note` |
 | 67 | Player B ignores A; A writes in public chat: B does not see it, everybody else does, and it still shows in recent chat | `HytaleChatGate.hideFromThoseWhoIgnore` (and whether another chat mod rebuilds the targets) |
 | 68 | `/cc-msg B don't move, I'm here` arrives whole; `/cc-msg B 'tis late` gets Hytale's own error | `CommandTextTest`; if apostrophes fail, take the text from `CommandContext.getInputString` |
+| 70 | `/cc-tpa B`, B accepts: after 3 seconds standing still you arrive beside B. Walking more than a block cancels it, and so does dying or a fight | `HytalePlayerAdmin.teleportTo`, `stance` |
+| 71 | B flying, falling, swimming, riding, on a ledge over lava or water, or on a half block or stairs: accepting says "You can't teleport there" only for the unsafe ones | `HytalePlayerAdmin.onFoot`, `firm` |

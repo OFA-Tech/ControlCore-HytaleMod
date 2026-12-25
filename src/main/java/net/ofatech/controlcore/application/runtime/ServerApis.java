@@ -22,6 +22,7 @@ import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
+import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.api.ThemesApi;
 
 public record ServerApis(
@@ -45,6 +46,7 @@ public record ServerApis(
         MaterialsApi materials,
         ClaimsApi claims,
         BlockChangesApi blockChanges,
+        TeleportRequestsApi teleportRequests,
         FrequenciesApi frequencies,
         MessagesApi messages,
         SlowdownApi slowdown) {}

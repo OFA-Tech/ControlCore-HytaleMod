@@ -498,6 +498,7 @@ class ControlPanelServiceTest {
                         null,
                         null,
                         null,
+                        null,
                         null));
     }
 
