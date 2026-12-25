@@ -89,6 +89,10 @@ class HubTrackingRuntimeTest extends RuntimeTestBase {
         platform.clock.now = platform.clock.now.plus(Duration.ofSeconds(3660));
         tick();
         assertThat(box(ana)).map(TrackedBox::countdown).contains("1:05");
+        // Part of a second left still counts as a whole one, so 0:00 shows only at the end.
+        platform.clock.now = platform.clock.now.plus(Duration.ofMillis(64_500));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("0:01");
 
         platform.clock.now = platform.clock.now.plus(Duration.ofHours(1));
         tick();
