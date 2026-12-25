@@ -61,6 +61,7 @@ public final class ClaimService {
     private record Step<T>(Land land, String target, String before, String after, T value) {}
 
     private static final Duration RETRY = Duration.ofSeconds(10);
+    private static final int COPIES_KEPT = 10;
 
     private final ClaimFile file;
     private final SavesService saves;
@@ -291,14 +292,13 @@ public final class ClaimService {
             if (!mayManage(who)) {
                 return forbidden();
             }
-            keepBefore(now, claim, who);
             return Result.success(claim.ownedBy(Optional.of(newOwner)));
         });
     }
 
     public Result<Void> delete(String claimId, Optional<PlayerId> who) {
         return change(now -> owned(now, claimId, who).map(claim -> {
-            keepBefore(now, claim, who);
+            keepBefore(now, claim.owner(), who);
             return deleted(now, claim);
         }));
     }
@@ -323,14 +323,19 @@ public final class ClaimService {
             return Result.failure(Error.validation(
                     "Claims.BadLimit", Text.key("controlcore.errors.claims.bad_limit", "Write 0 or more.")));
         }
-        return change(now -> Result.success(new Step<>(
-                now.withLimit(player, chunks),
-                LIMIT + player,
-                Optional.ofNullable(now.limits().get(player))
-                        .map(String::valueOf)
-                        .orElse(""),
-                chunks.map(String::valueOf).orElse(""),
-                null)));
+        return change(now -> {
+            if (chunks.orElse(settings.chunks()) < limit(now, player)) {
+                keepBefore(now, Optional.of(player), who);
+            }
+            return Result.success(new Step<>(
+                    now.withLimit(player, chunks),
+                    LIMIT + player,
+                    Optional.ofNullable(now.limits().get(player))
+                            .map(String::valueOf)
+                            .orElse(""),
+                    chunks.map(String::valueOf).orElse(""),
+                    null));
+        });
     }
 
     public Result<Void> setAdminMode(PlayerId admin, boolean on, Optional<PlayerId> who) {
@@ -416,10 +421,10 @@ public final class ClaimService {
         if (target.startsWith(ADMIN_MODE)) {
             return setAdminMode(player(target, ADMIN_MODE), before.equals(ON), who);
         }
-        return before.isEmpty() ? delete(target, who) : restore(file.readClaim(before));
+        return before.isEmpty() ? delete(target, who) : restore(file.readClaim(before), who);
     }
 
-    private Result<Void> restore(Claim claim) {
+    private Result<Void> restore(Claim claim, Optional<PlayerId> who) {
         Result<Claim> restored = change(now -> {
             for (ChunkSpot chunk : claim.chunks()) {
                 Claim there = now.chunks().get(chunk);
@@ -427,7 +432,9 @@ public final class ClaimService {
                     return Result.failure(taken());
                 }
             }
-            return Result.success(step(now, Optional.ofNullable(now.claims().get(claim.id())), claim));
+            Optional<Claim> current = Optional.ofNullable(now.claims().get(claim.id()));
+            current.ifPresent(had -> keepIfTaken(now, had, claim, who));
+            return Result.success(step(now, current, claim));
         });
         return restored.isFailure() ? Result.failure(restored.error()) : Result.success();
     }
@@ -488,7 +495,10 @@ public final class ClaimService {
 
     private Result<Claim> edit(String claimId, Optional<PlayerId> who, Edit edit) {
         return change(now -> owned(now, claimId, who)
-                .flatMap(claim -> edit.apply(now, claim).map(next -> step(now, Optional.of(claim), next))));
+                .flatMap(claim -> edit.apply(now, claim).map(next -> {
+                    keepIfTaken(now, claim, next, who);
+                    return step(now, Optional.of(claim), next);
+                })));
     }
 
     private Result<Claim> owned(ClaimsState now, String claimId, Optional<PlayerId> who) {
@@ -674,12 +684,22 @@ public final class ClaimService {
         }
     }
 
-    // shortcut: one copy, of the file before the latest such change; keep more if admins ask to go further back
-    private void keepBefore(ClaimsState now, Claim claim, Optional<PlayerId> who) {
-        if (who.isPresent() && !claim.owner().equals(who)) {
-            files.write(
-                    file.path().resolveSibling(file.path().getFileName() + ".before-admin"),
-                    saveText.wrap(VERSION, file.write(now.land())));
+    private void keepIfTaken(ClaimsState now, Claim claim, Claim next, Optional<PlayerId> who) {
+        boolean nothingTaken = next.owner().equals(claim.owner())
+                && next.name().equals(claim.name())
+                && next.openToUse() == claim.openToUse()
+                && next.chunks().containsAll(claim.chunks())
+                && claim.trusted().entrySet().stream()
+                        .allMatch(had -> enough(next.trusted().get(had.getKey()), had.getValue()));
+        if (!nothingTaken) {
+            keepBefore(now, claim.owner(), who);
+        }
+    }
+
+    // A failure is logged there, and the admin's change goes on.
+    private void keepBefore(ClaimsState now, Optional<PlayerId> from, Optional<PlayerId> who) {
+        if (who.isPresent() && !from.equals(who)) {
+            files.keep(file.path(), "before-admin", saveText.wrap(VERSION, file.write(now.land())), COPIES_KEPT);
         }
     }
 

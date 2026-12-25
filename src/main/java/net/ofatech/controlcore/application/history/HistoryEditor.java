@@ -219,7 +219,7 @@ public final class HistoryEditor {
         List<ChangeRecord> shown = visible(records, viewer);
         Map<String, String> modNames =
                 shown.stream().anyMatch(record -> record.kind() == Kind.MOD) ? modNames(viewer) : Map.of();
-        // A mod's entry names it to everybody who sees the entry, whatever they may see on the Mods page.
+        // Every mod's name: whoever may not see a mod has lost its entries in visible() already.
         Map<String, String> recorders =
                 shown.stream().anyMatch(record -> record.mod().isPresent()) ? modNames(Optional.empty()) : Map.of();
         return shown.stream()
@@ -236,12 +236,17 @@ public final class HistoryEditor {
         if (everything(viewer)) {
             return records;
         }
-        Set<String> shownMods = records.stream().anyMatch(record -> record.kind() == Kind.MOD)
+        Set<String> shownMods = records.stream()
+                        .anyMatch(record ->
+                                record.kind() == Kind.MOD || record.mod().isPresent())
                 ? modNames(viewer).keySet()
                 : Set.of();
         Map<String, Boolean> seen = new HashMap<>();
         return records.stream()
                 .filter(record -> !record.adminOnly()
+                        && record.mod()
+                                .map(mod -> shownMods.contains(mod.modId().toLowerCase(Locale.ROOT)))
+                                .orElse(true)
                         && switch (record.kind()) {
                             case MOD -> shownMods.contains(record.target().toLowerCase(Locale.ROOT));
                             case SETTING ->

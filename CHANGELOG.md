@@ -19,7 +19,9 @@ API 2.11.0, additions only.
 - A People page to write to players, ask to teleport and ignore them.
 - Teleport requests (`/cc-tpa`, `/cc-tpahere`, `/cc-tpaccept`, `/cc-tpdeny`, `/cc-tpcancel`) inside one world, which
   respect ignore lists and land claims, with `teleportRequests()` for mods, including their own travel rules.
-- Mods can write what they did into History with `history().record`, shown with the name and id of the mod they give, which is taken on trust.
+- Mods can write what they did into History with `history().record`, shown with the name and id of the mod they give. It must be an installed, running mod; that it is the caller's own id is taken on trust.
+  Players who are not admins do not see the entries of a mod hidden with `controlcore:mods-hidden`, or of a mod
+  that was removed.
 - Private messages (`/cc-msg`, `/cc-reply`) and an ignore list (`/cc-ignore`), with `messages()` for mods (API 2.11.0).
   The server log keeps commands, so whoever runs the server can read messages sent by command.
 - Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash. Admins are told of each step, see it in History and on Health, and can restore or pause there or with `/cc-slowdown`, `/cc-slowdown-restore` and `/cc-slowdown-pause`; mods use `slowdown()`.
@@ -83,8 +85,8 @@ API 2.10.0, additions only.
   asked first, with a limit per tick.
 - **Land page and claim commands:** players claim chunks, name them and trust friends from the new Land page or with
   `/cc-claim` and its neighbours. Admins see every claim, move one to another owner, set limits and can switch player
-  claims off. Before an admin changes another player's claim in a way that loses something, the file is copied to
-  `claims.json.before-admin`.
+  claims off. Before an admin takes something from another player (land, trust, the name, who may use it, the claim itself
+  or part of the limit), the file is copied to `claims.json.before-admin-<time>`; the newest 10 copies are kept.
 
 ## Unreleased: 0.25.0
 

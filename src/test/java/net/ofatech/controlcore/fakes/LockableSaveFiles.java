@@ -28,6 +28,13 @@ record LockableSaveFiles(SaveFiles real, Set<String> locked) implements SaveFile
     }
 
     @Override
+    public boolean keep(Path file, String label, String text, int kept) {
+        return !locked(file)
+                && !locked.contains(file.getFileName() + "." + label)
+                && real.keep(file, label, text, kept);
+    }
+
+    @Override
     public Optional<String> moveAside(Path file) {
         return locked(file) ? Optional.empty() : real.moveAside(file);
     }

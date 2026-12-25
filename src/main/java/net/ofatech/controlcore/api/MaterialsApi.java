@@ -133,7 +133,9 @@ public interface MaterialsApi {
 
     /**
      * Says that an item is a material in one form. Call it in your mod's {@code setup()}: Hytale's items are marked for
-     * recipes when the server has started. If two mods link one item to different materials, the rule for tables decides.
+     * recipes when the server has started. A link made later gets no tag, and a link closed later leaves its tag on the
+     * item, until the next start or until Hytale loads that item's file again. If two mods link one item to different
+     * materials, the rule for tables decides.
      *
      * <p>This is the mod's own entry: {@link #actingFor} does not limit it. Never call it because a player asked.
      *

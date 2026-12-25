@@ -45,5 +45,9 @@ have up to 32. A deleted one is gone for good, so blocks that used it need a new
 - Claims are kept in `claims.json`, with the last readable copy beside it. If the file cannot be read, that copy goes on
   protecting the land and nobody can change claims until an admin accepts it (`/cc-claims-accept`) or repairs the file.
   If the copy cannot be read either, no land is protected from players and machines stop.
+- Before an admin takes something from another player's claim or limit, `claims.json` is copied to
+  `claims.json.before-admin-<time>` (the newest 10 are kept; a larger number is newer). To put one back, stop the server,
+  keep the current `claims.json` under another name, copy the one you want to `claims.json` and start the server. Every
+  claim returns to how it was then, so later changes by anyone are lost.
 - Frequencies are kept in `frequencies.json`. If another program has it locked, it is tried again after 10 seconds. If it cannot be understood, frequencies cannot be changed until it is
   repaired and the server restarted.

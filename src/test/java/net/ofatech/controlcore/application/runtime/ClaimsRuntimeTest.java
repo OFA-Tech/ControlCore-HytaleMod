@@ -3,11 +3,14 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.ClaimFriends;
 import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
@@ -522,6 +525,136 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
         assertThat(code(claims.acceptWhatIsLeft())).isEqualTo("Saves.Protected");
         assertThat(claims.problem()).contains(ClaimsApi.Problem.USING_COPY);
         assertThat(Files.readString(platform.claimFile)).isEqualTo(newer);
+    }
+
+    @Test
+    void everyAdminChangeThatTakesSomethingFromAPlayerKeepsTheFileFromBefore() {
+        ClaimsApi asAdmin = claims.actingFor(admin.id());
+        String id = home().id();
+        ok(claims.addChunk(id, spot(1)));
+        ok(claims.trust(id, friend.id(), Trust.BUILD));
+
+        kept("removeChunk", () -> ok(asAdmin.removeChunk(id, spot(1))));
+        kept("lower trust", () -> ok(asAdmin.trust(id, friend.id(), Trust.USE)));
+        kept("untrust", () -> ok(asAdmin.untrust(id, friend.id())));
+        kept("rename", () -> ok(asAdmin.rename(id, "Theirs")));
+        kept("open", () -> ok(asAdmin.setOpenToUse(id, true)));
+        kept("close", () -> ok(asAdmin.setOpenToUse(id, false)));
+        kept("lower limit", () -> ok(asAdmin.setLimit(owner.id(), 2)));
+        kept("transfer", () -> ok(asAdmin.transfer(id, stranger.id())));
+        kept("delete", () -> ok(asAdmin.delete(id)));
+    }
+
+    @Test
+    void anAdminRollingBackAnothersChangeKeepsTheFileFromBefore() {
+        String id = home().id();
+        ok(claims.addChunk(id, spot(1)));
+
+        kept(
+                "rollback",
+                () -> ok(ControlCoreApi.get().history().actingFor(admin.id()).rollback(latest().id())));
+        assertThat(claims.find(id).orElseThrow().chunks()).containsExactly(HOME);
+    }
+
+    @Test
+    void aChangeThatTakesNothingKeepsNoCopy() {
+        ClaimsApi asAdmin = claims.actingFor(admin.id());
+        String id = home().id();
+        ClaimsApi asOwner = claims.actingFor(owner.id());
+        ok(asOwner.addChunk(id, spot(1)));
+        ok(asOwner.removeChunk(id, spot(1)));
+        ok(asOwner.rename(id, "Mine"));
+        ok(asAdmin.addChunk(id, spot(2)));
+        ok(asAdmin.trust(id, friend.id(), Trust.USE));
+        ok(asAdmin.trust(id, friend.id(), Trust.BUILD));
+        ok(asAdmin.rename(id, "Mine"));
+        ok(asAdmin.setLimit(owner.id(), 40));
+        ok(asAdmin.resetLimit(stranger.id()));
+        ClaimsApi ownClaim = claims.actingFor(admin.id());
+        String own = ownClaim.create(admin.id(), "Own", spot(9)).value().id();
+        ok(ownClaim.delete(own));
+
+        assertThat(copiesBeforeAdmin()).isEmpty();
+    }
+
+    @Test
+    void theNewestTenCopiesAreKeptAndAnOldOneStays() throws IOException {
+        Path old = platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".before-admin");
+        Files.writeString(old, "from before");
+        String id = home().id();
+        for (int x = 1; x <= 12; x++) {
+            ok(claims.addChunk(id, spot(x)));
+        }
+        List<String> before = new ArrayList<>();
+        for (int x = 1; x <= 12; x++) {
+            before.add(Files.readString(platform.claimFile));
+            ok(claims.actingFor(admin.id()).removeChunk(id, spot(x)));
+        }
+
+        assertThat(copiesBeforeAdmin()).extracting(this::text).containsExactlyElementsOf(before.subList(2, 12));
+        assertThat(old).hasContent("from before");
+    }
+
+    @Test
+    void aCopyPutBackGivesTheClaimsBack() throws IOException {
+        Claim home = home();
+        ok(claims.actingFor(admin.id()).delete(home.id()));
+
+        next = null;
+        runtime.shutdown();
+        Files.copy(copiesBeforeAdmin().getFirst(), platform.claimFile, StandardCopyOption.REPLACE_EXISTING);
+        restart();
+
+        assertThat(claims.find(home.id())).contains(home);
+    }
+
+    @Test
+    void aCopyThatCannotBeMadeHoldsNothingUp() {
+        String id = home().id();
+        platform.lockedFiles.add(platform.claimFile.getFileName() + ".before-admin");
+
+        ok(claims.actingFor(admin.id()).rename(id, "Theirs"));
+        ok(claims.actingFor(admin.id()).delete(id));
+
+        assertThat(copiesBeforeAdmin()).isEmpty();
+    }
+
+    @Test
+    void aNewCopyIsTheNewestEvenWhenTheClockWentBack() throws IOException {
+        String id = home().id();
+        Files.writeString(
+                platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".before-admin-9000000000000"),
+                "from a clock ahead");
+
+        kept("rename", () -> ok(claims.actingFor(admin.id()).rename(id, "Theirs")));
+    }
+
+    private void kept(String change, Runnable act) {
+        String before = text(platform.claimFile);
+        int had = copiesBeforeAdmin().size();
+        act.run();
+        assertThat(copiesBeforeAdmin()).as(change).hasSize(had + 1);
+        assertThat(text(copiesBeforeAdmin().getLast())).as(change).isEqualTo(before);
+    }
+
+    private List<Path> copiesBeforeAdmin() {
+        try (Stream<Path> files = Files.list(platform.claimFile.getParent())) {
+            return files.filter(path -> path.getFileName()
+                            .toString()
+                            .startsWith(platform.claimFile.getFileName() + ".before-admin-"))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private String text(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Test

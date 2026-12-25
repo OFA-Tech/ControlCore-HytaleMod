@@ -113,6 +113,29 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aHiddenModsEntriesAreHiddenFromAPlayerAndNotFromAnAdmin() {
+        ok(record(ECLIPSE, Optional.of(bob), "hidden", false));
+        ok(record("Someone:Other", Optional.empty(), "shown", false));
+
+        for (String entry : List.of(ECLIPSE, "eclipse")) {
+            run("cc-set", admin, Map.of("id", "controlcore:mods-hidden", "value", entry));
+
+            assertThat(modEntries(history().actingFor(bob.id())))
+                    .as(entry)
+                    .extracting(HistoryApi.Change::target)
+                    .containsExactly("shown");
+            assertThat(history().actingFor(bob.id()).list(Optional.empty(), "OFATech", 0))
+                    .as(entry)
+                    .isEmpty();
+            assertThat(modEntries(history().actingFor(admin.id()))).as(entry).hasSize(2);
+            assertThat(modEntries(history())).as(entry).hasSize(2);
+        }
+
+        platform.modCatalog.mods.removeIf(mod -> mod.id().equals("Someone:Other"));
+        assertThat(modEntries(history().actingFor(bob.id()))).isEmpty();
+    }
+
+    @Test
     void actingForAPlayerNamesThatPlayerAndNobodyElse() {
         var asBob = history().actingFor(bob.id());
 

@@ -150,17 +150,29 @@ class LandRuntimeTest extends RuntimeTestBase {
 
     @Test
     void anAdminTakingAnothersClaimKeepsTheFileFromBefore() {
-        Path before = platform.claimFile.resolveSibling(platform.claimFile.getFileName() + ".before-admin");
         run("cc-claim", owner, Map.of("name", "base"));
         run("cc-claim", friend, Map.of("name", "hut", "confirm", "confirm"));
         run("cc-claim-delete", owner, Map.of("claim", "base", "confirm", "confirm"));
-        assertThat(before).doesNotExist();
+        assertThat(copiesBeforeAdmin()).isEmpty();
 
         run("cc-claim", owner, Map.of("name", "farm"));
         String id = claims.of(owner.id()).getFirst().id().substring(0, 8);
         run("cc-claim-delete", admin, Map.of("claim", id, "confirm", "confirm"));
 
-        assertThat(before).content().contains("farm");
+        assertThat(copiesBeforeAdmin())
+                .singleElement()
+                .satisfies(copy -> assertThat(copy).content().contains("farm"));
+    }
+
+    private List<Path> copiesBeforeAdmin() {
+        try (var files = java.nio.file.Files.list(platform.claimFile.getParent())) {
+            return files.filter(path -> path.getFileName()
+                            .toString()
+                            .startsWith(platform.claimFile.getFileName() + ".before-admin"))
+                    .toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     @Test
