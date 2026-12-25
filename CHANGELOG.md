@@ -6,8 +6,6 @@ API 2.11.0, additions only.
 
 ### Added
 
-- A maintenance MOTD that was never set because the server stopped is set at the next start.
-- A failing chat check or mod page click no longer puts what was typed into the log.
 - A People page to write to players, ask to teleport and ignore them.
 - Teleport requests (`/cc-tpa`, `/cc-tpahere`, `/cc-tpaccept`, `/cc-tpdeny`, `/cc-tpcancel`) inside one world, which
   respect ignore lists and land claims, with `teleportRequests()` for mods, including their own travel rules.
@@ -18,6 +16,8 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A maintenance MOTD that was never set because the server stopped is set at the next start.
+- A failing chat check or mod page click no longer puts what was typed into the log.
 - A timer that keeps failing is logged in full once, then at most once a minute.
 - Shutdown and a failed mod integration clean up everything, even when the log itself fails.
 - A repeating timer or a delayed write whose thread could not start is tried again. A mod's one-time `later()` is not.
