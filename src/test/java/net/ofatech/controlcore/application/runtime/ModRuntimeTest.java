@@ -114,6 +114,7 @@ class ModRuntimeTest extends RuntimeTestBase {
                         null,
                         Duration.ofSeconds(1),
                         Duration.ofSeconds(1),
+                        Duration.ofSeconds(1),
                         null);
         platform.scheduler.runAll();
         assertThat(platform.playerData.flushes).isEqualTo(1);

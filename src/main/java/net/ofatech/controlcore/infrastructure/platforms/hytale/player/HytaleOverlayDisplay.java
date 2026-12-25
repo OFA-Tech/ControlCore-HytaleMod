@@ -16,10 +16,12 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.NotificationUtil;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hud.Overlay;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
+import net.ofatech.controlcore.domain.model.hud.TrackedBox;
 import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
@@ -30,6 +32,9 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
 
     static final String KEY = "ControlCore_Overlay";
     private static final String LAYOUT = "Overlay.ui";
+    private static final String TRACKED_KEY = "ControlCore_Tracked";
+    private static final String TRACKED = "TrackedBox.ui";
+    private static final int BAR_WIDTH = 276;
     private static final String TOAST = "OverlayToast.ui";
     private static final String WARNING = "OverlayWarning.ui";
     private static final Map<String, String> CORNERS = Map.of(
@@ -86,6 +91,58 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
             }
         } catch (RuntimeException e) {
             log.error("Could not send a notification to " + playerRef.getUsername(), e);
+        }
+    }
+
+    @Override
+    public void tracked(PlayerId player, Optional<TrackedBox> box) {
+        onPlayer(player, (playerRef, hud) -> {
+            CustomUIHud existing = hud.getCustomHud(TRACKED_KEY);
+            if (existing instanceof BoxHud shown) {
+                shown.look = looks.of(player);
+                shown.content = box;
+                UICommandBuilder commands = new UICommandBuilder();
+                fillBox(commands, box);
+                existing.update(false, commands);
+            } else if (box.isPresent()) {
+                hud.addCustomHud(playerRef, new BoxHud(playerRef, looks.of(player), box));
+            }
+        });
+    }
+
+    static void fillBox(UICommandBuilder commands, Optional<TrackedBox> box) {
+        commands.set("#Tracked.Visible", box.isPresent());
+        box.ifPresent(shown -> {
+            commands.set("#Tracked #Title.Text", shown.title());
+            commands.set("#Tracked #Line.Text", shown.line());
+            commands.set("#Tracked #Progress.Visible", !shown.progress().isEmpty());
+            commands.set("#Tracked #Bar.Visible", !shown.progress().isEmpty());
+            commands.set("#Tracked #Progress.Text", shown.progress());
+            Anchor fill = new Anchor();
+            fill.setLeft(Value.of(0));
+            fill.setWidth(Value.of((int) Math.round(BAR_WIDTH * shown.bar())));
+            fill.setHeight(Value.of(6));
+            commands.setObject("#Tracked #Fill.Anchor", fill);
+            commands.set("#Tracked #Countdown.Visible", !shown.countdown().isEmpty());
+            commands.set("#Tracked #Countdown.Text", shown.countdown());
+        });
+    }
+
+    private static final class BoxHud extends CustomUIHud {
+
+        private volatile Look look;
+        private volatile Optional<TrackedBox> content;
+
+        BoxHud(PlayerRef playerRef, Look look, Optional<TrackedBox> content) {
+            super(playerRef, TRACKED_KEY, 49);
+            this.look = look;
+            this.content = content;
+        }
+
+        @Override
+        protected void build(UICommandBuilder commands) {
+            commands.append(look.layout(TRACKED));
+            fillBox(commands, content);
         }
     }
 

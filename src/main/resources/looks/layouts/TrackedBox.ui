@@ -1,0 +1,36 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  Group #Tracked {
+    LayoutMode: Top;
+    Anchor: (Left: 24, Top: 420, Width: 300, Height: 120);
+    Background: $K.@Toast;
+    Padding: (Horizontal: 12, Vertical: 8);
+
+    Label #Title {
+      Style: (...$C.@DefaultLabelStyle, FontSize: 14, RenderBold: true, TextColor: $K.@Ink, Wrap: true);
+    }
+
+    Label #Line {
+      Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
+    }
+
+    Label #Progress {
+      Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft);
+    }
+
+    Group #Bar {
+      Anchor: (Width: 276, Height: 6);
+
+      Group #Fill {
+        Anchor: (Left: 0, Width: 0, Height: 6);
+        Background: $K.@BarInfo;
+      }
+    }
+
+    Label #Countdown {
+      Style: (...$C.@DefaultLabelStyle, FontSize: 14, RenderBold: true, TextColor: $K.@Ink);
+    }
+  }
+}

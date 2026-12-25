@@ -312,6 +312,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Add a card to Home, replace, move or remove one | - | - (mods do this) | `hub().home` |
 | See what waits for your answer | Home: Waiting for you; the number on Home in the menu | `/cc-waiting` | `hub().waiting` |
 | Answer something that waits for you | Home: Waiting for you | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
+| Put a goal in a box on my screen, change or end it, see which | - | - (mods do this, on the player's own click) | `hub().tracking` |
+| Stop tracking the goal on my screen | Home: On your screen, Stop tracking | `/cc-untrack` | `hub().tracking().end` |
 | See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |
 | Run a shortcut | Home: Shortcuts | - (type the command itself) | `hub().shortcuts` |
 | Add, change or remove a shortcut | Home: Change shortcuts | `/cc-shortcut-add <name> <command>`, `/cc-shortcut-edit <name> <command>`, `/cc-shortcut-remove <name>` | `hub().shortcuts` |

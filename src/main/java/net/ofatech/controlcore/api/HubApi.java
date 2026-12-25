@@ -99,4 +99,12 @@ public interface HubApi {
      * @return the waiting API
      */
     HubWaitingApi waiting();
+
+    /**
+     * The one goal each player keeps on their screen.
+     *
+     * @return the tracking API
+     * @since API 2.13.0
+     */
+    HubTrackingApi tracking();
 }

@@ -1,0 +1,127 @@
+package net.ofatech.controlcore.application.hub;
+
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import net.ofatech.controlcore.api.HubTrackingApi;
+import net.ofatech.controlcore.application.hud.HudService;
+import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.guard.DomainException;
+import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.Tracked;
+import net.ofatech.controlcore.domain.model.hud.HudElement;
+import net.ofatech.controlcore.domain.model.hud.TrackedBox;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.game.OverlayDisplay;
+import net.ofatech.controlcore.domain.ports.game.Players;
+import net.ofatech.controlcore.domain.ports.system.Clock;
+
+/** Kept in memory. Only {@link #draw} sends to the screen, so a player's box changes at most once for each call. */
+public final class TrackingService implements HubTrackingApi {
+
+    private static final SettingId ELEMENT = new SettingId("controlcore", "tracked");
+
+    private final Map<PlayerId, Tracked> tracked = new ConcurrentHashMap<>();
+    // Connections that have a box on screen; touched only by draw().
+    private final Map<Object, PlayerId> showing = new WeakHashMap<>();
+    private final HudService huds;
+    private final OverlayDisplay display;
+    private final Players players;
+    private final Texts texts;
+    private final Clock clock;
+
+    public TrackingService(HudService huds, OverlayDisplay display, Players players, Texts texts, Clock clock) {
+        this.huds = huds;
+        this.display = display;
+        this.players = players;
+        this.texts = texts;
+        this.clock = clock;
+        huds.register(HudElement.of(ELEMENT.namespace(), ELEMENT.key())
+                .displayName(Text.key("controlcore.hud.tracked.name", "Tracked goal"))
+                .describedAs(Text.key(
+                        "controlcore.hud.tracked.desc",
+                        "The box with the one goal you chose to keep on your screen.")));
+    }
+
+    @Override
+    public void track(PlayerId player, Tracked what) {
+        tracked.put(Guard.notNull(player, "player"), Guard.notNull(what, "tracked"));
+    }
+
+    @Override
+    public void update(PlayerId player, String id, Tracked what) {
+        Guard.notNull(what, "tracked");
+        if (!what.id().equals(folded(id))) {
+            throw new DomainException("The id of the new box must be " + id + ", not " + what.id());
+        }
+        tracked.computeIfPresent(
+                Guard.notNull(player, "player"), (key, old) -> old.id().equals(what.id()) ? what : old);
+    }
+
+    @Override
+    public void end(PlayerId player, String id) {
+        String ended = folded(id);
+        tracked.computeIfPresent(
+                Guard.notNull(player, "player"), (key, old) -> old.id().equals(ended) ? null : old);
+    }
+
+    @Override
+    public Optional<String> of(PlayerId player) {
+        return Optional.ofNullable(tracked.get(Guard.notNull(player, "player"))).map(Tracked::id);
+    }
+
+    Optional<Tracked> current(PlayerId player) {
+        return Optional.ofNullable(tracked.get(player));
+    }
+
+    boolean stop(PlayerId player) {
+        return tracked.remove(player) != null;
+    }
+
+    void draw() {
+        players.online()
+                .forEach(player -> players.connection(player.id()).ifPresent(connection -> {
+                    PlayerId id = player.id();
+                    Tracked what = tracked.get(id);
+                    if (what != null && huds.isHere(id) && huds.isVisible(id, ELEMENT)) {
+                        // Sent every second, so that the countdown moves.
+                        display.tracked(id, Optional.of(box(id, what)));
+                        showing.put(connection, id);
+                    } else if (showing.remove(connection) != null) {
+                        display.tracked(id, Optional.empty());
+                    }
+                }));
+    }
+
+    private TrackedBox box(PlayerId player, Tracked what) {
+        Translator tr = texts.forPlayer(Optional.of(player));
+        return new TrackedBox(
+                cut(tr.translate(what.title()), 60),
+                cut(tr.translate(what.line()), 100),
+                what.progress().map(p -> p.done() + " / " + p.total()).orElse(""),
+                what.progress().map(p -> (double) p.done() / p.total()).orElse(0.0),
+                what.until().map(this::countdown).orElse(""));
+    }
+
+    private String countdown(java.time.Instant end) {
+        Duration left = Duration.between(clock.now(), end);
+        long seconds = Math.max(0, left.plusMillis(999).toSeconds());
+        return seconds >= 3600
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+                : String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    private static String cut(String text, int length) {
+        return text.length() <= length ? text : text.substring(0, length - 1) + "\u2026";
+    }
+
+    private static String folded(String id) {
+        return SettingId.of(id).toString();
+    }
+}

@@ -61,7 +61,8 @@ final class LookFiles {
             "SettingTextColorRow.ui",
             "SettingTextRow.ui",
             "SettingToggleRow.ui",
-            "SnapshotRow.ui");
+            "SnapshotRow.ui",
+            "TrackedBox.ui");
     private static final Pattern OUTSIDE_THE_LOOK = Pattern.compile("\"(?!Kit\\.ui\")([^\"\\n]+\\.(?:ui|png))\"");
 
     private static final Pattern TEXTURE = Pattern.compile("TexturePath: \"([\\w-]+)\\.png\"");

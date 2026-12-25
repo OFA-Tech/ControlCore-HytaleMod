@@ -57,6 +57,7 @@ public final class HomePage implements HubHomeApi {
     private final ShortcutService shortcuts;
     private final ShortcutEditor shortcutEditor;
     private final FavouriteService favourites;
+    private final TrackingService tracking;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
     public HomePage(
@@ -68,7 +69,9 @@ public final class HomePage implements HubHomeApi {
             WaitingService waiting,
             ShortcutService shortcuts,
             FavouriteService favourites,
-            AdminCards adminCards) {
+            AdminCards adminCards,
+            TrackingService tracking) {
+        this.tracking = tracking;
         this.bans = bans;
         this.favourites = favourites;
         this.shortcuts = shortcuts;
@@ -145,6 +148,26 @@ public final class HomePage implements HubHomeApi {
         if (!cards.isEmpty()) {
             elements.add(HubElement.CardGrid.of("cards", cards));
         }
+        tracking.current(player).ifPresent(what -> {
+            HubButton stop = HubButton.of("tracked/stop", Text.key("controlcore.hub.tracking.stop", "Stop tracking"));
+            actions.put(stop.id(), click -> {
+                tracking.stop(player);
+                return HubReply.of(Text.key("controlcore.hub.tracking.stopped", "Stopped tracking."));
+            });
+            Card card = Card.of("tracked/goal", what.title(), what.line())
+                    .withCorner(Text.key("controlcore.hub.tracking.title", "On your screen"));
+            elements.add(HubElement.CardGrid.of(
+                    "tracked",
+                    List.of(new Card(
+                            card.id(),
+                            card.title(),
+                            card.corner(),
+                            card.body(),
+                            card.mark(),
+                            card.state(),
+                            card.accent(),
+                            Optional.of(stop)))));
+        });
         List<HubButton> commands = shortcuts.list(Optional.of(player)).stream()
                 .map(shortcut -> draw(player, shortcut, actions))
                 .toList();

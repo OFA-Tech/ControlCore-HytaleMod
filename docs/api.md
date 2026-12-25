@@ -728,6 +728,27 @@ api.hub().favourites().move(player, "homes:max-homes", 0);   // first
 - Every change sends `FavouritesChanged`.
 - They are a player save, like waiting items below.
 
+### Track on HUD (API 2.13.0)
+
+`hub().tracking()` shows one small box on a player's screen: a title, a line, and if you give them a bar or a
+countdown. ControlCore draws it; you need no screen code.
+
+```java
+api.hub().tracking().track(player, Tracked.of("mymod:hunt", title, line).withProgress(3, 10));
+api.hub().tracking().update(player, "mymod:hunt", tracked);   // nothing happens if they track something else
+api.hub().tracking().end(player, "mymod:hunt");
+Optional<String> id = api.hub().tracking().of(player);
+```
+
+- Call `track` only as the answer to the player's own click: the newest call takes the box, whoever had it.
+- `update` and `end` never touch another mod's box.
+- The screen is redrawn once a second, so a change shows within a second and only the newest one counts.
+- The box stays after the player leaves and joins again, not after a server restart. To keep it, call `track` on join,
+  only for a player who had chosen it in your own saved data.
+- `.until(instant)` counts down to a moment and stays at 0:00 until you replace or end it. The title is cut after 60
+  characters, the line after 100.
+- The player stops it on Home or with `/cc-untrack`. They, and HUD rules, can hide it as `controlcore:tracked`.
+
 ### Asking a player something (waiting items)
 
 `hub().waiting()` keeps questions for a player until they are answered, also while the player is offline and after a

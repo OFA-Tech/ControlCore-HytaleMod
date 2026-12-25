@@ -459,7 +459,9 @@ class ControlPanelServiceTest {
                         mods,
                         new FakeServerHealth(),
                         texts,
-                        new FakeClock()));
+                        new FakeClock()),
+                new net.ofatech.controlcore.application.hub.TrackingService(
+                        hud, new net.ofatech.controlcore.fakes.FakeOverlayDisplay(), players, texts, new FakeClock()));
         return new ControlPanelService(
                 panelSettings,
                 players,
