@@ -2057,3 +2057,13 @@ errors.messages.not_yours = A player can only do this as themselves.
 errors.messages.not_saved = Player data could not be opened, so this cannot be kept.
 
 errors.players.only_players = Only a player can use this command.
+tabs.people = People
+people.admins = Messages and chat from admins always arrive.
+people.search = Search by name
+people.none = Nobody else is online.
+people.more = Showing {shown} of {all}. Search to find the others.
+people.ignored = You ignore
+people.unignore = Stop ignoring {player}
+people.ignoring = You ignore them
+people.message = Message
+people.ignore = Ignore

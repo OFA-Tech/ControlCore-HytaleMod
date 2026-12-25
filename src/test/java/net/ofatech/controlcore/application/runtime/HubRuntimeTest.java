@@ -46,6 +46,7 @@ class HubRuntimeTest extends RuntimeTestBase {
                 .containsExactly(
                         ControlPanelTab.HOME,
                         ControlPanelTab.LAND,
+                        ControlPanelTab.PEOPLE,
                         ControlPanelTab.PLAYER_PREFS,
                         ControlPanelTab.KEYMAPS,
                         ControlPanelTab.MODS,

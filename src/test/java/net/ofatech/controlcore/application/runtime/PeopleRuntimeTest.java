@@ -1,0 +1,114 @@
+package net.ofatech.controlcore.application.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
+import net.ofatech.controlcore.domain.model.hub.HubView;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** The People page: write to somebody and ignore them. */
+class PeopleRuntimeTest extends RuntimeTestBase {
+
+    private static final String PAGE = "controlcore:people";
+
+    private PlayerInfo alice;
+    private PlayerInfo bob;
+
+    @BeforeEach
+    void start() {
+        runtime.setup();
+        runtime.start();
+        platform.players.join("Admin");
+        alice = normal("Alice");
+        bob = normal("Bob");
+    }
+
+    @Test
+    void everyOtherPlayerOnlineHasACard() {
+        HubView hub = open(alice);
+
+        assertThat(cards(hub)).containsExactly("Admin", "Bob");
+    }
+
+    @Test
+    void aMessageIsWrittenFromThePageWithoutTheLogNote() {
+        HubView hub = open(alice);
+        click(alice, hub, bob.id().toString(), null);
+
+        HubView.View after = click(alice, hub, "message:" + bob.id(), "'tis [here]");
+
+        assertThat(platform.messenger.textsTo(bob.id())).containsExactly("From Alice: 'tis [here]");
+        assertThat(after.notice()).contains("To Bob: 'tis [here]").doesNotContain("log");
+    }
+
+    @Test
+    void ignoringAndTakingBackAreButtons() {
+        HubView hub = open(bob);
+
+        click(bob, hub, alice.id().toString(), null);
+        click(bob, hub, "ignore:" + alice.id(), null);
+        assertThat(ControlCoreApi.get().messages().ignored(bob.id())).containsExactly(alice.id());
+
+        click(bob, hub, "unignore:" + alice.id(), null);
+        assertThat(ControlCoreApi.get().messages().ignored(bob.id())).isEmpty();
+    }
+
+    @Test
+    void aRefusalIsSaidOnThePage() {
+        platform.commands.run("cc-mute", platform.players.join("Admin"), Map.of("player", "Alice", "length", "1h"));
+        HubView hub = open(alice);
+        click(alice, hub, bob.id().toString(), null);
+
+        assertThat(click(alice, hub, "message:" + bob.id(), "hi").notice()).contains("muted");
+    }
+
+    @Test
+    void theIgnoredListBelowTakesThemBackToo() {
+        ControlCoreApi.get().messages().ignore(bob.id(), alice.id());
+        HubView hub = open(bob);
+
+        click(bob, hub, "forget:" + alice.id(), null);
+
+        assertThat(ControlCoreApi.get().messages().ignored(bob.id())).isEmpty();
+    }
+
+    private PlayerInfo normal(String name) {
+        PlayerInfo player = platform.players.join(name);
+        platform.deniedNodesFor.put(
+                player.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+        return player;
+    }
+
+    private HubView open(PlayerInfo player) {
+        assertThat(platform.commands.run("cc-hub", player, Map.of("page", PAGE)).isSuccess())
+                .isTrue();
+        return platform.controlPanel.lastContent.hub();
+    }
+
+    private static List<String> cards(HubView hub) {
+        return hub.current().elements().stream()
+                .filter(CardGrid.class::isInstance)
+                .flatMap(grid -> ((CardGrid) grid).cards().stream())
+                .map(card -> card.title().fallback())
+                .toList();
+    }
+
+    /** The panel wraps every click like this, and History takes the name from it. */
+    private static HubView.View click(PlayerInfo player, HubView hub, String elementId, String value) {
+        HubView.View now = hub.current();
+        HubView.View[] after = new HubView.View[1];
+        ChangeContext.fromPanel(
+                player.id(),
+                player.name(),
+                () -> after[0] = hub.click(now.pageId(), now.cardId(), elementId, Optional.ofNullable(value))
+                        .orElseThrow());
+        return after[0];
+    }
+}

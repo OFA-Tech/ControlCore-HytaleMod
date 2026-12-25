@@ -2057,3 +2057,13 @@ errors.messages.not_yours = Um jogador só pode fazer isso em seu próprio nome.
 errors.messages.not_saved = Os dados dos jogadores não puderam ser abertos, então isso não pode ser guardado.
 
 errors.players.only_players = Só um jogador pode usar este comando.
+tabs.people = Pessoas
+people.admins = Mensagens e chat de administradores sempre chegam.
+people.search = Buscar por nome
+people.none = Não há mais ninguém online.
+people.more = Mostrando {shown} de {all}. Busque para achar os outros.
+people.ignored = Você ignora
+people.unignore = Deixar de ignorar {player}
+people.ignoring = Você ignora este jogador
+people.message = Mensagem
+people.ignore = Ignorar

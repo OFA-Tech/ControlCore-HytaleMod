@@ -20,6 +20,7 @@ public final class HubMenu {
     private static final List<ControlPanelTab> ORDER = List.of(
             ControlPanelTab.HOME,
             ControlPanelTab.LAND,
+            ControlPanelTab.PEOPLE,
             ControlPanelTab.PLAYER_PREFS,
             ControlPanelTab.KEYMAPS,
             ControlPanelTab.MODS,
@@ -72,7 +73,7 @@ public final class HubMenu {
                                 || content.announcements().isPresent());
             case PLAYER_PREFS -> request.includePlayerPreferences();
             case KEYMAPS -> request.includeRegisteredActions();
-            case HOME, LAND, MODS, MOD_HUB -> true;
+            case HOME, LAND, PEOPLE, MODS, MOD_HUB -> true;
         };
     }
 
@@ -136,7 +137,7 @@ public final class HubMenu {
     private static Group groupOf(MenuEntry entry) {
         return tab(entry.id())
                 .map(tab -> switch (tab) {
-                    case HOME, LAND, PLAYER_PREFS, KEYMAPS -> Group.YOU;
+                    case HOME, LAND, PEOPLE, PLAYER_PREFS, KEYMAPS -> Group.YOU;
                     case MODS, MOD_HUB -> Group.MODS;
                     case SERVER_CONFIGS, PLAYERS, MOD_SETTINGS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MATERIALS ->
                         Group.SERVER;

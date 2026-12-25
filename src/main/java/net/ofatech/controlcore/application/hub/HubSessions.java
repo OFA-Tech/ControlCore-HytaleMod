@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.materials.MaterialService;
+import net.ofatech.controlcore.application.players.MessageService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -18,6 +19,7 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.Players;
 
 /** Which page each player has open, and the one they used last. */
 public final class HubSessions {
@@ -34,6 +36,8 @@ public final class HubSessions {
     private final MaterialService materials;
     private final ClaimDesk desk;
     private final FrequencyService frequencies;
+    private final MessageService messages;
+    private final Players players;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
     public HubSessions(
@@ -44,7 +48,11 @@ public final class HubSessions {
             ProfileFactsService profiles,
             MaterialService materials,
             ClaimDesk desk,
-            FrequencyService frequencies) {
+            FrequencyService frequencies,
+            MessageService messages,
+            Players players) {
+        this.messages = messages;
+        this.players = players;
         this.desk = desk;
         this.frequencies = frequencies;
         this.materials = materials;
@@ -72,6 +80,7 @@ public final class HubSessions {
                 profiles,
                 new MaterialsPage(player, materials, tr),
                 new LandPage(player, desk, frequencies, tr),
+                new PeoplePage(player, messages, players, tr),
                 mayOpen,
                 settings,
                 tr,

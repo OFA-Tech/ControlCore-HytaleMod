@@ -34,6 +34,7 @@ public final class HubSession implements HubView {
     static final String HOME = HubMenu.id(ControlPanelTab.HOME);
     private static final String MATERIALS = HubMenu.id(ControlPanelTab.MATERIALS);
     private static final String LAND = HubMenu.id(ControlPanelTab.LAND);
+    private static final String PEOPLE = HubMenu.id(ControlPanelTab.PEOPLE);
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
@@ -52,6 +53,7 @@ public final class HubSession implements HubView {
     private final ProfileFactsService profiles;
     private final MaterialsPage materials;
     private final LandPage land;
+    private final PeoplePage people;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -69,6 +71,7 @@ public final class HubSession implements HubView {
             ProfileFactsService profiles,
             MaterialsPage materials,
             LandPage land,
+            PeoplePage people,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
@@ -79,6 +82,7 @@ public final class HubSession implements HubView {
         this.profiles = profiles;
         this.materials = materials;
         this.land = land;
+        this.people = people;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -203,6 +207,11 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, LAND, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.LAND), Result.success(content), shown.onClick()));
         }
+        if (pageId.equals(PEOPLE)) {
+            HomePage.Shown shown = people.read();
+            HubContent content = pages.extensions().apply(player, PEOPLE, shown.elements());
+            return Optional.of(new Page(nameOf(ControlPanelTab.PEOPLE), Result.success(content), shown.onClick()));
+        }
         Optional<PlayerId> profile = HubMenu.profileOf(pageId);
         if (profile.isPresent()) {
             return profiles.find(player, profile.get())
@@ -240,7 +249,8 @@ public final class HubSession implements HubView {
         return tab == ControlPanelTab.HOME
                 || tab == ControlPanelTab.MOD_HUB
                 || tab == ControlPanelTab.MATERIALS
-                || tab == ControlPanelTab.LAND;
+                || tab == ControlPanelTab.LAND
+                || tab == ControlPanelTab.PEOPLE;
     }
 
     private static Text nameOf(ControlPanelTab tab) {
@@ -323,7 +333,10 @@ public final class HubSession implements HubView {
         publisher.publish(new HubButtonPressed(player, clicked, elementId));
         Optional<ControlPanelTab> builtIn = reply.openPage()
                 .flatMap(HubMenu::tab)
-                .filter(tab -> tab == ControlPanelTab.MATERIALS || tab == ControlPanelTab.LAND || mayOpen.test(tab));
+                .filter(tab -> tab == ControlPanelTab.MATERIALS
+                        || tab == ControlPanelTab.LAND
+                        || tab == ControlPanelTab.PEOPLE
+                        || mayOpen.test(tab));
         if (builtIn.filter(HubSession::isDrawnHere).isPresent()) {
             open(HubMenu.id(builtIn.get()));
             return view(tr.translate(reply.notice()));

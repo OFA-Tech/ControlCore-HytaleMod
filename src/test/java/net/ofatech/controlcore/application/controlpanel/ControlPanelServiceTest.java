@@ -482,6 +482,8 @@ class ControlPanelServiceTest {
                                 clashes, modNames, log, guard, directory),
                         null,
                         null,
+                        null,
+                        null,
                         null));
     }
 

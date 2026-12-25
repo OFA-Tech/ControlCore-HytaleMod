@@ -156,8 +156,8 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| Send a message, answer the last one | - | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
-| Ignore a player, stop ignoring, see the list | - | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
+| Send a message, answer the last one | People | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
+| Ignore a player, stop ignoring, see the list | People | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
 
 ## Automation
 

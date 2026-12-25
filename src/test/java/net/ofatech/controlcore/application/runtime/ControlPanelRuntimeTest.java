@@ -79,12 +79,17 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
 
         platform.commands.run(COMMAND, admin, Map.of());
         assertThat(HubMenu.tabs(ControlPanelRequest.ALL, platform.controlPanel.lastContent))
-                .startsWith(ControlPanelTab.HOME, ControlPanelTab.LAND, ControlPanelTab.PLAYER_PREFS)
+                .startsWith(
+                        ControlPanelTab.HOME,
+                        ControlPanelTab.LAND,
+                        ControlPanelTab.PEOPLE,
+                        ControlPanelTab.PLAYER_PREFS)
                 .containsSubsequence(ControlPanelTab.MOD_HUB, ControlPanelTab.SERVER_CONFIGS, ControlPanelTab.PLAYERS);
         assertThat(HubMenu.tabs(ControlPanelRequest.PLAYER_PREFERENCES, platform.controlPanel.lastContent))
                 .containsExactly(
                         ControlPanelTab.HOME,
                         ControlPanelTab.LAND,
+                        ControlPanelTab.PEOPLE,
                         ControlPanelTab.PLAYER_PREFS,
                         ControlPanelTab.KEYMAPS,
                         ControlPanelTab.MODS,
