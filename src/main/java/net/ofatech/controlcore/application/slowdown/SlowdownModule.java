@@ -24,6 +24,7 @@ public final class SlowdownModule implements FeatureModule {
     @Override
     public void start(ModuleContext context) {
         serverConfig.onWrite(slowdown::changedByAdmin);
+        serverConfig.note(ServerConfigEditor.idOf("MaxViewRadius"), slowdown::viewNote);
         slowdown.recover();
     }
 

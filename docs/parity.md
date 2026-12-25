@@ -159,6 +159,14 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Send a message, answer the last one | People | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
 | Ignore a player, stop ignoring, see the list | People | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
 
+## Slowdown protection
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| See what is lowered | Health | `/cc-slowdown` | `slowdown().status` |
+| Put everything back now | Health | `/cc-slowdown-restore` | `slowdown().restoreNow` |
+| Pause the protection | Health (1 hour) | `/cc-slowdown-pause <minutes>` | `slowdown().pause` |
+
 ## Automation
 
 | Operation | Panel (where) | Command | API method |

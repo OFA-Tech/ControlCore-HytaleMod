@@ -20,6 +20,11 @@ class HealthTabTest {
             Look.SLATE,
             new DiagnosticsView() {
                 @Override
+                public Result<String> act(String action) {
+                    return Result.success(action);
+                }
+
+                @Override
                 public List<Section> sections() {
                     return List.of();
                 }

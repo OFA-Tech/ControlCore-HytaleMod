@@ -19,6 +19,7 @@ import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
+import net.ofatech.controlcore.application.slowdown.SlowdownService;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
@@ -62,6 +63,8 @@ public final class DiagnosticsService {
     private final Clock clock;
     private final Log log;
 
+    private final SlowdownService slowdown;
+
     public DiagnosticsService(
             ServerHealth health,
             RecentProblems problems,
@@ -73,7 +76,9 @@ public final class DiagnosticsService {
             SettingPermissionPolicy policy,
             Texts texts,
             Clock clock,
-            Log log) {
+            Log log,
+            SlowdownService slowdown) {
+        this.slowdown = slowdown;
         this.health = health;
         this.problems = problems;
         this.reports = reports;
@@ -109,11 +114,31 @@ public final class DiagnosticsService {
             public Result<String> deleteCopy(String id) {
                 return saves.deleteCopy(id, who, tr);
             }
+
+            @Override
+            public Result<String> act(String action) {
+                return switch (action) {
+                    case SlowdownService.RESTORE ->
+                        slowdown.restoreNow(who).map(done -> tr.t("controlcore.slowdown.restored"));
+                    case SlowdownService.PAUSE ->
+                        slowdown.pause(who, Duration.ofHours(1))
+                                .map(done -> tr.t("controlcore.slowdown.paused", "minutes", 60));
+                    default -> throw new IllegalArgumentException(action);
+                };
+            }
         };
     }
 
     public List<Section> sections(Translator tr) {
-        return List.of(server(tr), worlds(tr), mods(tr), links(tr), saves(tr), clashes(tr), problems(tr));
+        return List.of(
+                server(tr),
+                worlds(tr),
+                slowdown.section(tr),
+                mods(tr),
+                links(tr),
+                saves(tr),
+                clashes(tr),
+                problems(tr));
     }
 
     public Result<String> writeReport(Optional<PlayerId> who, Translator tr) {

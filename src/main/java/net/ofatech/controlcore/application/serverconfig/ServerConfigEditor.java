@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.HeldChanges;
@@ -52,6 +53,8 @@ public final class ServerConfigEditor implements SettingsEditor {
     private final Log log;
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
     private final Map<String, String> lastSeen = new ConcurrentHashMap<>();
+
+    private final Map<SettingId, Supplier<Optional<Text>>> notes = new ConcurrentHashMap<>();
 
     private record Pending(String startValue, Text name) {}
 
@@ -170,6 +173,21 @@ public final class ServerConfigEditor implements SettingsEditor {
         writes.add(listener);
     }
 
+    /** While there is something to say, it is shown instead of the row's description. */
+    public void note(SettingId id, Supplier<Optional<Text>> note) {
+        notes.put(id, note);
+    }
+
+    private SettingSnapshot noted(SettingSnapshot row) {
+        Supplier<Optional<Text>> note = notes.get(row.definition().id());
+        return note == null
+                ? row
+                : note.get()
+                        .map(text -> new SettingSnapshot(
+                                row.definition().describedAs(text), row.value(), row.overridden(), row.access()))
+                        .orElse(row);
+    }
+
     /** A change ControlCore makes by itself, so the outside check does not take it for somebody else's. */
     public synchronized void quietly(Optional<String> world, String path, Runnable change) {
         change.run();
@@ -192,12 +210,15 @@ public final class ServerConfigEditor implements SettingsEditor {
         if (scope != SettingScope.SERVER) {
             return List.of();
         }
-        return sources().stream().map(ServerConfigEditor::snapshotOf).toList();
+        return sources().stream()
+                .map(ServerConfigEditor::snapshotOf)
+                .map(this::noted)
+                .toList();
     }
 
     @Override
     public Result<SettingSnapshot> read(SettingId id, Optional<PlayerId> player) {
-        return find(id).map(ServerConfigEditor::snapshotOf);
+        return find(id).map(ServerConfigEditor::snapshotOf).map(this::noted);
     }
 
     @Override

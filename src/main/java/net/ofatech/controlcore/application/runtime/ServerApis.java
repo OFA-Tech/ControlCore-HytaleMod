@@ -20,6 +20,7 @@ import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
 import net.ofatech.controlcore.api.SavesApi;
 import net.ofatech.controlcore.api.ServerApi;
+import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
 import net.ofatech.controlcore.api.ThemesApi;
 
@@ -45,4 +46,5 @@ public record ServerApis(
         ClaimsApi claims,
         BlockChangesApi blockChanges,
         FrequenciesApi frequencies,
-        MessagesApi messages) {}
+        MessagesApi messages,
+        SlowdownApi slowdown) {}

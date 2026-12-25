@@ -403,7 +403,21 @@ class ControlPanelServiceTest {
                 policy,
                 TestTexts.of(registry, players),
                 new FakeClock(),
-                log);
+                log,
+                new net.ofatech.controlcore.application.slowdown.SlowdownService(
+                        new net.ofatech.controlcore.fakes.FakeLoadControl(),
+                        new net.ofatech.controlcore.fakes.FakeSlowdownStore(),
+                        new FakeServerHealth(),
+                        new FakeClock(),
+                        new net.ofatech.controlcore.application.slowdown.SlowdownSettings(registry),
+                        serverConfig,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log,
+                        changes,
+                        notifications,
+                        TestTexts.of(registry, players),
+                        bus,
+                        policy));
         var panelSettings = new ControlPanelSettings(registry, settings);
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,

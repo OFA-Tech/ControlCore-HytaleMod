@@ -638,6 +638,12 @@ api.hub().profile().register("vampires", 0, ProfileFacts.of(
   show an error of their own; the others stay.
 - The page's id is `controlcore:profile/<uuid>`, for `hub().open` and `HubReply.opening`.
 
+### Slowdown protection
+
+`api.slowdown()` (API 2.11.0): `status()`, `restoreNow()` and `pause(time)` (up to 24 hours; a restart ends it).
+`actingFor(player)` refuses anyone but an admin (`Slowdown.Forbidden`). `SlowdownChanged(status)` is sent after every
+change. Each step is also in History (`HistoryApi.Kind.SLOWDOWN`, admins only, no rollback).
+
 ### Shortcuts on Home
 
 `hub().shortcuts()` has the command buttons that admins see on Home.

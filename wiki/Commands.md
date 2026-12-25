@@ -294,6 +294,14 @@ See [Key binds](Key-Binds) for the key syntax and which keys work.
 | `/cc-unignore <player>` | everyone | Get them again |
 | `/cc-ignored` | everyone | List who you ignore |
 
+## Slowdown protection
+
+| Command | Who | Does |
+|---|---|---|
+| `/cc-slowdown` | admins | What is lowered now |
+| `/cc-slowdown-restore` | admins | Put everything back now |
+| `/cc-slowdown-pause <minutes>` | admins | Put everything back and lower nothing for 1 to 1440 minutes |
+
 ## Mods
 
 | Command | Who | Does |

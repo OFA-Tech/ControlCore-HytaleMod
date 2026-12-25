@@ -34,7 +34,8 @@ public record ChangeRecord(
         SHORTCUT,
         MATERIAL,
         CLAIM,
-        FREQUENCY
+        FREQUENCY,
+        SLOWDOWN
     }
 
     public enum Source {

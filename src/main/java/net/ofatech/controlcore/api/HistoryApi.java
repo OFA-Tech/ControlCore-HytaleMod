@@ -131,7 +131,13 @@ public interface HistoryApi {
          *
          * @since API 2.10.0
          */
-        FREQUENCY
+        FREQUENCY,
+        /**
+         * A step of slowdown protection, or a pause. These cannot be rolled back.
+         *
+         * @since API 2.11.0
+         */
+        SLOWDOWN
     }
 
     /** Where a change was made. */

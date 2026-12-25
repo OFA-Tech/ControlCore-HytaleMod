@@ -2,19 +2,36 @@ package net.ofatech.controlcore.application.slowdown;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.ofatech.controlcore.application.automation.NotificationService;
+import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
+import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
+import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.event.SlowdownChanged;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.server.SlowdownState;
+import net.ofatech.controlcore.domain.model.server.SlowdownStatus;
+import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.SlowdownStore;
+import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.LoadControl;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 
 /**
  * Lowers the view distance, and spawning, while the server lags. Everything is written down before it is changed, and a
@@ -27,6 +44,11 @@ public final class SlowdownService {
     private static final Duration BEFORE_STEP_UP = Duration.ofMinutes(5);
     private static final Duration RELAPSE = Duration.ofMinutes(5);
     private static final Duration HOLD = Duration.ofMinutes(30);
+    private static final Duration LONGEST_PAUSE = Duration.ofHours(24);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    public static final String RESTORE = "slowdown:restore";
+    public static final String PAUSE = "slowdown:pause";
 
     private final LoadControl load;
     private final SlowdownStore store;
@@ -36,8 +58,15 @@ public final class SlowdownService {
     private final ServerConfigEditor serverConfig;
     private final Scheduler scheduler;
     private final Log log;
+    private final ChangeHistory history;
+    private final NotificationService notifications;
+    private final Texts texts;
+    private final EventPublisher publisher;
+    private final SettingPermissionPolicy policy;
 
     private SlowdownState state;
+    private Instant pausedUntil;
+    private boolean changed;
     private Instant lowSince;
     private Instant healthySince;
     private Instant steppedUp;
@@ -55,7 +84,17 @@ public final class SlowdownService {
             SlowdownSettings settings,
             ServerConfigEditor serverConfig,
             Scheduler scheduler,
-            Log log) {
+            Log log,
+            ChangeHistory history,
+            NotificationService notifications,
+            Texts texts,
+            EventPublisher publisher,
+            SettingPermissionPolicy policy) {
+        this.history = history;
+        this.notifications = notifications;
+        this.texts = texts;
+        this.publisher = publisher;
+        this.policy = policy;
         this.load = load;
         this.store = store;
         this.health = health;
@@ -70,7 +109,11 @@ public final class SlowdownService {
      * Restores what a crash left; worlds load after plugins start, so those are tried again on every tick. Only here
      * may any value down to the lowest one set be ours: a save of the config or a stop half way can leave it behind.
      */
-    synchronized void recover() {
+    void recover() {
+        change(this::recoverLocked);
+    }
+
+    private void recoverLocked() {
         SlowdownState left = state();
         if (left.viewOld() > 0) {
             int view = load.viewDistance();
@@ -86,15 +129,22 @@ public final class SlowdownService {
         leftByACrash = state().spawningOff();
     }
 
-    synchronized void tick() {
+    void tick() {
+        change(this::tickLocked);
+    }
+
+    private void tickLocked() {
         if (stopped) {
             return;
         }
         restoreLateWorlds();
         if (!settings.on()) {
+            pausedUntil = null;
+        }
+        if (!settings.on() || paused()) {
             lowSince = null;
             healthySince = null;
-            restore();
+            restoreLocked();
             return;
         }
         forgetWhatOthersChanged();
@@ -134,16 +184,157 @@ public final class SlowdownService {
     }
 
     /** The server is stopping: put everything back, and lower nothing after that. */
-    synchronized void stop() {
-        stopped = true;
-        restore();
+    void stop() {
+        change(() -> {
+            stopped = true;
+            restoreLocked();
+        });
     }
 
     /** Puts back everything that is still ours to put back. */
-    synchronized void restore() {
+    private void restoreLocked() {
         forgetWhatOthersChanged();
         putViewBack();
         remember(state().withSpawningOff(restoreSpawning()));
+    }
+
+    public boolean mayManage(Optional<PlayerId> who) {
+        return who.isEmpty() || policy.isAdmin(who.get());
+    }
+
+    public Result<SlowdownStatus> status(Optional<PlayerId> who) {
+        return mayManage(who) ? Result.success(now()) : forbidden();
+    }
+
+    public Result<Void> restoreNow(Optional<PlayerId> who) {
+        if (!mayManage(who)) {
+            return forbidden();
+        }
+        change(() -> {
+            lowSince = null;
+            restoreLocked();
+        });
+        return Result.success();
+    }
+
+    public Result<Void> pause(Optional<PlayerId> who, Duration time) {
+        if (!mayManage(who)) {
+            return forbidden();
+        }
+        if (time.isNegative() || time.isZero() || time.compareTo(LONGEST_PAUSE) > 0) {
+            return Result.failure(Error.validation(
+                    "Slowdown.Pause",
+                    Text.key("controlcore.errors.slowdown.pause", "A pause is from 1 minute to 24 hours.")));
+        }
+        change(() -> {
+            restoreLocked();
+            pausedUntil = clock.now().plus(time);
+            history.record(Kind.SLOWDOWN, "pause", "", String.valueOf(time.toMinutes()), false);
+            changed = true;
+        });
+        return Result.success();
+    }
+
+    /** What is lowered, for the command and the Health page, where the lines carry their buttons. */
+    public synchronized DiagnosticsView.Section section(Translator tr) {
+        SlowdownStatus now = now();
+        boolean lowered =
+                now.normalViewDistance() > 0 || !now.worldsWithoutSpawning().isEmpty();
+        String state = !now.on()
+                ? tr.t("controlcore.slowdown.state.off")
+                : now.pausedUntil()
+                        .map(until -> tr.t(
+                                "controlcore.slowdown.state.paused",
+                                "time",
+                                TIME.format(until.atZone(ZoneId.systemDefault()))))
+                        .orElseGet(() -> tr.t(
+                                lowered
+                                        ? "controlcore.slowdown.state.lowered"
+                                        : "controlcore.slowdown.state.watching"));
+        List<DiagnosticsView.Line> lines = new ArrayList<>();
+        boolean pausable = now.on() && now.pausedUntil().isEmpty();
+        lines.add(new DiagnosticsView.Line(
+                tr.t("controlcore.slowdown.label.state"),
+                state,
+                lowered,
+                "",
+                pausable ? PAUSE : "",
+                pausable ? tr.t("controlcore.slowdown.button.pause") : ""));
+        if (now.on()) {
+            lines.add(new DiagnosticsView.Line(
+                    tr.t("controlcore.slowdown.label.speed"),
+                    tr.t("controlcore.slowdown.value.speed", "percent", now.speedPercent()),
+                    false));
+        }
+        lines.add(new DiagnosticsView.Line(
+                tr.t("controlcore.slowdown.label.view"),
+                now.normalViewDistance() > 0
+                        ? tr.t(
+                                "controlcore.slowdown.value.view",
+                                "view",
+                                now.viewDistance(),
+                                "normal",
+                                now.normalViewDistance())
+                        : String.valueOf(now.viewDistance()),
+                now.normalViewDistance() > 0,
+                "",
+                lowered ? RESTORE : "",
+                lowered ? tr.t("controlcore.slowdown.button.restore") : ""));
+        if (!now.worldsWithoutSpawning().isEmpty()) {
+            lines.add(new DiagnosticsView.Line(
+                    tr.t("controlcore.slowdown.label.spawning"), String.join(", ", now.worldsWithoutSpawning()), true));
+        }
+        return new DiagnosticsView.Section(tr.t("controlcore.slowdown.title"), lines);
+    }
+
+    /** For the server config row of the view distance. */
+    synchronized Optional<Text> viewNote() {
+        int normal = state().viewOld();
+        return normal == 0
+                ? Optional.empty()
+                : Optional.of(
+                        Text.key("controlcore.slowdown.config_note", "Lowered by slowdown protection, normally {view}.")
+                                .with("view", normal));
+    }
+
+    private synchronized SlowdownStatus now() {
+        return new SlowdownStatus(
+                settings.on(),
+                (int) Math.round(slowestWorld() * 100),
+                load.viewDistance(),
+                state().viewOld(),
+                state().spawningOff(),
+                paused() ? Optional.of(pausedUntil) : Optional.empty());
+    }
+
+    private boolean paused() {
+        return pausedUntil != null && clock.now().isBefore(pausedUntil);
+    }
+
+    /** History inside the lock keeps its order; other mods and admins hear of it after. */
+    private void change(Runnable work) {
+        HeldChanges.during(() -> {
+            synchronized (this) {
+                work.run();
+                if (changed) {
+                    changed = false;
+                    SlowdownStatus status = now();
+                    HeldChanges.send(() -> publisher.publish(new SlowdownChanged(status)));
+                }
+            }
+            return null;
+        });
+    }
+
+    private static <T> Result<T> forbidden() {
+        return Result.failure(Error.forbidden(
+                "Slowdown.Forbidden",
+                Text.key("controlcore.errors.slowdown.forbidden", "Only admins can see slowdown protection.")));
+    }
+
+    private void tell(String key, Object... nameValuePairs) {
+        HeldChanges.send(() -> notifications.toEachAdmin(
+                player -> texts.forPlayer(Optional.of(player)).t(key, nameValuePairs)));
     }
 
     /** An admin wrote this server or world value, perhaps the very one we had set. Called on the admin's thread. */
@@ -250,7 +441,7 @@ public final class SlowdownService {
             remember(new SlowdownState(now.viewOld(), higher, now.viewLowest(), now.spawningOff()));
             setView(higher, false);
         } else {
-            restore();
+            restoreLocked();
         }
         return true;
     }
@@ -302,11 +493,23 @@ public final class SlowdownService {
     }
 
     private void setView(int chunks, boolean save) {
+        int before = load.viewDistance();
         serverConfig.quietly(Optional.empty(), "MaxViewRadius", () -> load.setViewDistance(chunks, save));
+        if (before != chunks) {
+            history.record(Kind.SLOWDOWN, "view-distance", String.valueOf(before), String.valueOf(chunks), false);
+            tell("controlcore.slowdown.view_changed", "from", before, "to", chunks);
+            changed = true;
+        }
     }
 
     private void setSpawning(String world, boolean on) {
+        boolean before = load.spawning(world).orElse(on);
         serverConfig.quietly(Optional.of(world), "IsSpawningNPC", () -> load.setSpawning(world, on));
+        if (before != on) {
+            history.record(Kind.SLOWDOWN, "spawning:" + world, before ? "on" : "off", on ? "on" : "off", false);
+            tell(on ? "controlcore.slowdown.spawning_on" : "controlcore.slowdown.spawning_off", "world", world);
+            changed = true;
+        }
     }
 
     private List<String> without(String world) {

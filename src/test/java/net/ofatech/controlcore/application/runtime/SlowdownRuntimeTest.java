@@ -6,12 +6,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.api.SlowdownApi;
+import net.ofatech.controlcore.domain.event.SlowdownChanged;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.server.SlowdownState;
+import net.ofatech.controlcore.domain.model.server.SlowdownStatus;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth.WorldHealth;
 import net.ofatech.controlcore.fakes.FakePlatform;
@@ -477,6 +482,126 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         pass(Duration.ofMinutes(20));
 
         assertThat(platform.load.view).isEqualTo(10);
+    }
+
+    @Test
+    void theCommandShowsWhatIsLoweredAndRestoreIsForAdmins() {
+        lag();
+        PlayerInfo player = normal("Player");
+
+        assertThat(run("cc-slowdown", admin, Map.of())).contains("10, normally 12");
+        assertThat(platform.commands.run("cc-slowdown", player, Map.of()).isSuccess())
+                .isFalse();
+        assertThat(platform.commands
+                        .run("cc-slowdown-restore", player, Map.of())
+                        .isSuccess())
+                .isFalse();
+        assertThat(platform.load.view).isEqualTo(10);
+        run("cc-slowdown-restore", admin, Map.of());
+
+        assertThat(platform.load.view).isEqualTo(12);
+    }
+
+    @Test
+    void aPausePutsEverythingBackAndLowersNothingUntilItEnds() {
+        lag();
+
+        run("cc-slowdown-pause", admin, Map.of("minutes", 60));
+        assertThat(platform.load.view).isEqualTo(12);
+        pass(Duration.ofMinutes(59));
+        assertThat(platform.load.view).isEqualTo(12);
+        pass(Duration.ofMinutes(3));
+
+        assertThat(platform.load.view).isLessThan(12);
+    }
+
+    @Test
+    void theApiTellsTheStateAndActsOnlyForAdmins() {
+        set("controlcore:slowdown-spawning", "true");
+        lag();
+        PlayerInfo player = normal("Player");
+        SlowdownApi asPlayer = ControlCoreApi.get().slowdown().actingFor(player.id());
+
+        SlowdownStatus status = ControlCoreApi.get().slowdown().status().value();
+        assertThat(status.on()).isTrue();
+        assertThat(status.speedPercent()).isEqualTo(33);
+        assertThat(status.viewDistance()).isEqualTo(10);
+        assertThat(status.normalViewDistance()).isEqualTo(12);
+        assertThat(status.worldsWithoutSpawning()).containsExactly("default");
+        assertThat(status.pausedUntil()).isEmpty();
+        assertThat(asPlayer.status().isFailure()).isTrue();
+        assertThat(asPlayer.restoreNow().isFailure()).isTrue();
+        assertThat(asPlayer.pause(Duration.ofHours(1)).isFailure()).isTrue();
+        assertThat(ControlCoreApi.get().slowdown().pause(Duration.ZERO).isFailure())
+                .isTrue();
+        assertThat(platform.load.view).isEqualTo(10);
+        assertThat(ControlCoreApi.get().slowdown().pause(Duration.ofHours(1)).isSuccess())
+                .isTrue();
+
+        assertThat(ControlCoreApi.get().slowdown().status().value().pausedUntil())
+                .contains(platform.clock.now.plus(Duration.ofHours(1)));
+        assertThat(platform.load.spawning).containsEntry("default", true);
+    }
+
+    @Test
+    void everyStepIsInHistoryCannotBeRolledBackAndTellsAdmins() {
+        List<SlowdownChanged> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(SlowdownChanged.class, heard::add);
+        PlayerInfo player = normal("Player");
+        set("controlcore:slowdown-spawning", "true");
+
+        lag();
+
+        List<HistoryApi.Change> changes =
+                ControlCoreApi.get().history().list(Optional.of(HistoryApi.Kind.SLOWDOWN), "", 9);
+        assertThat(changes).hasSize(2);
+        assertThat(ControlCoreApi.get()
+                        .history()
+                        .rollback(changes.getFirst().id())
+                        .isFailure())
+                .isTrue();
+        assertThat(platform.load.view).isEqualTo(10);
+        assertThat(platform.messenger.textsTo(admin.id())).anyMatch(text -> text.contains("from 12 to 10"));
+        assertThat(platform.messenger.textsTo(player.id())).isEmpty();
+        assertThat(heard).isNotEmpty();
+        assertThat(heard.getLast().status().viewDistance()).isEqualTo(10);
+    }
+
+    @Test
+    void healthShowsWhatIsLowered() {
+        lag();
+
+        assertThat(ControlCoreApi.get().health().sections())
+                .flatExtracting(section -> section.lines().stream()
+                        .map(line -> line.label() + ": " + line.value())
+                        .toList())
+                .anyMatch(line -> line.toString().contains("10, normally 12"));
+    }
+
+    @Test
+    void theServerConfigRowSaysItIsLowered() {
+        lag();
+        SettingId id = SettingId.of("server:max-view-radius");
+
+        assertThat(ControlCoreApi.get()
+                        .settings()
+                        .read(id, Optional.empty())
+                        .value()
+                        .definition()
+                        .description())
+                .contains("normally 12");
+    }
+
+    private String run(String command, PlayerInfo sender, Map<String, Object> arguments) {
+        var result = platform.commands.run(command, sender, arguments);
+        assertThat(result.isSuccess()).as(command).isTrue();
+        return result.value().text().orElse("");
+    }
+
+    private PlayerInfo normal(String name) {
+        PlayerInfo player = platform.players.join(name);
+        platform.deniedNodesFor.put(player.id(), List.of("settings", "admin"));
+        return player;
     }
 
     private void lagIn(String... worlds) {

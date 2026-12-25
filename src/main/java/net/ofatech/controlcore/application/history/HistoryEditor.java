@@ -248,6 +248,7 @@ public final class HistoryEditor {
                     case CLAIM -> false;
                     // It may be private. Owners have the Land page.
                     case FREQUENCY -> false;
+                    case SLOWDOWN -> false;
                     default -> true;
                 })
                 .toList();
@@ -344,6 +345,12 @@ public final class HistoryEditor {
             case MATERIAL -> materials.rollback(record.target(), old, who);
             case CLAIM -> claims.rollback(record.target(), old, who);
             case FREQUENCY -> frequencies.rollback(record.target(), old, who);
+            case SLOWDOWN ->
+                Result.failure(Error.conflict(
+                        "Slowdown.NoRollback",
+                        Text.key(
+                                "controlcore.errors.slowdown.no_rollback",
+                                "This can't be rolled back. Use Restore now instead.")));
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -435,6 +442,13 @@ public final class HistoryEditor {
             case MATERIAL -> materials.what(target, tr);
             case CLAIM -> claims.what(target, tr);
             case FREQUENCY -> frequencies.what(target, tr);
+            case SLOWDOWN ->
+                target.startsWith("spawning:")
+                        ? tr.t("controlcore.history.what.slowdown_spawning", "world", target.substring(9))
+                        : tr.t(
+                                target.equals("pause")
+                                        ? "controlcore.history.what.slowdown_pause"
+                                        : "controlcore.history.what.slowdown_view");
         };
     }
 
@@ -476,6 +490,8 @@ public final class HistoryEditor {
             case MATERIAL -> materials.shown(target, value, tr);
             case CLAIM -> claims.shown(target, value, tr);
             case FREQUENCY -> frequencies.shown(value, tr);
+            case SLOWDOWN ->
+                value.equals("on") || value.equals("off") ? tr.t("controlcore.history.value." + value) : value;
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");

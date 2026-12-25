@@ -290,6 +290,14 @@ public interface ControlCoreApi {
     FrequenciesApi frequencies();
 
     /**
+     * Slowdown protection.
+     *
+     * @return the slowdown API
+     * @since API 2.11.0
+     */
+    SlowdownApi slowdown();
+
+    /**
      * Block changes by machines, powers and weather, with the claims and other mods asked first.
      *
      * @return the block changes API

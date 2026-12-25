@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.List;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
+import net.ofatech.controlcore.application.slowdown.SlowdownService;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
@@ -19,6 +20,7 @@ final class HealthTab {
     private static final String REFRESH = "HealthRefresh";
     private static final String REPORT = "HealthReport";
     private static final String DELETE_COPY = "HealthDeleteCopy";
+    private static final String ACT = "HealthAct";
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String LIST = "#HealthList";
     private static final String ROW = "HealthRow.ui";
@@ -69,6 +71,14 @@ final class HealthTab {
                 if (line.warning()) {
                     commands.set(row + " #Value.Style", Value.ref(look.kit(), "HealthWarnStyle"));
                 }
+                if (!line.action().isEmpty()) {
+                    commands.set(row + " #Delete.Visible", true);
+                    commands.set(row + " #Delete.Text", line.button());
+                    events.addEventBinding(
+                            CustomUIEventBindingType.Activating,
+                            row + " #Delete",
+                            new EventData().append(PanelAction.KEY, ACT).append(PanelAction.ID, line.action()));
+                }
                 if (!line.copyId().isEmpty()) {
                     commands.set(row + " #Delete.Visible", true);
                     events.addEventBinding(
@@ -88,11 +98,23 @@ final class HealthTab {
             }
             case REPORT -> footer(view.writeReport());
             case DELETE_COPY -> deleteCopy(action.id);
+            case ACT -> act(action.id);
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    private void act(String action) {
+        // Restoring takes a second press.
+        if (action.equals(SlowdownService.RESTORE) && !confirm.confirmed(action)) {
+            footer(Result.success(tr.t("controlcore.panel.health.confirm_restore")));
+            return;
+        }
+        Result<String> done = view.act(action);
+        host.rebuild();
+        footer(done);
     }
 
     private void deleteCopy(String id) {

@@ -32,6 +32,7 @@ import net.ofatech.controlcore.api.SchedulerApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.api.SessionsApi;
 import net.ofatech.controlcore.api.SettingsApi;
+import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.api.SnapshotsApi;
 import net.ofatech.controlcore.api.ThemesApi;
 
@@ -223,6 +224,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     @Override
     public FrequenciesApi frequencies() {
         return server.frequencies();
+    }
+
+    @Override
+    public SlowdownApi slowdown() {
+        return server.slowdown();
     }
 
     @Override
