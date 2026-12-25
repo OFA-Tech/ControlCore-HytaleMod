@@ -7,7 +7,8 @@ API 2.12.0, additions only.
 ### Added
 
 - A settings check: `/cc-settings-check`, a "Settings files" part on the Health page and `settingsCheck()` for mods
-  list unknown keys, wrong values and permission rules that do nothing. It never changes a file or shows a value.
+  list unknown keys, wrong values and permission rules that do nothing, and say when a file could not be checked. It
+  never changes a file or shows a value.
 
 ## Unreleased: 0.27.0
 

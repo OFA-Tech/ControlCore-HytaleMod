@@ -49,8 +49,12 @@ Snapshots, which an admin replaces on purpose, get no copy.
 `SettingValues.json` and `SettingPermissions.json`: unknown keys (with the one probably meant), values of the wrong
 kind, and permission rules that do nothing or cannot be read. The check runs once after the start and when you ask. It
 never changes a file and never shows a value. A permission target is written `setting:<id>`, `category:<name>` or
-`mod:<mod id>`; a rule without that start does nothing. A `SettingPermissions.json` that cannot be read, now or at the last start, is listed here too; other damaged files are
-listed under Saves only.
+`mod:<mod id>`; a rule without that start does nothing. A rule for a category or mod that nothing here uses, and that
+is not close to one that does, is left alone: it may belong to a mod that is not installed.
+
+A file that cannot be read, or is larger than 1 MB, is said to be unchecked, never to be fine. Comments and unquoted
+keys are read in the two files where ControlCore accepts them; `Settings.json` takes neither, and one wrong value there
+means none of that file is used. At most 100 findings are kept and 30 listed, with the full count.
 
 ## ControlCore's own settings
 
