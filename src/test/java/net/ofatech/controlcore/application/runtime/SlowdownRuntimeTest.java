@@ -373,6 +373,19 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theLowestValueEverSetIsStillOursAfterStepsUpAndDown() {
+        tps(10, 30);
+        pass(Duration.ofMinutes(5));
+        tps(30, 30);
+        pass(Duration.ofSeconds(630));
+        tps(10, 30);
+        pass(Duration.ofSeconds(70));
+        assertThat(platform.load.view).isEqualTo(8);
+
+        assertThat(startAfterACrash(platform.slowdown.state, 6).load.view).isEqualTo(12);
+    }
+
+    @Test
     void theLowerLimitMustStayUnderTheUpperOne() {
         assertThat(platform.commands
                         .run("cc-set", admin, Map.of("id", "controlcore:slowdown-below", "value", "75"))
