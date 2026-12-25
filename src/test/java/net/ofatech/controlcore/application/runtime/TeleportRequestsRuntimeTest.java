@@ -286,6 +286,38 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
         assertThat(ask(admin, "Bob")).isEqualTo("refused: Teleport.Off");
     }
 
+    @Test
+    void aDeadPlayerCannotBeArrivedBesideAndAnOldRequestCannotBeAnsweredBeforeTheClockTicks() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+        platform.admin.dead.add(bob.id());
+        accept(bob);
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(told(bob)).contains("You can't teleport there");
+
+        platform.admin.dead.clear();
+        platform.clock.now = platform.clock.now.plusSeconds(61);
+        assertThat(run("cc-tpaccept", bob, Map.of())).isEqualTo("refused: Teleport.NoRequest");
+    }
+
+    @Test
+    void aFightThatStartsWhileThePlaceIsCheckedAtTheMoveStillStopsIt() {
+        set("controlcore:teleport-wait", "0");
+        int[] asked = {0};
+        api().guard("late", (traveller, other, world, x, y, z) -> {
+            if (++asked[0] == 2) {
+                standing(alice, "default", true);
+            }
+            return true;
+        });
+        ask(alice, "Bob");
+
+        accept(bob);
+
+        assertThat(asked[0]).isEqualTo(2);
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(
