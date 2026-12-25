@@ -22,7 +22,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -46,6 +45,7 @@ import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.game.KeyDetection;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.OnceLater;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.mapping.Messages;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
@@ -133,7 +133,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final PlayerId viewerId;
     private final String viewerName;
     private final BooleanSupplier stillAdmin;
-    private final AtomicBoolean playersRefreshPending = new AtomicBoolean();
+    private final OnceLater playersRefresh = new OnceLater();
     private HistoryMode historyMode;
     private Tab selected;
     private List<MenuEntry> menu = List.of();
@@ -525,20 +525,15 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private void refreshPlayers() {
-        if (!playersRefreshPending.compareAndSet(false, true)) {
-            return;
-        }
-        CompletableFuture.delayedExecutor(PLAYERS_REFRESH_DELAY_MILLIS, TimeUnit.MILLISECONDS)
-                .execute(() -> {
+        playersRefresh.request(
+                CompletableFuture.delayedExecutor(PLAYERS_REFRESH_DELAY_MILLIS, TimeUnit.MILLISECONDS), () -> {
                     Ref<EntityStore> ref = playerRef.getReference();
                     if (ref == null || !ref.isValid()) {
-                        playersRefreshPending.set(false);
                         stopListening();
                         return;
                     }
                     Store<EntityStore> store = ref.getStore();
-                    boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
-                        playersRefreshPending.set(false);
+                    WorldTasks.run(store.getExternalData().getWorld(), () -> {
                         try {
                             if (!isOpen(ref, store)) {
                                 stopListening();
@@ -551,9 +546,6 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                             log.error("Could not refresh the Players list of " + playerRef.getUsername(), e);
                         }
                     });
-                    if (!taken) {
-                        playersRefreshPending.set(false);
-                    }
                 });
     }
 

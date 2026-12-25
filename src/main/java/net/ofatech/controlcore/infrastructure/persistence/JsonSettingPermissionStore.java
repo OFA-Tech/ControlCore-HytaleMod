@@ -79,18 +79,27 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
                 if (value.isJsonNull() || target.isBlank()) {
                     return;
                 }
-                try {
-                    JsonObject entry = value.getAsJsonObject();
-                    SettingPermission rule = SettingPermission.of(node(entry, "view"), node(entry, "edit"));
-                    if (!rule.isInherit()) {
-                        rules.put(normalized(target), rule);
+                // Nothing from the value is logged: it may hold a secret.
+                if (value instanceof JsonObject entry && single(entry, "view") && single(entry, "edit")) {
+                    try {
+                        SettingPermission rule = SettingPermission.of(node(entry, "view"), node(entry, "edit"));
+                        if (!rule.isInherit()) {
+                            rules.put(normalized(target), rule);
+                        }
+                        return;
+                    } catch (RuntimeException invalid) {
+                        // Said below.
                     }
-                } catch (RuntimeException e) {
-                    log.warn("Ignoring the setting permission '" + target + "' in " + file.path() + ": "
-                            + e.getMessage());
                 }
+                log.warn("Ignoring the setting permission '" + target + "' in " + file.path()
+                        + ": it is not a rule with a view and an edit permission");
             });
         });
+    }
+
+    private static boolean single(JsonObject entry, String side) {
+        JsonElement node = entry.get(side);
+        return node == null || node.isJsonNull() || node.isJsonPrimitive();
     }
 
     private static String normalized(String target) {

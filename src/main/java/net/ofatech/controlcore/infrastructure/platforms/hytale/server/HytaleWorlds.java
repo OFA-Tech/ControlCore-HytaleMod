@@ -338,6 +338,9 @@ public final class HytaleWorlds implements Worlds {
 
     @Override
     public void applySaved() {
+        // A world that was unloaded gets the saved rate again when it is back, even if its task was dropped.
+        tpsApplied.retainAll(
+                Universe.get().getWorlds().values().stream().map(World::getName).toList());
         for (World world : Universe.get().getWorlds().values()) {
             if (!tpsApplied.add(world.getName())) {
                 continue;

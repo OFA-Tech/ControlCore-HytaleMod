@@ -8,12 +8,12 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -93,7 +93,7 @@ final class PlayersTab {
     private Optional<String> footer = Optional.empty();
     private List<PlayersView.Entry> rows = List.of();
     private int generation;
-    private final Set<String> pendingRows = new HashSet<>();
+    private final Set<String> pendingRows = ConcurrentHashMap.newKeySet();
     private boolean stale;
     private long lastTyped;
 
@@ -575,10 +575,8 @@ final class PlayersTab {
             pendingRows.remove(key);
             throw e;
         }
-        finish(pending, result -> {
-            pendingRows.remove(key);
-            done.accept(result);
-        });
+        // Freed when the answer is in, not in the world task, which a closing world may drop.
+        finish(pending.whenComplete((result, failure) -> pendingRows.remove(key)), done);
         return true;
     }
 

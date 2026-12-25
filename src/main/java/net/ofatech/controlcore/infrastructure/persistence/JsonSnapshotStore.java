@@ -98,7 +98,9 @@ public final class JsonSnapshotStore implements SnapshotStore {
                 | DateTimeParseException
                 | IllegalArgumentException
                 | NullPointerException e) {
-            log.warn("Skipped unreadable snapshot " + fileName + ": " + e.getMessage());
+            // Not the message: it quotes the file.
+            log.warn("Skipped unreadable snapshot " + fileName + ": "
+                    + e.getClass().getSimpleName());
             return Optional.empty();
         }
     }

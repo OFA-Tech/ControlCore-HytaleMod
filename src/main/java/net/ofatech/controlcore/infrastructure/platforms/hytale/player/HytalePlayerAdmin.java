@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -42,6 +43,8 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import org.joml.Vector3d;
 
 public final class HytalePlayerAdmin implements PlayerAdmin {
+
+    private static final int WORLD_ANSWER_SECONDS = 10;
 
     private static final double DRIFT_ALLOWED = 1.0;
 
@@ -339,8 +342,13 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         }
         Store<EntityStore> store = ref.getStore();
         World world = store.getExternalData().getWorld();
+        // A closing world can take a task and drop it, so the answer has a last moment of its own.
+        done.completeOnTimeout(whenMissing, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
         Runnable task = () -> {
             try {
+                if (done.isDone()) {
+                    return;
+                }
                 if (!ref.isValid()) {
                     done.complete(whenMissing);
                     return;

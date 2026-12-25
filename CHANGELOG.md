@@ -16,6 +16,10 @@ API 2.11.0, additions only.
 
 ### Fixed
 
+- A value from a wrongly shaped or unreadable settings file could reach the server log.
+- A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
+- Half a character written as an escape in a settings file no longer stops every later save.
+- The Players page and its buttons no longer stay stuck after a world closes.
 - A possible server freeze when a plugin was unloaded while the Mods page, links or History asked for the list of mods.
 - One mod's event listener that overflows no longer keeps the listeners after it from hearing the event.
 - A failing combat rule or HUD update no longer leaves a player's HUD behind.

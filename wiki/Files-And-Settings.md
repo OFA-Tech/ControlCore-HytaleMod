@@ -27,7 +27,10 @@ Edit these files only while the server is stopped; while it runs, use the panel 
 no longer fits (for example after a mod narrowed a range) falls back to the default, with one warning in the log.
 
 ControlCore writes `Settings.json` only when it is missing, so an update never adds new settings to yours: this page
-lists them all. Entries it does not know in `SettingValues.json` and `SettingPermissions.json` are kept as they are.
+lists them all. Entries it does not know in `SettingValues.json` and `SettingPermissions.json` are kept as they are. If a file changed on disk while the server ran, ControlCore first copies it beside
+itself (`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged.
+The announcement, maintenance, slowdown, automation-rule and custom key bind files are written by the panel and the
+commands, and a field ControlCore does not know is lost when it saves them.
 
 ## ControlCore's own settings
 

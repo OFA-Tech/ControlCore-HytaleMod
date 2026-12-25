@@ -9,11 +9,16 @@ import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
@@ -26,12 +31,16 @@ final class JsonFile {
 
     static final Type AS_READ_TYPE = new TypeToken<LinkedHashMap<String, JsonElement>>() {}.getType();
 
+    private static final Pattern PLACE = Pattern.compile("line \\d+ column \\d+");
+
     private final Path file;
     private final Log log;
     private final String contents;
     private volatile boolean readOnly;
     private volatile boolean toldReadOnly;
     private volatile Path keptAs;
+    // What we last read or wrote, to notice an edit by hand.
+    private byte[] known;
 
     JsonFile(Path file, Log log, String contents) {
         this.file = file;
@@ -60,6 +69,7 @@ final class JsonFile {
         String text;
         try {
             text = Files.readString(file);
+            known = text.getBytes(StandardCharsets.UTF_8);
         } catch (CharacterCodingException e) {
             return broken(e);
         } catch (IOException e) {
@@ -78,8 +88,22 @@ final class JsonFile {
     }
 
     private <T> Optional<T> broken(Exception e) {
-        log.error("Could not read " + contents + " from " + file + "; " + moveAside(), e);
+        // A parse error's message quotes the file, which may hold a secret: only its kind and place are logged.
+        String at = where(e);
+        log.error(
+                "Could not read " + contents + " from " + file + "; " + moveAside(),
+                new IOException(e.getClass().getSimpleName() + at));
         return Optional.empty();
+    }
+
+    private static String where(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            Matcher place = PLACE.matcher(String.valueOf(cause.getMessage()));
+            if (place.find()) {
+                return " at " + place.group();
+            }
+        }
+        return "";
     }
 
     private String moveAside() {
@@ -102,7 +126,7 @@ final class JsonFile {
         return write(GSON, value, type);
     }
 
-    private boolean write(Gson gson, Object value, Type type) {
+    private synchronized boolean write(Gson gson, Object value, Type type) {
         if (readOnly) {
             if (!toldReadOnly) {
                 toldReadOnly = true;
@@ -111,11 +135,58 @@ final class JsonFile {
             return false;
         }
         try {
-            SafeFile.write(file, writer -> gson.toJson(value, type, writer));
+            String json = escapeLoneSurrogates(gson.toJson(value, type));
+            if (!keepHandEdit()) {
+                return false;
+            }
+            SafeFile.write(file, writer -> writer.write(json));
+            known = json.getBytes(StandardCharsets.UTF_8);
             return true;
         } catch (IOException | JsonIOException e) {
             log.error("Could not save " + contents + " to " + file, e);
             return false;
         }
+    }
+
+    /** A file changed since we last saw it is copied beside itself first; without the copy it is not saved over. */
+    private boolean keepHandEdit() {
+        try {
+            if (!Files.exists(file)) {
+                return true;
+            }
+            byte[] now = Files.readAllBytes(file);
+            if (Arrays.equals(now, known)) {
+                return true;
+            }
+            String base = file.getFileName() + ".edited-" + System.currentTimeMillis();
+            Path copy = file.resolveSibling(base);
+            for (int n = 1; Files.exists(copy); n++) {
+                copy = file.resolveSibling(base + "-" + n);
+            }
+            Files.write(copy, now, StandardOpenOption.CREATE_NEW);
+            known = now;
+            log.warn(file.getFileName() + " was changed while the server ran; that version is kept as "
+                    + copy.getFileName() + " and the file is saved over");
+            return true;
+        } catch (IOException e) {
+            log.error(
+                    file.getFileName()
+                            + " was changed while the server ran and could not be copied, so it was not saved",
+                    e);
+            return false;
+        }
+    }
+
+    // A half character can come from an escape in a hand-edited file, and no encoder will write it.
+    private static String escapeLoneSurrogates(String json) {
+        StringBuilder out = new StringBuilder(json.length());
+        json.codePoints().forEach(point -> {
+            if (point >= Character.MIN_SURROGATE && point <= Character.MAX_SURROGATE) {
+                out.append(String.format("\\u%04x", point));
+            } else {
+                out.appendCodePoint(point);
+            }
+        });
+        return out.toString();
     }
 }
