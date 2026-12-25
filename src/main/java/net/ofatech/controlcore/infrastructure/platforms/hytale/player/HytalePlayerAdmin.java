@@ -362,7 +362,8 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         if (world.isInThread()) {
             task.run();
         } else {
-            if (!WorldTasks.run(world, task)) {
+            // completeAsync: what waits for the answer must not run on a closing world's thread.
+            if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> whenMissing))) {
                 done.complete(whenMissing);
             }
         }

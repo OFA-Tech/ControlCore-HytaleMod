@@ -203,7 +203,8 @@ public interface HistoryApi {
      * @param kind what it changed
      * @param target the id of what it changed, for example {@code homes:max-homes}
      * @param actor the player who made it; empty for the console or a mod
-     * @param who who made it, in the reader's language ("a mod" when a mod made it)
+     * @param who who made it, in the reader's language. An entry a mod recorded reads "Name (Group:Name)", followed
+     *     by ", for Bob" when it named a player; another change made by a mod reads "a mod"
      * @param source where it was made
      * @param what what it changed, in the reader's language
      * @param before the value before, as shown in the History tab

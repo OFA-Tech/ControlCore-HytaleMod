@@ -189,7 +189,7 @@ final class StoredSave implements Save {
             }
             try {
                 body = step.get().apply(body);
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 return stepFailed(from, text, e);
             }
             if (!saveText.isJson(body)) {

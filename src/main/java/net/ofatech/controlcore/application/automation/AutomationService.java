@@ -262,7 +262,7 @@ public final class AutomationService {
             for (Due next : due()) {
                 try {
                     run(next.rule(), next.fired(), false);
-                } catch (RuntimeException | LinkageError e) {
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
                     log.error("Automation rule " + next.rule().name() + " failed", e);
                 }
             }

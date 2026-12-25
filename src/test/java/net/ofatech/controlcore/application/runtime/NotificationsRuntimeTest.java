@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -219,5 +220,44 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
             steps.add(new AutomationView.Step(v.get(i), v.get(i + 1)));
         }
         return new AutomationView.Form(v.get(0), v.get(1), v.get(2), v.get(3), v.get(4), steps, v.getLast());
+    }
+
+    @Test
+    void aHudUpdateTheWorldRefusesIsTriedAgain() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudRefuses = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.hudRefuses = false;
+
+        platform.scheduler.runAll();
+
+        assertThat(platform.hiddenHud.get(admin.id())).contains(HudPart.COMPASS);
+    }
+
+    @Test
+    void anOldHudAnswerDoesNotOverwriteANewerOne() {
+        run("cc-set", Map.of("id", "controlcore:hud-context-rules", "value", "compass hide combat"));
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+        platform.hudLater = true;
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", true));
+        platform.scheduler.runAll();
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "adventure", false));
+        platform.scheduler.runAll();
+
+        // Not yet confirmed as hidden, so it still has to be shown again.
+        assertThat(platform.hudShown).last().isEqualTo(Set.of(HudPart.COMPASS));
+
+        platform.hudAnswers.getLast().complete(true);
+        platform.hudAnswers.getFirst().complete(true);
+        platform.hudLater = false;
+        platform.hudShown.clear();
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "creative", false));
+        platform.scheduler.runAll();
+
+        assertThat(platform.hudShown).allMatch(Set::isEmpty);
     }
 }

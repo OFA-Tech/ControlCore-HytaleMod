@@ -521,4 +521,33 @@ class LinksRuntimeTest extends RuntimeTestBase {
                 .findFirst()
                 .orElseThrow();
     }
+
+    @Test
+    void aLinkThatRecursesForeverIsContainedLikeAnyOtherFailure() {
+        AtomicReference<LinkContext> context = new AtomicReference<>();
+        links.register(link("a:broken", ignored -> {
+            throw new StackOverflowError();
+        }));
+        links.register(link("b:asked", run -> {
+            run.offer(Radiation.class, 0, place -> {
+                throw new StackOverflowError();
+            });
+            run.onStop(() -> {
+                throw new StackOverflowError();
+            });
+            context.set(run);
+        }));
+
+        serverStarted();
+
+        assertThat(state("a:broken")).isEqualTo(State.FAILED);
+        assertThat(links.askAll(Radiation.class, radiation -> radiation.at("here"))
+                        .failedLinks())
+                .contains("b:asked");
+        context.get().run(() -> {
+            throw new StackOverflowError();
+        });
+        fail(context.get(), 4);
+        assertThat(state("b:asked")).isEqualTo(State.FAILED);
+    }
 }

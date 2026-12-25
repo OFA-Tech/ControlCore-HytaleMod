@@ -132,7 +132,7 @@ class ControlPanelServiceTest {
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
         var hud = new net.ofatech.controlcore.application.hud.HudService(
                 registry,
-                (player, hide, show) -> {},
+                (player, hide, show) -> java.util.concurrent.CompletableFuture.completedFuture(true),
                 players,
                 player -> net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN,
                 log);

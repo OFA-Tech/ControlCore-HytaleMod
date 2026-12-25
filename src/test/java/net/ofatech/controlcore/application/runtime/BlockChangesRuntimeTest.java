@@ -393,4 +393,13 @@ class BlockChangesRuntimeTest extends RuntimeTestBase {
                         .isSuccess())
                 .isTrue();
     }
+
+    @Test
+    void anotherModThatRecursesForeverCountsAsNo() {
+        platform.blocks.listener = (change, as) -> {
+            throw new StackOverflowError();
+        };
+
+        assertThat(refusal(machine(owner), IN)).isEqualTo("Blocks.Refused");
+    }
 }

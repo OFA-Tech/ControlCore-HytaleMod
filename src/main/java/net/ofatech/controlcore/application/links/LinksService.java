@@ -233,7 +233,7 @@ public final class LinksService {
                 return;
             }
             entry.link.start().accept(run);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             log.error("Link " + entry.link.id() + " could not start", e);
             finish(
                     entry,
@@ -344,7 +344,7 @@ public final class LinksService {
             R answer = question.apply(service.cast(offer.provider()));
             offer.part().succeeded();
             return Optional.ofNullable(answer);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             failed.add(offer.link().id());
             offer.part().failed(e);
             return Optional.empty();

@@ -752,7 +752,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 return;
             }
             Store<EntityStore> store = ref.getStore();
-            boolean taken = WorldTasks.run(store.getExternalData().getWorld(), () -> {
+            Runnable gone = () -> {
+                ControlPanelPage.this.stopListening();
+                tell(closedText);
+            };
+            Runnable task = () -> {
                 if (!ControlPanelPage.this.isOpen(ref, store)) {
                     ControlPanelPage.this.stopListening();
                     tell(closedText);
@@ -763,9 +767,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 } catch (RuntimeException e) {
                     log.error("Could not update the control panel of " + playerRef.getUsername(), e);
                 }
-            });
-            if (!taken) {
-                tell(closedText);
+            };
+            if (!WorldTasks.run(store.getExternalData().getWorld(), task, gone)) {
+                gone.run();
             }
         }
 

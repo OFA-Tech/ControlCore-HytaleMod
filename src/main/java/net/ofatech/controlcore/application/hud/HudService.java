@@ -53,6 +53,10 @@ public final class HudService implements HudApi {
     private final Map<SettingId, HudElement> elements = new ConcurrentHashMap<>();
     private final Set<PlayerId> hiddenAll = ConcurrentHashMap.newKeySet();
     private final Map<PlayerId, Set<HudPart>> hiddenByUs = new ConcurrentHashMap<>();
+    // Sent to be hidden with no yes yet: a later change has to undo these too.
+    private final Map<PlayerId, Set<HudPart>> unconfirmed = new ConcurrentHashMap<>();
+    private final Map<PlayerId, Object> latest = new ConcurrentHashMap<>();
+    private final Set<PlayerId> unshown = ConcurrentHashMap.newKeySet();
     private final Map<PlayerId, Map<SettingId, Boolean>> shownElements = new ConcurrentHashMap<>();
     private final PlayerContext context;
     private final Setting<List<String>> contextRules;
@@ -202,6 +206,9 @@ public final class HudService implements HudApi {
     void forget(PlayerId player) {
         hiddenAll.remove(player);
         hiddenByUs.remove(player);
+        unconfirmed.remove(player);
+        latest.remove(player);
+        unshown.remove(player);
         shownElements.remove(player);
     }
 
@@ -212,15 +219,39 @@ public final class HudService implements HudApi {
                 hide.add(part);
             }
         }
-        Set<HudPart> before = hiddenByUs.getOrDefault(player, EnumSet.noneOf(HudPart.class));
+        Set<HudPart> before = EnumSet.noneOf(HudPart.class);
+        before.addAll(hiddenByUs.getOrDefault(player, Set.of()));
+        before.addAll(unconfirmed.getOrDefault(player, Set.of()));
         Set<HudPart> show = EnumSet.noneOf(HudPart.class);
         show.addAll(before);
         show.removeAll(hide);
-        if (!hide.isEmpty() || !show.isEmpty()) {
-            display.update(player, hide, show);
+        Object mine = new Object();
+        latest.put(player, mine);
+        if (hide.isEmpty() && show.isEmpty()) {
+            unshown.remove(player);
+            return;
         }
-        // Remembered only once it is done, so a failed update is made again in full.
-        hiddenByUs.put(player, hide);
+        before.addAll(hide);
+        unconfirmed.put(player, before);
+        // The answer may come later: an older one, or one for a player who left, changes nothing.
+        display.update(player, hide, show)
+                .whenComplete((shown, failure) -> latest.computeIfPresent(player, (key, now) -> {
+                    if (now == mine) {
+                        if (Boolean.TRUE.equals(shown)) {
+                            hiddenByUs.put(player, hide);
+                            unconfirmed.remove(player);
+                            unshown.remove(player);
+                        } else if (unshown.add(player) && failure != null) {
+                            log.error("Could not update the HUD of " + player.value(), failure);
+                        }
+                    }
+                    return now;
+                }));
+    }
+
+    /** The last update was not shown, so it has to be made again. */
+    boolean unshown(PlayerId player) {
+        return unshown.contains(player);
     }
 
     private void applyElements(PlayerId player) {

@@ -294,7 +294,7 @@ public final class BlockChangeService {
     private boolean othersAllow(BlockChange change, int rotation) {
         try {
             return blocks.othersAllow(change, rotation, change.actor().player().filter(player -> isHere(change)));
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             log.error("Could not ask other mods about a block; refused", e);
             return false;
         }

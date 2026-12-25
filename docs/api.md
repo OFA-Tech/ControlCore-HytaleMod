@@ -529,7 +529,8 @@ ControlCoreApi.get().history().record(
 ```
 
 - Every entry shows your mod first ("MultiversalTale (OFATech:MultiversalTale)", then ", for Bob" with a player). Only a mod that is installed
-  and running can record; `modId` is `Group:Name`.
+  and running can record; `modId` is `Group:Name`. Record from your `start()` or later: a record made in your own
+  `setup()` is refused.
 - **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id, and doing so
   also uses up that mod's limits. ControlCore does not try to tell who is calling. A name can be made to look like any
   other, so the id is always shown beside it ("Name (Group:Name)"). A blank or unprintable name shows the id alone.

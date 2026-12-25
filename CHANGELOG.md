@@ -20,6 +20,10 @@ API 2.11.0, additions only.
 - A settings file edited while the server ran was saved over without a word; the edited version is now kept beside it.
 - Half a character written as an escape in a settings file no longer stops every later save.
 - The Players page and its buttons no longer stay stuck after a world closes.
+- A mod that failed to start was kept in memory.
+- A closing world no longer leaves a page, a move or a HUD change waiting for an answer.
+- A HUD change the world did not take is tried again.
+- A link, rule, save upgrade or protection mod that recurses forever is contained like any other failure.
 - A possible server freeze when a plugin was unloaded while the Mods page, links or History asked for the list of mods.
 - One mod's event listener that overflows no longer keeps the listeners after it from hearing the event.
 - A failing combat rule or HUD update no longer leaves a player's HUD behind.

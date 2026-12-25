@@ -102,7 +102,7 @@ public final class HytalePages {
             return false;
         }
         Store<EntityStore> store = entity.getStore();
-        return WorldTasks.run(store.getExternalData().getWorld(), () -> {
+        Runnable task = () -> {
             try {
                 Player component = store.getComponent(entity, Player.getComponentType());
                 if (component != null && entity.isValid()) {
@@ -114,6 +114,7 @@ public final class HytalePages {
                 log.error("Could not open " + what + " for " + playerRef.getUsername(), e);
                 failed.run();
             }
-        });
+        };
+        return WorldTasks.run(store.getExternalData().getWorld(), task, failed);
     }
 }

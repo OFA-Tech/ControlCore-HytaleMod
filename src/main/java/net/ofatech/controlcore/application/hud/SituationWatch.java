@@ -77,7 +77,7 @@ public final class SituationWatch implements FeatureModule {
                     log.error("Could not run the combat rules of " + player.name(), e);
                 }
             }
-            if ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules()) {
+            if (hud.unshown(player.id()) || ((changed || hudBehind.contains(player.id())) && hud.hasSituationRules())) {
                 try {
                     hud.contextChanged(player.id());
                     hudBehind.remove(player.id());

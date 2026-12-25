@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.ofatech.controlcore.api.ControlCoreEvents;
@@ -88,6 +89,13 @@ public final class FakePlatform implements Platform {
     public net.ofatech.controlcore.domain.ports.config.SlowdownStore slowdownFile;
 
     public volatile boolean hudBroken;
+    /** The world takes no task: nothing is shown and the answer is no. */
+    public volatile boolean hudRefuses;
+    /** Answers wait in {@link #hudAnswers} until a test gives them. */
+    public volatile boolean hudLater;
+
+    public final List<CompletableFuture<Boolean>> hudAnswers = new CopyOnWriteArrayList<>();
+    public final List<Set<HudPart>> hudShown = new CopyOnWriteArrayList<>();
     public final FakeOverlayDisplay overlay = new FakeOverlayDisplay();
     public final FakePlayerAdmin admin = new FakePlayerAdmin();
     public final FakeAccessLists access = new FakeAccessLists();
@@ -232,9 +240,19 @@ public final class FakePlatform implements Platform {
             if (hudBroken) {
                 throw new IllegalStateException("Cannot update the HUD");
             }
+            if (hudRefuses) {
+                return CompletableFuture.completedFuture(false);
+            }
+            hudShown.add(Set.copyOf(show));
             var hidden = hiddenHud.computeIfAbsent(player, key -> EnumSet.noneOf(HudPart.class));
             hidden.removeAll(show);
             hidden.addAll(hide);
+            if (hudLater) {
+                CompletableFuture<Boolean> answer = new CompletableFuture<>();
+                hudAnswers.add(answer);
+                return answer;
+            }
+            return CompletableFuture.completedFuture(true);
         });
         binder.bind(net.ofatech.controlcore.domain.ports.game.OverlayDisplay.class, overlay);
         binder.bind(net.ofatech.controlcore.domain.ports.game.PlayerAdmin.class, admin);

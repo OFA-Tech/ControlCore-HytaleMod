@@ -38,7 +38,7 @@ final class RunningLink implements LinkContext {
             try {
                 work.run();
                 succeeded();
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 failed(e);
             }
         }
@@ -143,7 +143,7 @@ final class RunningLink implements LinkContext {
         for (Runnable step : undo) {
             try {
                 step.run();
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 log.error("Link " + id + " did not clean up everything", e);
             }
         }

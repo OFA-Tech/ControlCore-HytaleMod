@@ -119,6 +119,9 @@ class FileSaveTest {
                 SaveFormat.version(2).upgrade(1, old -> {
                     throw new NoClassDefFoundError("boom");
                 }),
+                SaveFormat.version(2).upgrade(1, old -> {
+                    throw new StackOverflowError();
+                }),
                 SaveFormat.version(2).upgrade(1, old -> "not json"),
                 SaveFormat.version(2).upgrade(1, old -> null))) {
             Files.writeString(file, original);

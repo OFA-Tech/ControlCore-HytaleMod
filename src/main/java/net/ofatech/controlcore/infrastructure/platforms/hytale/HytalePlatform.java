@@ -220,7 +220,7 @@ public final class HytalePlatform implements Platform {
                         new HytaleScheduler(plugin.getTaskRegistry(), log),
                         plugin.getEventRegistry()));
         binder.bind(ControlPanelView.class, new HytaleControlPanelView(log, looks));
-        binder.bind(HudDisplay.class, new HytaleHudDisplay(log));
+        binder.bind(HudDisplay.class, new HytaleHudDisplay());
         binder.bind(OverlayDisplay.class, new HytaleOverlayDisplay(log, looks));
         binder.bind(PlayerContext.class, new HytalePlayerContext(plugin.getEntityStoreRegistry()));
         InboundPacketHooks inboundHooks = new InboundPacketHooks(log);

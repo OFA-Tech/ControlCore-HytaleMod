@@ -356,4 +356,22 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 .value()
                 .value();
     }
+
+    @Test
+    void anActionThatRecursesForeverDoesNotStopTheOtherRules() {
+        var actions = ControlCoreApi.get().actions();
+        List<String> ran = new ArrayList<>();
+        actions.register(AutomationAction.of("arena", "loop").run(context -> {
+            throw new StackOverflowError();
+        }));
+        actions.register(AutomationAction.of("arena", "note").run(context -> ran.add(context.rule())));
+        save(form("First", "every-minutes", "10", "none", "", "mod-action", "arena:loop", "none", "", ""));
+        save(form("Second", "every-minutes", "10", "none", "", "mod-action", "arena:note", "none", "", ""));
+
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(10));
+        platform.scheduler.runAll();
+
+        assertThat(ran).containsExactly("Second");
+    }
 }
