@@ -34,6 +34,7 @@ class ModFoundationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void oneCallErasesWhatEveryModStoredAboutAPlayer() {
         runtime.setup();
         runtime.start();

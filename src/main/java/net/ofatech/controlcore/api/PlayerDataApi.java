@@ -66,12 +66,27 @@ public interface PlayerDataApi {
     void remove(PlayerId player, String modId, String key);
 
     /**
+     * Erases what one mod stored here for a player, with that mod's save copies and damaged values, and saves at once.
+     * Other mods' values and ControlCore's own stay. A mod that still holds the player's data in memory can write it
+     * again, so do this while the player is offline.
+     *
+     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param player the player whose values to erase
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     * @since API 2.14.0
+     */
+    void removeAll(String modId, PlayerId player);
+
+    /**
      * Erases everything all mods stored here for a player, for example when the player asks for it, and saves at once.
      * ControlCore's own values (mutes, playtime, death rule, ignore list) stay. A mod that still holds the player's data in memory
      * can write it again, so do this while the player is offline.
      *
      * @param player the player whose values to erase
      * @throws DomainException if {@code player} is {@code null}
+     * @deprecated this erases <b>every mod's</b> data for the player, not only yours. Use
+     *     {@link #removeAll(String, PlayerId)} with your mod's id.
      */
+    @Deprecated(since = "API 2.14.0")
     void removeAll(PlayerId player);
 }

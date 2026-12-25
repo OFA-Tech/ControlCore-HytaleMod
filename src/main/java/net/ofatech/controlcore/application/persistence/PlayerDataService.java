@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.PlayerDataApi;
 import net.ofatech.controlcore.domain.guard.DomainException;
@@ -43,11 +44,29 @@ public final class PlayerDataService implements PlayerDataApi {
     }
 
     @Override
+    public void removeAll(String modId, PlayerId player) {
+        String prefix = prefix(modId);
+        erase(player, key -> original(key).startsWith(prefix));
+    }
+
+    @Override
+    @Deprecated
     public void removeAll(PlayerId player) {
+        erase(player, key -> key.startsWith(MODS) || key.startsWith(COPIES) || key.startsWith(DAMAGED));
+    }
+
+    private void erase(PlayerId player, Predicate<String> which) {
         data.all().getOrDefault(Guard.notNull(player, "player"), Map.of()).keySet().stream()
-                .filter(key -> key.startsWith(MODS) || key.startsWith(COPIES) || key.startsWith(DAMAGED))
+                .filter(which)
                 .forEach(key -> data.remove(player, key));
         data.flush();
+    }
+
+    // A copy or damaged value is named "<kind>:<version>:<the key it came from>".
+    private static String original(String key) {
+        return key.startsWith(COPIES) || key.startsWith(DAMAGED)
+                ? key.substring(key.indexOf(':', key.indexOf(':') + 1) + 1)
+                : key;
     }
 
     @Override

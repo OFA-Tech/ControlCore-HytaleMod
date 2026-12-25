@@ -196,6 +196,7 @@ class SavesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void damagedPlayerSavesShareOneLineUntilThePlayersAreErased() {
         PlayerId first = player("traits", DAMAGED);
         PlayerId second = player("traits", DAMAGED);

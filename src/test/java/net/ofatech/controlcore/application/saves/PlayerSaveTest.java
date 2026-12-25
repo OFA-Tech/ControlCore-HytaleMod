@@ -106,6 +106,33 @@ class PlayerSaveTest {
     }
 
     @Test
+    void removingOneModsDataLeavesTheOthers() {
+        values.put(player, "helixcore", "traits", "strong");
+        values.put(player, "helixcore", "bonds", "{\"a\":");
+        values.put(player, "helix", "traits", "weak");
+        values.put(player, "helix", "bonds", "{\"b\":");
+        values.put(player, "helix", "x:mod:helixcore:y", "tricky");
+        data.put(player, "own", "kept");
+        SavesService saves = saves(data);
+        for (String mod : List.of("helixcore", "helix")) {
+            saves.player(player, mod, "traits", V2).read();
+            saves.player(player, mod, "bonds", V2).read();
+        }
+        saves.player(player, "helix", "x:mod:helixcore:y", V2).read();
+        List<String> others = data.all().get(player).keySet().stream()
+                .filter(key -> !key.contains("mod:helixcore:traits") && !key.contains("mod:helixcore:bonds"))
+                .toList();
+
+        values.removeAll("helixcore", player);
+
+        assertThat(data.all().get(player).keySet()).containsExactlyInAnyOrderElementsOf(others);
+        assertThat(others)
+                .anyMatch(key -> key.startsWith("save-copy:"))
+                .anyMatch(key -> key.startsWith("save-damaged:"));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
     void removingAPlayerErasesCopiesAndDamagedValuesToo() {
         values.put(player, "helixcore", "traits", "strong");
         values.put(player, "helixcore", "bonds", "{\"a\":");

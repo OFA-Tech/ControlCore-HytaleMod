@@ -448,10 +448,11 @@ ControlCore shows them to admins only, in History too, so never show them to pla
 For mods that keep state per player and react to quick key presses:
 
 - `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
-  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`, and `removeAll(player)`,
-  which erases what every mod stored for a player. Store one value per feature (for example a JSON document). The mod
-  id keeps mods from overwriting each other, not from reading each other: don't store secrets. ControlCore's own values
-  are out of reach.
+  every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`, and
+  `removeAll(modId, player)` (2.14.0), which erases that mod's values, save copies and damaged values for a player.
+  `removeAll(player)` is deprecated because it erases **every** mod's. Store one value per feature (for example a JSON
+  document). The mod id keeps mods from overwriting each other by accident, not from reading each other: don't store
+  secrets. ControlCore's own values are out of reach.
 - `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
 - `KeyAction.repeatCooldown(Duration)`: how long an action's keys are ignored after it ran for a player. The default
   stays 250 ms; give a shorter time (or zero) to actions pressed in quick sequences.
