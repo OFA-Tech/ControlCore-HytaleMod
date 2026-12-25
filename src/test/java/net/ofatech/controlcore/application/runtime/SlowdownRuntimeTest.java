@@ -206,6 +206,26 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aLateWorldThatNoLongerExistsLeavesTheRecord() {
+        set("controlcore:slowdown-spawning", "true");
+        platform.load.spawning.put("second", true);
+        lagIn("default", "second");
+        SlowdownState left = platform.slowdown.state;
+        FakePlatform server = new FakePlatform();
+        next = new ModRuntime(server, SlowdownRuntimeTest.class.getClassLoader());
+        runtime.shutdown();
+        server.slowdown.state = left;
+        server.settingStore.values.putAll(platform.settingStore.values);
+        next.setup();
+        next.start();
+
+        server.load.gone.add("second");
+        server.scheduler.runAll();
+
+        assertThat(server.slowdown.state.spawningOff()).doesNotContain("second");
+    }
+
+    @Test
     void aPauseWhileTheProtectionIsOffSaysSoAndOneUnderAMinuteIsRefused() {
         assertThat(ControlCoreApi.get().slowdown().pause(Duration.ofSeconds(59)).isFailure())
                 .isTrue();

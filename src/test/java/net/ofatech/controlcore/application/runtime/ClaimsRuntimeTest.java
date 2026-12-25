@@ -376,6 +376,24 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void nobodyArrivesAnywhereByRequestWhileNobodyKnowsWhoseLandIsWhose() {
+        home();
+        platform.lockedFiles.add(platform.claimFile.getFileName().toString());
+        platform.lockedFiles.add(copy().getFileName().toString());
+        FakePlatform server = restart();
+        var requests = ControlCoreApi.get().teleportRequests();
+
+        ok(requests.ask(stranger.id(), friend.id(), false));
+        ok(requests.accept(friend.id(), stranger.id()));
+        for (int i = 0; i < 5; i++) {
+            server.clock.now = server.clock.now.plusSeconds(1);
+            server.scheduler.runAll();
+        }
+
+        assertThat(server.admin.moved).isEmpty();
+    }
+
+    @Test
     void filesThatAreOnlyLockedAreTriedAgain() {
         Claim home = home();
         platform.lockedFiles.add(platform.claimFile.getFileName().toString());

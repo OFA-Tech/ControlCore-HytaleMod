@@ -27,7 +27,7 @@ public interface PlayerAdmin {
      * How a player stands now. {@code firmGround} is the server's own check that somebody may arrive there: a solid
      * block under the feet and no fluid at feet or head. What the player's client reports only ever makes it false.
      */
-    record Stance(Spot spot, boolean dead, boolean firmGround) {}
+    record Stance(Spot spot, boolean dead, boolean firmGround, boolean mounted) {}
 
     enum Look {
         OPENED,

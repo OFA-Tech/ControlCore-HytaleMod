@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.ofatech.controlcore.domain.event.TeleportRequestAccepted;
 import net.ofatech.controlcore.domain.event.TeleportRequestEnded;
 import net.ofatech.controlcore.domain.event.TeleportRequestMade;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.block.BlockSpot;
 import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin.Spot;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
@@ -244,11 +246,11 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     @Test
     void aGuardSaysNoAndABrokenGuardCountsAsNo() {
         set("controlcore:teleport-wait", "0");
-        var guard = api().guard("events", (traveller, other, world, x, y, z) -> false);
+        var guard = api().guard("events", (traveller, other, from, to) -> false);
         ask(alice, "Bob");
         accept(bob);
         guard.close();
-        api().guard("broken", (traveller, other, world, x, y, z) -> {
+        api().guard("broken", (traveller, other, from, to) -> {
             throw new IllegalStateException("boom");
         });
         accept(bob);
@@ -304,7 +306,7 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     void aFightThatStartsWhileThePlaceIsCheckedAtTheMoveStillStopsIt() {
         set("controlcore:teleport-wait", "0");
         int[] asked = {0};
-        api().guard("late", (traveller, other, world, x, y, z) -> {
+        api().guard("late", (traveller, other, from, to) -> {
             if (++asked[0] == 2) {
                 standing(alice, "default", true);
             }
@@ -316,6 +318,146 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
 
         assertThat(asked[0]).isEqualTo(2);
         assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void aCheckThatNeverAnswersEndsByItselfAndALateAnswerMovesNobody() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+        platform.admin.stuck.add(bob.id());
+        accept(bob);
+        assertThat(page(bob)).doesNotContain("accept:");
+
+        tick(11);
+
+        assertThat(api().open(alice.id())).isEmpty();
+        answerLate();
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(events).doesNotContain(new TeleportRequestAccepted(alice.id(), bob.id()));
+    }
+
+    @Test
+    void aWaitThatNeverAnswersEndsByItself() {
+        ask(alice, "Bob");
+        accept(bob);
+        platform.admin.stuck.add(bob.id());
+
+        tick(14);
+
+        assertThat(api().open(alice.id())).isEmpty();
+        answerLate();
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void aMoveThatNeverAnswersEndsByItself() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("slow", (traveller, other, from, to) -> {
+            platform.admin.stuck.add(bob.id());
+            return true;
+        });
+        ask(alice, "Bob");
+        accept(bob);
+
+        tick(11);
+
+        assertThat(api().open(alice.id())).isEmpty();
+        assertThat(events).contains(new TeleportRequestEnded(alice.id(), bob.id()));
+        answerLate();
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void aDeadOrMountedTravellerIsNotMovedEvenWithNoWait() {
+        set("controlcore:teleport-wait", "0");
+        ask(alice, "Bob");
+
+        platform.admin.dead.add(alice.id());
+        accept(bob);
+        platform.admin.dead.clear();
+        platform.admin.mounted.add(alice.id());
+        accept(bob);
+        platform.admin.mounted.clear();
+        platform.admin.unknown.add(alice.id());
+        accept(bob);
+
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void ignoringLooksToTheSenderExactlyLikeNotAnswering() {
+        for (boolean here : new boolean[] {false, true}) {
+            List<String> silent = seen(here, false);
+            tick(120);
+            List<String> ignored = seen(here, true);
+            tick(120);
+
+            assertThat(ignored).isEqualTo(silent);
+        }
+    }
+
+    /** Everything Alice can see, second by second, after asking Bob. */
+    private List<String> seen(boolean here, boolean ignoring) {
+        run(ignoring ? "cc-ignore" : "cc-unignore", bob, Map.of("player", "Alice"));
+        platform.messenger.sent.clear();
+        var seen = new ArrayList<String>();
+        seen.add(run(here ? "cc-tpahere" : "cc-tpa", alice, Map.of("player", "Bob")));
+        for (int second = 0; second <= 65; second++) {
+            var asAlice = api().actingFor(alice.id());
+            seen.add(second + " " + asAlice.open(alice.id()) + told(alice) + page(alice));
+            seen.add(code(asAlice.ask(alice.id(), bob.id(), here)));
+            seen.add(code(asAlice.ask(alice.id(), admin.id(), here)));
+            seen.add(code(asAlice.accept(alice.id(), bob.id())));
+            if (second == 20) {
+                seen.add(run("cc-tpcancel", alice, Map.of()));
+                seen.add(run(here ? "cc-tpahere" : "cc-tpa", alice, Map.of("player", "Bob")));
+            }
+            if (second == 31) {
+                seen.add(run(here ? "cc-tpahere" : "cc-tpa", alice, Map.of("player", "Bob")));
+            }
+            tick(1);
+        }
+        return seen;
+    }
+
+    private String page(PlayerInfo player) {
+        assertThat(platform.commands
+                        .run("cc-hub", player, Map.of("page", "controlcore:people"))
+                        .isSuccess())
+                .isTrue();
+        return platform.controlPanel.lastContent.hub().current().elements().toString();
+    }
+
+    @Test
+    void aGuardIsToldWhereTheTravellerSetsOffFrom() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("jail", (traveller, other, from, to) -> !from.equals(new BlockSpot("default", 0, 64, 0)));
+        ask(alice, "Bob");
+
+        accept(bob);
+
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void aGuardCannotBeRegisteredInAPlayersName() {
+        var asAlice = api().actingFor(alice.id());
+
+        assertThatThrownBy(() -> asAlice.guard("jail", (traveller, other, from, to) -> false))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void aClosedWorldsNameIsMatchedWhateverItsCapitals() {
+        set("controlcore:teleport-closed-worlds", "DEFAULT");
+
+        assertThat(ask(alice, "Bob")).isEqualTo("refused: Teleport.ClosedWorld");
+    }
+
+    private void answerLate() {
+        platform.admin.stuck.clear();
+        List.copyOf(platform.admin.late).forEach(Runnable::run);
+        platform.admin.late.clear();
     }
 
     private PlayerInfo normal(String name) {

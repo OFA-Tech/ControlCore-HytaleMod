@@ -797,10 +797,16 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
 `open` and `guard`. The events `TeleportRequestMade`, `TeleportRequestAccepted` and `TeleportRequestEnded` carry the two
 player ids only. A request the receiver ignores sends no event and is not in their `open`.
 
-- **A mod with its own travel rules (an arena, a quest area, a place behind a permission) must register a `guard`.**
-  It is asked at accept and again before the move. An error counts as no.
+- **A mod with its own travel rules (an arena, a jail, a quest area, a place behind a permission) must register a
+  `guard`.** It is told where the traveller is and where they would arrive, at accept and again before the move. An
+  error counts as no. It cannot be registered through `actingFor`.
+- Guards and listeners of the three events run on a world's thread or the shared timer. A slow one holds everything
+  else up, so answer at once and never wait.
 - Nobody moves between worlds. A player's claim lets in only its owner's guests and those who may use it.
-- `accept` succeeding means the place is being checked; a refusal reaches both players as a message.
+- `accept` succeeding means the place is being checked. A refused place is told to the player who accepted, or, at the
+  move, to the player who was to travel. A check or move the game never answers ends the request after 10 seconds.
+- A dead or riding traveller is not moved, and nobody arrives beside a dead player, in fluid, on a block that hurts, or
+  while the land claims cannot be read.
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
   moves a player who agreed to nothing.
 

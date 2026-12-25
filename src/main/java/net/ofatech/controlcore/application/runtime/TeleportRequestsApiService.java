@@ -60,6 +60,9 @@ public final class TeleportRequestsApiService implements TeleportRequestsApi {
 
     @Override
     public Subscription guard(String modId, TeleportGuard guard) {
+        if (as.isPresent()) {
+            throw new UnsupportedOperationException("A guard is a mod's own rule: register it without actingFor");
+        }
         return requests.guard(modId, guard);
     }
 

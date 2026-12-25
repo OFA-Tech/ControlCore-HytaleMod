@@ -52,7 +52,7 @@ public final class TeleportSettings {
     }
 
     boolean closed(String world) {
-        return closedWorlds.get().contains(world);
+        return closedWorlds.get().stream().anyMatch(world::equalsIgnoreCase);
     }
 
     Duration waitTime() {

@@ -106,14 +106,28 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     /** Players whose place the server cannot tell. */
     public final Set<PlayerId> unknown = new HashSet<>();
 
+    public final Set<PlayerId> mounted = new HashSet<>();
+    /** Players whose world does not run the task: the answer comes when a test runs {@link #late}. */
+    public final Set<PlayerId> stuck = new HashSet<>();
+
+    public final List<Runnable> late = new ArrayList<>();
+
     @Override
     public CompletableFuture<Optional<Stance>> stance(PlayerId player) {
+        if (stuck.contains(player)) {
+            CompletableFuture<Optional<Stance>> answer = new CompletableFuture<>();
+            late.add(() -> answer.complete(now(player)));
+            return answer;
+        }
+        return CompletableFuture.completedFuture(now(player));
+    }
+
+    private Optional<Stance> now(PlayerId player) {
         if (unknown.contains(player)) {
-            return CompletableFuture.completedFuture(Optional.empty());
+            return Optional.empty();
         }
         Spot at = spots.getOrDefault(player, new Spot("default", 0, 64, 0));
-        return CompletableFuture.completedFuture(
-                Optional.of(new Stance(at, dead.contains(player), !unsafe.contains(player))));
+        return Optional.of(new Stance(at, dead.contains(player), !unsafe.contains(player), mounted.contains(player)));
     }
 
     @Override

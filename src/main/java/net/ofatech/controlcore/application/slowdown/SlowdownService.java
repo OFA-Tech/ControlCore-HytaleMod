@@ -470,7 +470,7 @@ public final class SlowdownService {
             return;
         }
         List<String> restored = leftByACrash.stream()
-                .filter(world -> load.spawning(world).isPresent() && turnSpawningOn(world))
+                .filter(world -> load.spawning(world).isPresent() ? turnSpawningOn(world) : !load.exists(world))
                 .toList();
         restored.forEach(world -> remember(state().withSpawningOff(without(world))));
         leftByACrash =

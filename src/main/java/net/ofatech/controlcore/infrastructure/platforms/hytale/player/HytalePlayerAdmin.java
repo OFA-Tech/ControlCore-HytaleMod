@@ -1,5 +1,7 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.player;
 
+import com.hypixel.hytale.builtin.mounts.MountPlugin;
+import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Transform;
@@ -32,6 +34,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.players.Footing;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import org.joml.Vector3d;
@@ -214,7 +217,8 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             done.complete(Optional.of(new Stance(
                     new Spot(world.getName(), position.x, position.y, position.z),
                     dead,
-                    movement != null && onFoot(movement.getMovementStates()) && firm(world, position))));
+                    movement != null && onFoot(movement.getMovementStates()) && firm(world, position),
+                    mounted(ref, store))));
         });
         return done;
     }
@@ -237,6 +241,14 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         return done;
     }
 
+    /** Seats and boats mark the player; a ridden creature is only named on the player. */
+    private static boolean mounted(Ref<EntityStore> ref, Store<EntityStore> store) {
+        Player player = store.getComponent(ref, Player.getComponentType());
+        return player != null && player.getMountEntityId() != 0
+                || MountPlugin.getInstance() != null
+                        && store.getComponent(ref, MountedComponent.getComponentType()) != null;
+    }
+
     /** The client's word, so it only ever refuses. */
     private static boolean onFoot(MovementStates states) {
         return states.onGround
@@ -251,22 +263,25 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
                         || states.passenger);
     }
 
-    /** The server's own look at the blocks. Nothing is loaded: what is not in memory counts as not firm. */
+    /** The server's own look at the blocks. Nothing is loaded: what is not in memory cannot be told. */
     private static boolean firm(World world, Vector3d feet) {
         SectionReader blocks = new SectionReader(world.getChunkStore());
-        int x = (int) Math.floor(feet.x);
-        int z = (int) Math.floor(feet.z);
-        int ground = (int) Math.floor(feet.y - 0.1);
-        int low = (int) Math.floor(feet.y + 0.1);
-        int high = (int) Math.floor(feet.y + 1.5);
-        if (!blocks.hasStorageInMemory(x, ground, z) || !blocks.hasStorageInMemory(x, high, z)) {
-            return false;
-        }
-        BlockType under = BlockType.getAssetMap().getAsset(blocks.getBlock(x, ground, z));
-        return under != null
-                && under.getMaterial() == BlockMaterial.Solid
-                && blocks.getFluidId(x, low, z) == Fluid.EMPTY_ID
-                && blocks.getFluidId(x, high, z) == Fluid.EMPTY_ID;
+        return Footing.safe(
+                (x, y, z) -> {
+                    if (!blocks.hasStorageInMemory(x, y, z)) {
+                        return Optional.empty();
+                    }
+                    BlockType block = BlockType.getAssetMap().getAsset(blocks.getBlock(x, y, z));
+                    int fluid = blocks.getFluidId(x, y, z);
+                    return Optional.ofNullable(block)
+                            .map(type -> new Footing.Cell(
+                                    type.getMaterial() == BlockMaterial.Solid,
+                                    fluid != Fluid.EMPTY_ID,
+                                    type.getDamageToEntities() > 0));
+                },
+                feet.x,
+                feet.y,
+                feet.z);
     }
 
     @Override

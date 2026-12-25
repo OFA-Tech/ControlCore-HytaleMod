@@ -36,3 +36,22 @@ constructor.
 Tests: a refused value leaves nothing behind; the loop case with a listener recording at once and one recording from
 another thread; 201 entries of one mod drop only that mod's oldest; the entry reads properly in all three languages and
 after its mod is gone.
+
+## Approved by the lead, with these changes
+
+1. `modId` must be the id of a mod that is installed and running now; anything else is refused. This also keeps
+   invented ids from getting around the limits per mod.
+2. `record` on an `actingFor(player)` handle: the player is always that player, a different one is refused, and
+   `adminOnly` works as usual.
+3. `ChangeRecorded` for an admin-only entry says it is admin only, so a listener that shows entries to players can
+   leave it out. `docs/api.md` says listeners must respect this.
+4. ControlCore's 5000 and the mods' 1000 stay apart also when History is loaded, trimmed and cleared. Who may clear
+   does not change; clearing says how many mod entries went.
+5. An older ControlCore skips lines it does not know. Show by a test or from the code whether it deletes them when it
+   next rewrites the file, and write the answer in the docs.
+6. The rate limit has its own error code, so a mod can tell it from a wrong value.
+
+Tests also cover: a refused value leaves nothing behind; the loop case with a listener that records at once and one that
+records from another thread; 201 entries of one mod drop only that mod's oldest; the entry reads properly in all three
+languages and after its mod is gone.
+

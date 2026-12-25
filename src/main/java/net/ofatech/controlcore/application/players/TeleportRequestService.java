@@ -25,6 +25,7 @@ import net.ofatech.controlcore.domain.event.TeleportRequestEnded;
 import net.ofatech.controlcore.domain.event.TeleportRequestMade;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.block.BlockSpot;
 import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
 import net.ofatech.controlcore.domain.model.claim.Trust;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -50,11 +51,13 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     private static final Duration EVERY = Duration.ofSeconds(1);
     private static final Duration LASTS = Duration.ofSeconds(60);
     private static final Duration AGAIN = Duration.ofSeconds(30);
+    private static final Duration ANSWER = Duration.ofSeconds(10);
 
     private enum Stage {
         OPEN,
         CHECKING,
-        WAITING
+        WAITING,
+        MOVING
     }
 
     private record Pending(
@@ -80,8 +83,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             return from.equals(player) || to.equals(player);
         }
 
-        Pending in(Stage next, PlayerAdmin.Spot where, Instant when) {
-            return new Pending(from, to, here, hidden, world, ends, next, where, when);
+        /** Every stage has its last moment, {@code ends}, so a world that never answers holds nothing for ever. */
+        Pending in(Stage next, PlayerAdmin.Spot where, Instant when, Instant last) {
+            return new Pending(from, to, here, hidden, world, last, next, where, when);
         }
     }
 
@@ -217,7 +221,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         if (no.isPresent()) {
             return failure(no.get());
         }
-        Pending checking = request.in(Stage.CHECKING, null, null);
+        Pending checking = request.in(Stage.CHECKING, null, null, clock.now().plus(ANSWER));
         if (!pending.replace(from, request, checking)) {
             return failure("NoRequest");
         }
@@ -268,7 +272,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                 .filter(request ->
                         request.from().equals(player) || (request.to().equals(player) && !request.hidden()))
                 .map(request -> new TeleportRequestsApi.Request(
-                        request.from(), request.to(), request.here(), request.stage() == Stage.WAITING))
+                        request.from(), request.to(), request.here(), request.stage() != Stage.OPEN))
                 .toList();
     }
 
@@ -318,31 +322,43 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         return moderation.frozen(request.traveller()) ? Optional.of("Frozen") : Optional.empty();
     }
 
-    /** Where the traveller would arrive now, or empty when they may not. */
+    /**
+     * Where the traveller would arrive now, or empty when they may not. The traveller is looked at last, right before
+     * the move.
+     */
     private CompletableFuture<Optional<PlayerAdmin.Spot>> arrival(Pending request) {
         return admin.stance(request.other())
-                .thenApply(found -> found.filter(stance -> !stance.dead() && stance.firmGround())
-                        .map(PlayerAdmin.Stance::spot)
-                        .filter(spot -> mayArrive(request, spot)));
+                .thenCompose(other -> admin.stance(request.traveller()).thenApply(self -> {
+                    Optional<PlayerAdmin.Spot> start = self.filter(stance -> !stance.dead() && !stance.mounted())
+                            .map(PlayerAdmin.Stance::spot);
+                    return other.filter(stance -> !stance.dead() && stance.firmGround())
+                            .map(PlayerAdmin.Stance::spot)
+                            .filter(spot -> start.isPresent() && mayArrive(request, start.get(), spot));
+                }));
     }
 
-    private boolean mayArrive(Pending request, PlayerAdmin.Spot spot) {
-        int x = (int) Math.floor(spot.x());
-        int y = (int) Math.floor(spot.y());
-        int z = (int) Math.floor(spot.z());
+    private boolean mayArrive(Pending request, PlayerAdmin.Spot start, PlayerAdmin.Spot spot) {
+        BlockSpot from = block(start);
+        BlockSpot to = block(spot);
         PlayerId traveller = request.traveller();
-        boolean claimed = claims.refusing(Optional.of(traveller), ChunkSpot.ofBlock(spot.world(), x, z), Trust.USE)
+        if (!claims.readable()) {
+            return false;
+        }
+        boolean claimed = claims.refusing(
+                        Optional.of(traveller), ChunkSpot.ofBlock(to.world(), to.x(), to.z()), Trust.USE)
                 .filter(claim ->
                         claim.owner().isPresent() && !claim.owner().get().equals(request.other()))
                 .isPresent();
         return !claimed
                 && guards.stream()
                         .allMatch(asked -> asked.code()
-                                .ask(
-                                        "mayArrive",
-                                        () -> asked.guard()
-                                                .mayArrive(traveller, request.other(), spot.world(), x, y, z))
+                                .ask("mayTravel", () -> asked.guard().mayTravel(traveller, request.other(), from, to))
                                 .orElse(false));
+    }
+
+    private static BlockSpot block(PlayerAdmin.Spot spot) {
+        return new BlockSpot(
+                spot.world(), (int) Math.floor(spot.x()), (int) Math.floor(spot.y()), (int) Math.floor(spot.z()));
     }
 
     private void accepted(
@@ -353,8 +369,12 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             }
             return;
         }
+        if (!clock.now().isBefore(checking.ends())) {
+            return;
+        }
         Duration wait = settings.waitTime();
-        Pending waiting = checking.in(Stage.WAITING, start.get(), clock.now().plus(wait));
+        Instant moveAt = clock.now().plus(wait);
+        Pending waiting = checking.in(Stage.WAITING, start.get(), moveAt, moveAt.plus(ANSWER));
         if (!pending.replace(checking.from(), checking, waiting)) {
             return;
         }
@@ -373,9 +393,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             Optional<String> no = settings.on() ? blocked(request) : Optional.of("Off");
             if (no.isPresent()) {
                 stop(request, "controlcore.teleport.ended." + reason(no.get()));
-            } else if (request.stage() == Stage.OPEN && !now.isBefore(request.ends())) {
+            } else if (!now.isBefore(request.ends())) {
                 stop(request, "controlcore.teleport.ended.ran_out");
-            } else {
+            } else if (request.stage() != Stage.MOVING) {
                 watch(request, now);
             }
         }
@@ -423,15 +443,30 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         return !from.world().equals(to.world()) || x * x + y * y + z * z > 1;
     }
 
-    /** Everything is checked again here, because the wait gave all of it time to change. */
+    /**
+     * Everything is checked again here, because the wait gave all of it time to change. Whoever removes the request
+     * first decides: after it ran out or was ended, a late answer moves nobody.
+     */
     private void move(Pending request) {
-        if (!pending.remove(request.from(), request)) {
+        Pending moving = request.in(
+                Stage.MOVING, request.start(), request.moveAt(), clock.now().plus(ANSWER));
+        if (!clock.now().isBefore(request.ends()) || !pending.replace(request.from(), request, moving)) {
             return;
         }
-        arrival(request)
-                .thenCompose(there -> there.isPresent() && blocked(request).isEmpty()
-                        ? admin.teleportTo(request.traveller(), there.get())
-                        : CompletableFuture.completedFuture(false))
+        arrival(moving).whenComplete((there, failed) -> {
+            boolean may = failed == null && there.isPresent() && blocked(moving).isEmpty();
+            if (failed != null) {
+                log.error("Could not teleport for a request", failed);
+            }
+            if (clock.now().isBefore(moving.ends()) && pending.remove(moving.from(), moving)) {
+                finish(moving, may ? there : Optional.empty());
+            }
+        });
+    }
+
+    private void finish(Pending request, Optional<PlayerAdmin.Spot> there) {
+        there.map(spot -> admin.teleportTo(request.traveller(), spot))
+                .orElseGet(() -> CompletableFuture.completedFuture(false))
                 .whenComplete((done, failed) -> {
                     if (failed != null) {
                         log.error("Could not teleport for a request", failed);
