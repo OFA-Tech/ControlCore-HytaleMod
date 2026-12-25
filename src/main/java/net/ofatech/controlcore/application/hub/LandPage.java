@@ -25,7 +25,10 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
 
-/** The land for one open panel, which remembers what its admin searched for and whom they want to give a claim to. */
+/**
+ * The land for one open panel, which remembers what its player searched for, the claim name they typed, and for an
+ * admin whom they want to give a claim to or set a limit for.
+ */
 final class LandPage {
 
     private static final int NAME_LENGTH = 40;
@@ -38,6 +41,8 @@ final class LandPage {
     private final FrequencyPart frequencies;
     private final Map<String, String> giving = new HashMap<>();
     private String search = "";
+    private String claimName = "";
+    private String limitFor = "";
     private ClaimDesk.Held givingUp;
 
     LandPage(PlayerId player, ClaimDesk desk, FrequencyService frequencies, Translator tr) {
@@ -86,12 +91,23 @@ final class LandPage {
                 "used",
                 Text.key("controlcore.land.used", "Chunks used"),
                 Text.of(desk.used(player, who) + " / " + claims().limit(player, who))));
+        elements.add(HubElement.Field.of(
+                "claim-name",
+                Text.key(
+                        "controlcore.land.claim_name",
+                        "Claim to add this chunk to, or name of a new claim (empty: automatic)"),
+                claimName,
+                NAME_LENGTH));
+        actions.put("claim-name", click -> {
+            claimName = click.value().orElse("").strip();
+            return HubReply.none();
+        });
         elements.add(HubElement.Buttons.of(
                 "here",
                 button("claim-here", "controlcore.land.claim_here", "Claim this chunk"),
                 button("unclaim-here", "controlcore.land.unclaim_here", "Give up this chunk"),
                 button("whose-here", "controlcore.land.whose_here", "Whose land is this?")));
-        actions.put("claim-here", click -> later(desk.claimHere(player, Optional.empty(), false, tr)));
+        actions.put("claim-here", click -> later(desk.claimHere(player, chosenName(), false, tr)));
         actions.put(
                 "unclaim-here",
                 click -> later(desk.standingOn(player, tr)
@@ -118,17 +134,29 @@ final class LandPage {
             });
         }
 
+        elements.add(HubElement.Field.of(
+                "search", Text.key("controlcore.land.search", "Search by claim or owner"), search, NAME_LENGTH));
+        actions.put("search", click -> {
+            search = click.value().orElse("").strip();
+            return HubReply.none();
+        });
         List<Claim> mine = claims().of(player, who);
         if (mine.isEmpty()) {
             elements.add(HubElement.Empty.of("none", Text.key("controlcore.land.none", "You have no claim yet.")));
         } else {
-            elements.add(grid("claims", mine, admin, actions));
+            elements.add(grid(
+                    "claims",
+                    mine.stream()
+                            .filter(claim -> desk.matches(claim, search, tr))
+                            .toList(),
+                    admin,
+                    actions));
         }
         frequencies.addOwn(elements, actions);
         if (admin) {
             adminPart(elements, mine, actions);
-            frequencies.addOthers(search, elements, actions);
         }
+        frequencies.addOthers(admin, search, elements, actions);
         return new HomePage.Shown(
                 List.copyOf(elements),
                 click -> Optional.ofNullable(actions.get(click.elementId()))
@@ -151,13 +179,24 @@ final class LandPage {
         elements.add(HubElement.Buttons.of(
                 "server-row",
                 button("server-claim", "controlcore.land.server_claim", "Claim this chunk for the server")));
-        actions.put("server-claim", click -> later(desk.claimHere(player, Optional.empty(), true, tr)));
+        actions.put("server-claim", click -> later(desk.claimHere(player, chosenName(), true, tr)));
         elements.add(HubElement.Field.of(
-                "search", Text.key("controlcore.land.search", "Search by claim or owner"), search, NAME_LENGTH));
-        actions.put("search", click -> {
-            search = click.value().orElse("").strip();
+                "limit-player",
+                Text.key("controlcore.land.limit_player", "Player to set a claim limit for (name)"),
+                limitFor,
+                PLAYER_LENGTH));
+        actions.put("limit-player", click -> {
+            limitFor = click.value().orElse("").strip();
             return HubReply.none();
         });
+        elements.add(HubElement.Field.of(
+                "limit-chunks",
+                Text.key("controlcore.land.limit_chunks", "Chunks that player may claim (empty: normal)"),
+                "",
+                6));
+        actions.put(
+                "limit-chunks",
+                click -> limit(limitFor, click.value().orElse("").strip()));
         List<Claim> others = claims().all(who).stream()
                 .filter(claim -> !mine.contains(claim))
                 .filter(claim -> desk.matches(claim, search, tr))
@@ -293,18 +332,22 @@ final class LandPage {
                     6));
             actions.put(
                     "limit:" + id,
-                    click -> limit(owner, click.value().orElse("").strip()));
+                    click -> limit(owner.toString(), click.value().orElse("").strip()));
         });
     }
 
-    private HubReply limit(PlayerId owner, String typed) {
+    private Optional<String> chosenName() {
+        return Optional.of(claimName).filter(name -> !name.isEmpty());
+    }
+
+    private HubReply limit(String who, String typed) {
         Optional<Integer> chunks;
         try {
             chunks = typed.isEmpty() ? Optional.empty() : Optional.of(Integer.parseInt(typed));
         } catch (NumberFormatException e) {
             chunks = Optional.of(-1); // refused by the service with its own message
         }
-        return later(desk.limit(player, owner.toString(), chunks, tr));
+        return later(desk.limit(player, who, chunks, tr));
     }
 
     private static HubButton button(String id, String key, String english) {

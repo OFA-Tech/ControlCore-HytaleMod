@@ -14,6 +14,10 @@ API 2.11.0, additions only.
   that was removed.
 - Private messages (`/cc-msg`, `/cc-reply`) and an ignore list (`/cc-ignore`), with `messages()` for mods (API 2.11.0).
   The server log keeps commands, so whoever runs the server can read messages sent by command.
+- On the Land page: a name field for "Claim this chunk" (as `/cc-claim --name`, also to say which claim to grow), a search
+  field for everybody's own claims, the public frequencies of other players to read, and for admins a player and a number
+  field to set a claim limit by name, also for a player with no claim. Materials is in the menu for everybody, under Mods,
+  with its list, search and cards but without the controls that change anything.
 - Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash. Admins are told of each step, see it in History and on Health, and can restore or pause there or with `/cc-slowdown`, `/cc-slowdown-restore` and `/cc-slowdown-pause`; mods use `slowdown()`.
 
 - On the Players page, a ban or mute can take any length the command takes (a typed field beside the length list).

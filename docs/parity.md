@@ -133,20 +133,20 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Delete a copy made before an upgrade | Health: Saves, Delete (press twice) | `/cc-save-copy-delete <id> confirm` | `saves().deleteCopy` |
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
 | Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
-| See the materials, their values and the kinds of value | Materials | `/cc-materials`, `/cc-material <id>` | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
+| See the materials, their values and the kinds of value | Materials (everybody, read only) | `/cc-materials`, `/cc-material <id>` | `materials().all`, `materials().find`, `materials().kinds`, `materials().value` |
 | Set a material's value for this server, or take it back | Materials: a material | `/cc-material-set <id> <value> <number>`, `/cc-material-reset <id> <value>` | `materials().setValue`, `materials().resetValue` |
 | Add a material or a kind of value, or change another mod's value | - | - (mods do this) | `materials().add`, `materials().addKind`, `materials().changeValue` |
 | See which items and liquids are a material | Materials: a material | `/cc-material <id>` | `materials().ofItem`, `materials().ofLiquid`, `materials().items`, `materials().preferredItem` |
 | Choose the item machines make, or take the choice back | Materials: a material | `/cc-material-item <id> <form> <item>`, `/cc-material-item-reset <id> <form>` | `materials().setPreferredItem`, `materials().resetPreferredItem` |
 | Link an item or a liquid to a material | - | - (mods do this) | `materials().addItem`, `materials().addLiquid` |
-| See claims and whose land it is | Land | `/cc-claims`, `/cc-claim-here` | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
+| See claims and whose land it is | Land: search field | `/cc-claims`, `/cc-claim-here` | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
 | Ask whether a player may build or use blocks | - | - (mods do this) | `claims().mayBuild`, `claims().mayUse` |
-| Claim land, add or give up a chunk, delete a claim | Land | `/cc-claim`, `/cc-unclaim`, `/cc-claim-delete <claim>` | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
+| Claim land, add or give up a chunk, delete a claim | Land: claim name field and buttons | `/cc-claim`, `/cc-unclaim`, `/cc-claim-delete <claim>` | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
 | Rename a claim, trust players, open it to use | Land: a claim | `/cc-claim-name <claim> <name>`, `/cc-claim-trust <claim> <player> <level>`, `/cc-claim-untrust <claim> <player>`, `/cc-claim-open <claim> <open>` | `claims().rename`, `claims().trust`, `claims().untrust`, `claims().setOpenToUse` |
-| Move a claim to another owner, set a player's limit | Land: a claim (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
+| Move a claim to another owner, set a player's limit | Land: a claim, and the player and chunks fields (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
 | Work in others' claims as an admin | Land (admins) | `/cc-claim-admin <on>` | `claims().setAdminMode` |
 | See that the claims file could not be read, and accept what is left | Land | `/cc-claims`, `/cc-claims-accept` | `claims().problem`, `claims().acceptWhatIsLeft` |
-| See the frequencies a player may use | Land | `/cc-frequencies` | `frequencies().all`, `frequencies().visibleTo`, `frequencies().find` |
+| See the frequencies a player may use | Land: mine, public ones of others (read only), all for admins | `/cc-frequencies` | `frequencies().all`, `frequencies().visibleTo`, `frequencies().find` |
 | Ask whether a player may use a frequency | - | - (mods do this) | `frequencies().mayUse` |
 | Make, rename, publish or delete a frequency | Land | `/cc-frequency-add <name>`, `/cc-frequency-rename <frequency> <name>`, `/cc-frequency-public <frequency> <on>`, `/cc-frequency-delete <frequency>` | `frequencies().create`, `frequencies().rename`, `frequencies().setPublic`, `frequencies().delete` |
 | Break or place a block for a machine, a power or the weather | - | - (mods do this) | `blockChanges().prepareBreak`, `blockChanges().place`, `blockChanges().ask` |
