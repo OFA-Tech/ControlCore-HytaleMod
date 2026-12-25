@@ -53,12 +53,14 @@ class JsonSnapshotStoreTest {
 
         store.save(snapshot);
         Files.copy(folder.resolve("pvp.json"), folder.resolve("copied.json"));
+        // Same time as pvp; as file names "pvp-2.json" comes before "pvp.json", as names after "pvp".
+        Files.copy(folder.resolve("pvp.json"), folder.resolve("pvp-2.json"));
         Files.writeString(folder.resolve("Bad Name.json"), "{}");
         Files.writeString(folder.resolve("broken.json"), "{not json");
 
         var reloaded = new JsonSnapshotStore(folder, new RecordingLog());
         assertThat(reloaded.find("pvp")).contains(snapshot);
-        assertThat(reloaded.all()).extracting(Snapshot::name).containsExactlyInAnyOrder("pvp", "copied");
+        assertThat(reloaded.all()).extracting(Snapshot::name).containsExactly("copied", "pvp", "pvp-2");
         assertThat(reloaded.delete("copied")).isTrue();
         assertThat(reloaded.find("copied")).isEmpty();
     }

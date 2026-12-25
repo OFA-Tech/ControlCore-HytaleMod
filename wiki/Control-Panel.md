@@ -128,7 +128,7 @@ Buttons on each row:
 - **Details** opens a page about the player (**< Back** returns): a picture of their character, badges, UUID, groups,
   first join, ban, mute and freeze, and their recent chat messages. The picture shows the skin, not worn armor, and
   comes from hyvatar.io like the heads.
-  - **When this player dies** (admins only) sets what this player loses on death; press **Save** to apply it. See
+  - **On death** (admins only) sets what this player loses on death; press **Save** to apply it. See
     [Death rules](#death-rules).
   - **Open inventory** (needs `ofatech.controlcore.players.inventory`) shows their hotbar, storage, backpack, armor and
     utility slots, in that order, in the game's own window. It is live and look only: nothing can be taken, added or

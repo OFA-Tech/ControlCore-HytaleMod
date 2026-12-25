@@ -13,6 +13,8 @@ API 2.12.0, additions only.
 ### Fixed
 
 - Machines and other mods can no longer break blocks a hand can't, such as portals.
+- A key press that cannot be read no longer puts what was typed into the server log.
+- Snapshots made at the same moment are listed by name, the same on every system.
 
 ## Unreleased: 0.27.0
 
