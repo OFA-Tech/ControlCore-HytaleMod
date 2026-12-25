@@ -6,6 +6,8 @@ API 2.14.0, additions only.
 
 ### Added
 
+- A mod can offer to undo what it wrote into History (`history().onRollback`). Admins roll such an entry back from the
+  History tab or `/cc-rollback`; the rollback is in History too.
 - `claims().mayBuildWithoutAdminMode(player, world, x, z)` for a mod's machines: `mayBuild` without the player's
   admin mode.
 

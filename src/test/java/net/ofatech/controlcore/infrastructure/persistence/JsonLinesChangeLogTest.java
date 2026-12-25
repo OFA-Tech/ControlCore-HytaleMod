@@ -61,7 +61,10 @@ class JsonLinesChangeLogTest {
     void aModsEntryComesBackWholeAndIsCountedWhenCleared() {
         var log = new JsonLinesChangeLog(folder, new RecordingLog());
         var entry = new ModEntry(
-                "OFATech:Eclipse", Text.key("eclipse.started", "Started {what}").with("what", "one"), true);
+                "OFATech:Eclipse",
+                Text.key("eclipse.started", "Started {what}").with("what", "one"),
+                true,
+                java.util.Optional.of("eclipse-7"));
         log.append(new ChangeRecord(
                 1,
                 Instant.parse("2026-10-02T10:00:00Z"),

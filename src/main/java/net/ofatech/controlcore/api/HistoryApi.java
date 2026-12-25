@@ -3,6 +3,7 @@ package net.ofatech.controlcore.api;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Result;
@@ -67,7 +68,7 @@ public interface HistoryApi {
 
     /**
      * Writes down something another mod did, such as "started an eclipse". The entry always shows the mod first, and
-     * cannot be rolled back. {@code before} may equal {@code after}.
+     * cannot be rolled back: use the other {@code record} for one that can. {@code before} may equal {@code after}.
      *
      * <p>Limits: the mod must be installed and running; {@code target} at most 100 characters; {@code before},
      * {@code after}, the text and its key at most 200, and the key not one of {@code controlcore.}; at most 8 text
@@ -94,6 +95,65 @@ public interface HistoryApi {
             String before,
             String after,
             boolean adminOnly);
+
+    /**
+     * {@link #record(String, Optional, String, Text, String, String, boolean)} for something the mod can undo: an
+     * admin can then roll the entry back, which calls the mod's {@link #onRollback handler}.
+     *
+     * @param undo what the handler needs to undo it, at most 1000 characters; never shown, but listeners of
+     *     {@code ChangeRecorded} can read it. Blank for an entry that can't be undone
+     * @since API 2.14.0
+     */
+    Result<Long> record(
+            String modId,
+            Optional<PlayerId> player,
+            String target,
+            Text what,
+            String before,
+            String after,
+            boolean adminOnly,
+            String undo);
+
+    /**
+     * Sets who undoes a mod's entries. Set it again after every start. A newer handler for the same mod replaces the
+     * older one, and closing the older one then changes nothing.
+     *
+     * <p>Only admins can roll a mod's entry back. It is refused with {@code History.ModGone} while the mod has no
+     * handler or is not running, and with {@code History.Changed} while a newer entry of the same mod and target still
+     * stands. The handler cannot know of changes made outside History unless it checks: answer a failure if what it
+     * would change is no longer as the entry left it.
+     *
+     * @param modId the mod, as given to {@code record}
+     * @param handler the handler
+     * @return closing it removes the handler
+     * @since API 2.14.0
+     */
+    Subscription onRollback(String modId, UndoHandler handler);
+
+    /**
+     * Undoes a mod's entry. It runs on the thread of whoever rolls back, often a world's thread, so it must answer at
+     * once. A success records the rollback in History; a failure, {@code null} or an exception leaves the entry as it
+     * was, and the failure's text is shown to the admin.
+     *
+     * @since API 2.14.0
+     */
+    @FunctionalInterface
+    interface UndoHandler {
+        Result<?> undo(UndoRequest request);
+    }
+
+    /**
+     * A rollback a mod is asked for.
+     *
+     * @param id the entry's number
+     * @param admin the admin who asked; empty for the console or a mod
+     * @param target the entry's target
+     * @param before the entry's value before
+     * @param after the entry's value after
+     * @param undo what the mod recorded with it
+     * @since API 2.14.0
+     */
+    record UndoRequest(long id, Optional<PlayerId> admin, String target, String before, String after, String undo) {}
 
     /** What a change changed. */
     enum Kind {
@@ -164,7 +224,8 @@ public interface HistoryApi {
          */
         SLOWDOWN,
         /**
-         * Something another mod did, written with {@link #record}. These cannot be rolled back.
+         * Something another mod did, written with {@link #record}. Only those recorded with an undo can be rolled
+         * back.
          *
          * @since API 2.11.0
          */

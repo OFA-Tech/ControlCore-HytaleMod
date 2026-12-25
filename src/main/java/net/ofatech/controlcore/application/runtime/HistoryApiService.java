@@ -12,6 +12,7 @@ import net.ofatech.controlcore.application.history.HistoryCommand;
 import net.ofatech.controlcore.application.history.HistoryEditor;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
@@ -97,6 +98,26 @@ public final class HistoryApiService implements HistoryApi {
             String before,
             String after,
             boolean adminOnly) {
+        return record(modId, player, target, what, before, after, adminOnly, "");
+    }
+
+    @Override
+    public Subscription onRollback(String modId, UndoHandler handler) {
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(handler, "handler");
+        return history.onRollback(modId, handler);
+    }
+
+    @Override
+    public Result<Long> record(
+            String modId,
+            Optional<PlayerId> player,
+            String target,
+            Text what,
+            String before,
+            String after,
+            boolean adminOnly,
+            String undo) {
         Objects.requireNonNull(player, "player");
         // The mod's own spelling from here on, so another spelling gets no limits of its own.
         Optional<String> mod = recordingMod(modId);
@@ -116,7 +137,11 @@ public final class HistoryApiService implements HistoryApi {
         }
         String old = before == null ? "" : before;
         String now = after == null ? "" : after;
-        if (!fits(target, 100) || !fits(old, 200) || !fits(now, 200) || !fits(what)) {
+        if (!fits(target, 100)
+                || !fits(old, 200)
+                || !fits(now, 200)
+                || !fits(what)
+                || undo != null && !fits(undo, 1000)) {
             return Result.failure(Error.validation(
                     "History.BadEntry",
                     Text.key(
@@ -127,7 +152,13 @@ public final class HistoryApiService implements HistoryApi {
                 .or(() -> player)
                 .map(id -> ChangeRecord.Actor.player(id, directory.nameOf(id)))
                 .orElse(ChangeRecord.Actor.MOD);
-        return Result.success(history.recordFromMod(by, target, old, now, new ModEntry(mod.get(), what, adminOnly)));
+        return Result.success(history.recordFromMod(
+                by,
+                target,
+                old,
+                now,
+                new ModEntry(
+                        mod.get(), what, adminOnly, Optional.ofNullable(undo).filter(data -> !data.isBlank()))));
     }
 
     /** No mod may record under our name. */

@@ -10,7 +10,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.bans.BansService;
@@ -41,6 +43,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
+import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -69,6 +72,8 @@ public final class HistoryEditor {
     private final ShortcutService shortcuts;
     private final ClaimService claims;
     private final FrequencyService frequencies;
+    private final ModCatalog catalog;
+    private final Set<Long> undoing = ConcurrentHashMap.newKeySet();
 
     public HistoryEditor(
             ChangeHistory history,
@@ -87,7 +92,9 @@ public final class HistoryEditor {
             BackupService backups,
             ShortcutService shortcuts,
             ClaimService claims,
-            FrequencyService frequencies) {
+            FrequencyService frequencies,
+            ModCatalog catalog) {
+        this.catalog = catalog;
         this.claims = claims;
         this.frequencies = frequencies;
         this.shortcuts = shortcuts;
@@ -221,6 +228,7 @@ public final class HistoryEditor {
     private List<Listed> listed(List<ChangeRecord> records, Translator tr, Optional<PlayerId> viewer) {
         Set<Long> rolledBack = history.rolledBackIds();
         boolean mayRollBack = mayRollBack(viewer);
+        boolean mayUndoMods = mayRollBack && everything(viewer);
         List<ChangeRecord> shown = visible(records, viewer);
         Map<String, String> modNames =
                 shown.stream().anyMatch(record -> record.kind() == Kind.MOD) ? modNames(viewer) : Map.of();
@@ -229,7 +237,16 @@ public final class HistoryEditor {
                 shown.stream().anyMatch(record -> record.mod().isPresent()) ? modNames(Optional.empty()) : Map.of();
         return shown.stream()
                 .map(record -> new Listed(
-                        record, entry(record, tr, rolledBack.contains(record.id()), mayRollBack, modNames, recorders)))
+                        record,
+                        entry(
+                                record,
+                                tr,
+                                rolledBack.contains(record.id()),
+                                record.mod()
+                                        .map(mod -> mayUndoMods && mod.undo().isPresent())
+                                        .orElse(mayRollBack),
+                                modNames,
+                                recorders)))
                 .toList();
     }
 
@@ -307,14 +324,18 @@ public final class HistoryEditor {
             return Result.failure(unknown);
         }
         if (history.rolledBack(id)) {
-            return Result.failure(Error.validation(
-                    "History.AlreadyRolledBack",
-                    Text.key("controlcore.errors.history.already", "Change #{id} was already rolled back.")
-                            .with("id", id)));
+            return already(id);
         }
-        Result<?> done = ChangeContext.rollingBack(actor, id, () -> apply(record, who));
+        // A mod's handler is not run inside the rollback context: what it changes through our API is its own change.
+        Result<?> done = record.mod().isPresent()
+                ? undo(record, who, actor)
+                : ChangeContext.rollingBack(actor, id, () -> apply(record, who));
         if (done.isSuccess() && done.value() instanceof BackupService.Copying copying) {
             return Result.success(copying.text());
+        }
+        if (record.mod().isPresent()) {
+            String what = tr.translate(record.mod().get().what());
+            return done.map(ignored -> tr.t("controlcore.history.undone", "id", id, "what", what));
         }
         return done.map(ignored -> tr.t(
                 "controlcore.history.rolled_back",
@@ -324,6 +345,74 @@ public final class HistoryEditor {
                 what(record, tr),
                 "value",
                 shown(record.kind(), record.target(), record.oldValue(), tr)));
+    }
+
+    private Result<?> undo(ChangeRecord record, Optional<PlayerId> who, Actor actor) {
+        ModEntry entry = record.mod().orElseThrow();
+        String mod = entry.modId();
+        if (entry.undo().isEmpty()) {
+            return apply(record, who);
+        }
+        Result<Boolean> admin = admin(who);
+        if (!admin.isSuccess()) {
+            return admin;
+        }
+        Optional<HistoryApi.UndoHandler> handler = history.undoer(mod);
+        if (handler.isEmpty() || catalog.runningId(mod).isEmpty()) {
+            return Result.failure(Error.conflict(
+                    "History.ModGone",
+                    Text.key("controlcore.errors.history.mod_gone", "{mod} is not there to undo this.")
+                            .with("mod", mod)));
+        }
+        if (!undoing.add(record.id())) {
+            return Result.failure(Error.conflict(
+                    "History.Busy",
+                    Text.key("controlcore.errors.history.busy", "That change is being rolled back right now.")));
+        }
+        try {
+            Set<Long> rolledBack = history.rolledBackIds();
+            if (rolledBack.contains(record.id())) {
+                return already(record.id());
+            }
+            boolean newer = history.of(Kind.MOD_ACTION, record.target()).stream()
+                    .anyMatch(other -> other.id() > record.id()
+                            && !other.isRollback()
+                            && !rolledBack.contains(other.id())
+                            && other.mod()
+                                    .filter(it -> it.modId().equalsIgnoreCase(mod)
+                                            && it.undo().isPresent())
+                                    .isPresent());
+            if (newer) {
+                return Result.failure(Error.conflict(
+                        "History.Changed",
+                        Text.key(
+                                "controlcore.errors.history.changed",
+                                "This was changed again since. Roll the newer change back first.")));
+            }
+            Result<?> done = history.ask(
+                    handler.get(),
+                    mod,
+                    new HistoryApi.UndoRequest(
+                            record.id(),
+                            who,
+                            record.target(),
+                            record.oldValue(),
+                            record.newValue(),
+                            entry.undo().get()));
+            if (done.isSuccess()) {
+                history.recordUndo(actor, record);
+            }
+            return done;
+        } finally {
+            undoing.remove(record.id());
+        }
+    }
+
+    private static <T> Result<T> already(long id) {
+        return Result.failure(Error.validation(
+                "History.AlreadyRolledBack",
+                Text.key("controlcore.errors.history.already", "Change #{id} was already rolled back.")
+                        .with("id", id)));
     }
 
     private Result<?> apply(ChangeRecord record, Optional<PlayerId> who) {
@@ -420,7 +509,7 @@ public final class HistoryEditor {
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack && record.mod().isEmpty());
+                !rolledBack && mayRollBack);
     }
 
     /** Always the mod first, so its entry never reads as a player's own change or one of ours. */

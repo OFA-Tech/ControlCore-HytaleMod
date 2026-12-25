@@ -200,6 +200,7 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
         private String after;
         private boolean restart;
         private long undoes;
+        private String undo;
         private String mod;
         private String textKey;
         private String text;
@@ -224,6 +225,7 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
                 line.mod = entry.modId();
                 line.textKey = entry.what().key().orElse(null);
                 line.text = entry.what().fallback();
+                line.undo = entry.undo().orElse(null);
                 line.textParams = entry.what().params();
                 line.adminOnly = entry.adminOnly();
             });
@@ -242,7 +244,8 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
                     .map(id -> new ModEntry(
                             id,
                             new Text(Optional.ofNullable(textKey), text, textParams == null ? Map.of() : textParams),
-                            adminOnly));
+                            adminOnly,
+                            Optional.ofNullable(undo)));
             Optional<PlayerId> who = Optional.ofNullable(player).map(text -> PlayerId.of(UUID.fromString(text)));
             return Optional.of(new ChangeRecord(
                     id,

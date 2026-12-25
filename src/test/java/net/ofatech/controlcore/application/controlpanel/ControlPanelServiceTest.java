@@ -326,7 +326,8 @@ class ControlPanelServiceTest {
                 backups,
                 shortcuts,
                 claims,
-                frequencies);
+                frequencies,
+                catalog);
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,

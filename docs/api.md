@@ -447,6 +447,8 @@ manages rotating announcements (`list`, `add`, `remove`, `setEnabled`, `move`, `
 
 ## Writing into History (API 2.11.0)
 
+Entries can be undone since 2.14.0, see [Undoing your entries](#undoing-your-entries-api-2140).
+
 `history().record(modId, player, target, what, before, after, adminOnly)` writes down what your mod did:
 
 ```java
@@ -469,7 +471,7 @@ ControlCoreApi.get().history().record(
 - A player's name in an entry that is not `adminOnly` is seen by everybody who may see History. So do not record
   there what should not be known about that player.
 - `ChangeRecorded` carries admin-only entries too. Do not pass them on to players.
-- `before` may equal `after`, and both may be empty. There is no rollback.
+- `before` may equal `after`, and both may be empty.
 - You choose `adminOnly` on each call.
 - **Listeners of `ChangeRecorded` must leave out entries where `change.adminOnly()` is true** when they show changes to
   players. It is true for those you mark, and for claims, frequencies and slowdown protection.
@@ -488,6 +490,29 @@ ControlCoreApi.get().history().record(
 - **Going back to a ControlCore older than 0.27.0:** it does not list these entries and says how many lines it skipped.
   It does not delete them: they stay in the files until they are old enough to be deleted or somebody clears History
   that far back. Entries made meanwhile may reuse their change numbers.
+
+### Undoing your entries (API 2.14.0)
+
+Record with a last argument, the data your mod needs to undo it, and set a handler at every start:
+
+```java
+HistoryApi history = ControlCoreApi.get().history();
+history.record("Group:Name", Optional.of(playerId), "world:default",
+        Text.key("name.history.eclipse", "Started an eclipse"), "off", "on", false, "eclipse-7");
+history.onRollback("Group:Name", request -> eclipses.undo(request.undo()));
+```
+
+- Only admins see **Roll back** on your entry. ControlCore checks that again when it is pressed.
+- The handler runs on the thread of whoever rolls back, often a world's thread: answer at once. A success is written to
+  History as a rollback. A failure leaves the entry as it was and shows your error's text; so do `null` and an
+  exception, with a general text.
+- Refused without calling you: `History.ModGone` (no handler, or your mod is not running), `History.Changed` (a newer
+  entry of your mod with the same target and an undo still stands) and `History.Busy` (being rolled back now).
+- ControlCore cannot see changes made outside History. Check in the handler that what you would undo is still as the
+  entry left it, and answer a failure if it is not.
+- The undo data is at most 1000 characters. It is never shown, but `ChangeRecorded` listeners can read it: put nothing
+  secret in it.
+- Closing the handler's subscription removes it. A newer handler replaces the older one.
 
 ## The hub (API 2.8.0)
 

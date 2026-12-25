@@ -411,6 +411,104 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
         assertThat(shown.what()).isEqualTo("Started an eclipse");
     }
 
+    @Test
+    void anAdminRollsAModsEntryBackThroughItsHandler() {
+        List<HistoryApi.UndoRequest> asked = new ArrayList<>();
+        history().onRollback(ECLIPSE, request -> {
+            asked.add(request);
+            return Result.success(true);
+        });
+        long id = undoable("world:default");
+        assertThat(modEntries(history().actingFor(admin.id())).get(0).canRollback())
+                .isTrue();
+        assertThat(modEntries(history().actingFor(bob.id())).get(0).canRollback())
+                .isFalse();
+        assertThat(code(history().actingFor(bob.id()).rollback(id))).isEqualTo("History.AdminOnly");
+        assertThat(asked).isEmpty();
+
+        assertThat(history().actingFor(admin.id()).rollback(id).value()).contains("Started an eclipse");
+
+        assertThat(asked)
+                .containsExactly(new HistoryApi.UndoRequest(
+                        id, Optional.of(admin.id()), "world:default", "off", "on", "eclipse-7"));
+        List<HistoryApi.Change> entries = modEntries(history());
+        assertThat(entries.get(0).rollback()).isTrue();
+        assertThat(entries.get(0).source()).isEqualTo(HistoryApi.Source.ROLLBACK);
+        assertThat(entries.get(0).before()).isEqualTo("on");
+        assertThat(entries.get(0).after()).isEqualTo("off");
+        assertThat(entries.get(0).canRollback()).isFalse();
+        assertThat(entries.get(1).rolledBack()).isTrue();
+        assertThat(code(history().rollback(id))).isEqualTo("History.AlreadyRolledBack");
+        assertThat(asked).hasSize(1);
+        assertThat(heard).hasSize(2);
+    }
+
+    @Test
+    void anUndoIsRefusedWhileItsModIsNotThere() {
+        long id = undoable("world:default");
+        assertThat(code(history().rollback(id))).isEqualTo("History.ModGone");
+        AtomicInteger newer = new AtomicInteger();
+        var old = history().onRollback(ECLIPSE, request -> Result.success(true));
+        var current = history().onRollback(ECLIPSE, request -> {
+            newer.incrementAndGet();
+            return Result.success(true);
+        });
+        old.close();
+        // Closing the older registration leaves the newer one in place.
+        ok(history().rollback(undoable("world:spare")));
+        newer.set(0);
+        platform.modCatalog.mods.removeIf(mod -> mod.id().equals(ECLIPSE));
+        assertThat(code(history().rollback(id))).isEqualTo("History.ModGone");
+        platform.modCatalog.add(ECLIPSE, false);
+        current.close();
+        assertThat(code(history().rollback(id))).isEqualTo("History.ModGone");
+        history().onRollback(ECLIPSE, request -> {
+            newer.incrementAndGet();
+            return Result.success(true);
+        });
+        ok(history().rollback(id));
+        assertThat(newer).hasValue(1);
+    }
+
+    @Test
+    void aNewerEntryOfTheSameTargetMustBeUndoneFirst() {
+        history().onRollback(ECLIPSE, request -> Result.success(true));
+        long first = undoable("world:default");
+        long second = undoable("world:default");
+        undoable("world:other");
+
+        assertThat(code(history().rollback(first))).isEqualTo("History.Changed");
+        ok(history().rollback(second));
+        ok(history().rollback(first));
+    }
+
+    @Test
+    void anUndoThatFailsLeavesTheEntryAsItWas() {
+        long id = undoable("world:default");
+        HistoryApi.UndoHandler throwing = request -> {
+            throw new IllegalStateException("secret");
+        };
+        for (HistoryApi.UndoHandler handler : List.of(throwing, (HistoryApi.UndoHandler) request -> null)) {
+            history().onRollback(ECLIPSE, handler);
+            assertThat(code(history().rollback(id))).isEqualTo("History.UndoFailed");
+        }
+        List<String> inside = new ArrayList<>();
+        history().onRollback(ECLIPSE, request -> {
+            inside.add(code(history().rollback(request.id())));
+            return Result.failure(
+                    net.ofatech.controlcore.domain.result.Error.conflict("Eclipse.Moved", Text.of("The sun moved")));
+        });
+        assertThat(code(history().rollback(id))).isEqualTo("Eclipse.Moved");
+        assertThat(inside).containsExactly("History.Busy");
+        assertThat(modEntries(history())).singleElement().matches(change -> !change.rolledBack());
+    }
+
+    private long undoable(String target) {
+        return history()
+                .record(ECLIPSE, Optional.empty(), target, STARTED, "off", "on", false, "eclipse-7")
+                .value();
+    }
+
     private void record(int number) {
         platform.clock.now = platform.clock.now.plusSeconds(3);
         ok(record(ECLIPSE, Optional.empty(), Integer.toString(number), false));

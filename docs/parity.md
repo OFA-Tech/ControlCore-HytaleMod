@@ -98,6 +98,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Delete changes older than N days | History: Clear field (1 to 3650 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
 | Delete every change | History: Clear field (`all`) | `/cc-history-clear all` | `history().clearAll` |
 | What a mod did | History tab -> Changes (rows written by mods) | `/cc-history` | `history().record` |
+| Undo what a mod did | History row: Roll back (admins) | `/cc-rollback <number>` | `history().rollback`; the mod answers through `history().onRollback` |
 
 ## Snapshots
 

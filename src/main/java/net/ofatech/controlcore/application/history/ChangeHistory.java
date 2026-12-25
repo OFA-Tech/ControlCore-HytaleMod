@@ -16,8 +16,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.domain.event.ChangeRecorded;
+import net.ofatech.controlcore.domain.event.Subscription;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
@@ -29,6 +33,7 @@ import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 
 @AutoService(ChangeRecorder.class)
 public final class ChangeHistory implements ChangeRecorder {
@@ -49,6 +54,7 @@ public final class ChangeHistory implements ChangeRecorder {
     private final Map<String, Integer> perMod = new HashMap<>();
     private final Map<String, Deque<Instant>> lately = new HashMap<>();
     private final Map<String, Day> daily = new HashMap<>();
+    private final Map<String, HistoryApi.UndoHandler> undoers = new ConcurrentHashMap<>();
     private final ThreadLocal<Boolean> telling = ThreadLocal.withInitial(() -> false);
     private int ours;
     private int ofMods;
@@ -183,6 +189,64 @@ public final class ChangeHistory implements ChangeRecorder {
             add(record);
             store.append(record);
         }
+        tell(record);
+        return record.id();
+    }
+
+    public Subscription onRollback(String modId, HistoryApi.UndoHandler handler) {
+        String mod = modId.toLowerCase(Locale.ROOT);
+        // Wrapped, so closing an older registration of the same handler leaves the newer one.
+        HistoryApi.UndoHandler own = handler::undo;
+        undoers.put(mod, own);
+        return () -> undoers.remove(mod, own);
+    }
+
+    Optional<HistoryApi.UndoHandler> undoer(String modId) {
+        return Optional.ofNullable(undoers.get(modId.toLowerCase(Locale.ROOT)));
+    }
+
+    /** Asks the mod to undo. Its code runs with no lock held, and whatever goes wrong there stays there. */
+    Result<?> ask(HistoryApi.UndoHandler handler, String modId, HistoryApi.UndoRequest request) {
+        try {
+            Result<?> answer = handler.undo(request);
+            if (answer != null) {
+                return answer;
+            }
+            log.warn(modId + " answered nothing when asked to undo change #" + request.id() + ".");
+        } catch (Throwable e) {
+            Failures.throwIfFatal(e);
+            log.error(modId + " failed to undo change #" + request.id(), Failures.withoutText(e));
+        }
+        return Result.failure(Error.unavailable(
+                "History.UndoFailed",
+                Text.key("controlcore.errors.history.undo_failed", "{mod} could not undo that change.")
+                        .with("mod", modId)));
+    }
+
+    /** Writes down that a mod's entry was undone. */
+    void recordUndo(Actor actor, ChangeRecord undone) {
+        ModEntry entry = undone.mod().orElseThrow();
+        ChangeRecord record;
+        synchronized (this) {
+            record = new ChangeRecord(
+                    ++lastId,
+                    clock.now(),
+                    actor,
+                    ChangeRecord.Source.ROLLBACK,
+                    Kind.MOD_ACTION,
+                    undone.target(),
+                    undone.newValue(),
+                    undone.oldValue(),
+                    false,
+                    undone.id(),
+                    Optional.of(new ModEntry(entry.modId(), entry.what(), entry.adminOnly())));
+            add(record);
+            store.append(record);
+        }
+        tell(record);
+    }
+
+    private void tell(ChangeRecord record) {
         HeldChanges.send(() -> {
             boolean before = telling.get();
             telling.set(true);
@@ -192,7 +256,6 @@ public final class ChangeHistory implements ChangeRecorder {
                 telling.set(before);
             }
         });
-        return record.id();
     }
 
     public synchronized Removed clearBefore(Instant before) {
