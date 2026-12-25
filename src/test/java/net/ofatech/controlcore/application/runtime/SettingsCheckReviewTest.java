@@ -62,12 +62,15 @@ class SettingsCheckReviewTest extends RuntimeTestBase {
     }
 
     @Test
-    void anEmptyFileOfTheStoresIsNoFinding() throws IOException {
+    void anEmptyFileIsAFindingOnlyForThePermissions() throws IOException {
         for (String text : List.of("", "  \r\n ", "null", " null\n", "// nothing yet\n", "\uFEFF")) {
             for (String name : OWN_FILES) {
                 write(name, text);
 
-                assertThat(issues()).as(name + " [" + text + "]").isEmpty();
+                // The permissions store takes such a file for damage and locks the settings.
+                assertThat(issues())
+                        .as(name + " [" + text + "]")
+                        .hasSize(name.equals("SettingPermissions.json") ? 1 : 0);
                 Files.delete(directory.resolve(name));
             }
         }
@@ -114,14 +117,16 @@ class SettingsCheckReviewTest extends RuntimeTestBase {
                                         .distinct()
                                         .count()
                                 < content.entries().size();
+                // The settings store moves a file it refuses aside; the permission store leaves it and says so.
+                boolean refused;
                 if (name.equals(OWN_FILES.get(0))) {
                     new JsonSettingStore(file, new RecordingLog());
+                    refused = !Files.exists(file);
                 } else {
-                    new JsonSettingPermissionStore(file, new RecordingLog());
+                    refused = new JsonSettingPermissionStore(file, new RecordingLog()).unreadable();
                 }
-                boolean moved = !Files.exists(file);
-                if (check != moved) {
-                    differ.add(name + " [" + text.getKey() + "] check " + check + ", store " + moved);
+                if (check != refused) {
+                    differ.add(name + " [" + text.getKey() + "] check " + check + ", store " + refused);
                 }
                 try (var left = Files.list(directory)) {
                     for (Path path : left.toList()) {

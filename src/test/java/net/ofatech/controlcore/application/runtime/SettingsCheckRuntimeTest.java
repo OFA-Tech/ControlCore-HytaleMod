@@ -194,6 +194,13 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aRuleWrittenTwiceSaysTheFileLocksSettingsAndIsNotMoved() throws IOException {
+        write("SettingPermissions.json", "{\"setting:controlcore:a\": {}, \"setting:controlcore:a\": {}}");
+
+        assertThat(check()).contains("is written twice", "only admins").doesNotContain("moved aside");
+    }
+
+    @Test
     void healthDoesNotCutOffAPermissionWarning() throws IOException {
         write("SettingPermissions.json", "{\"setting:controlcore:teleport-wait\": {\"veiw\": \"a.b\"}}");
         platform.scheduler.runAll();
@@ -218,7 +225,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
         assertThat(check().lines().filter(line -> line.startsWith("SettingPermissions.json")))
                 .singleElement()
                 .asString()
-                .contains("could not be read at start", "default permissions", "/cc-saves");
+                .contains("could not be read at start", "only admins", "/cc-saves");
     }
 
     @Test
@@ -227,7 +234,7 @@ class SettingsCheckRuntimeTest extends RuntimeTestBase {
             write("SettingPermissions.json", broken);
 
             assertThat(check())
-                    .contains("SettingPermissions.json cannot be read", "before the next start")
+                    .contains("SettingPermissions.json cannot be read", "before the next start", "only admins")
                     .doesNotContain("secret");
             assertThat(Files.readString(directory.resolve("SettingPermissions.json")))
                     .isEqualTo(broken);

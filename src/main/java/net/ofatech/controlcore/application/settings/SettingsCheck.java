@@ -359,9 +359,12 @@ public final class SettingsCheck implements FeatureModule {
                             file));
         }
         if (issue.duplicate()) {
+            // A permissions file stays where it is; a values file is moved aside.
+            String kept = rule ? "_rules" : "";
             return issue.key().isEmpty()
-                    ? List.of(tr.t("controlcore.settings_check.twice_unnamed", "file", file, "line", at))
-                    : List.of(tr.t("controlcore.settings_check.twice", "file", file, "line", at, "key", issue.key()));
+                    ? List.of(tr.t("controlcore.settings_check.twice_unnamed" + kept, "file", file, "line", at))
+                    : List.of(tr.t(
+                            "controlcore.settings_check.twice" + kept, "file", file, "line", at, "key", issue.key()));
         }
         if (!issue.unknownKey()) {
             if (rule) {

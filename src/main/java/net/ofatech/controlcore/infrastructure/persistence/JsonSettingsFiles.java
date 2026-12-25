@@ -67,7 +67,7 @@ public final class JsonSettingsFiles implements SettingsFiles {
                             .newDecoder()
                             .decode(ByteBuffer.wrap(bytes))
                             .toString();
-            return settings ? settingsEntries(text) : storeEntries(text);
+            return settings ? settingsEntries(text) : storeEntries(text, file == File.PERMISSIONS);
         } catch (NoSuchFileException absent) {
             return new Content(State.READ, List.of());
         } catch (IOException | RuntimeException broken) {
@@ -87,10 +87,14 @@ public final class JsonSettingsFiles implements SettingsFiles {
     }
 
     /** The same call the stores make says what they accept; the walk adds the lines. */
-    private static Content storeEntries(String text) throws IOException {
+    private static Content storeEntries(String text, boolean objectOnly) throws IOException {
         boolean refused = false;
         try {
             Map<String, JsonElement> read = JsonFile.GSON.fromJson(text, JsonFile.AS_READ_TYPE);
+            // The permissions store also refuses what Gson reads as nothing or as an empty map.
+            if (objectOnly && !(JsonFile.GSON.fromJson(text, JsonElement.class) instanceof JsonObject)) {
+                return BROKEN;
+            }
             if (read == null || read.isEmpty()) {
                 return new Content(State.READ, List.of());
             }

@@ -813,7 +813,8 @@ thread and answers a future with a `SettingsIssue` for each finding: file, line,
 read), `DUPLICATE_KEY` or `UNREADABLE_FILE`. A file that cannot be read or is larger than 1 MB, a `SettingValues.json` or
 `SettingPermissions.json` that could not be read at start, or a file the check itself failed on, is one `UNREADABLE_FILE`
 with line 0. At most 100 findings are returned. A key written twice at the top of `SettingValues.json` or
-`SettingPermissions.json` is a `DUPLICATE_KEY`: the file is moved aside at the next start. Calls made while a check is
+`SettingPermissions.json` is a `DUPLICATE_KEY`, and none of the file is used from the next start: `SettingValues.json` is
+moved aside; `SettingPermissions.json` stays and only admins see and change settings until it is repaired. Calls made while a check is
 running share one more check that starts after it. `actingFor(player)` refuses anyone but an admin
 (`Settings.Forbidden`), also one who stops being an admin before the answer is ready. It changes nothing.
 
