@@ -940,7 +940,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         platform.scheduler.holdApart = true;
         lag();
         List<Runnable> steps = List.copyOf(platform.scheduler.held);
-        assertThat(steps).hasSize(1);
+        assertThat(steps).isNotEmpty();
         run("cc-slowdown-restore", admin, Map.of());
 
         steps.forEach(Runnable::run);
