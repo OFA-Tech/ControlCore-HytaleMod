@@ -9,6 +9,7 @@ public final class RecordingLog implements Log {
     public final List<String> lines = new CopyOnWriteArrayList<>();
 
     public Runnable onError = () -> {};
+    public Runnable onInfo = () -> {};
 
     @Override
     public void debug(String message) {
@@ -18,6 +19,7 @@ public final class RecordingLog implements Log {
     @Override
     public void info(String message) {
         lines.add("INFO " + message);
+        onInfo.run();
     }
 
     @Override

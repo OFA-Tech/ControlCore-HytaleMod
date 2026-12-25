@@ -23,7 +23,7 @@ public final class FakeSlowdownStore implements SlowdownStore {
     /** Set to make saves wait, like a slow disk; they give up waiting after 5 seconds. */
     public volatile CountDownLatch block;
 
-    public final CountDownLatch writing = new CountDownLatch(1);
+    public volatile CountDownLatch writing = new CountDownLatch(1);
 
     private void waitForDisk() {
         CountDownLatch gate = block;
@@ -38,9 +38,14 @@ public final class FakeSlowdownStore implements SlowdownStore {
         }
     }
 
+    public volatile Error saveThrows;
+
     @Override
     public boolean save(SlowdownState next) {
         waitForDisk();
+        if (saveThrows != null) {
+            throw saveThrows;
+        }
         if (writable) {
             state = next;
         }

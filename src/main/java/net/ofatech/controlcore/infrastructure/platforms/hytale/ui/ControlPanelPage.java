@@ -545,10 +545,20 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                                 rebuild();
                             }
                         } catch (RuntimeException e) {
-                            log.error("Could not refresh the Players list of " + playerRef.getUsername(), e);
+                            log.error(
+                                    "Could not refresh the Players list of " + playerRef.getUsername(),
+                                    Failures.withoutText(e));
                         }
                     });
                 });
+    }
+
+    static void quietly(Log log, String what, Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException e) {
+            log.error(what, Failures.withoutText(e));
+        }
     }
 
     static Runnable onlyWhileOpen(BooleanSupplier open, Runnable work) {
@@ -777,7 +787,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 try {
                     work.run();
                 } catch (RuntimeException e) {
-                    log.error("Could not update the control panel of " + playerRef.getUsername(), e);
+                    log.error(
+                            "Could not update the control panel of " + playerRef.getUsername(),
+                            Failures.withoutText(e));
                 }
             };
             if (!WorldTasks.run(store.getExternalData().getWorld(), task, gone, log)) {

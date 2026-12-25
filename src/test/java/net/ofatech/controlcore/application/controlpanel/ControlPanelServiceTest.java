@@ -222,7 +222,8 @@ class ControlPanelServiceTest {
                 new FakeClock(),
                 texts,
                 log,
-                new net.ofatech.controlcore.fakes.FakeScheduler());
+                new net.ofatech.controlcore.fakes.FakeScheduler(),
+                playersChanges);
         var placeholders = new net.ofatech.controlcore.application.automation.ServerPlaceholders(
                 players, new FakeServerHealth(), new FakeClock());
         var announcements = new net.ofatech.controlcore.application.automation.AnnouncementService(
@@ -428,7 +429,8 @@ class ControlPanelServiceTest {
                         catalog,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
                         log,
-                        java.util.List::of));
+                        java.util.List::of),
+                maintenance);
         var panelSettings = new ControlPanelSettings(registry, settings);
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,

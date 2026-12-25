@@ -1,16 +1,24 @@
 package net.ofatech.controlcore.domain.guard;
 
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.LongSupplier;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
-/** A failure that comes back run after run is logged in full once, then counted in at most one line a minute. */
+/**
+ * A failure that comes back run after run is logged in full once, then counted in at most one line a minute. A new kind
+ * of error is logged in full once; a known one again only after a good run, and at most once a minute.
+ */
 public final class RepeatedFailure {
 
     private static final long MINUTE = Duration.ofMinutes(1).toNanos();
+    private static final int KINDS = 8;
 
     private final LongSupplier nanos;
-    private Class<?> kind;
+    private final Set<Class<?>> seen = new HashSet<>();
+    private boolean recovered;
+    private long full;
     private long told;
     private int repeats;
 
@@ -18,16 +26,18 @@ public final class RepeatedFailure {
         this.nanos = nanos;
     }
 
-    public void succeeded() {
-        kind = null;
+    public synchronized void succeeded() {
+        recovered = true;
     }
 
     /** Never throws: a timer whose log fails has to go on. */
-    public void log(Log log, String message, Throwable failure) {
+    public synchronized void log(Log log, String message, Throwable failure) {
         try {
             long now = nanos.getAsLong();
-            if (failure.getClass() != kind) {
-                kind = failure.getClass();
+            boolean fresh = seen.size() < KINDS && seen.add(failure.getClass());
+            if (fresh || recovered && now - full >= MINUTE) {
+                recovered = false;
+                full = now;
                 told = now;
                 repeats = 0;
                 log.error(message, failure);
@@ -35,7 +45,8 @@ public final class RepeatedFailure {
             }
             repeats++;
             if (now - told >= MINUTE) {
-                log.warn(message + ": " + kind.getName() + " again, " + repeats + " times since the last line");
+                log.warn(message + ": " + failure.getClass().getName() + " again, " + repeats
+                        + " times since the last line");
                 told = now;
                 repeats = 0;
             }

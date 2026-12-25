@@ -144,6 +144,7 @@ class HytaleSchedulerTest {
         failure.set(null);
         safe.run();
         failure.set(new IllegalArgumentException("after a good run"));
+        nanos.addAndGet(TimeUnit.SECONDS.toNanos(61));
         safe.run();
         assertThat(log.lines).hasSize(4);
         assertThat(log.lines.get(3)).startsWith("ERROR").contains("after a good run");

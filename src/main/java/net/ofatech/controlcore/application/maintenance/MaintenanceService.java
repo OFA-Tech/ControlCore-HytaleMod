@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import net.ofatech.controlcore.application.files.LatestWrite;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.HeldChanges;
+import net.ofatech.controlcore.application.players.PlayersChanges;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.CommonErrors;
@@ -61,6 +63,8 @@ public final class MaintenanceService {
     private final Texts texts;
     private final Log log;
     private final LatestWrite<MaintenanceState> file;
+    private final PlayersChanges changes;
+    private volatile boolean motdFailed;
     private volatile MaintenanceState state;
 
     public MaintenanceService(
@@ -75,7 +79,9 @@ public final class MaintenanceService {
             Clock clock,
             Texts texts,
             Log log,
-            Scheduler scheduler) {
+            Scheduler scheduler,
+            PlayersChanges changes) {
+        this.changes = changes;
         this.store = store;
         this.players = players;
         this.admin = admin;
@@ -86,7 +92,8 @@ public final class MaintenanceService {
         this.clock = clock;
         this.texts = texts;
         this.log = log;
-        this.file = new LatestWrite<>(store::save, scheduler, clock, log);
+        this.file = new LatestWrite<>("The maintenance state", store::save, scheduler, clock, log);
+        file.onUnsavedChange(changes::fire);
         gate.listen(this::refuse);
     }
 
@@ -203,6 +210,7 @@ public final class MaintenanceService {
             return Result.failure(CommonErrors.notSaved());
         }
         state = next;
+        motdFailed = false;
         history.record(Kind.MAINTENANCE, TARGET, "off", "on", false);
         if (writeMotd) {
             // Only once the old MOTD is on disk, or a crash would lose it.
@@ -218,8 +226,11 @@ public final class MaintenanceService {
         HeldChanges.during(() -> {
             synchronized (this) {
                 if (state.on() && state.motd().equals(motd)) {
+                    motdFailed = true;
                     Result<SettingSnapshot> written =
                             ChangeContext.as(by, () -> serverConfig.write(MOTD, Optional.empty(), motd));
+                    motdFailed = written.isFailure();
+                    changes.fire();
                     if (written.isFailure()) {
                         log.warn("Could not set the maintenance MOTD: "
                                 + written.error().code());
@@ -276,6 +287,7 @@ public final class MaintenanceService {
         }
         state = next;
         file.later(next);
+        motdFailed = false;
         restoreMotd(next);
         history.record(Kind.MAINTENANCE, TARGET, "on", "off", false);
         log.info("Maintenance mode is off");
@@ -283,8 +295,11 @@ public final class MaintenanceService {
     }
 
     public void tick() {
-        file.retry();
-        HeldChanges.during(() -> tickLocked());
+        try {
+            file.retry();
+        } finally {
+            HeldChanges.during(() -> tickLocked());
+        }
     }
 
     private synchronized void tickLocked() {
@@ -305,7 +320,7 @@ public final class MaintenanceService {
 
     /** The server is stopping: what is not yet on disk is written now. */
     void stop() {
-        file.flush();
+        file.stop(LatestWrite.AT_STOP);
     }
 
     public void restoreOnStart() {
@@ -333,7 +348,9 @@ public final class MaintenanceService {
         if (current.isSuccess() && current.value().value().equals(now.motd())) {
             Result<SettingSnapshot> written =
                     serverConfig.write(MOTD, Optional.empty(), now.savedMotd().get());
+            motdFailed = written.isFailure();
             if (written.isFailure()) {
+                changes.fire();
                 log.warn("Could not put the MOTD back after maintenance: "
                         + written.error().code());
                 return;
@@ -348,7 +365,26 @@ public final class MaintenanceService {
                 players.online().stream().filter(player -> mayJoin(player.id())).count();
     }
 
+    /** What an admin must hear although the change is already in effect. */
+    public List<String> problems(Translator tr) {
+        List<String> found = new ArrayList<>();
+        if (file.unsaved()) {
+            found.add(tr.t("controlcore.saves.not_saved_yet"));
+        }
+        if (motdFailed) {
+            found.add(tr.t("controlcore.maintenance.motd_failed"));
+        }
+        return found;
+    }
+
     public String status(Translator tr) {
+        List<String> parts = new ArrayList<>();
+        parts.add(state(tr));
+        parts.addAll(problems(tr));
+        return String.join(" ", parts);
+    }
+
+    private String state(Translator tr) {
         MaintenanceState now = state();
         if (!now.on()) {
             return tr.t("controlcore.maintenance.status_off");

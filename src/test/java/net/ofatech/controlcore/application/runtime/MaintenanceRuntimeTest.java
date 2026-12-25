@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.ServerApi;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
+import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.server.MaintenanceState;
 import net.ofatech.controlcore.domain.model.serverconfig.ConfigEntry;
@@ -374,5 +376,79 @@ class MaintenanceRuntimeTest extends RuntimeTestBase {
 
     private String motd() {
         return platform.serverConfig.entry("MOTD").orElseThrow().value();
+    }
+
+    @Test
+    void aRetryThatThrowsDoesNotSkipTheTimedOff() {
+        platform.maintenance.failWrites = true;
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "", Optional.of(Duration.ofMinutes(1))));
+        platform.maintenance.failWrites = false;
+        platform.maintenance.saveThrows = new InternalError("vm");
+        platform.scheduler.holdApart = true;
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(2));
+        try {
+            platform.scheduler.runAll();
+        } catch (InternalError expected) {
+            // Passed on to the scheduler, after the timed work.
+        }
+
+        platform.maintenance.saveThrows = null;
+        assertThat(platform.joins.connect(guest.id(), "Guest")).isEmpty();
+    }
+
+    @Test
+    void aStopDoesNotWaitForAHungDisk() {
+        CountDownLatch disk = new CountDownLatch(1);
+        platform.maintenance.block = disk;
+        platform.scheduler.holdApart = true;
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        runtime.shutdown();
+
+        assertThat(platform.maintenance.state.on()).isFalse();
+        assertThat(platform.log.contains("The maintenance state was not written"))
+                .isTrue();
+        disk.countDown();
+    }
+
+    @Test
+    void aStateThatCannotBeSavedIsShownOnThePageAndHealthUntilItIs() {
+        AtomicInteger changes = new AtomicInteger();
+        platform.maintenance.failWrites = true;
+        ControlCoreApi.get().controlPanel().open(admin.id(), ControlPanelRequest.ALL);
+        platform.controlPanel.lastContent.players().orElseThrow().onChange(changes::incrementAndGet);
+
+        api().setMaintenance(true, ServerApi.MaintenanceOptions.DEFAULT);
+
+        assertThat(changes).hasPositiveValue();
+        assertThat(maintenanceStatus()).contains("Not saved yet");
+        assertThat(health()).contains("Not saved yet");
+
+        platform.maintenance.failWrites = false;
+        platform.clock.now = platform.clock.now.plusSeconds(61);
+        platform.scheduler.runAll();
+
+        assertThat(maintenanceStatus()).doesNotContain("Not saved yet");
+        assertThat(health()).doesNotContain("Not saved yet");
+    }
+
+    @Test
+    void anMotdThatCannotBeSetIsSaid() {
+        platform.serverConfig.failWrites = true;
+
+        api().setMaintenance(true, new ServerApi.MaintenanceOptions("", "Closed", Optional.empty()));
+
+        assertThat(maintenanceStatus()).contains("MOTD could not be set");
+        assertThat(health()).contains("MOTD could not be set");
+    }
+
+    private String maintenanceStatus() {
+        ControlCoreApi.get().controlPanel().open(admin.id(), ControlPanelRequest.ALL);
+        return platform.controlPanel.lastContent.maintenance().orElseThrow().status();
+    }
+
+    private String health() {
+        return ControlCoreApi.get().health().sections().toString();
     }
 }

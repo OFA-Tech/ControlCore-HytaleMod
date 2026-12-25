@@ -27,7 +27,7 @@ API 2.11.0, additions only.
 
 - A timer that keeps failing is logged in full once, then at most once a minute.
 - Shutdown and a failed mod integration clean up everything, even when the log itself fails.
-- A timer or delayed write whose thread could not start is tried again.
+- A repeating timer or a delayed write whose thread could not start is tried again. A mod's one-time `later()` is not.
 - The warning about a rule that does not finish now also comes for a built-in action.
 - Leaving while the server is still loading you no longer leaves your session open.
 - A value from a wrongly shaped or unreadable settings file could reach the server log.
@@ -38,7 +38,13 @@ API 2.11.0, additions only.
 - A failed command or automation no longer writes the error's message, which could quote a value, to the log.
 - A leave rule no longer runs twice for one leave.
 - Running out of memory no longer stops a timer (restarts, automation, slowdown protection) for good.
-- Pages and joins no longer wait while maintenance or slowdown protection write their file; a failed write is tried again.
+- Pages and joins no longer wait while maintenance or slowdown protection write their file; a failed write is tried again. A crash right after a
+  change can lose it.
+- A maintenance or slowdown change that is not saved yet is shown on Health, and on the maintenance page; so is a
+  MOTD that could not be set. A server stop waits at most 3 seconds for each of the two files and logs what was not
+  written.
+- A failure that comes back is logged in full at most once a minute, or once for each new kind of error.
+- Failures of mods' setting listeners and of panel refreshes are logged without the error's text.
 - A mod's automation action that waits no longer stops restarts, slowdown protection and the other timers.
 - A player who rejoined quickly could lose their HUD and notices until the next reconnect.
 - Half a character written as an escape in a settings file no longer stops every later save.

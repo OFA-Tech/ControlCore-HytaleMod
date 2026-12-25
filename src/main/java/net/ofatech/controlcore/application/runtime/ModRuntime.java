@@ -214,7 +214,8 @@ public final class ModRuntime {
             return;
         }
         if (!mods.isLoaded(descriptor.modId())) {
-            log.debug(descriptor.modId() + " is not installed; " + type.getSimpleName() + " stays inactive");
+            note(() ->
+                    log.debug(descriptor.modId() + " is not installed; " + type.getSimpleName() + " stays inactive"));
             return;
         }
         StagedBinding binding = new StagedBinding();
@@ -235,7 +236,7 @@ public final class ModRuntime {
             throwFirst(fatal);
             return;
         }
-        log.info("Integrated with " + descriptor.modId());
+        note(() -> log.info("Integrated with " + descriptor.modId()));
     }
 
     private void schedule(ModTask task, Scheduler scheduler) {
@@ -273,8 +274,12 @@ public final class ModRuntime {
 
     /** A log that fails must not cost the clean-up that follows. */
     private void say(String message, Throwable failure) {
+        note(() -> log.error(message, failure));
+    }
+
+    private void note(Runnable line) {
         try {
-            log.error(message, failure);
+            line.run();
         } catch (Throwable broken) {
             // Nothing is left to say it with.
         }

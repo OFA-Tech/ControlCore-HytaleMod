@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.DefaultsView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -680,7 +681,7 @@ final class SettingRowEditor {
                 host.send(update);
             });
         } catch (RuntimeException e) {
-            log.error("Could not refresh the control panel of " + host.viewer().getUsername(), e);
+            log.error("Could not refresh the control panel of " + host.viewer().getUsername(), Failures.withoutText(e));
         }
     }
 

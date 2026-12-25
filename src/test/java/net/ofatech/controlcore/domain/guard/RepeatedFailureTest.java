@@ -26,6 +26,47 @@ class RepeatedFailureTest {
         failures.succeeded();
         failures.log(log, "Broken", new IllegalArgumentException("b"));
 
-        assertThat(log.lines).filteredOn(line -> line.startsWith("ERROR")).hasSize(3);
+        assertThat(log.lines).filteredOn(line -> line.startsWith("ERROR")).hasSize(2);
+    }
+
+    private long fullEntries() {
+        return log.lines.stream().filter(line -> line.startsWith("ERROR")).count();
+    }
+
+    @Test
+    void goodAndBadRunsInTurnAreNotLoggedInFullEveryTime() {
+        for (int i = 0; i < 20; i++) {
+            failures.log(log, "Broken", new IllegalStateException());
+            failures.succeeded();
+            nanos.addAndGet(TimeUnit.SECONDS.toNanos(10));
+        }
+
+        // At 0, 60, 120 and 180 seconds.
+        assertThat(fullEntries()).isEqualTo(4);
+    }
+
+    @Test
+    void twoKindsInTurnAreEachLoggedInFullOnce() {
+        for (int i = 0; i < 10; i++) {
+            failures.log(log, "Broken", new IllegalStateException());
+            failures.log(log, "Broken", new IllegalArgumentException());
+        }
+
+        assertThat(fullEntries()).isEqualTo(2);
+    }
+
+    @Test
+    void theKindsRememberedAreBounded() {
+        Throwable[] kinds = {
+            new IllegalStateException(), new IllegalArgumentException(), new NullPointerException(),
+            new ArithmeticException(), new ClassCastException(), new NegativeArraySizeException(),
+            new UnsupportedOperationException(), new SecurityException(), new ArrayStoreException(),
+            new IndexOutOfBoundsException()
+        };
+        for (Throwable kind : kinds) {
+            failures.log(log, "Broken", kind);
+        }
+
+        assertThat(fullEntries()).isEqualTo(8);
     }
 }

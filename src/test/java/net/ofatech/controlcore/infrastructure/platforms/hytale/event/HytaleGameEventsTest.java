@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import net.ofatech.controlcore.domain.event.DomainEvent;
+import net.ofatech.controlcore.domain.event.PlayerEnteredWorld;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -49,5 +50,14 @@ class HytaleGameEventsTest {
         connections.joined(publisher, bob, second);
 
         assertThat(published).containsExactly(new PlayerLeft(bob), new PlayerJoined(bob));
+    }
+
+    @Test
+    void aWorldEnteredAfterTheLeaveIsNotPublished() {
+        connections.left(publisher, bob, first, first);
+        connections.entered(publisher, bob, "w", first);
+        connections.entered(publisher, bob, "w", second);
+
+        assertThat(published).containsExactly(new PlayerLeft(bob), new PlayerEnteredWorld(bob, "w"));
     }
 }

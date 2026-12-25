@@ -38,15 +38,12 @@ class OnceLaterTest {
 
     @Test
     void anExecutorThatRefusesDoesNotLeaveItWaitingForGood() {
-        try {
-            once.request(
-                    work -> {
-                        throw new IllegalStateException("closed");
-                    },
-                    ran::incrementAndGet);
-        } catch (IllegalStateException expected) {
-            // The caller hears it.
-        }
+        assertThatThrownBy(() -> once.request(
+                        work -> {
+                            throw new IllegalStateException("closed");
+                        },
+                        ran::incrementAndGet))
+                .isInstanceOf(IllegalStateException.class);
 
         once.request(waiting::add, ran::incrementAndGet);
 

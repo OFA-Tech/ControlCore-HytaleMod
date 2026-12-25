@@ -64,8 +64,7 @@ public final class HytaleGameEvents {
         }
         PlayerRef ref = event.getHolder().getComponent(PlayerRef.getComponentType());
         if (ref != null) {
-            publisher.publish(
-                    new PlayerEnteredWorld(Ids.player(ref), event.getWorld().getName()));
+            connections.entered(publisher, Ids.player(ref), event.getWorld().getName(), ref);
         }
     }
 
@@ -96,6 +95,16 @@ public final class HytaleGameEvents {
 
         private AtomicBoolean state(Object connection) {
             return gone.computeIfAbsent(connection, unused -> new AtomicBoolean());
+        }
+
+        /** Like a late join: it would leave the world of a player who is gone. */
+        void entered(EventPublisher publisher, PlayerInfo player, String world, Object connection) {
+            AtomicBoolean left = state(connection);
+            synchronized (left) {
+                if (!left.get()) {
+                    publisher.publish(new PlayerEnteredWorld(player, world));
+                }
+            }
         }
 
         /** The world thread can get to "ready" after the connection is gone; that join would never end. */

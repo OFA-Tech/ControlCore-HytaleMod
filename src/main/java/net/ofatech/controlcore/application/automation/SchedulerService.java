@@ -30,7 +30,8 @@ public final class SchedulerService implements SchedulerApi {
     @Override
     public Task later(Duration delay, Runnable work) {
         Objects.requireNonNull(work, "work");
-        Scheduler.ScheduledTask task = scheduler.runLater(delay.isNegative() ? Duration.ZERO : delay, apart(work));
+        Scheduler.ScheduledTask task =
+                scheduler.runLater(delay.isNegative() ? Duration.ZERO : delay, apart(work, false));
         return task::cancel;
     }
 
@@ -40,18 +41,18 @@ public final class SchedulerService implements SchedulerApi {
         if (period == null || period.compareTo(Duration.ofSeconds(1)) < 0) {
             throw new IllegalArgumentException("The period must be at least one second");
         }
-        Scheduler.ScheduledTask task = scheduler.schedule(period, period, apart(work));
+        Scheduler.ScheduledTask task = scheduler.schedule(period, period, apart(work, true));
         return task::cancel;
     }
 
     @Override
     public Task dailyAt(LocalTime time, Runnable work) {
         Objects.requireNonNull(work, "work");
-        Scheduler.ScheduledTask task = scheduler.schedule(untilNext(time), Duration.ofDays(1), apart(work));
+        Scheduler.ScheduledTask task = scheduler.schedule(untilNext(time), Duration.ofDays(1), apart(work, true));
         return task::cancel;
     }
 
-    private Runnable apart(Runnable work) {
+    private Runnable apart(Runnable work, boolean repeats) {
         AtomicBoolean running = new AtomicBoolean();
         RepeatedFailure failures = new RepeatedFailure(System::nanoTime);
         Runnable own = () -> {
@@ -59,7 +60,10 @@ public final class SchedulerService implements SchedulerApi {
                 work.run();
                 failures.succeeded();
             } catch (Throwable e) {
-                Failures.throwIfFatal(e);
+                // A repeating timer logs a fatal error here, once; thrown on, it would be logged on every run.
+                if (!repeats) {
+                    Failures.throwIfFatal(e);
+                }
                 failures.log(log, "A mod's scheduled task failed", e);
             } finally {
                 running.set(false);
