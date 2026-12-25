@@ -130,6 +130,7 @@ final class PlayersTab {
         commands.set("#PlayerFilter.Value", filter.id());
         commands.set("#PlayersSearch.Value", query);
         commands.set("#PlayersSearch.PlaceholderText", tr.t("controlcore.players.search_hint"));
+        commands.set("#PlayerChat.Visible", view.rights().inspect());
         events.addEventBinding(CustomUIEventBindingType.Activating, "#PlayerChat", EventData.of(PanelAction.KEY, CHAT));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating,
@@ -231,6 +232,7 @@ final class PlayersTab {
     private void buildActions(UICommandBuilder commands, UIEventBuilder events, String row, PlayersView.Entry entry) {
         PlayersView.Rights rights = view.rights();
         boolean other = !entry.id().equals(view.viewer());
+        commands.set(row + " #Details.Visible", rights.inspect());
         commands.set(row + " #GameMode.Visible", entry.online() && rights.gameMode());
         commands.set(row + " #TeleportTo.Visible", entry.online() && other && rights.teleport());
         commands.set(row + " #Bring.Visible", entry.online() && other && rights.teleport());

@@ -210,6 +210,11 @@ final class PanelAction {
                     action -> action.form.get("Length"))
             .add()
             .append(
+                    new KeyedCodec<>("@PlayerActionLengthText", Codec.STRING),
+                    (action, value) -> action.form.put("LengthText", value),
+                    action -> action.form.get("LengthText"))
+            .add()
+            .append(
                     new KeyedCodec<>("@PlayerActionReason", Codec.STRING),
                     (action, value) -> action.form.put("Reason", value),
                     action -> action.form.get("Reason"))

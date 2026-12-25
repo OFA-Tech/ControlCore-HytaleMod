@@ -106,7 +106,7 @@ The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` n
 | `/cc-group set <player> <group>` | admins | make that group the player's only group (one History line per group changed) |
 | `/cc-groups` | admins | list the permission groups and their own permissions |
 | `/cc-group-perm <give\|take> <group> <node>` | admins | give a group a permission node or take it away |
-| `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players` or bans | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
+| `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players`, bans, or one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute`, `.freeze` | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
 | `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` and `ofatech.controlcore.players` | what an online player carries; recorded in History |
 | `/cc-inventory-open <player>` | `ofatech.controlcore.players.inventory` and `ofatech.controlcore.players` | look at an online player's hotbar, storage, backpack, armor and utility slots (in that order) in the game's own window; nothing can be taken or moved. You must be in the same world |
@@ -297,7 +297,9 @@ See [Key binds](Key-Binds) for the key syntax and which keys work.
 | `/cc-ignored` | everyone | List who you ignore |
 
 Messages and chat from admins always arrive, also from those you ignore. The server's log keeps commands, refused ones
-too, so whoever runs the server can read what you send and ignore by command. The People page is not logged.
+too, so whoever runs the server can read what you send and ignore by command. The People page is not logged. On it,
+**Reply to** (shown once somebody has written to you) is `/cc-reply` and **Ignore a player by name** is `/cc-ignore`
+for a player who is offline.
 
 ## Teleport requests
 

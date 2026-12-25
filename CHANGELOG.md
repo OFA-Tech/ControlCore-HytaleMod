@@ -16,8 +16,16 @@ API 2.11.0, additions only.
   The server log keeps commands, so whoever runs the server can read messages sent by command.
 - Slowdown protection (off unless an admin turns it on): while a world runs well under its own target TPS, the view distance is lowered step by step, and creature spawning can be stopped too. Your own values come back once the server is healthy, at a stop, and after a crash. Admins are told of each step, see it in History and on Health, and can restore or pause there or with `/cc-slowdown`, `/cc-slowdown-restore` and `/cc-slowdown-pause`; mods use `slowdown()`.
 
+- On the Players page, a ban or mute can take any length the command takes (a typed field beside the length list).
+  On People, a **Reply to** field names who wrote to you last (`/cc-reply`) and **Ignore a player by name** ignores
+  someone who is offline (`/cc-ignore`); ignoring, no longer ignoring, accepting, denying and taking back a request show
+  the same texts as the commands.
+
 ### Fixed
 
+- Somebody who holds only one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute` or `.freeze` can open
+  the panel and use that action on the Players page, which no longer offers Details and Recent chat without the
+  `players` node.
 - A private message with joined emoji (a family, a profession) is no longer refused.
 - An admin with only `ofatech.controlcore.admin` could not run the permission rule, key bind and `/cc-mods` commands.
 - A maintenance MOTD that was never set because the server stopped is set at the next start.

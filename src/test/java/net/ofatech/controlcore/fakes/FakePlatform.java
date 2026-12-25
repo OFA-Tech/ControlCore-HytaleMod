@@ -142,6 +142,21 @@ public final class FakePlatform implements Platform {
     public java.nio.file.Path materialFile =
             java.nio.file.Path.of("build", "tmp", "materials", java.util.UUID.randomUUID() + ".json");
     public final Map<PlayerId, Set<HudPart>> hiddenHud = new ConcurrentHashMap<>();
+    /** Any one of these opens the Players page, so a test of somebody with no rights at all must deny them too. */
+    public static final List<String> PLAYER_ACTION_NODES = List.of(
+            "players.kick",
+            "players.gamemode",
+            "players.teleport",
+            "players.whitelist",
+            "players.mute",
+            "players.freeze");
+
+    public static List<String> andActionNodes(List<String> nodes) {
+        List<String> all = new java.util.ArrayList<>(nodes);
+        all.addAll(PLAYER_ACTION_NODES);
+        return all;
+    }
+
     public final Set<String> deniedNodes = ConcurrentHashMap.newKeySet();
     public final java.util.Map<PlayerId, java.util.List<String>> deniedNodesFor = new ConcurrentHashMap<>();
     public final Set<PlayerId> probing = ConcurrentHashMap.newKeySet();

@@ -31,6 +31,8 @@ final class PeoplePage {
     private static final int SEARCH_LENGTH = 40;
     private static final int TEXT_LENGTH = 256;
     private static final int MOST = 30;
+    private static final String IGNORING = "controlcore.messages.ignoring";
+    private static final String HEARD_AGAIN = "controlcore.messages.heard_again";
 
     private final PlayerId player;
     private final MessageService messages;
@@ -59,11 +61,37 @@ final class PeoplePage {
         elements.add(HubElement.Paragraph.of(
                 "admins", Text.key("controlcore.people.admins", "Messages and chat from admins always arrive.")));
         requests(elements, actions);
+        messages.lastWriter(player).ifPresent(writer -> {
+            elements.add(HubElement.Field.of(
+                    "reply",
+                    Text.key("controlcore.people.reply", "Reply to {player}").with("player", messages.name(writer)),
+                    "",
+                    TEXT_LENGTH));
+            actions.put("reply", click -> {
+                String text = click.value().orElse("");
+                return text.isBlank() ? HubReply.none() : echo(messages.reply(player, text), text);
+            });
+        });
         elements.add(HubElement.Field.of(
                 "search", Text.key("controlcore.people.search", "Search by name"), search, SEARCH_LENGTH));
         actions.put("search", click -> {
             search = click.value().orElse("").strip();
             return HubReply.none();
+        });
+        elements.add(HubElement.Field.of(
+                "ignore-name",
+                Text.key("controlcore.people.ignore_name", "Ignore a player by name"),
+                "",
+                SEARCH_LENGTH));
+        actions.put("ignore-name", click -> {
+            String name = click.value().orElse("").strip();
+            return name.isEmpty()
+                    ? HubReply.none()
+                    : reply(
+                            messages.known(name)
+                                    .map(other -> messages.ignore(player, other))
+                                    .orElseGet(() -> MessageService.failure("Unknown")),
+                            IGNORING);
         });
 
         String wanted = search.toLowerCase(Locale.ROOT);
@@ -95,7 +123,7 @@ final class PeoplePage {
                                 button,
                                 Text.key("controlcore.people.unignore", "Stop ignoring {player}")
                                         .with("player", messages.name(other)))));
-                actions.put(button, click -> reply(messages.unignore(player, other)));
+                actions.put(button, click -> reply(messages.unignore(player, other), HEARD_AGAIN));
             }
         }
         return new HomePage.Shown(
@@ -138,8 +166,9 @@ final class PeoplePage {
                                     : Text.key("controlcore.people.ignore", "Ignore"))));
             actions.put(
                     toggle,
-                    click -> reply(
-                            ignoring ? messages.unignore(player, other.id()) : messages.ignore(player, other.id())));
+                    click -> ignoring
+                            ? reply(messages.unignore(player, other.id()), HEARD_AGAIN)
+                            : reply(messages.ignore(player, other.id()), IGNORING));
             details.put(id, about);
         }
         return CardGrid.of("people", cards).withDetails(details);
@@ -159,7 +188,11 @@ final class PeoplePage {
                                 "tp-cancel",
                                 Text.key("controlcore.people.cancel", "Take back the request to {player}")
                                         .with("player", teleports.name(request.to())))));
-                actions.put("tp-cancel", click -> reply(teleports.cancel(player)));
+                actions.put(
+                        "tp-cancel",
+                        click -> HubReply.of(Text.of(teleports
+                                .cancel(player)
+                                .fold(done -> tr.t("controlcore.teleport.cancelled"), tr::error))));
             } else if (!request.accepted()) {
                 PlayerId from = request.from();
                 String name = teleports.name(from);
@@ -179,8 +212,11 @@ final class PeoplePage {
                                 "deny:" + from,
                                 Text.key("controlcore.people.deny", "Deny {player}")
                                         .with("player", name))));
-                actions.put("accept:" + from, click -> reply(teleports.accept(player, from)));
-                actions.put("deny:" + from, click -> reply(teleports.deny(player, from)));
+                actions.put(
+                        "accept:" + from,
+                        click -> reply(teleports.accept(player, from), "controlcore.teleport.accepting"));
+                actions.put(
+                        "deny:" + from, click -> reply(teleports.deny(player, from), "controlcore.teleport.denied"));
             }
         }
     }
@@ -192,14 +228,15 @@ final class PeoplePage {
     }
 
     private HubReply send(PlayerInfo other, String text) {
-        if (text.isBlank()) {
-            return HubReply.none();
-        }
-        return HubReply.of(Text.of(messages.send(player, other.id(), text)
-                .fold(done -> tr.t("controlcore.messages.to", "player", other.name(), "text", text), tr::error)));
+        return text.isBlank() ? HubReply.none() : echo(messages.send(player, other.id(), text), text);
     }
 
-    private HubReply reply(Result<?> result) {
-        return HubReply.of(Text.of(result.fold(done -> "", tr::error)));
+    private HubReply echo(Result<PlayerId> result, String text) {
+        return HubReply.of(Text.of(result.fold(
+                done -> tr.t("controlcore.messages.to", "player", messages.name(done), "text", text), tr::error)));
+    }
+
+    private HubReply reply(Result<PlayerId> result, String key) {
+        return HubReply.of(Text.of(result.fold(done -> tr.t(key, "player", messages.name(done)), tr::error)));
     }
 }

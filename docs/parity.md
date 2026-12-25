@@ -157,8 +157,8 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| Send a message, answer the last one | People | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
-| Ignore a player, stop ignoring, see the list | People | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
+| Send a message, answer the last one | People: card Message, Reply to {player} | `/cc-msg <player> <text>`, `/cc-reply <text>` | `messages().send` |
+| Ignore a player, stop ignoring, see the list | People: card Ignore, Ignore a player by name, You ignore | `/cc-ignore <player>`, `/cc-unignore <player>`, `/cc-ignored` | `messages().ignore`, `messages().unignore`, `messages().ignored` |
 
 ## Teleport requests
 
@@ -241,9 +241,9 @@ the API acts with full rights or a player's through `actingFor`.
 | Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
-| Ban | Players row: Ban; + Player action | `/cc-ban <player> <length> <reason>` | `players().ban` |
+| Ban | Players row: Ban; + Player action (length list or typed length) | `/cc-ban <player> <length> <reason>` | `players().ban` |
 | Unban | Players row: Unban; + Player action | `/cc-unban <player>` | `players().unban` |
-| Mute | + Player action: Mute | `/cc-mute <player> <length>` | `players().mute` |
+| Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |
 | Unfreeze | + Player action: Unfreeze | `/cc-unfreeze <player>` | `players().unfreeze` |

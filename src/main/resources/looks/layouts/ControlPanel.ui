@@ -352,6 +352,13 @@ $C.@PageOverlay {
                   Anchor: (Width: 170, Right: 6);
                 }
 
+                $C.@TextField #PlayerActionLengthText {
+                  Style: $K.@FieldStyle;
+                  PlaceholderStyle: $K.@FieldHintStyle;
+                  Background: $K.@FieldBackground;
+                  Anchor: (Width: 130, Right: 6);
+                }
+
                 $C.@TextField #PlayerActionReason {
                   Style: $K.@FieldStyle;
                   PlaceholderStyle: $K.@FieldHintStyle;

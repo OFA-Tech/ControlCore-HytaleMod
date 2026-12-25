@@ -59,7 +59,9 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         PlayerInfo admin = platform.players.join("Admin");
         PlayerInfo guest = platform.players.join("Guest");
         platform.deniedNodesFor.put(
-                guest.id(), List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart"));
+                guest.id(),
+                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(
+                        List.of("admin", "settings", "announcements", "backups", "bans", "players", "restart")));
 
         pressPanelKey(admin);
         assertThat(platform.controlPanel.lastRequest).isEqualTo(ControlPanelRequest.ALL);
@@ -75,7 +77,10 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
         runtime.start();
         PlayerInfo admin = platform.players.join("Admin");
         PlayerInfo helper = platform.players.join("Helper");
-        platform.deniedNodesFor.put(helper.id(), List.of("admin", "settings", "bans", "players"));
+        platform.deniedNodesFor.put(
+                helper.id(),
+                net.ofatech.controlcore.fakes.FakePlatform.andActionNodes(
+                        List.of("admin", "settings", "bans", "players")));
 
         platform.commands.run(COMMAND, admin, Map.of());
         assertThat(HubMenu.tabs(ControlPanelRequest.ALL, platform.controlPanel.lastContent))

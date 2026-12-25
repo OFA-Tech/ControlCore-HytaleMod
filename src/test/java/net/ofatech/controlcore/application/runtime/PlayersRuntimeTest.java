@@ -358,6 +358,7 @@ class PlayersRuntimeTest {
             start();
             PlayerInfo guest = platform.players.join("Guest");
             platform.deniedNodes.addAll(java.util.List.of("settings", "admin", "players", "bans"));
+            platform.deniedNodes.addAll(net.ofatech.controlcore.fakes.FakePlatform.PLAYER_ACTION_NODES);
 
             platform.commands.run(COMMAND, guest, Map.of());
 

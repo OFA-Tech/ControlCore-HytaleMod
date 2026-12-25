@@ -69,6 +69,16 @@ class PlayerCommandsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void anEmptyChatIsSaidToBeEmptyNotForbidden() {
+        start();
+        platform.deniedNodesFor.put(builder.id(), List.of("settings", "admin", "players"));
+
+        assertThat(text(platform.commands.runAsConsole("cc-chat", Map.of()))).contains("Nobody has chatted");
+        assertThat(text(platform.commands.run("cc-chat", admin, Map.of()))).contains("Nobody has chatted");
+        assertThat(code(platform.commands.run("cc-chat", builder, Map.of()))).isEqualTo("Players.Forbidden");
+    }
+
+    @Test
     void aModeratorWithoutTheNodesIsRefusedEverywhere() {
         start();
         platform.deniedNodesFor.put(
