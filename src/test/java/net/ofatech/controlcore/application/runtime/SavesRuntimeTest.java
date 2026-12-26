@@ -298,7 +298,10 @@ class SavesRuntimeTest extends RuntimeTestBase {
         saves.file("acme", newer, V1).read();
         saves.file("acme", damaged, V2).read();
         Map<String, String> before = disk();
-        assertThat(before).containsKeys("groups.json.v1", "newer.json");
+        // Said outright, not only as "the same as before": a file removed by the upgrade itself must fail here.
+        assertThat(before).containsEntry("groups.json.v1", OLD).containsEntry("newer.json", NEWER);
+        assertThat(before.get("groups.json")).contains("\"saveVersion\": 2");
+        assertThat(before.values()).contains(DAMAGED);
         assertThat(saves.damagedSaves()).isNotEmpty();
 
         runtime.shutdown();
@@ -312,6 +315,7 @@ class SavesRuntimeTest extends RuntimeTestBase {
             ControlCoreApi.get().saves().protectedSaves();
             ControlCoreApi.get().saves().copies();
             assertThat(disk()).isEqualTo(before);
+            assertThat(disk().get("groups.json")).contains("\"saveVersion\": 2");
 
             SavesApi back = ControlCoreApi.get().saves();
             assertThat(back.file("acme", groups, V2).read()).contains(upgraded);
