@@ -134,6 +134,20 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aTpsRuleFiresAgainWhenTheSameWorldRecoversAndFallsAgain() {
+        save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", "0"));
+        platform.health.worlds.add(new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false));
+        platform.scheduler.runAll();
+
+        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 33.0, true, false));
+        platform.scheduler.runAll();
+        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false));
+        platform.scheduler.runAll();
+
+        assertThat(platform.messenger.broadcasts).containsExactly("Lag 10", "Lag 10");
+    }
+
+    @Test
     void conditionsAndCooldownsFilterRuns() {
         save(form("Staff", "join", "", "has-permission", "staff", "message-player", "Hi staff", "none", "", "120"));
         PlayerInfo bob = platform.players.join("Bob");
