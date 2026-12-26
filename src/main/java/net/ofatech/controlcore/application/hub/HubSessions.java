@@ -3,10 +3,12 @@ package net.ofatech.controlcore.application.hub;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
+import net.ofatech.controlcore.application.guide.GuideService;
 import net.ofatech.controlcore.application.players.MessageService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.application.world.SpawnService;
@@ -49,6 +51,7 @@ public final class HubSessions {
     private final TimeService time;
     private final WeatherService weather;
     private final Messenger messenger;
+    private final GuideService guide;
     private final Log log;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
@@ -68,7 +71,9 @@ public final class HubSessions {
             TimeService time,
             WeatherService weather,
             Messenger messenger,
+            GuideService guide,
             Log log) {
+        this.guide = guide;
         this.weather = weather;
         this.warps = warps;
         this.spawn = spawn;
@@ -87,6 +92,11 @@ public final class HubSessions {
         this.data = data;
     }
 
+    /** Whether there is a Guide to open: at least one chapter that is listed. */
+    public boolean showsGuide() {
+        return !guide.chapters().isEmpty();
+    }
+
     public synchronized Optional<String> openPage(PlayerId player) {
         return Optional.ofNullable(open.get(player)).map(Shown::page);
     }
@@ -96,7 +106,15 @@ public final class HubSessions {
     }
 
     /** The pages of mods for one panel that is about to open. */
-    public HubView start(PlayerId player, Predicate<ControlPanelTab> mayOpen, SettingsEditor settings, Translator tr) {
+    public HubView start(
+            PlayerId player,
+            Predicate<ControlPanelTab> mayOpen,
+            SettingsEditor settings,
+            Translator tr,
+            Consumer<PlayerId> redraw,
+            Optional<String> readEntry) {
+        GuidePage reader = new GuidePage(player, guide, redraw, tr);
+        readEntry.ifPresent(reader::show);
         return new HubSession(
                 player,
                 pages,
@@ -105,6 +123,7 @@ public final class HubSessions {
                 new LandPage(player, desk, frequencies, tr),
                 new PeoplePage(player, messages, teleports, players, tr),
                 new WorldPage(player, warps, spawn, time, weather, messenger, log, tr),
+                reader,
                 mayOpen,
                 settings,
                 tr,

@@ -10,6 +10,7 @@ import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.diagnostics.DiagnosticsService;
+import net.ofatech.controlcore.application.guide.GuideService;
 import net.ofatech.controlcore.application.history.HistoryEditor;
 import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.application.hub.HubSessions;
@@ -121,7 +122,9 @@ public final class ControlPanelService implements ControlPanelApi {
             TimeService time,
             WeatherService weather,
             HubSessions sessions,
-            ActingPlayers acting) {
+            ActingPlayers acting,
+            GuideService guide) {
+        guide.opener(this::openGuide);
         this.time = time;
         this.weather = weather;
         this.warps = warps;
@@ -198,6 +201,24 @@ public final class ControlPanelService implements ControlPanelApi {
                 (pages, hub) -> Result.success(startPage(player, pages, hub)));
     }
 
+    /**
+     * Opens the Guide, on one entry or on its first page. With no chapters there is nothing to open, the same answer
+     * for the screen and for the commands.
+     */
+    public Result<Void> openGuide(PlayerId player, Optional<String> entryId) {
+        if (!sessions.showsGuide()) {
+            return Result.failure(GuideService.nothing());
+        }
+        return open(
+                player,
+                bestRequest(player),
+                Optional.empty(),
+                entryId,
+                (pages, hub) -> pages.contains(ControlPanelTab.GUIDE)
+                        ? Result.success(ControlPanelTab.GUIDE)
+                        : HubMenu.unknownPage(HubMenu.id(ControlPanelTab.GUIDE)));
+    }
+
     /** Opens the hub on one page. A page the player may not see answers like one that does not exist. */
     public Result<Void> openPage(PlayerId player, String pageId) {
         return open(
@@ -230,7 +251,8 @@ public final class ControlPanelService implements ControlPanelApi {
                 .filter(page -> page != ControlPanelTab.HOME
                         && page != ControlPanelTab.LAND
                         && page != ControlPanelTab.PEOPLE
-                        && page != ControlPanelTab.WORLD)
+                        && page != ControlPanelTab.WORLD
+                        && page != ControlPanelTab.GUIDE)
                 .toList();
         ControlPanelTab saved = settings.startTab(player);
         if (own.contains(saved)) {
@@ -268,6 +290,15 @@ public final class ControlPanelService implements ControlPanelApi {
             ControlPanelRequest request,
             Optional<String> focus,
             BiFunction<List<ControlPanelTab>, HubView, Result<ControlPanelTab>> start) {
+        return open(player, request, focus, Optional.empty(), start);
+    }
+
+    private Result<Void> open(
+            PlayerId player,
+            ControlPanelRequest request,
+            Optional<String> focus,
+            Optional<String> readEntry,
+            BiFunction<List<ControlPanelTab>, HubView, Result<ControlPanelTab>> start) {
         if (request.isEmpty()) {
             return Result.failure(Error.validation(
                     "ControlPanel.NothingToShow",
@@ -288,13 +319,14 @@ public final class ControlPanelService implements ControlPanelApi {
                     "ControlPanel.PlayerNotFound",
                     Text.key("controlcore.errors.controlpanel.player_offline", "That player is not online.")));
         }
-        ControlPanelContent content = content(player, focus);
+        ControlPanelContent content = content(player, focus, readEntry);
         Result<Void> opened = start.apply(HubMenu.tabs(request, content), content.hub())
                 .flatMap(page -> {
                     if (page == ControlPanelTab.HOME
                             || page == ControlPanelTab.LAND
                             || page == ControlPanelTab.PEOPLE
-                            || page == ControlPanelTab.WORLD) {
+                            || page == ControlPanelTab.WORLD
+                            || page == ControlPanelTab.GUIDE) {
                         content.hub().open(HubMenu.id(page));
                     }
                     return view.open(player, request, content, page, sessions.follow(player, content.hub()::pageId));
@@ -307,11 +339,11 @@ public final class ControlPanelService implements ControlPanelApi {
     }
 
     private boolean maySee(PlayerId player, ControlPanelTab tab) {
-        return HubMenu.tabs(bestRequest(player), content(player, Optional.empty()))
+        return HubMenu.tabs(bestRequest(player), content(player, Optional.empty(), Optional.empty()))
                 .contains(tab);
     }
 
-    private ControlPanelContent content(PlayerId player, Optional<String> focus) {
+    private ControlPanelContent content(PlayerId player, Optional<String> focus, Optional<String> readEntry) {
         KeymapsEditor keys = keymaps.viewedBy(player, permissions);
         return new ControlPanelContent(
                 server.read(),
@@ -364,11 +396,14 @@ public final class ControlPanelService implements ControlPanelApi {
                         || spawn.mayOpen(Optional.of(player))
                         || time.mayOpen(Optional.of(player))
                         || weather.mayOpen(Optional.of(player)),
+                sessions.showsGuide(),
                 sessions.start(
                         player,
                         tab -> maySee(player, tab),
                         permitted(registry, player),
-                        texts.forPlayer(Optional.of(player))));
+                        texts.forPlayer(Optional.of(player)),
+                        view::refresh,
+                        readEntry));
     }
 
     private PanelRights rights(PlayerId player) {

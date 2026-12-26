@@ -51,6 +51,7 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
                 null,
                 null,
                 null,
+                null,
                 tab -> false,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

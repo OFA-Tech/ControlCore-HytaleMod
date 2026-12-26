@@ -298,6 +298,19 @@ too, so whoever runs the server can read what you send and ignore by command. Th
 **Reply to** (shown once somebody has written to you) is `/cc-reply` and **Ignore a player by name** is `/cc-ignore`
 for a player who is offline.
 
+## Guide
+
+| Command | Who | Does |
+|---|---|---|
+| `/cc-guide` | everyone | Open the Guide tab. With no chapter from any mod it says "No mod has added a guide yet." |
+| `/cc-guide-search <words>` | everyone | Search what you can read. At least 2 letters, at most 30 results, answered in the chat |
+| `/cc-guide-bookmarks` | everyone | List your bookmarks. An entry you cannot open now shows as `???` |
+| `/cc-guide-bookmark <title>` | everyone | Bookmark an entry you can read, or take the bookmark off if it is already one |
+
+The Guide tab does the same, with buttons: the field and its button search, **Bookmark** marks the entry you are
+reading, and **Bookmarks** lists them. Locked entries show as `???`, and no screen or command names the mod that added a
+chapter.
+
 ## Teleport requests
 
 | Command | Who | Does |

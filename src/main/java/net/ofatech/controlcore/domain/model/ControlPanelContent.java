@@ -55,6 +55,7 @@ public record ControlPanelContent(
         Optional<BackupsView> backups,
         Optional<RestartView> restart,
         boolean showsWorld,
+        boolean showsGuide,
         HubView hub) {
 
     public ControlPanelContent {

@@ -79,7 +79,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         MOD_HUB(ControlPanelTab.MOD_HUB, "#HubPage"),
         LAND(ControlPanelTab.LAND, "#HubPage"),
         PEOPLE(ControlPanelTab.PEOPLE, "#HubPage"),
-        WORLD(ControlPanelTab.WORLD, "#HubPage");
+        WORLD(ControlPanelTab.WORLD, "#HubPage"),
+        GUIDE(ControlPanelTab.GUIDE, "#HubPage");
 
         private final ControlPanelTab tab;
         private final String group;
@@ -428,7 +429,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             case SETTINGS -> PanelSection.SETTINGS;
             case PLAYER -> PanelSection.PREFS;
             case KEYMAP -> keys.keymapSection();
-            case HOME, PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB, LAND, PEOPLE, WORLD -> null;
+            case HOME, PLAYERS, MODS, PERMISSIONS, HISTORY, HEALTH, AUTOMATION, MOD_HUB, LAND, PEOPLE, WORLD, GUIDE ->
+                null;
         };
         return key != null && sections.containsKey(key) ? Optional.of(key) : Optional.empty();
     }
@@ -601,7 +603,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         if (Tab.HOME.name().equals(tabName)
                 || Tab.LAND.name().equals(tabName)
                 || Tab.PEOPLE.name().equals(tabName)
-                || Tab.WORLD.name().equals(tabName)) {
+                || Tab.WORLD.name().equals(tabName)
+                || Tab.GUIDE.name().equals(tabName)) {
             hubTab.open(HubMenu.id(Tab.valueOf(tabName).tab));
             return;
         }
@@ -682,7 +685,8 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             selected = HubMenu.tab(hub.pageId())
                     .map(Tab::of)
                     .filter(tab -> tab == Tab.HOME
-                            || (tab == Tab.LAND || tab == Tab.PEOPLE || tab == Tab.WORLD) && tabs.contains(tab))
+                            || (tab == Tab.LAND || tab == Tab.PEOPLE || tab == Tab.WORLD || tab == Tab.GUIDE)
+                                    && tabs.contains(tab))
                     .orElse(Tab.MOD_HUB);
             commands.clear("#Menu");
             buildMenu(commands, events);

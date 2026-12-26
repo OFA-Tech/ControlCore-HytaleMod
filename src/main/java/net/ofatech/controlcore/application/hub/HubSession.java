@@ -35,6 +35,7 @@ public final class HubSession implements HubView {
     private static final String LAND = HubMenu.id(ControlPanelTab.LAND);
     private static final String PEOPLE = HubMenu.id(ControlPanelTab.PEOPLE);
     private static final String WORLD = HubMenu.id(ControlPanelTab.WORLD);
+    private static final String GUIDE = HubMenu.id(ControlPanelTab.GUIDE);
 
     private static final long CONFIRM_MILLIS = 10_000;
     private static final String PIN = "pin:";
@@ -54,6 +55,7 @@ public final class HubSession implements HubView {
     private final LandPage land;
     private final PeoplePage people;
     private final WorldPage world;
+    private final GuidePage guide;
     private final Predicate<ControlPanelTab> mayOpen;
     private final SettingsEditor settings;
     private final Translator tr;
@@ -72,6 +74,7 @@ public final class HubSession implements HubView {
             LandPage land,
             PeoplePage people,
             WorldPage world,
+            GuidePage guide,
             Predicate<ControlPanelTab> mayOpen,
             SettingsEditor settings,
             Translator tr,
@@ -83,6 +86,7 @@ public final class HubSession implements HubView {
         this.land = land;
         this.people = people;
         this.world = world;
+        this.guide = guide;
         this.mayOpen = mayOpen;
         this.settings = settings;
         this.tr = tr;
@@ -113,7 +117,10 @@ public final class HubSession implements HubView {
     @Override
     public View back() {
         confirm.disarm();
-        if (!openCards.isEmpty()) {
+        if (inGuide() && guide.canGoBack()) {
+            // The Guide keeps where the player is itself, so Back is a move inside it.
+            guide.back();
+        } else if (!openCards.isEmpty()) {
             openCards.removeLast();
         } else if (cameFromModHub) {
             return open(MOD_HUB);
@@ -216,6 +223,15 @@ public final class HubSession implements HubView {
             HubContent content = pages.extensions().apply(player, WORLD, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.WORLD), Result.success(content), shown.onClick()));
         }
+        if (pageId.equals(GUIDE)) {
+            // Nothing to read, so nothing to open; the answer is the same as for a page that is gone.
+            if (!guide.mayOpen()) {
+                return Optional.empty();
+            }
+            HomePage.Shown shown = guide.read();
+            HubContent content = pages.extensions().apply(player, GUIDE, shown.elements());
+            return Optional.of(new Page(nameOf(ControlPanelTab.GUIDE), Result.success(content), shown.onClick()));
+        }
         Optional<PlayerId> profile = HubMenu.profileOf(pageId);
         if (profile.isPresent()) {
             return profiles.find(player, profile.get())
@@ -254,7 +270,8 @@ public final class HubSession implements HubView {
                 || tab == ControlPanelTab.MOD_HUB
                 || tab == ControlPanelTab.LAND
                 || tab == ControlPanelTab.PEOPLE
-                || tab == ControlPanelTab.WORLD;
+                || tab == ControlPanelTab.WORLD
+                || tab == ControlPanelTab.GUIDE;
     }
 
     private static Text nameOf(ControlPanelTab tab) {
@@ -396,7 +413,11 @@ public final class HubSession implements HubView {
     }
 
     private boolean canGoBack() {
-        return cameFromModHub || !openCards.isEmpty() || showsExtras();
+        return cameFromModHub || !openCards.isEmpty() || showsExtras() || inGuide() && guide.canGoBack();
+    }
+
+    private boolean inGuide() {
+        return pageId.equals(GUIDE);
     }
 
     /** A card for each page, under the name of its mod. */

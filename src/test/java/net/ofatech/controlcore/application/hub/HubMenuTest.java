@@ -93,7 +93,8 @@ class HubMenuTest {
                         "Mod Hub",
                         "Land",
                         "People",
-                        "World");
+                        "World",
+                        "Guide");
     }
 
     private static MenuEntry pinned(String id, int order) {

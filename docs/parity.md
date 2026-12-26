@@ -177,18 +177,20 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 ## Guide
 
-The reader page and the commands come in a later step (see `docs/superpowers/specs/2026-12-25-guide-design.md`); until then
-the Panel and Command columns of the reading rows are `-`. `register` and `unregister` (a mod adds or takes away its
-chapters) are in the allow-list at the end, like on every section.
+The Guide tab is hidden, and `/cc-guide` answers "No mod has added a guide yet.", while no mod has added a chapter.
+`register` and `unregister` (a mod adds or takes away its chapters) are in the allow-list at the end, like on every
+section. Giving or taking away a key is for mods and admins and has no screen: players only read what they have.
 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
-| List the chapters, or find one entry | - | - | `guide().chapters`, `guide().entry` |
+| Open the Guide, or one entry of it | Guide tab: chapters, Open on an entry card | `/cc-guide` | `guide().open` |
+| List the chapters, or find one entry | Guide tab: chapter cards, entry cards | `/cc-guide` | `guide().chapters`, `guide().entry` |
 | Give a player a key, or take it away | - | - (mods do this) | `guide().unlock`, `guide().lock` |
-| See the keys a player has | - | - | `guide().unlocked` |
-| Add or remove a bookmark, and list them | - | - | `guide().bookmark`, `guide().unbookmark`, `guide().bookmarks` |
-| See the entry a player read last | - | - | `guide().lastRead` |
-| Search the Guide | - | - | `guide().search` |
+| See the keys a player has | Guide tab: the x / y on each chapter card | `/cc-guide` | `guide().unlocked` |
+| Add or remove a bookmark | Guide tab: Bookmark, Remove bookmark, Remove | `/cc-guide-bookmark <title>` | `guide().bookmark`, `guide().unbookmark` |
+| List the bookmarks | Guide tab: Bookmarks | `/cc-guide-bookmarks` | `guide().bookmarks` |
+| See the entry a player read last | Guide tab: Continue reading | `/cc-guide` | `guide().lastRead` |
+| Search the Guide | Guide tab: Search the Guide, then its button | `/cc-guide-search <words>` | `guide().search` |
 | Switch one mod's chapters off | Mod Settings: Guide | `/cc-set controlcore:guide-off-mods <mods>` | `settings().write` |
 
 ## Slowdown protection

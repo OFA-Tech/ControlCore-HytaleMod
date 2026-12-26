@@ -154,4 +154,16 @@ public interface GuideApi {
      * @return the entry id
      */
     Optional<String> lastRead(PlayerId player);
+
+    /**
+     * Opens the Guide on one entry for a player who is online: the entry is stored as the one read last, then the
+     * Guide tab opens on it. An entry the player cannot open yet is shown as {@code ???}, never as its text, and is not
+     * stored. Opening is for oneself; through {@link #actingFor(PlayerId)} another player is refused.
+     *
+     * @param player the player
+     * @param entryId the entry's id
+     * @return success, or a failure with the code {@code Guide.NotFound} for an entry that is not registered,
+     *     {@code Guide.Empty} when no mod has added a guide, or the reason the panel could not open
+     */
+    Result<Void> open(PlayerId player, String entryId);
 }

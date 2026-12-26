@@ -10,7 +10,7 @@ types, so the API survives Hytale updates.
 | Type | Purpose |
 |---|---|
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
-| `GuideApi` (2.16.0) | the Guide: `register(modId, chapter)` adds chapters and entries, `unlock(player, key)` / `lock(..)` tell ControlCore what a player has found, `unlocked`, `bookmarks`, `lastRead`, `actingFor(player)`. See [The Guide](#the-guide-api-2160) |
+| `GuideApi` (2.16.0) | the Guide: `register(modId, chapter)` adds chapters and entries, `unlock(player, key)` / `lock(..)` tell ControlCore what a player has found, `open(player, entryId)` shows an entry, `unlocked`, `bookmarks`, `lastRead`, `search`, `actingFor(player)`. See [The Guide](#the-guide-api-2160) |
 | `PlayerActsApi` (2.14.0) | "may this player act?": `guard(modId, guard, wayOut)` stops a player from trust-based claim access, commands, travel or private messages; `may(player, act)` |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
@@ -52,7 +52,7 @@ answers empty (`Optional.empty()`, an empty list or `false`). Changes are in His
 | `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
 | `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
 | `hub().upcoming()` (2.15.0) | `of`: own; `post`, `withdraw`: admins |
-| `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`, `search`: own (`unlocked` also another player's, for admins; `search` for another player finds nothing); `bookmark`, `unbookmark`: own; `register`, `unregister`, `unlock`, `lock`: admins |
+| `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`, `search`: own (`unlocked` also another player's, for admins; `search` for another player finds nothing); `bookmark`, `unbookmark`, `open`: own; `register`, `unregister`, `unlock`, `lock`: admins |
 
 `scheduler()`, `actions()`, `playerData()` and `blockChanges()` have no `actingFor`: they are the mod's own acts, or
 (`blockChanges`) already name who acts through the `BlockActor`.
@@ -1223,6 +1223,14 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
 - **`actingFor(player)`** limits every call: reading and bookmarks are for oneself (`unlocked` also for an admin, who may
   read another player's keys; anyone else sees nothing of another player's locks), and `register`, `unregister`,
   `unlock` and `lock` are for admins (`Guide.Forbidden`). Without `actingFor` a mod can change anybody's locks.
+- **`open(player, entryId)`** stores the entry as the one read last, then opens the Guide tab on it, with Back going to
+  the chapter and then to the chapters. An entry the player cannot open yet is shown as `???` and is not stored. It
+  fails with `Guide.NotFound` for an entry that is not registered, and with `Guide.Empty` ("No mod has added a guide yet.")
+  when no mod has added a chapter, or with the reason the panel could not open (the player is not in a world). It is for
+  oneself.
+- **Players see no mod:** the Guide never shows a mod's name or id to a player, also for a mod in
+  `controlcore:mods-hidden`: not on a chapter, in a search result, in a bookmark list or in an error text. Entry ids hold
+  the mod's id, so the screens and commands use the title, and the ids in `search` hits stay with the mod.
 - **Events:** `GuideUnlocked`, `GuideBookmarksChanged(player)`.
 
 ## Settings check (API 2.12.0)

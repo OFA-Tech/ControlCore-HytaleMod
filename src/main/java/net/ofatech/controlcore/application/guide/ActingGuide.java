@@ -93,6 +93,11 @@ final class ActingGuide implements GuideApi {
         return who.own(player) ? guide.lastRead(player) : Optional.empty();
     }
 
+    @Override
+    public Result<Void> open(PlayerId player, String entryId) {
+        return who.own(player) ? who.run(() -> guide.open(player, entryId)) : ownOnly();
+    }
+
     private static Result<Void> adminsOnly() {
         return ActingPlayers.forbidden("Guide", ActingPlayers.ADMINS);
     }

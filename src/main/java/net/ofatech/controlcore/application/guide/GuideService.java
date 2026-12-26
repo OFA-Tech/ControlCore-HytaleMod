@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -25,6 +26,7 @@ import net.ofatech.controlcore.domain.model.guide.GuideEntry;
 import net.ofatech.controlcore.domain.model.guide.GuideHit;
 import net.ofatech.controlcore.domain.model.guide.GuideIds;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -47,6 +49,8 @@ public final class GuideService implements GuideApi {
     private final SavesService saves;
     private final EventPublisher publisher;
     private final ActingPlayers acting;
+    private volatile BiFunction<PlayerId, Optional<String>, Result<Void>> opener =
+            (player, entry) -> Result.failure(nothing());
 
     public GuideService(
             GuideContent content,
@@ -134,6 +138,11 @@ public final class GuideService implements GuideApi {
                 content.snapshot().chapters().values().stream()
                         .map(GuideChapter::mod)
                         .collect(Collectors.toSet()));
+    }
+
+    /** Whether the player has this unlock key. */
+    public boolean holds(PlayerId player, String key) {
+        return locks.has(player, key);
     }
 
     /** Whether the player can open the entry now. */
@@ -232,6 +241,62 @@ public final class GuideService implements GuideApi {
         return saved(player, "guide-last").stream()
                 .filter(id -> entry(id).isPresent())
                 .findFirst();
+    }
+
+    /** Why there is nothing to read: no mod has added a chapter. The screen and the commands say it the same way. */
+    public static Error nothing() {
+        return Error.unavailable(
+                "Guide.Empty", Text.key("controlcore.errors.guide.empty", "No mod has added a guide yet."));
+    }
+
+    /** The entry a player means by an id or by the title of an entry that the player can open. */
+    public Result<GuideEntry> find(PlayerId player, String words, Translator tr) {
+        String wanted = Guard.notNull(words, "words").strip();
+        Optional<GuideEntry> byId = entry(wanted).filter(found -> opens(player, found));
+        if (byId.isPresent()) {
+            return Result.success(byId.get());
+        }
+        List<GuideEntry> byTitle = chapters().stream()
+                .flatMap(chapter -> chapter.entries().stream())
+                .filter(found -> opens(player, found))
+                .filter(found -> tr.translate(found.title()).equalsIgnoreCase(wanted))
+                .toList();
+        if (byTitle.size() > 1) {
+            return Result.failure(Error.validation(
+                    "Guide.Ambiguous",
+                    Text.key(
+                            "controlcore.errors.guide.ambiguous",
+                            "More than one entry has that title. Use the Guide screen.")));
+        }
+        return byTitle.isEmpty()
+                ? Result.failure(Error.notFound(
+                        "Guide.NotFound",
+                        Text.key("controlcore.errors.guide.no_entry", "That entry is not in the Guide.")))
+                : Result.success(byTitle.getFirst());
+    }
+
+    /** Set once by the control panel, which this class cannot depend on. */
+    public void opener(BiFunction<PlayerId, Optional<String>, Result<Void>> opens) {
+        this.opener = opens;
+    }
+
+    @Override
+    public Result<Void> open(PlayerId player, String entryId) {
+        Guard.notNull(player, "player");
+        Optional<GuideEntry> entry = entry(entryId);
+        if (entry.isEmpty()) {
+            return Result.failure(Error.notFound(
+                    "Guide.NotFound",
+                    Text.key("controlcore.errors.guide.no_entry", "That entry is not in the Guide.")));
+        }
+        // A locked entry is shown as locked and never stored as read.
+        if (opens(player, entry.get())) {
+            Result<Void> stored = remember(player, entry.get().id());
+            if (stored.isFailure()) {
+                return stored;
+            }
+        }
+        return opener.apply(player, Optional.of(entry.get().id()));
     }
 
     /** Remembers the entry a player opened last. Nothing else is kept about reading. */

@@ -76,6 +76,7 @@ class HubSessionRuntimeTest extends RuntimeTestBase {
                 null,
                 null,
                 null,
+                null,
                 builtIn::contains,
                 ControlCoreApi.get().settings(),
                 TestTexts.english(),

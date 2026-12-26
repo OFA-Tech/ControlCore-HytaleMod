@@ -102,6 +102,14 @@ class ControlPanelServiceTest {
         DomainEventBus bus = new DomainEventBus(log);
         registry = new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
         var server = new FakeServerConfiguration(SERVER);
+        var guide = new net.ofatech.controlcore.application.guide.GuideService(
+                new net.ofatech.controlcore.application.guide.GuideContent(log),
+                null,
+                new net.ofatech.controlcore.application.guide.GuideSettings(registry),
+                null,
+                null,
+                bus,
+                null);
         var modNames = new ModNames();
         var keyRegistry = new KeymapRegistry(
                 new FakeKeyBindStore(),
@@ -598,8 +606,10 @@ class ControlPanelServiceTest {
                         null,
                         null,
                         null,
+                        guide,
                         null),
-                null);
+                null,
+                guide);
     }
 
     @Test
