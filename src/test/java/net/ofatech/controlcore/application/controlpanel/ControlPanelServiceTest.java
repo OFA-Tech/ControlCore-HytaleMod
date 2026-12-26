@@ -338,6 +338,16 @@ class ControlPanelServiceTest {
                         directory,
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log),
+                new net.ofatech.controlcore.application.world.SpawnService(
+                        new net.ofatech.controlcore.fakes.FakeSpawns(),
+                        new net.ofatech.controlcore.fakes.FakeCommandPermissions(),
+                        control,
+                        directory,
+                        new net.ofatech.controlcore.fakes.FakePlayerTuning(),
+                        new net.ofatech.controlcore.fakes.FakePlayers(),
+                        changes,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
                         log));
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),

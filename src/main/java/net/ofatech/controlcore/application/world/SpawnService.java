@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.UndoRefusals;
 import net.ofatech.controlcore.application.players.PlayerControl;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.world.CommandRights.Answer;
@@ -262,7 +263,7 @@ public final class SpawnService {
             if (changed.isEmpty()) {
                 return failed(notOnline(at));
             }
-            return record(by, changed.get(), true);
+            return record(by, changed.get());
         });
     }
 
@@ -284,24 +285,85 @@ public final class SpawnService {
             if (changed.isEmpty()) {
                 return failed(unknownWorld(name.get()));
             }
-            return record(by, changed.get(), false);
+            return record(by, changed.get());
         });
     }
 
+    /** Whether a History entry of a spawn holds the whole old and new state an undo needs; false for an older one. */
+    public static boolean holdsEnough(String before, String after) {
+        return Spawns.Whole.parse(before).isPresent()
+                && Spawns.Whole.parse(after).isPresent();
+    }
+
+    /**
+     * Undoes one entry of History: puts the world's own spawn provider back as it was, or clears it so the default is
+     * used again. Needs Hytale's {@code spawn set} to put a provider back and {@code spawn set default} to clear it,
+     * asked now. Refuses if the world's own provider is no longer what the entry made it (changed since, by anyone,
+     * including Hytale's own commands), if the world is gone, or if the old provider cannot be read back.
+     */
+    public CompletableFuture<Result<String>> rollback(
+            String world, String before, String after, Optional<PlayerId> who) {
+        Optional<Spawns.Whole> old = Spawns.Whole.parse(before);
+        Optional<Spawns.Whole> now = Spawns.Whole.parse(after);
+        if (old.isEmpty() || now.isEmpty()) {
+            return failed(UndoRefusals.notEnough());
+        }
+        Optional<Error> refused = refusal(who, old.get().provider().isEmpty() ? Right.RESET : Right.SET);
+        if (refused.isPresent()) {
+            return failed(refused.get());
+        }
+        if (!available()) {
+            return failed(unavailable());
+        }
+        Optional<String> name = exists(world);
+        if (name.isEmpty()) {
+            return failed(unknownWorld(world));
+        }
+        ChangeContext.Attribution by = ChangeContext.current();
+        return spawns.restore(name.get(), now.get().provider(), old.get().provider())
+                .handle((done, failure) -> failure != null ? Spawns.Restored.FAILED : done)
+                .thenCompose(done -> switch (done) {
+                    case DONE -> recordUndo(by, name.get(), after, before);
+                    case CHANGED -> failed(UndoRefusals.changedAgain());
+                    case WORLD_GONE -> failed(unknownWorld(name.get()));
+                    case FAILED -> failed(undoFailed());
+                });
+    }
+
+    private static Error undoFailed() {
+        return Error.failure(
+                "Spawn.UndoFailed",
+                Text.key(
+                        "controlcore.errors.spawn.undo_failed",
+                        "The undo didn't work and nothing was recorded. The server log has the details."));
+    }
+
+    private CompletableFuture<Result<String>> recordUndo(
+            ChangeContext.Attribution by, String world, String before, String after) {
+        CompletableFuture<Result<String>> done = new CompletableFuture<>();
+        scheduler.runApart(() -> {
+            try {
+                done.complete(ChangeContext.as(by, () -> {
+                    history.record(Kind.SPAWN, world, before, after, false);
+                    return Result.success(world);
+                }));
+            } catch (RuntimeException e) {
+                Failures.throwIfFatal(e);
+                log.error("Could not record the undo of the spawn of " + world, Failures.withoutText(e));
+                done.complete(Result.failure(undoFailed()));
+            }
+        });
+        return done;
+    }
+
     /** Off the world's thread: the other mods' events and History write to disk. */
-    private CompletableFuture<Result<String>> record(
-            ChangeContext.Attribution by, Spawns.Changed changed, boolean set) {
+    private CompletableFuture<Result<String>> record(ChangeContext.Attribution by, Spawns.Changed changed) {
         CompletableFuture<Result<String>> done = new CompletableFuture<>();
         String world = changed.before().world();
         scheduler.runApart(() -> {
             try {
                 done.complete(ChangeContext.as(by, () -> {
-                    history.record(
-                            Kind.SPAWN,
-                            world,
-                            changed.before().where(),
-                            set ? changed.after().where() : "",
-                            false);
+                    history.record(Kind.SPAWN, world, changed.storedBefore(), changed.storedAfter(), false);
                     return Result.success(world);
                 }));
             } catch (RuntimeException e) {

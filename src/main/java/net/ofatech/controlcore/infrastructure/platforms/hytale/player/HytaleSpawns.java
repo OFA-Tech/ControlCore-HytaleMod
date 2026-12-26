@@ -2,6 +2,7 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.player;
 
 import com.hypixel.hytale.builtin.teleport.TeleportPlugin;
 import com.hypixel.hytale.builtin.teleport.components.TeleportHistory;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.vector.Transform;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -25,6 +26,10 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
+import org.bson.BsonDocument;
+import org.bson.BsonValue;
+import org.bson.json.JsonMode;
+import org.bson.json.JsonWriterSettings;
 import org.joml.Vector3d;
 
 /**
@@ -126,47 +131,106 @@ public final class HytaleSpawns implements Spawns {
             World world = store.getExternalData().getWorld();
             WorldConfig config = world.getWorldConfig();
             Spawn before = describe(world);
+            String beforeProvider = providerText(config);
             Vector3d at = new Vector3d(transform.getPosition());
             // What /spawn set does, and markChanged as well: it is what makes Hytale write the config.
             config.setSpawnProvider(
                     new GlobalSpawnProvider(new Transform(new Vector3d(at), new Rotation3f(head.getRotation()))));
             config.markChanged();
-            done.complete(Optional.of(new Changed(before, new Spawn(world.getName(), 1, at.x(), at.y(), at.z()))));
+            done.complete(Optional.of(new Changed(
+                    before,
+                    new Spawn(world.getName(), 1, at.x(), at.y(), at.z()),
+                    beforeProvider,
+                    providerText(config))));
         });
         return done;
     }
 
-    @Override
-    public CompletableFuture<Optional<Changed>> reset(String worldName) {
-        CompletableFuture<Optional<Changed>> done = new CompletableFuture<>();
-        World world = Universe.get().getWorld(worldName);
+    /**
+     * What the config itself holds as the world's spawn provider, written as Hytale writes it into the world's config
+     * file; empty if it holds none. A provider is private to the config, so this is the only way to read or keep it
+     * whole, and the same codec reads it back.
+     */
+    private static String providerText(WorldConfig config) {
+        BsonValue document = WorldConfig.CODEC.encode(config, ExtraInfo.THREAD_LOCAL.get());
+        BsonValue provider = document != null && document.isDocument()
+                ? document.asDocument().get("SpawnProvider")
+                : null;
+        if (provider == null || provider.isNull()) {
+            return "";
+        }
+        return provider.isDocument()
+                ? provider.asDocument()
+                        .toJson(JsonWriterSettings.builder()
+                                .outputMode(JsonMode.EXTENDED)
+                                .build())
+                : provider.toString();
+    }
+
+    /** Runs on the world's own thread, as the world's answer; empty or the given failure if it does not come. */
+    private <T> CompletableFuture<T> onWorld(
+            String name, String doing, T failure, java.util.function.Function<World, T> job) {
+        CompletableFuture<T> done = new CompletableFuture<>();
+        World world = Universe.get().getWorld(name);
         if (world == null) {
-            done.complete(Optional.empty());
+            done.complete(failure);
             return done;
         }
-        done.completeOnTimeout(Optional.empty(), WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        done.completeOnTimeout(failure, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
         Runnable task = () -> {
             try {
                 if (done.isDone()) {
                     return;
                 }
-                WorldConfig config = world.getWorldConfig();
-                Spawn before = describe(world);
-                // What /spawn set default does, and markChanged as well, which it forgets.
-                config.setSpawnProvider(null);
-                config.markChanged();
-                done.complete(Optional.of(new Changed(before, describe(world))));
+                done.complete(job.apply(world));
             } catch (Throwable e) {
-                log.error("Could not clear the spawn of " + worldName, e);
+                log.error("Could not " + doing + " " + name, e);
                 Failures.throwIfFatal(e);
-                done.complete(Optional.empty());
+                done.complete(failure);
             }
         };
         if (world.isInThread()) {
             task.run();
-        } else if (!WorldTasks.run(world, task, () -> done.completeAsync(Optional::empty), log)) {
-            done.complete(Optional.empty());
+        } else if (!WorldTasks.run(world, task, () -> done.complete(failure), log)) {
+            done.complete(failure);
         }
         return done;
+    }
+
+    @Override
+    public CompletableFuture<Optional<Changed>> reset(String worldName) {
+        return onWorld(worldName, "clear the spawn of", Optional.empty(), world -> {
+            WorldConfig config = world.getWorldConfig();
+            Spawn before = describe(world);
+            String beforeProvider = providerText(config);
+            // What /spawn set default does, and markChanged as well, which it forgets.
+            config.setSpawnProvider(null);
+            config.markChanged();
+            return Optional.of(new Changed(before, describe(world), beforeProvider, providerText(config)));
+        });
+    }
+
+    @Override
+    public CompletableFuture<Restored> restore(String worldName, String expectedNow, String old) {
+        return onWorld(worldName, "put back the spawn of", Restored.FAILED, world -> {
+            WorldConfig config = world.getWorldConfig();
+            if (!providerText(config).equals(expectedNow)) {
+                return Restored.CHANGED;
+            }
+            ISpawnProvider provider = null;
+            if (!old.isEmpty()) {
+                // Read back first: one that does not read leaves the config as it is.
+                provider = ISpawnProvider.CODEC.decode(BsonDocument.parse(old), ExtraInfo.THREAD_LOCAL.get());
+                if (provider == null) {
+                    log.error(
+                            "The old spawn provider of " + worldName + " could not be read back",
+                            new IllegalStateException("decoded to nothing"));
+                    return Restored.FAILED;
+                }
+            }
+            config.setSpawnProvider(provider);
+            config.markChanged();
+            return Restored.DONE;
+        });
     }
 }

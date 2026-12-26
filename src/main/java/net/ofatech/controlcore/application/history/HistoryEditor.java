@@ -28,6 +28,7 @@ import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
@@ -44,6 +45,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
+import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.system.Clock;
@@ -76,6 +78,7 @@ public final class HistoryEditor {
     private final FrequencyService frequencies;
     private final ModCatalog catalog;
     private final WarpService warps;
+    private final SpawnService spawn;
     private final Set<Long> undoing = ConcurrentHashMap.newKeySet();
 
     public HistoryEditor(
@@ -97,7 +100,9 @@ public final class HistoryEditor {
             ClaimService claims,
             FrequencyService frequencies,
             ModCatalog catalog,
-            WarpService warps) {
+            WarpService warps,
+            SpawnService spawn) {
+        this.spawn = spawn;
         this.warps = warps;
         this.catalog = catalog;
         this.claims = claims;
@@ -466,12 +471,7 @@ public final class HistoryEditor {
                                 "This can't be rolled back. Use Restore now instead.")));
             case WARP -> warps.rollback(record.target(), old, record.newValue(), who);
             case SPAWN ->
-                Result.failure(
-                        Error.conflict(
-                                "Spawn.NoRollback",
-                                Text.key(
-                                        "controlcore.errors.spawn.no_rollback",
-                                        "A spawn can't be rolled back. Set it again or go back to the default on the World tab.")));
+                spawn.rollback(record.target(), old, record.newValue(), who).join();
             case TIME ->
                 Result.failure(
                         Error.conflict(
@@ -540,6 +540,7 @@ public final class HistoryEditor {
     private static boolean holdsEnough(ChangeRecord record) {
         return switch (record.kind()) {
             case WARP -> WarpService.holdsEnough(record.oldValue(), record.newValue());
+            case SPAWN -> SpawnService.holdsEnough(record.oldValue(), record.newValue());
             default -> true;
         };
     }
@@ -664,7 +665,12 @@ public final class HistoryEditor {
                 value.isEmpty()
                         ? tr.t("controlcore.history.value.warp_none")
                         : Warps.Warp.parse(value).map(Warps.Warp::where).orElse(value);
-            case SPAWN -> value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value;
+            case SPAWN ->
+                Spawns.Whole.parse(value)
+                        .map(whole -> whole.provider().isEmpty()
+                                ? tr.t("controlcore.history.value.spawn_default")
+                                : whole.where())
+                        .orElse(value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value);
             case TIME -> time(value, tr);
             case WEATHER -> weather(value, tr);
             case MOD ->

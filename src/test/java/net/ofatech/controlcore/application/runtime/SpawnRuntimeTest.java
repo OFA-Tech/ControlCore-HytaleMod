@@ -272,18 +272,26 @@ class SpawnRuntimeTest extends RuntimeTestBase {
         ChangeRecord record = last();
         assertThat(record.kind()).isEqualTo(Kind.SPAWN);
         assertThat(record.target()).isEqualTo("default");
-        assertThat(record.oldValue()).isEqualTo("1, 2, 3");
-        assertThat(record.newValue()).isEqualTo("10, 64, -5");
+        assertThat(whole(record.oldValue()).where()).isEqualTo("1, 2, 3");
+        assertThat(whole(record.oldValue()).provider()).isEmpty();
+        assertThat(whole(record.newValue()).where()).isEqualTo("10, 64, -5");
+        assertThat(whole(record.newValue()).provider()).isNotEmpty();
         assertThat(record.actor().player()).contains(builder.id());
         assertThat(record.source()).isEqualTo(ChangeRecord.Source.API);
+    }
+
+    private static Spawns.Whole whole(String stored) {
+        return Spawns.Whole.parse(stored).orElseThrow();
     }
 
     @Test
     void aSpawnWithSeveralPointsIsReplacedAndHistoryNamesHowManyWereThrownAway() {
         platform.spawns.spawns.put("default", new Spawns.Spawn("default", 3, 1, 2, 3));
+        platform.spawns.providers.put("default", "{\"Type\":\"Individual\"}");
         ok(asBuilder.set(builder.id()).join());
-        assertThat(last().oldValue()).isEqualTo("1, 2, 3 (3 points)");
-        assertThat(last().newValue()).isEqualTo("10, 64, -5");
+        assertThat(whole(last().oldValue()).where()).isEqualTo("1, 2, 3 (3 points)");
+        assertThat(whole(last().oldValue()).provider()).isEqualTo("{\"Type\":\"Individual\"}");
+        assertThat(whole(last().newValue()).where()).isEqualTo("10, 64, -5");
     }
 
     @Test
@@ -342,8 +350,8 @@ class SpawnRuntimeTest extends RuntimeTestBase {
         ChangeRecord record = last();
         assertThat(record.kind()).isEqualTo(Kind.SPAWN);
         assertThat(record.target()).isEqualTo("default");
-        assertThat(record.oldValue()).isEqualTo("1, 2, 3");
-        assertThat(record.newValue()).isEmpty();
+        assertThat(whole(record.oldValue()).where()).isEqualTo("1, 2, 3");
+        assertThat(whole(record.newValue()).provider()).isEmpty();
         assertThat(record.actor().player()).contains(builder.id());
     }
 
@@ -385,12 +393,5 @@ class SpawnRuntimeTest extends RuntimeTestBase {
         assertThat(trusted.actingFor(stranger.id()).list()).isEmpty();
     }
 
-    @Test
-    void aSpawnRecordCannotBeRolledBack() {
-        ok(asBuilder.set(builder.id()).join());
-        long id = last().id();
-        Result<?> undone = ControlCoreApi.get().history().rollback(id);
-        assertThat(code(undone)).isEqualTo("Spawn.NoRollback");
-        assertThat(platform.spawns.spawns.get("default").x()).isEqualTo(10);
-    }
+    // the undo is in SpawnUndoRuntimeTest
 }

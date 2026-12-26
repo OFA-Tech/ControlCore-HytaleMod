@@ -58,10 +58,14 @@ public final class FakeSpawns implements Spawns {
             return CompletableFuture.completedFuture(Optional.empty());
         }
         Spawn before = spawns.get(world);
+        String beforeProvider = providers.getOrDefault(world, "");
         Spawn after = new Spawn(world, 1, at[0], at[1], at[2]);
         spawns.put(world, after);
+        String afterProvider = "G:" + at[0] + "," + at[1] + "," + at[2];
+        providers.put(world, afterProvider);
         markedChanged.add(world);
-        return CompletableFuture.completedFuture(Optional.of(new Changed(before, after)));
+        return CompletableFuture.completedFuture(
+                Optional.of(new Changed(before, after, beforeProvider, afterProvider)));
     }
 
     @Override
@@ -70,9 +74,55 @@ public final class FakeSpawns implements Spawns {
         if (before == null) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
+        String beforeProvider = providers.getOrDefault(world, "");
         Spawn after = defaults.getOrDefault(world, new Spawn(world, 1, Double.NaN, Double.NaN, Double.NaN));
         spawns.put(world, after);
+        providers.remove(world);
         markedChanged.add(world);
-        return CompletableFuture.completedFuture(Optional.of(new Changed(before, after)));
+        return CompletableFuture.completedFuture(Optional.of(new Changed(before, after, beforeProvider, "")));
+    }
+
+    /** The provider text each world's config itself holds; a world not here holds none and uses its default. */
+    public final Map<String, String> providers = new ConcurrentHashMap<>();
+    /** What each restore was asked to put back, as the provider text, empty for the default. */
+    public final List<String> restored = new ArrayList<>();
+    /** Runs on the world's turn, just before a restore looks at the config: somebody else's change in the gap. */
+    public volatile Runnable beforeRestore = () -> {};
+    /** The old provider cannot be read back, as when a mod that made it is gone. */
+    public volatile boolean unreadable;
+    /** Hytale fails while the provider is put in. */
+    public volatile boolean restoreFails;
+
+    @Override
+    public CompletableFuture<Restored> restore(String world, String expectedNow, String old) {
+        beforeRestore.run();
+        if (!spawns.containsKey(world)) {
+            return CompletableFuture.completedFuture(Restored.WORLD_GONE);
+        }
+        if (!providers.getOrDefault(world, "").equals(expectedNow)) {
+            return CompletableFuture.completedFuture(Restored.CHANGED);
+        }
+        if (unreadable && !old.isEmpty() || restoreFails) {
+            return CompletableFuture.completedFuture(Restored.FAILED);
+        }
+        restored.add(old);
+        if (old.isEmpty()) {
+            providers.remove(world);
+            spawns.put(world, defaults.getOrDefault(world, new Spawn(world, 1, Double.NaN, Double.NaN, Double.NaN)));
+        } else {
+            providers.put(world, old);
+            String[] at = old.startsWith("G:") ? old.substring(2).split(",") : new String[] {"0", "0", "0"};
+            int points = old.startsWith("G:") ? 1 : 3;
+            spawns.put(
+                    world,
+                    new Spawn(
+                            world,
+                            points,
+                            Double.parseDouble(at[0]),
+                            Double.parseDouble(at[1]),
+                            Double.parseDouble(at[2])));
+        }
+        markedChanged.add(world);
+        return CompletableFuture.completedFuture(Restored.DONE);
     }
 }

@@ -83,6 +83,61 @@ class WorldUndoOldEntriesRuntimeTest extends RuntimeTestBase {
         assertThat(code(history.rollback(903))).isEqualTo("History.NoUndo");
     }
 
+    // ---- spawn
+
+    @Test
+    void aSpawnEntryFromBeforeTheWholeProviderWasKeptOffersNoUndoAndSaysWhy() {
+        seed(910, Kind.SPAWN, "default", "1, 2, 3", "10, 64, -5");
+        HistoryApi history = history();
+        long before = platform.changeLog.records.size();
+        assertThat(shown(history, 910).canRollback()).isFalse();
+        Result<?> undone = history.rollback(910);
+        assertThat(code(undone)).isEqualTo("History.NoUndo");
+        assertThat(undone.error().description()).contains("does not hold enough");
+        assertThat(platform.changeLog.records).hasSize((int) before);
+    }
+
+    @Test
+    void anOldResetEntryWithAnEmptyAfterOffersNoUndo() {
+        seed(911, Kind.SPAWN, "default", "1, 2, 3 (3 points)", "");
+        HistoryApi history = history();
+        assertThat(shown(history, 911).canRollback()).isFalse();
+        assertThat(code(history.rollback(911))).isEqualTo("History.NoUndo");
+    }
+
+    @Test
+    void aDamagedSpawnEntryOffersNoUndo() {
+        seed(912, Kind.SPAWN, "default", "S1|1%2C+2|=", "S1|x|~");
+        HistoryApi history = history();
+        assertThat(shown(history, 912).canRollback()).isFalse();
+        assertThat(code(history.rollback(912))).isEqualTo("History.NoUndo");
+    }
+
+    @Test
+    void anEntryThatOffersNoUndoSaysWhyOnTheScreenRowAndOneThatDoesSaysNothing() {
+        seed(913, Kind.SPAWN, "default", "1, 2, 3", "10, 64, -5");
+        seed(914, Kind.WARP, "arena", "default 1, 2, 3", "");
+        history();
+        var admin = platform.players.join("Admin");
+        platform.commands.run(COMMAND, admin, java.util.Map.of());
+        var rows = platform.controlPanel.lastContent.history().orElseThrow().entries();
+        var spawn = rows.stream().filter(row -> row.id() == 913).findFirst().orElseThrow();
+        var warp = rows.stream().filter(row -> row.id() == 914).findFirst().orElseThrow();
+        assertThat(spawn.canRollback()).isFalse();
+        assertThat(spawn.noUndoWhy()).isEqualTo("No undo: recorded before the whole old state was kept");
+        assertThat(warp.noUndoWhy()).isEqualTo(spawn.noUndoWhy());
+        platform.commands.run("cc-set", admin, java.util.Map.of("id", "controlcore:welcome-message", "value", "Hi"));
+        platform.commands.run(COMMAND, admin, java.util.Map.of());
+        var fine = platform.controlPanel
+                .lastContent
+                .history()
+                .orElseThrow()
+                .entries()
+                .getFirst();
+        assertThat(fine.canRollback()).isTrue();
+        assertThat(fine.noUndoWhy()).isEmpty();
+    }
+
     @Test
     void aNewWarpEntryFromTheOldFormatHasNothingToRestoreEither() {
         seed(902, Kind.WARP, "arena", "", "default 1, 2, 3");
