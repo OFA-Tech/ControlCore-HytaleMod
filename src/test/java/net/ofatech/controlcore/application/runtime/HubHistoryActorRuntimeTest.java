@@ -8,6 +8,7 @@ import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
+import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +67,42 @@ class HubHistoryActorRuntimeTest extends RuntimeTestBase {
         assertThat(record.actor().player()).contains(admin.id());
         assertThat(record.actor().name()).isEqualTo("Admin");
         assertThat(record.source()).isEqualTo(ChangeRecord.Source.API);
+    }
+
+    @Test
+    void aShortcutChangeNamesTheAdminWhoMadeIt() {
+        int before = platform.changeLog.records.size();
+
+        assertThat(ControlCoreApi.get()
+                        .hub()
+                        .actingFor(admin.id())
+                        .shortcuts()
+                        .add(new Shortcut("Spawn", "spawn", false))
+                        .isSuccess())
+                .isTrue();
+
+        assertThat(platform.changeLog.records).hasSize(before + 1);
+        ChangeRecord record = platform.changeLog.records.getLast();
+        assertThat(record.kind()).isEqualTo(ChangeRecord.Kind.SHORTCUT);
+        assertThat(record.target()).isEqualTo("Spawn");
+        assertThat(record.actor().player()).contains(admin.id());
+        assertThat(record.actor().name()).isEqualTo("Admin");
+        assertThat(record.source()).isEqualTo(ChangeRecord.Source.API);
+    }
+
+    @Test
+    void aRefusedShortcutChangeWritesNoHistory() {
+        int before = platform.changeLog.records.size();
+
+        assertThat(ControlCoreApi.get()
+                        .hub()
+                        .actingFor(guest.id())
+                        .shortcuts()
+                        .add(new Shortcut("Spawn", "spawn", false))
+                        .isFailure())
+                .isTrue();
+
+        assertThat(platform.changeLog.records).hasSize(before);
     }
 
     @Test
