@@ -253,6 +253,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:welcome-message-color",
                         "controlcore:automation-enabled",
                         "controlcore:player-heads",
+                        "controlcore:guide-off-mods",
                         "controlcore:all-keys-in-lists",
                         "controlcore:key-detect-mode",
                         "controlcore:block-changes-per-owner",

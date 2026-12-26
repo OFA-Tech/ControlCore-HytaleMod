@@ -77,6 +77,8 @@ public final class FakePlatform implements Platform {
     public final BundledTranslations translations = new BundledTranslations();
     public final FakeMessenger messenger = new FakeMessenger();
     public final FakePlayerData playerData = new FakePlayerData();
+    public final CountingSaveText saveText =
+            new CountingSaveText(new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());
     public final FakeSettingStore settingStore = new FakeSettingStore();
     public final FakeScheduler scheduler = new FakeScheduler();
     public final FakeCommandRegistrar commands = new FakeCommandRegistrar();
@@ -223,9 +225,7 @@ public final class FakePlatform implements Platform {
                 net.ofatech.controlcore.domain.ports.config.SaveFiles.class,
                 new LockableSaveFiles(
                         new net.ofatech.controlcore.infrastructure.persistence.DiskSaveFiles(log), lockedFiles));
-        binder.bind(
-                net.ofatech.controlcore.domain.ports.config.SaveText.class,
-                new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());
+        binder.bind(net.ofatech.controlcore.domain.ports.config.SaveText.class, saveText);
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.WaitingText.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonWaitingText());

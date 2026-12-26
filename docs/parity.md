@@ -175,6 +175,21 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Choose the commands a stopped player may still run | Mod Settings: Player checks | `/cc-set controlcore:stopped-player-commands <commands>` | `settings().write` |
 | Switch one mod's player checks off | Mod Settings: Player checks | `/cc-set controlcore:player-checks-ignored-mods <mods>` | `settings().write` |
 
+## Guide
+
+The reader page and the commands come in a later step (see `docs/superpowers/specs/2026-12-25-guide-design.md`); until then
+the Panel and Command columns of the reading rows are `-`. `register` and `unregister` (a mod adds or takes away its
+chapters) are in the allow-list at the end, like on every section.
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| List the chapters, or find one entry | - | - | `guide().chapters`, `guide().entry` |
+| Give a player a key, or take it away | - | - (mods do this) | `guide().unlock`, `guide().lock` |
+| See the keys a player has | - | - | `guide().unlocked` |
+| Add or remove a bookmark, and list them | - | - | `guide().bookmark`, `guide().unbookmark`, `guide().bookmarks` |
+| See the entry a player read last | - | - | `guide().lastRead` |
+| Switch one mod's chapters off | Mod Settings: Guide | `/cc-set controlcore:guide-off-mods <mods>` | `settings().write` |
+
 ## Slowdown protection
 
 | Operation | Panel (where) | Command | API method |

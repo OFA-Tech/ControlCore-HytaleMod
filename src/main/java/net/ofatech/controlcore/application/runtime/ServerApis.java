@@ -7,6 +7,7 @@ import net.ofatech.controlcore.api.ClaimsApi;
 import net.ofatech.controlcore.api.ClashesApi;
 import net.ofatech.controlcore.api.DefaultsApi;
 import net.ofatech.controlcore.api.FrequenciesApi;
+import net.ofatech.controlcore.api.GuideApi;
 import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.HubApi;
@@ -53,4 +54,5 @@ public record ServerApis(
         SlowdownApi slowdown,
         SettingsCheckApi settingsCheck,
         WorldApi world,
-        PlayerActsApi playerActs) {}
+        PlayerActsApi playerActs,
+        GuideApi guide) {}

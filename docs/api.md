@@ -10,6 +10,7 @@ types, so the API survives Hytale updates.
 | Type | Purpose |
 |---|---|
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
+| `GuideApi` (2.16.0) | the Guide: `register(modId, chapter)` adds chapters and entries, `unlock(player, key)` / `lock(..)` tell ControlCore what a player has found, `unlocked`, `bookmarks`, `lastRead`, `actingFor(player)`. See [The Guide](#the-guide-api-2160) |
 | `PlayerActsApi` (2.14.0) | "may this player act?": `guard(modId, guard, wayOut)` stops a player from trust-based claim access, commands, travel or private messages; `may(player, act)` |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
@@ -51,6 +52,7 @@ answers empty (`Optional.empty()`, an empty list or `false`). Changes are in His
 | `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
 | `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
 | `hub().upcoming()` (2.15.0) | `of`: own; `post`, `withdraw`: admins |
+| `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`: own (`unlocked` also another player's, for admins); `bookmark`, `unbookmark`: own; `register`, `unregister`, `unlock`, `lock`: admins |
 
 `scheduler()`, `actions()`, `playerData()` and `blockChanges()` have no `actingFor`: they are the mod's own acts, or
 (`blockChanges`) already name who acts through the `BlockActor`.
@@ -1160,6 +1162,50 @@ are, and each method is the same action as the command named next to it on the w
 - Calls may come from any thread. Reading and changing the weather happen on the world's thread; the History write
   happens off it. A world that does not answer within ten seconds fails the call (`Weather.Failed`).
 - Without `actingFor` a mod can change any world's weather in anybody's name.
+
+## The Guide (API 2.16.0)
+
+`api.guide()` holds chapters that mods add and players read in the hub. The mod decides what a player has unlocked, by
+telling ControlCore; ControlCore never calls mod code while it draws a page.
+
+```java
+var guide = api.guide();
+guide.register("acme", GuideChapter.of("acme:moons", Text.of("Moons"), List.of(
+        GuideEntry.of("acme:moon", Text.of("The moon"), List.of(GuidePart.paragraph(Text.of("Round."))))
+                .inGroup(Text.of("Sky")),
+        GuideEntry.of("acme:wolf", Text.of("The wolf"), List.of(
+                        GuidePart.paragraph(Text.of("It howls.")),
+                        GuidePart.fact(Text.of("Health"), Text.of("40")).lockedBy("acme:defeated-wolf")))
+                .lockedBy("acme:seen-wolf")
+                .withHint(Text.of("Look at night.")))));
+guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player who is not online
+```
+
+- **Ids and keys** are `modId:key`, lower case, at most 64 characters. A mod may only register ids that start with its own
+  id (`Guide.WrongMod`). Registering a chapter with the same id replaces it; an entry id may be in one chapter only
+  (`Guide.DuplicateEntry`). Text is `Text`, so another mod's translation keys work.
+- **Locked** entries show as `???` with their hint; a locked part is left out. An entry or part without a key is always
+  open. Nothing stores which entries a player read, only the last one, so the "x / y" on a chapter counts the entries a
+  player can open.
+- **`unlock` and `lock`** change memory at once, many calls become one write, no ControlCore lock is held while
+  `GuideUnlocked` is told, and the event is told only for a real change (`GuideUnlocked(player, key, entries)`). A mod
+  sends its keys again after a join or a restart; sending a key the player has changes nothing. Keys are saved per mod
+  and player (`controlcore`, `guide-unlocks:<modId>`, save version 1); `playerData().removeAll(player)` or
+  `removeAll("controlcore", player)` erases them, and the player simply has no unlocks until the mod sends them again.
+  A newer or damaged save is never written over (`Saves.Protected`).
+- **Limits**, refused with a failure and logged once per mod and limit (Health shows it, only to admins; the text names the
+  mod): 20 chapters, 500 entries and 1,000 unlock keys per mod; 40 parts per entry; 100 chapters and 2,000 entries for all
+  mods; 32 bookmarks per player. Codes: `Guide.TooManyChapters`, `Guide.TooManyEntries`, `Guide.TooManyParts`,
+  `Guide.TooManyChaptersInAll`, `Guide.TooManyEntriesInAll`, `Guide.TooManyUnlocks`, `Guide.TooManyBookmarks`,
+  `Guide.InvalidKey`.
+- **Bookmarks** (`bookmark`, `unbookmark`, `bookmarks`) and `lastRead` are for oneself. Only an open entry can be
+  bookmarked (`Guide.Locked`); a bookmark of an entry that is gone or whose mod is switched off stays saved and comes back.
+- **Switching a mod off:** admins list mod ids in the setting `controlcore:guide-off-mods`. Those chapters and entries are
+  then not listed and not found; keys and bookmarks stay saved.
+- **`actingFor(player)`** limits every call: reading and bookmarks are for oneself (`unlocked` also for an admin, who may
+  read another player's keys; anyone else sees nothing of another player's locks), and `register`, `unregister`,
+  `unlock` and `lock` are for admins (`Guide.Forbidden`). Without `actingFor` a mod can change anybody's locks.
+- **Events:** `GuideUnlocked`, `GuideBookmarksChanged(player)`.
 
 ## Settings check (API 2.12.0)
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased: 0.29.0
+
+API 2.16.0, additions only.
+
+### Added
+
+- The Guide, first part (the model; the reader page, commands and search come next): `guide()` lets a mod add chapters,
+  entries and parts that players will read in the hub, with `register(modId, chapter)`, `unregister`, `chapters()` and
+  `entry(id)`. The mod tells ControlCore what a player has unlocked with `unlock(player, key)` and `lock(..)`, from any
+  thread and also for a player who is not online; ControlCore never calls mod code while a page is drawn. A change
+  counts at once, many become one write, no lock is held while `GuideUnlocked` is told, and the event is told only for a
+  real change. Keys are saved per player and mod with a save version number; a newer or damaged save is never written
+  over, and `playerData().removeAll(..)` leaves the player with no unlocks until the mod sends its keys again. Limits per
+  mod: 20 chapters, 500 entries, 1,000 unlock keys; 40 parts per entry; 100 chapters and 2,000 entries for all mods; 32
+  bookmarks per player (`bookmark`, `unbookmark`, `bookmarks`, `lastRead`). A refused change names the mod and the limit
+  and is logged once, for Health. `actingFor(player)`: reading and bookmarks are for oneself, `register`, `unregister`,
+  `unlock` and `lock` for admins, and another player's keys are shown to admins only. Admins can switch one mod's chapters
+  off with the setting `controlcore:guide-off-mods`. In English, Portuguese and Spanish.
+
 ## Unreleased: 0.28.0
 
 API 2.15.0, additions only.

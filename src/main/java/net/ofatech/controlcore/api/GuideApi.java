@@ -1,0 +1,136 @@
+package net.ofatech.controlcore.api;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.guide.GuideChapter;
+import net.ofatech.controlcore.domain.model.guide.GuideEntry;
+import net.ofatech.controlcore.domain.result.Result;
+
+/**
+ * The Guide: chapters that mods add, read by players in the hub. The mod decides what a player has unlocked, by telling
+ * ControlCore with {@link #unlock}; ControlCore never calls mod code while a page is drawn.
+ *
+ * <p>Ids and unlock keys are {@code modId:key}, lower case, at most 64 characters. A mod may only register chapters and
+ * entries whose id starts with its own id. Limits: per mod 20 chapters, 500 entries and 1,000 unlock keys per player;
+ * 40 parts per entry; 100 chapters and 2,000 entries for all mods together; 32 bookmarks per player. A change that goes
+ * over a limit is refused with a failure, and ControlCore logs it once so an admin sees it on the Health page.
+ *
+ * <p>Admins can switch one mod's chapters off in the setting {@code controlcore:guide-off-mods}; a switched-off mod's
+ * chapters and entries are then not listed and not found, and the keys and bookmarks stay saved.
+ *
+ * @since API 2.16.0
+ */
+public interface GuideApi {
+
+    /**
+     * Limits every call to what this player may do. Reading and bookmarks are for oneself ({@link #unlocked} also for an
+     * admin who reads another player); {@link #register}, {@link #unregister}, {@link #unlock} and {@link #lock} are for
+     * admins. A call that is not allowed fails with {@code Guide.Forbidden}, or, for a read, shows nothing.
+     *
+     * @param player the player who acts
+     * @return a handle that asks the player's rights at every call
+     */
+    GuideApi actingFor(PlayerId player);
+
+    /**
+     * Adds a chapter, or replaces the chapter with the same id.
+     *
+     * @param modId the mod; the chapter's id and every entry's id must start with it
+     * @param chapter the chapter
+     * @return success, or a failure with the code {@code Guide.WrongMod}, {@code Guide.DuplicateEntry},
+     *     {@code Guide.TooManyParts}, {@code Guide.TooManyChapters}, {@code Guide.TooManyEntries},
+     *     {@code Guide.TooManyChaptersInAll} or {@code Guide.TooManyEntriesInAll}
+     */
+    Result<Void> register(String modId, GuideChapter chapter);
+
+    /**
+     * Takes a chapter away.
+     *
+     * @param modId the mod that registered it
+     * @param chapterId the chapter's id
+     * @return success, or a failure with the code {@code Guide.WrongMod} or {@code Guide.NotFound}
+     */
+    Result<Void> unregister(String modId, String chapterId);
+
+    /**
+     * The chapters, in order, without those of a mod an admin switched off.
+     *
+     * @return a copy of the chapters
+     */
+    List<GuideChapter> chapters();
+
+    /**
+     * One entry.
+     *
+     * @param id the entry's id
+     * @return the entry, or empty when it is not registered or its mod is switched off
+     */
+    Optional<GuideEntry> entry(String id);
+
+    /**
+     * Gives a player a key. The change counts in memory at once and many changes become one write; it may be called from
+     * any thread, for a player who is not online, many times a second. Nothing happens, and no event is told, when the
+     * player already has the key.
+     *
+     * @param player the player
+     * @param key the key, {@code modId:key}
+     * @return success, or a failure with the code {@code Guide.InvalidKey}, {@code Guide.TooManyUnlocks} or
+     *     {@code Saves.Protected}
+     */
+    Result<Void> unlock(PlayerId player, String key);
+
+    /**
+     * Takes a key away from a player. Nothing happens when the player does not have it.
+     *
+     * @param player the player
+     * @param key the key, {@code modId:key}
+     * @return success, or a failure with the code {@code Guide.InvalidKey} or {@code Saves.Protected}
+     */
+    Result<Void> lock(PlayerId player, String key);
+
+    /**
+     * The keys a player has, for the mods that have a chapter or sent a key since the server started.
+     *
+     * @param player the player
+     * @return a copy of the keys
+     */
+    Set<String> unlocked(PlayerId player);
+
+    /**
+     * Adds a bookmark. Only an entry the player can open can be bookmarked.
+     *
+     * @param player the player
+     * @param entryId the entry's id
+     * @return success, or a failure with the code {@code Guide.NotFound}, {@code Guide.Locked} or
+     *     {@code Guide.TooManyBookmarks}
+     */
+    Result<Void> bookmark(PlayerId player, String entryId);
+
+    /**
+     * Removes a bookmark.
+     *
+     * @param player the player
+     * @param entryId the entry's id
+     * @return success, or a failure with the code {@code Guide.NotBookmarked}
+     */
+    Result<Void> unbookmark(PlayerId player, String entryId);
+
+    /**
+     * A player's bookmarks, oldest first, for the entries that are registered now. A bookmark of an entry that is gone
+     * stays saved and comes back with it.
+     *
+     * @param player the player
+     * @return a copy of the entry ids
+     */
+    List<String> bookmarks(PlayerId player);
+
+    /**
+     * The entry a player opened last, if it is registered now.
+     *
+     * @param player the player
+     * @return the entry id
+     */
+    Optional<String> lastRead(PlayerId player);
+}
