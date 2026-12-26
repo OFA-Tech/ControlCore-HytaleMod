@@ -62,7 +62,8 @@ public interface HistoryView {
             boolean restart,
             boolean rollback,
             boolean rolledBack,
-            boolean canRollback) {}
+            boolean canRollback,
+            String noUndoWhy) {}
 
     List<Entry> entries();
 

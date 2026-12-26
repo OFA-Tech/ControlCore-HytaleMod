@@ -49,9 +49,70 @@ public final class HytaleWarps implements Warps {
         return plugin != null && plugin.isWarpsLoaded();
     }
 
+    /** Every field the warps file keeps; a warp without a transform has no place and no facing. */
     private static Warps.Warp shown(com.hypixel.hytale.builtin.teleport.Warp warp) {
-        Vector3d at = warp.getTransform().getPosition();
-        return new Warps.Warp(warp.getId(), warp.getWorld(), at.x, at.y, at.z, warp.getCreator());
+        Transform transform = warp.getTransform();
+        Vector3d at = transform == null ? new Vector3d(Double.NaN, Double.NaN, Double.NaN) : transform.getPosition();
+        Rotation3f turn = transform == null ? null : transform.getRotation();
+        return new Warps.Warp(
+                warp.getId(),
+                warp.getWorld(),
+                at.x,
+                at.y,
+                at.z,
+                turn == null ? Float.NaN : turn.pitch(),
+                turn == null ? Float.NaN : turn.yaw(),
+                turn == null ? Float.NaN : turn.roll(),
+                warp.getCreator(),
+                warp.getCreationDate() == null ? null : warp.getCreationDate().toString(),
+                warp.getVersion());
+    }
+
+    /** The warp as it was, built the way Hytale builds one; the world must be loaded. */
+    private static com.hypixel.hytale.builtin.teleport.Warp rebuilt(Warps.Warp warp) {
+        var world = Universe.get().getWorld(warp.world());
+        var made = new com.hypixel.hytale.builtin.teleport.Warp(
+                new Transform(warp.x(), warp.y(), warp.z(), warp.pitch(), warp.yaw(), warp.roll()),
+                warp.id(),
+                world,
+                warp.creator(),
+                warp.created() == null ? null : Instant.parse(warp.created()));
+        made.setVersion(warp.version());
+        return made;
+    }
+
+    @Override
+    public boolean hasWorld(String world) {
+        return world != null && Universe.get().getWorld(world) != null;
+    }
+
+    /**
+     * Compares first and swaps only what was compared: {@code removeWarp(held)} takes the warp only while it is still
+     * that one, and {@code addWarp(.., false)} puts one only where none is. Whatever another thread did in between
+     * stays, and the answer says so.
+     */
+    @Override
+    public Restored restore(Optional<Warps.Warp> expectedNow, Optional<Warps.Warp> old) {
+        try {
+            String id = expectedNow.or(() -> old).orElseThrow().id();
+            Optional<com.hypixel.hytale.builtin.teleport.Warp> held = find(id);
+            if (held.isPresent() != expectedNow.isPresent()
+                    || held.isPresent() && !expectedNow.get().same(shown(held.get()))) {
+                return Restored.CHANGED;
+            }
+            if (held.isPresent() && !plugin().removeWarp(held.get())) {
+                return Restored.CHANGED;
+            }
+            if (old.isPresent() && !plugin().addWarp(rebuilt(old.get()), false)) {
+                return Restored.CHANGED;
+            }
+            return Restored.DONE;
+        } catch (RuntimeException e) {
+            Failures.throwIfFatal(e);
+            log.error(
+                    "Could not put the warp " + old.or(() -> expectedNow).get().id() + " back", e);
+            return Restored.FAILED;
+        }
     }
 
     @Override

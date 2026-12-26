@@ -330,7 +330,15 @@ class ControlPanelServiceTest {
                 shortcuts,
                 claims,
                 frequencies,
-                catalog);
+                catalog,
+                new net.ofatech.controlcore.application.world.WarpService(
+                        new net.ofatech.controlcore.fakes.FakeWarps(),
+                        new net.ofatech.controlcore.fakes.FakeCommandPermissions(),
+                        control,
+                        directory,
+                        changes,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log));
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),
                 registry,

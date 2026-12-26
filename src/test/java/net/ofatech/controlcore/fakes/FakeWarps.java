@@ -14,6 +14,12 @@ public final class FakeWarps implements Warps {
 
     public volatile boolean available = true;
     public final Map<String, Warp> warps = new ConcurrentHashMap<>();
+    /** The worlds that are loaded. */
+    public final java.util.Set<String> worlds = ConcurrentHashMap.newKeySet();
+
+    public FakeWarps() {
+        worlds.add("default");
+    }
     /** Where each player stands. */
     public final Map<PlayerId, double[]> standing = new ConcurrentHashMap<>();
     /** Warps another mod protects, by id, with its reason. */
@@ -48,7 +54,8 @@ public final class FakeWarps implements Warps {
         if (at == null) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
-        Warp warp = new Warp(id, "default", at[0], at[1], at[2], creator);
+        Warp warp =
+                new Warp(id, "default", at[0], at[1], at[2], 0.5f, 1.5f, Float.NaN, creator, "2026-12-25T10:00:00Z", 1);
         return CompletableFuture.completedFuture(Optional.of(new Placed() {
             @Override
             public Warp warp() {
@@ -72,6 +79,35 @@ public final class FakeWarps implements Warps {
     @Override
     public Optional<Warp> remove(String id) {
         return Optional.ofNullable(warps.remove(id.toLowerCase(Locale.ROOT)));
+    }
+
+    @Override
+    public boolean hasWorld(String world) {
+        return worlds.contains(world);
+    }
+
+    /** What the last restore was asked to put back, or take away. */
+    public final List<String> restored = new ArrayList<>();
+
+    /** Runs just before a restore looks at the warp: somebody else's change in the gap. */
+    public volatile Runnable beforeRestore = () -> {};
+
+    @Override
+    public Restored restore(Optional<Warp> expectedNow, Optional<Warp> old) {
+        beforeRestore.run();
+        String id = expectedNow.or(() -> old).orElseThrow().id().toLowerCase(Locale.ROOT);
+        Warp now = warps.get(id);
+        boolean same = expectedNow.isEmpty() ? now == null : expectedNow.get().same(now);
+        if (!same) {
+            return Restored.CHANGED;
+        }
+        restored.add(old.map(Warp::stored).orElse("remove:" + id));
+        if (old.isEmpty()) {
+            warps.remove(id);
+        } else {
+            warps.put(id, old.get());
+        }
+        return Restored.DONE;
     }
 
     @Override

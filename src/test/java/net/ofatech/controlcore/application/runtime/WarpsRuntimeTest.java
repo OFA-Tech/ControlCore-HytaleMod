@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.WarpsApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -248,7 +249,9 @@ class WarpsRuntimeTest extends RuntimeTestBase {
         assertThat(record.kind()).isEqualTo(Kind.WARP);
         assertThat(record.target()).isEqualTo("Arena");
         assertThat(record.oldValue()).isEmpty();
-        assertThat(record.newValue()).isEqualTo("default 10, 64, -5");
+        assertThat(record.newValue())
+                .isEqualTo(platform.warps.warps.get("arena").stored());
+        assertThat(where(record.newValue())).isEqualTo("default 10, 64, -5");
         assertThat(record.actor().player()).contains(builder.id());
         assertThat(record.source()).isEqualTo(ChangeRecord.Source.API);
     }
@@ -295,12 +298,34 @@ class WarpsRuntimeTest extends RuntimeTestBase {
     @Test
     void replacingFiresTheEventFirstThenOverwritesAndRecordsBeforeAndAfter() {
         warp("arena");
+        Warps.Warp old = platform.warps.warps.get("arena");
         ok(asBuilder.set(builder.id(), "arena", true).join());
         assertThat(platform.warps.asked).containsExactly("replace:arena");
         assertThat(platform.warps.warps.get("arena").creator()).isEqualTo("Builder");
         ChangeRecord record = last();
-        assertThat(record.oldValue()).isEqualTo("default 1, 2, 3");
-        assertThat(record.newValue()).isEqualTo("default 10, 64, -5");
+        assertThat(record.oldValue()).isEqualTo(old.stored());
+        assertThat(record.newValue())
+                .isEqualTo(platform.warps.warps.get("arena").stored());
+        assertThat(where(record.oldValue())).isEqualTo("default 1, 2, 3");
+        assertThat(where(record.newValue())).isEqualTo("default 10, 64, -5");
+    }
+
+    @Test
+    void historyShowsAWarpAsAPlaceNotAsStoredText() {
+        warp("arena");
+        ok(asBuilder.set(builder.id(), "arena", true).join());
+        HistoryApi.Change change =
+                ControlCoreApi.get().history().list(Optional.empty(), "", 1).getFirst();
+        assertThat(change.before()).isEqualTo("default 1, 2, 3");
+        assertThat(change.after()).isEqualTo("default 10, 64, -5");
+        ok(asBuilder.remove("arena").join());
+        change = ControlCoreApi.get().history().list(Optional.empty(), "", 1).getFirst();
+        assertThat(change.before()).isEqualTo("default 10, 64, -5");
+        assertThat(change.after()).isEqualTo("(no warp)");
+    }
+
+    private static String where(String stored) {
+        return Warps.Warp.parse(stored).orElseThrow().where();
     }
 
     @Test
@@ -365,12 +390,14 @@ class WarpsRuntimeTest extends RuntimeTestBase {
     @Test
     void removeTakesTheWarpAndWritesHistory() {
         warp("arena");
+        Warps.Warp old = platform.warps.warps.get("arena");
         assertThat(asBuilder.remove("ARENA").join().value()).isEqualTo("arena");
         assertThat(platform.warps.warps).isEmpty();
         assertThat(platform.warps.asked).containsExactly("remove:arena");
         ChangeRecord record = last();
         assertThat(record.kind()).isEqualTo(Kind.WARP);
-        assertThat(record.oldValue()).isEqualTo("default 1, 2, 3");
+        assertThat(record.oldValue()).isEqualTo(old.stored());
+        assertThat(where(record.oldValue())).isEqualTo("default 1, 2, 3");
         assertThat(record.newValue()).isEmpty();
         assertThat(record.actor().player()).contains(builder.id());
     }
@@ -407,14 +434,5 @@ class WarpsRuntimeTest extends RuntimeTestBase {
         assertThat(platform.warps.asked).isEmpty();
     }
 
-    // ---- History
-
-    @Test
-    void aWarpRecordCannotBeRolledBack() {
-        ok(asBuilder.set(builder.id(), "arena", false).join());
-        long id = last().id();
-        Result<?> undone = ControlCoreApi.get().history().rollback(id);
-        assertThat(code(undone)).isEqualTo("Warps.NoRollback");
-        assertThat(platform.warps.warps).hasSize(1);
-    }
+    // ---- History (the undo is in WarpsUndoRuntimeTest)
 }

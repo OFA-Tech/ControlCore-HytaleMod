@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.UndoRefusals;
 import net.ofatech.controlcore.application.players.PlayerControl;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.world.CommandRights.Answer;
@@ -303,7 +304,7 @@ public final class WarpService {
                             .with("warp", shown(warp.id()))));
         }
         history.record(
-                Kind.WARP, warp.id(), kept.replaced().map(Warps.Warp::where).orElse(""), warp.where(), false);
+                Kind.WARP, warp.id(), kept.replaced().map(Warps.Warp::stored).orElse(""), warp.stored(), false);
         return Result.success(warp.id());
     }
 
@@ -334,6 +335,65 @@ public final class WarpService {
         return done;
     }
 
+    /**
+     * Whether a History entry of a warp holds both its old and its new state whole, so that an undo can put the old
+     * one back and know the new one is still there. An entry from before History kept the whole warp does not.
+     */
+    public static boolean holdsEnough(String before, String after) {
+        return (before.isEmpty() || Warps.Warp.parse(before).isPresent())
+                && (after.isEmpty() || Warps.Warp.parse(after).isPresent())
+                && !(before.isEmpty() && after.isEmpty());
+    }
+
+    /**
+     * Undoes one entry of History: puts the warp back as it was, or takes a new one away. Needs Hytale's {@code warp
+     * set} to put one back and {@code warp remove} to take one away, asked now. Refuses if the warp is not what the
+     * entry made it (changed since, by anyone), if another mod's event vetoes, or if the old warp's world is gone.
+     */
+    public Result<String> rollback(String target, String before, String after, Optional<PlayerId> who) {
+        if (!holdsEnough(before, after)) {
+            return Result.failure(UndoRefusals.notEnough());
+        }
+        Optional<Warps.Warp> old = Warps.Warp.parse(before);
+        Optional<Warps.Warp> now = Warps.Warp.parse(after);
+        Optional<Error> refused = refusal(who, old.isPresent() ? Right.SET : Right.REMOVE);
+        if (refused.isPresent()) {
+            return Result.failure(refused.get());
+        }
+        if (!available()) {
+            return Result.failure(unavailable());
+        }
+        if (old.isPresent() && !warps.hasWorld(old.get().world())) {
+            return Result.failure(Error.conflict(
+                    "Warps.WorldGone",
+                    Text.key(
+                                    "controlcore.errors.warps.world_gone",
+                                    "The world {world} is not there, so the warp {warp} cannot be put back.")
+                            .with("world", shown(old.get().world()))
+                            .with("warp", shown(old.get().id()))));
+        }
+        Optional<Warps.Warp> current = find(target);
+        if (current.isPresent() != now.isPresent()
+                || current.isPresent() && !now.get().same(current.get())) {
+            return Result.failure(UndoRefusals.changedAgain());
+        }
+        if (current.isPresent()) {
+            Optional<Warps.Veto> veto = warps.veto(current.get(), old.isEmpty());
+            if (veto.isPresent()) {
+                return Result.failure(
+                        protectedWarp(current.get().id(), veto.get().reason()));
+            }
+        }
+        return switch (warps.restore(now, old)) {
+            case CHANGED -> Result.failure(UndoRefusals.changedAgain());
+            case FAILED -> Result.failure(failedToMove());
+            case DONE -> {
+                history.record(Kind.WARP, target, after, before, false);
+                yield Result.success(target);
+            }
+        };
+    }
+
     private Result<String> take(Warps.Warp warp) {
         Optional<Warps.Veto> veto = warps.veto(warp, true);
         if (veto.isPresent()) {
@@ -343,7 +403,7 @@ public final class WarpService {
         if (removed.isEmpty()) {
             return Result.failure(unknown(warp.id()));
         }
-        history.record(Kind.WARP, removed.get().id(), removed.get().where(), "", false);
+        history.record(Kind.WARP, removed.get().id(), removed.get().stored(), "", false);
         return Result.success(removed.get().id());
     }
 }

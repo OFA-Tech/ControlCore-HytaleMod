@@ -110,8 +110,12 @@ final class HistoryTab {
                     row + " #Change.Text",
                     tr.t("controlcore.panel.history.change", "before", entry.before(), "after", entry.after()));
             commands.set(row + " #Details.Text", details(entry));
-            commands.set(row + " #RolledBack.Visible", entry.rolledBack());
-            commands.set(row + " #RolledBack.Text", tr.t("controlcore.panel.history.rolled_back"));
+            commands.set(
+                    row + " #RolledBack.Visible",
+                    entry.rolledBack() || !entry.noUndoWhy().isEmpty());
+            commands.set(
+                    row + " #RolledBack.Text",
+                    entry.rolledBack() ? tr.t("controlcore.panel.history.rolled_back") : entry.noUndoWhy());
             commands.set(row + " #Rollback.Visible", entry.canRollback());
             if (entry.canRollback()) {
                 events.addEventBinding(

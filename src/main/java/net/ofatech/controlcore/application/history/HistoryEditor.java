@@ -28,6 +28,7 @@ import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.Texts;
+import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
@@ -43,6 +44,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ChangeLogStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
+import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.result.Error;
@@ -73,6 +75,7 @@ public final class HistoryEditor {
     private final ClaimService claims;
     private final FrequencyService frequencies;
     private final ModCatalog catalog;
+    private final WarpService warps;
     private final Set<Long> undoing = ConcurrentHashMap.newKeySet();
 
     public HistoryEditor(
@@ -93,7 +96,9 @@ public final class HistoryEditor {
             ShortcutService shortcuts,
             ClaimService claims,
             FrequencyService frequencies,
-            ModCatalog catalog) {
+            ModCatalog catalog,
+            WarpService warps) {
+        this.warps = warps;
         this.catalog = catalog;
         this.claims = claims;
         this.frequencies = frequencies;
@@ -383,11 +388,7 @@ public final class HistoryEditor {
                                             && it.undo().isPresent())
                                     .isPresent());
             if (newer) {
-                return Result.failure(Error.conflict(
-                        "History.Changed",
-                        Text.key(
-                                "controlcore.errors.history.changed",
-                                "This was changed again since. Roll the newer change back first.")));
+                return Result.failure(UndoRefusals.changedAgain());
             }
             Result<?> done = history.ask(
                     handler.get(),
@@ -463,12 +464,7 @@ public final class HistoryEditor {
                         Text.key(
                                 "controlcore.errors.slowdown.no_rollback",
                                 "This can't be rolled back. Use Restore now instead.")));
-            case WARP ->
-                Result.failure(Error.conflict(
-                        "Warps.NoRollback",
-                        Text.key(
-                                "controlcore.errors.warps.no_rollback",
-                                "A warp can't be rolled back. Set or remove it again on the World tab.")));
+            case WARP -> warps.rollback(record.target(), old, record.newValue(), who);
             case SPAWN ->
                 Result.failure(
                         Error.conflict(
@@ -536,7 +532,16 @@ public final class HistoryEditor {
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack && record.kind() != Kind.WEATHER);
+                !rolledBack && mayRollBack && record.kind() != Kind.WEATHER && holdsEnough(record),
+                !rolledBack && !holdsEnough(record) ? tr.t("controlcore.history.no_undo_why") : "");
+    }
+
+    /** Whether the entry holds the whole old state its undo puts back; false for an older or damaged one. */
+    private static boolean holdsEnough(ChangeRecord record) {
+        return switch (record.kind()) {
+            case WARP -> WarpService.holdsEnough(record.oldValue(), record.newValue());
+            default -> true;
+        };
     }
 
     /** Always the mod first, so its entry never reads as a player's own change or one of ours. */
@@ -655,7 +660,10 @@ public final class HistoryEditor {
             case SLOWDOWN ->
                 value.equals("on") || value.equals("off") ? tr.t("controlcore.history.value." + value) : value;
             case SAVE -> SaveAdmin.DELETED.equals(value) ? tr.t("controlcore.history.value.save_copy_deleted") : value;
-            case WARP -> value.isEmpty() ? tr.t("controlcore.history.value.warp_none") : value;
+            case WARP ->
+                value.isEmpty()
+                        ? tr.t("controlcore.history.value.warp_none")
+                        : Warps.Warp.parse(value).map(Warps.Warp::where).orElse(value);
             case SPAWN -> value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value;
             case TIME -> time(value, tr);
             case WEATHER -> weather(value, tr);
