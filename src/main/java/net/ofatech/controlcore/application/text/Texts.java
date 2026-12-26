@@ -39,17 +39,42 @@ public final class Texts {
         return viewer.flatMap(players::language).orElse(ENGLISH);
     }
 
+    /** The language file used for a player's language: the same one, one of the same family (pt-PT: pt-BR), or English. */
+    public static String supported(String language) {
+        for (String known : LANGUAGES) {
+            if (known.equalsIgnoreCase(language)) {
+                return known;
+            }
+        }
+        String family = language == null ? "" : language.split("[-_]", 2)[0];
+        for (String known : LANGUAGES) {
+            if (known.split("-", 2)[0].equalsIgnoreCase(family)) {
+                return known;
+            }
+        }
+        return ENGLISH;
+    }
+
+    /** Texts in one language, with the same fallback to English as for a player. */
+    public Translator forLanguage(String language) {
+        return text -> translate(text, language);
+    }
+
     public boolean has(String key) {
         return translations.lookup(ENGLISH, key).isPresent();
     }
 
     private String translate(Text text, Optional<PlayerId> viewer) {
+        return translate(text, language(viewer));
+    }
+
+    private String translate(Text text, String wanted) {
         if (text.key().isEmpty()) {
             return text.fallbackText();
         }
         String key = text.key().get();
         Set<String> languages = new LinkedHashSet<>();
-        languages.add(language(viewer));
+        languages.add(wanted);
         languages.add(ENGLISH);
         for (String language : languages) {
             Optional<String> template = translations.lookup(language, key);

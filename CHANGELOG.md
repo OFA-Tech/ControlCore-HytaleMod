@@ -6,7 +6,12 @@ API 2.16.0, additions only.
 
 ### Added
 
-- The Guide, first part (the model; the reader page, commands and search come next): `guide()` lets a mod add chapters,
+- Searching the Guide: `guide().search(player, query)` finds entries by title and by the parts a player has unlocked,
+  never by a locked title, a locked part or a hint. It ignores case and accents, uses the player's language (English
+  when there is no file for it), needs 2 characters and gives at most 30 hits. The words are prepared once per
+  language away from the world threads and again after a chapter changes; a search that arrives meanwhile is
+  answered when the text is ready.
+- The Guide, first part (the model; the reader page and commands come next): `guide()` lets a mod add chapters,
   entries and parts that players will read in the hub, with `register(modId, chapter)`, `unregister`, `chapters()` and
   `entry(id)`. The mod tells ControlCore what a player has unlocked with `unlock(player, key)` and `lock(..)`, from any
   thread and also for a player who is not online; ControlCore never calls mod code while a page is drawn. A change

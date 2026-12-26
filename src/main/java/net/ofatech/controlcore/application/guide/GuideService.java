@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -21,6 +22,7 @@ import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.guide.GuideChapter;
 import net.ofatech.controlcore.domain.model.guide.GuideEntry;
+import net.ofatech.controlcore.domain.model.guide.GuideHit;
 import net.ofatech.controlcore.domain.model.guide.GuideIds;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
@@ -41,6 +43,7 @@ public final class GuideService implements GuideApi {
     private final GuideContent content;
     private final GuideLocks locks;
     private final GuideSettings settings;
+    private final GuideSearch search;
     private final SavesService saves;
     private final EventPublisher publisher;
     private final ActingPlayers acting;
@@ -49,12 +52,14 @@ public final class GuideService implements GuideApi {
             GuideContent content,
             GuideLocks locks,
             GuideSettings settings,
+            GuideSearch search,
             SavesService saves,
             EventPublisher publisher,
             ActingPlayers acting) {
         this.content = content;
         this.locks = locks;
         this.settings = settings;
+        this.search = search;
         this.saves = saves;
         this.publisher = publisher;
         this.acting = acting;
@@ -146,6 +151,11 @@ public final class GuideService implements GuideApi {
                                 .filter(entry -> opens(player, entry))
                                 .count(),
                         chapter.entries().size()));
+    }
+
+    @Override
+    public CompletableFuture<Result<List<GuideHit>>> search(PlayerId player, String query) {
+        return search.search(Guard.notNull(player, "player"), query);
     }
 
     @Override

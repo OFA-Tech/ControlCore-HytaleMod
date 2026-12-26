@@ -3,9 +3,11 @@ package net.ofatech.controlcore.api;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.guide.GuideChapter;
 import net.ofatech.controlcore.domain.model.guide.GuideEntry;
+import net.ofatech.controlcore.domain.model.guide.GuideHit;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
@@ -97,6 +99,20 @@ public interface GuideApi {
      * @return a copy of the keys
      */
     Set<String> unlocked(PlayerId player);
+
+    /**
+     * Searches what a player can read now: the titles of entries and the text of parts they have unlocked, never a
+     * locked title, a locked part or a hint. The words are matched in the player's language (English when the language
+     * has no file), without regard to case or accents. The answer comes when the prepared text is ready, which is built
+     * away from the world threads the first time and again after a chapter changes; the caller is never held up.
+     *
+     * @param player the player who searches
+     * @param query the words; at least 2 characters after case and accents are folded away, cut at 100
+     * @return at most 30 hits, titles first, then in the order of the chapters; or a failure with the code
+     *     {@code Guide.QueryTooShort} or {@code Guide.SearchFailed}
+     * @since API 2.16.0
+     */
+    CompletableFuture<Result<List<GuideHit>>> search(PlayerId player, String query);
 
     /**
      * Adds a bookmark. Only an entry the player can open can be bookmarked, and only 32 listed ones are allowed; the

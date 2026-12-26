@@ -3,12 +3,14 @@ package net.ofatech.controlcore.application.guide;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.api.GuideApi;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.ActingPlayers.Acting;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.guide.GuideChapter;
 import net.ofatech.controlcore.domain.model.guide.GuideEntry;
+import net.ofatech.controlcore.domain.model.guide.GuideHit;
 import net.ofatech.controlcore.domain.result.Result;
 
 /** The Guide as one player may use it. Rights are asked at every call. */
@@ -61,6 +63,14 @@ final class ActingGuide implements GuideApi {
     @Override
     public Set<String> unlocked(PlayerId player) {
         return who.ownOrAdmin(player) ? guide.unlocked(player) : Set.of();
+    }
+
+    /** A search is for oneself: another player's locks are never used. */
+    @Override
+    public CompletableFuture<Result<List<GuideHit>>> search(PlayerId player, String query) {
+        return who.own(player)
+                ? guide.search(player, query)
+                : CompletableFuture.completedFuture(Result.success(List.of()));
     }
 
     @Override

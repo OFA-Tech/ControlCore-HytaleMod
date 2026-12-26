@@ -75,6 +75,7 @@ public final class FakePlatform implements Platform {
     public final List<net.ofatech.controlcore.domain.ports.config.OwnFiles.Problem> ownFileProblems =
             new java.util.concurrent.CopyOnWriteArrayList<>();
     public final BundledTranslations translations = new BundledTranslations();
+    public volatile java.util.function.Consumer<String> onTranslationLookup = key -> {};
     public final FakeMessenger messenger = new FakeMessenger();
     public final FakePlayerData playerData = new FakePlayerData();
     public final CountingSaveText saveText =
@@ -211,7 +212,10 @@ public final class FakePlatform implements Platform {
         binder.bind(SettingsProvider.class, settings);
         binder.bind(net.ofatech.controlcore.domain.ports.config.SettingsFiles.class, watchedSettingsFiles());
         binder.bind(Players.class, players);
-        binder.bind(Translations.class, translations);
+        binder.bind(Translations.class, (language, key) -> {
+            onTranslationLookup.accept(language + "/" + key);
+            return translations.lookup(language, key);
+        });
         binder.bind(Messenger.class, messenger);
         binder.bind(Permissions.class, (player, node) -> {
             if (permissionsFail) {

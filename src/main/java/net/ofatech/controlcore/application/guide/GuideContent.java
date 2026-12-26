@@ -38,6 +38,7 @@ public final class GuideContent {
 
     private final Log log;
     private final Set<String> told = ConcurrentHashMap.newKeySet();
+    private final List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile Snapshot current = EMPTY;
 
     public GuideContent(Log log) {
@@ -189,6 +190,12 @@ public final class GuideContent {
             chapter.entries().forEach(entry -> entries.put(entry.id(), new Placed(entry, chapter)));
         }
         current = new Snapshot(List.copyOf(ordered), Map.copyOf(byId), Map.copyOf(entries));
+        listeners.forEach(Runnable::run);
+    }
+
+    /** Runs when a chapter was added, replaced or taken away, with the content lock held: do no more than drop things. */
+    void onChange(Runnable listener) {
+        listeners.add(listener);
     }
 
     private static String mod(String modId) {

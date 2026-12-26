@@ -52,7 +52,7 @@ answers empty (`Optional.empty()`, an empty list or `false`). Changes are in His
 | `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
 | `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
 | `hub().upcoming()` (2.15.0) | `of`: own; `post`, `withdraw`: admins |
-| `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`: own (`unlocked` also another player's, for admins); `bookmark`, `unbookmark`: own; `register`, `unregister`, `unlock`, `lock`: admins |
+| `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`, `search`: own (`unlocked` also another player's, for admins; `search` for another player finds nothing); `bookmark`, `unbookmark`: own; `register`, `unregister`, `unlock`, `lock`: admins |
 
 `scheduler()`, `actions()`, `playerData()` and `blockChanges()` have no `actingFor`: they are the mod's own acts, or
 (`blockChanges`) already name who acts through the `BlockActor`.
@@ -1198,6 +1198,16 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
   mods; 32 bookmarks per player. Codes: `Guide.TooManyChapters`, `Guide.TooManyEntries`, `Guide.TooManyParts`,
   `Guide.TooManyChaptersInAll`, `Guide.TooManyEntriesInAll`, `Guide.TooManyUnlocks`, `Guide.TooManyBookmarks`,
   `Guide.InvalidKey`.
+- **`search(player, query)`** answers a `CompletableFuture<Result<List<GuideHit>>>` with at most 30 hits (`entryId`,
+  `chapterId`, `title`, `chapterTitle`): titles first, then entries found by a part, each in the order of the chapters. A
+  query needs 2 characters after case and accents are folded away (`Guide.QueryTooShort`) and is cut at 100. It looks
+  at the titles of entries and the parts the player has unlocked, and never at a locked title, a locked part or a hint.
+  The text is matched in the player's language (the same file, one of the same family such as `pt-PT` to `pt-BR`, or
+  English). It is prepared once per language, away from the world threads, and dropped when a chapter changes; a
+  search that comes while it is built is answered when it is ready, and the caller is never held up. At the total
+  limit (2,000 entries of 40 parts) building took about 110 ms in a test and a later search 1 ms. `Guide.SearchFailed`
+  if the text could not be prepared; it is tried again at the next search. The ids in a hit hold the mod's id: do not
+  show them to a player.
 - **Bookmarks** (`bookmark`, `unbookmark`, `bookmarks`) and `lastRead` are for oneself. Only an open entry can be
   bookmarked (`Guide.Locked`). Only bookmarks of entries that are listed count towards the 32; one whose entry is gone or
   whose mod is switched off is not listed, stays saved and comes back with its entry. Up to 96 are kept in all; past

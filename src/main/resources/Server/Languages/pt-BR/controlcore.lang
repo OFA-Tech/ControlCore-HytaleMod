@@ -2288,3 +2288,5 @@ errors.guide.wrong_mod = {id} não começa com {mod}:, então não foi adicionad
 settings.category.guide = Guia
 settings.guide_off_mods.name = Mods com os capítulos do Guia desligados
 settings.guide_off_mods.desc = IDs de mods, separados por vírgulas. O Guia não lista nem encontra os capítulos dos mods desta lista. O que os jogadores desbloquearam e marcaram continua salvo.
+errors.guide.query_too_short = Digite pelo menos 2 letras para buscar.
+errors.guide.search_failed = A busca do Guia não está disponível agora.

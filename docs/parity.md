@@ -188,6 +188,7 @@ chapters) are in the allow-list at the end, like on every section.
 | See the keys a player has | - | - | `guide().unlocked` |
 | Add or remove a bookmark, and list them | - | - | `guide().bookmark`, `guide().unbookmark`, `guide().bookmarks` |
 | See the entry a player read last | - | - | `guide().lastRead` |
+| Search the Guide | - | - | `guide().search` |
 | Switch one mod's chapters off | Mod Settings: Guide | `/cc-set controlcore:guide-off-mods <mods>` | `settings().write` |
 
 ## Slowdown protection

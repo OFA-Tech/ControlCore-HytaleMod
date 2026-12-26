@@ -2288,3 +2288,5 @@ errors.guide.wrong_mod = {id} does not start with {mod}:, so it was not added.
 settings.category.guide = Guide
 settings.guide_off_mods.name = Mods whose Guide chapters are off
 settings.guide_off_mods.desc = Mod ids, separated by commas. The Guide does not list or find the chapters of the mods listed here. What players unlocked and bookmarked stays saved.
+errors.guide.query_too_short = Type at least 2 letters to search.
+errors.guide.search_failed = The Guide search is not available now.
