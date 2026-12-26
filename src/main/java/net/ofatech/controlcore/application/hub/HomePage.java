@@ -29,6 +29,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.Shortcut;
+import net.ofatech.controlcore.domain.model.hub.Tracked;
 import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -163,7 +164,7 @@ public final class HomePage implements HubHomeApi {
         if (!cards.isEmpty()) {
             elements.add(HubElement.CardGrid.of("cards", cards));
         }
-        comingUp(player).ifPresent(elements::add);
+        comingUp(player, actions).ifPresent(elements::add);
         tracking.current(player).ifPresent(what -> {
             HubButton stop = HubButton.of("tracked/stop", Text.key("controlcore.hub.tracking.stop", "Stop tracking"));
             actions.put(stop.id(), click -> {
@@ -215,8 +216,8 @@ public final class HomePage implements HubHomeApi {
                         .orElseGet(HubReply::none));
     }
 
-    /** The next three with their times, and the whole list behind it. */
-    private Optional<HubElement> comingUp(PlayerId player) {
+    /** The next three with their times, and the whole list behind it with a Track button on each row. */
+    private Optional<HubElement> comingUp(PlayerId player, Map<String, Function<HubClick, HubReply>> actions) {
         List<Upcoming> entries = upcoming.of(player);
         if (entries.isEmpty()) {
             return Optional.empty();
@@ -225,13 +226,27 @@ public final class HomePage implements HubHomeApi {
         String soon = String.join(
                 "\n",
                 entries.stream().limit(3).map(entry -> upcoming.line(entry, tr)).toList());
+        Optional<String> tracked = tracking.of(player);
         List<HubElement> rows = new ArrayList<>();
         for (Upcoming entry : entries) {
-            rows.add(Card.of(
-                            "upcoming:" + entry.id() + "/" + mark(entry),
-                            Text.of(upcoming.title(entry, tr)),
-                            Text.of(""))
-                    .withCorner(upcoming.in(entry)));
+            String id = "upcoming:" + entry.id() + "/" + mark(entry);
+            HubButton track = HubButton.of(id + "/track", Text.key("controlcore.hub.upcoming.track", "Track"));
+            if (tracked.filter(entry.id()::equals).isPresent()) {
+                track = track.unavailable(Text.key("controlcore.hub.upcoming.tracked", "You are tracking this."));
+            }
+            actions.put(track.id(), click -> {
+                tracking.track(
+                        player,
+                        Tracked.of(
+                                        entry.id(),
+                                        Text.of(upcoming.title(entry, tr)),
+                                        Text.key("controlcore.hub.upcoming.track_line", "Coming up"))
+                                .until(entry.at()));
+                return HubReply.of(Text.key("controlcore.hub.upcoming.tracking", "Tracking it on your screen."));
+            });
+            rows.add(Card.of(id, Text.of(upcoming.title(entry, tr)), Text.of(""))
+                    .withCorner(upcoming.in(entry))
+                    .withButton(track));
         }
         Card card = Card.of("upcoming/list", Text.key("controlcore.hub.upcoming.title", "Coming up"), Text.of(soon));
         return Optional.of(HubElement.CardGrid.of("upcoming", List.of(card)).withDetails(Map.of(card.id(), rows)));

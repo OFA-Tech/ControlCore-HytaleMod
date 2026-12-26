@@ -18,7 +18,7 @@ joins. Changes apply at once.
 Mods can add their own HUD to the same list (it shows under "<mod name>: HUD").
 
 **Hide everything:** turn on **Hide the whole HUD** at the top of **Player Prefs -> ControlCore: HUD**, run
-A mod's **Track** button can put one goal in a small box on your screen. Stop it on Home (**Stop tracking**) or with
+A mod's **Track** button, or the **Track** button on a row of **Coming up** on Home, can put one goal in a small box on your screen. Stop it on Home (**Stop tracking**) or with
 `/cc-untrack`; hide it with the HUD element **Tracked goal**.
 
 `/cc-hud hide`, or bind the key action **Hide or show the HUD** (`controlcore:toggle-hud`) in Keymaps, for example

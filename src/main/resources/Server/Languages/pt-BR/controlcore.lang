@@ -2267,3 +2267,7 @@ hub.upcoming.in_minutes = em {minutes} min
 hub.upcoming.in_soon = em menos de um minuto
 errors.upcoming.past = {id} já passou, então não foi adicionado.
 errors.upcoming.too_many = {mod} já tem {limit} entradas aqui, então {id} não foi adicionado.
+hub.upcoming.track = Acompanhar
+hub.upcoming.tracked = Você já acompanha isto.
+hub.upcoming.track_line = Em breve
+hub.upcoming.tracking = Acompanhando na sua tela.

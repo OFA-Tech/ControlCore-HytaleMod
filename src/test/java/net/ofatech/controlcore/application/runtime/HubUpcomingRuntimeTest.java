@@ -14,6 +14,7 @@ import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.Upcoming;
+import net.ofatech.controlcore.domain.model.hud.TrackedBox;
 import net.ofatech.controlcore.domain.model.text.Text;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -152,6 +153,46 @@ class HubUpcomingRuntimeTest extends RuntimeTestBase {
         upcoming.withdraw("mymod:c");
         upcoming.withdraw("mymod:d");
         assertThat(upcomingGrid(ana)).isEmpty();
+    }
+
+    @Test
+    void theTrackButtonOnARowShowsABoxCountingDownToItsTime() {
+        upcoming.post(entry("mymod:smelter", "Smelter ready", Duration.ofMinutes(90)));
+        HubView hub = home(ana);
+        HubElement.CardGrid grid = upcomingIn(hub).orElseThrow();
+        press(hub, grid.cards().getFirst().id());
+        String button = trackButton(grid, "Smelter ready").id();
+
+        assertThat(press(hub, button).notice()).isEqualTo("Tracking it on your screen.");
+
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).contains("mymod:smelter");
+        tick();
+        assertThat(platform.overlay.tracked.get(ana.id()))
+                .get()
+                .extracting(TrackedBox::title, TrackedBox::countdown)
+                .containsExactly("Smelter ready", "1:30:00");
+        assertThat(hub.current().elements())
+                .filteredOn(HubElement.Card.class::isInstance)
+                .map(HubElement.Card.class::cast)
+                .singleElement()
+                .satisfies(row ->
+                        assertThat(row.button().orElseThrow().unavailable()).isPresent());
+        assertThat(platform.overlay.tracked.getOrDefault(ben.id(), Optional.empty()))
+                .isEmpty();
+    }
+
+    @Test
+    void aTrackPressOnAnEntryThatIsGoneTracksNothing() {
+        upcoming.post(entry("mymod:smelter", "Smelter ready", Duration.ofMinutes(90)));
+        HubView hub = home(ana);
+        HubElement.CardGrid grid = upcomingIn(hub).orElseThrow();
+        press(hub, grid.cards().getFirst().id());
+        String button = trackButton(grid, "Smelter ready").id();
+
+        upcoming.withdraw("mymod:smelter");
+
+        assertThat(press(hub, button).notice()).isEqualTo("That is no longer available.");
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
     }
 
     @Test

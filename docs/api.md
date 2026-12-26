@@ -770,6 +770,11 @@ List<Upcoming> list = api.hub().upcoming().of(player);   // what that player see
   `Upcoming.TooMany`; replacing one that is there never does.
 - ControlCore adds its own entries: the restart countdown, and the time maintenance mode turns itself off.
 - Players see no card when nothing is coming up.
+- Each row of the list has a **Track** button. It puts that entry in the player's tracking box (see Track on HUD above)
+  with the entry's id, its title, the line "Coming up" and a countdown to its time, and takes the place of whatever the
+  player tracked, as any `track` does. The button is greyed while that entry is the tracked one. The box ends by itself
+  only when its mod or the player ends it, so `withdraw` does not end a box already made; `hub().tracking().end(player,
+  id)` does. The entry's id is the box's id, so a mod can `update` or `end` it with `hub().tracking()`.
 
 ### Asking a player something (waiting items)
 

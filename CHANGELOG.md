@@ -13,6 +13,8 @@ API 2.15.0, additions only.
   mod may have 50 entries for everyone and 50 for each player. ControlCore adds its own restart countdown and the time
   maintenance mode turns itself off. Nothing is shown when there is nothing coming up. In English, Portuguese and
   Spanish.
+- A **Track** button on each row of "Coming up": it puts that entry in the box on the player's screen, counting down to
+  its time. The button is greyed while that entry is the tracked one.
 
 - A mod can say a player is stopped (a ghost, a stranded player): `playerActs().guard(modId, guard, wayOut)`. ControlCore
   then takes away, one act at a time, access to land through trust (`CLAIM_TRUST`), typed commands (`COMMAND`, with the

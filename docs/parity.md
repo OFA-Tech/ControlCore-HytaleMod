@@ -344,6 +344,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Answer something that waits for you | Home: Waiting for you | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
 | See what is coming up, soonest first | Home: Coming up (the three next, and the whole list when opened) | `/cc-upcoming` | `hub().upcoming().of` |
 | Add what is coming up for everyone or one player, or take it back | - | - (mods do this) | `hub().upcoming().post`, `hub().upcoming().withdraw` |
+| Track an entry of Coming up on my screen, counting down to its time | Home: Coming up, **Track** on a row | - (the box is stopped with `/cc-untrack`) | `hub().tracking().track` |
 | Put a goal in a box on my screen, change or end it, see which | - | - (mods do this, on the player's own click) | `hub().tracking` |
 | Stop tracking the goal on my screen | Home: On your screen, Stop tracking | `/cc-untrack` | `hub().tracking().end` |
 | See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |
