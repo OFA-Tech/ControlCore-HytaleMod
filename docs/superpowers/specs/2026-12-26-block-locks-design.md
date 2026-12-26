@@ -17,9 +17,12 @@ Status: design only, 2026-12-26. Owner's answers needed on the picks marked **[c
 fires `UseBlockEvent.Pre` and stops if it is cancelled, **before** the chest's own action; `HytaleLandGate.UseSystem`
 cancels it, so claims should keep chests closed, and so can a lock, by the same event. `OpenContainerInteraction` itself
 makes no event (I read it), which is why the first version of this doc doubted it. Row 47 stays as the game check.
-**A way round exists:** `BlockInteractionUtils.runRootInteractionOnBlock` starts a block action without that event
-(called only from `ConfirmationPage` and `OpenChapterRewardsInteraction` in 0.8.3); see the claims check in this round.
-So locks use `UseBlockEvent.Pre` first, with `InteractionChainStartEvent` only as a second layer if the owner wants it.
+**A way round the use event, but not the chain start:** `BlockInteractionUtils.runRootInteractionOnBlock` (called only from
+`ConfirmationPage` and `OpenChapterRewardsInteraction.ChapterRewardsPrompt.answer` in 0.8.3) makes no `UseBlockEvent.Pre`.
+It does `initChain`, `applyRules` and `queueExecuteChain`, and `InteractionManager` line 411 to 414 runs the queue through
+`executeChain0`, which fires `InteractionChainStartEvent` (line 1834). So `HytaleLandGate.StartSystem` does see it. For a
+lock the chain start is then the only check on that path, so a lock must also look at the chain when its root can reach
+`OpenContainerInteraction`. Locks use `UseBlockEvent.Pre` first, with `InteractionChainStartEvent` as the second layer.
 
 ## 2. How a lock works (picks)
 
