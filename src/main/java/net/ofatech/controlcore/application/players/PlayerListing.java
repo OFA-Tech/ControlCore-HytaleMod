@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.automation.SessionService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.text.PlainText;
+import net.ofatech.controlcore.application.worlds.WorldsService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -46,6 +47,7 @@ public final class PlayerListing {
     private final BansService bans;
     private final RecentChat chat;
     private final Clock clock;
+    private final WorldsService worlds;
 
     public PlayerListing(
             Players players,
@@ -57,7 +59,9 @@ public final class PlayerListing {
             SessionService sessions,
             BansService bans,
             RecentChat chat,
-            Clock clock) {
+            Clock clock,
+            WorldsService worlds) {
+        this.worlds = worlds;
         this.players = players;
         this.data = data;
         this.directory = directory;
@@ -138,6 +142,7 @@ public final class PlayerListing {
         if (moderation.frozen(id)) {
             notes.add(tr.t("controlcore.players.details.frozen"));
         }
+        movement(id, tr).ifPresent(notes::addAll);
         Optional<String> world = online ? sessions.world(id) : Optional.empty();
         CompletableFuture<Optional<String>> mode =
                 online ? admin.gameMode(id) : CompletableFuture.completedFuture(Optional.empty());
@@ -150,6 +155,11 @@ public final class PlayerListing {
                 maySeeInventory,
                 notes,
                 chatLines(chat.of(id, RecentChat.PER_PLAYER))));
+    }
+
+    /** Speed and jump of an online player, one line each, for an admin; empty when the player is not online. */
+    Optional<List<String>> movement(PlayerId id, Translator tr) {
+        return worlds.movementLines(id, tr);
     }
 
     private List<PlayersView.Fact> facts(

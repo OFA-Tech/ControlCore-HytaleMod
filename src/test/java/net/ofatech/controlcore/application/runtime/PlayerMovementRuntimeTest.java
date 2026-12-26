@@ -112,6 +112,73 @@ class PlayerMovementRuntimeTest extends RuntimeTestBase {
         assertThat(applied(ana).jumpRatio()).isEqualTo(1.0);
     }
 
+    private List<String> shownFor(PlayerInfo viewer, PlayerInfo about) {
+        platform.commands.run(COMMAND, viewer, Map.of());
+        return platform.controlPanel
+                .lastContent
+                .players()
+                .orElseThrow()
+                .profile(about.id().value().toString())
+                .join()
+                .value()
+                .notes();
+    }
+
+    @Test
+    void thePlayersDetailShowsOneLinePerStatWithTheAdminsPercentTheFactorsAndWhatResults() {
+        adminSets("controlcore:player-speed", "150");
+        movement.set(MOONS, "acme:slow-field", ana.id(), Stat.SPEED, 0.5);
+
+        assertThat(shownFor(admin, ana))
+                .anyMatch(line -> line.contains("Speed")
+                        && line.contains("150%")
+                        && line.contains("x 0.5")
+                        && line.contains(MOONS)
+                        && line.contains("acme:slow-field")
+                        && line.contains("= 75%"))
+                .anyMatch(line -> line.contains("Jump") && line.contains("100%") && line.contains("= 100%"));
+    }
+
+    @Test
+    void aFrozenPlayerShowsZeroForBoth() {
+        freeze(true);
+
+        assertThat(shownFor(admin, ana))
+                .anyMatch(line -> line.contains("Speed") && line.contains("frozen") && line.contains("0%"))
+                .anyMatch(line -> line.contains("Jump") && line.contains("frozen") && line.contains("0%"));
+    }
+
+    @Test
+    void theMovementCommandPrintsTheSameLinesToAnAdminOnly() {
+        movement.set(MOONS, "acme:slow-field", ana.id(), Stat.JUMP, 2.0);
+
+        assertThat(movementCommand(admin, "Ana"))
+                .contains("Jump")
+                .contains("x 2")
+                .contains("acme:slow-field")
+                .contains("= 200%");
+        platform.deniedNodesFor.put(ana.id(), List.of("settings", "admin", "players"));
+        assertThat(movementCommand(ana, "Ana"))
+                .as("a player who is not an admin is told no and sees no numbers")
+                .startsWith("refused")
+                .doesNotContain("acme:slow-field");
+    }
+
+    @Test
+    void theMovementCommandNeedsAPlayerAndAnOfflinePlayerHasNoMovementToShow() {
+        platform.players.leave(ana);
+
+        assertThat(movementCommand(admin, " ")).startsWith("refused");
+        assertThat(movementCommand(admin, "Nobody")).startsWith("refused");
+        assertThat(movementCommand(admin, "Ana")).startsWith("refused").doesNotContain("Speed");
+    }
+
+    private String movementCommand(PlayerInfo who, String player) {
+        return platform.commands
+                .run("cc-movement", who, Map.of("player", player))
+                .fold(reply -> reply.text().orElse(""), error -> "refused: " + error.code());
+    }
+
     @Test
     void anOldHandleDoesNothingOnceItsFactorWasReplacedAndTheNewestHandleStillRemovesIt() {
         var first = movement.set(MOONS, "acme:field", ana.id(), Stat.SPEED, 0.5).value();

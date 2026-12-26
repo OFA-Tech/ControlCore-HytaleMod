@@ -100,7 +100,13 @@ class PlayerProfileRuntimeTest extends RuntimeTestBase {
 
         Profile profile = profile(admin, builder.id());
 
-        assertThat(profile.notes()).hasSize(3).anyMatch(note -> note.contains("grief"));
+        assertThat(profile.notes())
+                .as("ban, mute and freeze, then the two movement lines of a frozen player")
+                .hasSize(5)
+                .anyMatch(note -> note.contains("grief"));
+        assertThat(profile.notes().subList(0, 3))
+                .noneMatch(note -> note.startsWith("Speed") || note.startsWith("Jump"));
+        assertThat(profile.notes().subList(3, 5)).containsExactly("Speed: frozen, 0%", "Jump: frozen, 0%");
         assertThat(profile.chat()).extracting(PlayersView.ChatLine::text).containsExactly("hello there");
     }
 

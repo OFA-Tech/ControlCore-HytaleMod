@@ -1,6 +1,11 @@
 package net.ofatech.controlcore.application.worlds;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +20,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.PlayerTuning;
 import net.ofatech.controlcore.domain.ports.game.PlayerTuning.Tuning;
 import net.ofatech.controlcore.domain.ports.game.Players;
@@ -170,6 +176,51 @@ public final class WorldsService {
             ratio *= factor.factor();
         }
         return Math.min(ratio, MOST_RATIO);
+    }
+
+    /**
+     * One line per stat for an admin to read: the admin's percent, the factors and what results, or the freeze. Empty
+     * when the player is not online.
+     */
+    public Optional<List<String>> movementLines(PlayerId player, Translator tr) {
+        if (players.find(player).isEmpty()) {
+            return Optional.empty();
+        }
+        List<String> lines = new ArrayList<>();
+        for (Stat stat : Stat.values()) {
+            String name = tr.t("controlcore.players.movement." + stat.name().toLowerCase(Locale.ROOT));
+            if (frozen.contains(player)) {
+                lines.add(tr.t("controlcore.players.movement.frozen", "stat", name));
+                continue;
+            }
+            StringBuilder factors = new StringBuilder();
+            for (Multiplier factor : movement.list(player, stat)) {
+                factors.append(' ')
+                        .append(tr.t(
+                                "controlcore.players.movement.factor",
+                                "factor",
+                                number(factor.factor()),
+                                "mod",
+                                factor.modId(),
+                                "name",
+                                factor.name()));
+            }
+            lines.add(tr.t(
+                    "controlcore.players.movement.line",
+                    "stat",
+                    name,
+                    "admin",
+                    adminPercent(player, stat),
+                    "factors",
+                    factors.toString(),
+                    "result",
+                    number(ratio(player, stat) * 100)));
+        }
+        return Optional.of(lines);
+    }
+
+    private static String number(double value) {
+        return new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(value);
     }
 
     /** What to write: movement only if an admin changed it, the player is frozen, a mod added a factor or we wrote before. */

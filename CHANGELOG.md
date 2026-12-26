@@ -45,7 +45,9 @@ API 2.18.0, additions only.
   own settings, and a freeze always wins. Factor 0 to 5, result at most 500 percent of the default, 16 per player and
   stat, kept in memory, gone with the player or a mod that stopped running (10 to 20 seconds). ControlCore no longer
   writes a player's speed and jump when nobody asked for it (at 100 percent it used to overwrite what another mod had
-  set). A frozen player's speed and jump are written again every second.
+  set). A frozen player's speed and jump are written again every second. Admins read the result in Players, Details (one
+  line per stat: the admin's percent, each factor with its mod and name, and the result, or "frozen, 0%") and with
+  `/cc-movement <player>` (read only, online players). The handle `set` returns removes only the factor its own call put.
 - Passwords, keys and tokens in other mods' config files are hidden wherever an admin can read them: the Mods tab's
   **Config files** page, `/cc-mod-configs`, and `mods().configFiles(..)`. A value is shown as `******` when its name
   (or the name of an object around it) contains `password`, `passwd`, `secret`, `token`, `webhook` or `credential`, or

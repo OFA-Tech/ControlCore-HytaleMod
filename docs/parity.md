@@ -291,6 +291,7 @@ the API acts with full rights or a player's through `actingFor`.
 |---|---|---|---|
 | List players (filter, search) | Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
+| Speed and jump of an online player: the admin's percent, the factors from mods, the result (admin only, read only) | Players row: Details (one line per stat) | `/cc-movement <player>` | `playerMovement().effective`, `playerMovement().list` |
 | Inventory as text | Players row: Details, the Inventory part | `/cc-inventory <player>` | `players().inventory` |
 | Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |

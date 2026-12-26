@@ -168,21 +168,22 @@ class ControlPanelServiceTest {
                 net.ofatech.controlcore.domain.ports.game.ChatGate.NONE, new FakeClock());
         var notices =
                 new net.ofatech.controlcore.application.players.PlayerNotices(directory, texts, notifications, log);
+        var worldsService = new net.ofatech.controlcore.application.worlds.WorldsService(
+                registry,
+                serverConfig,
+                Worlds.NONE,
+                net.ofatech.controlcore.domain.ports.game.PlayerTuning.NONE,
+                players,
+                new net.ofatech.controlcore.fakes.FakeScheduler(),
+                new net.ofatech.controlcore.application.worlds.MovementFactors(
+                        new net.ofatech.controlcore.fakes.FakeModCatalog(), log));
         var moderation = new net.ofatech.controlcore.application.players.PlayerModeration(
                 directory,
                 guard,
                 notices,
                 playerData,
                 playerAdminPort,
-                new net.ofatech.controlcore.application.worlds.WorldsService(
-                        registry,
-                        serverConfig,
-                        Worlds.NONE,
-                        net.ofatech.controlcore.domain.ports.game.PlayerTuning.NONE,
-                        players,
-                        new net.ofatech.controlcore.fakes.FakeScheduler(),
-                        new net.ofatech.controlcore.application.worlds.MovementFactors(
-                                new net.ofatech.controlcore.fakes.FakeModCatalog(), log)),
+                worldsService,
                 changes,
                 new FakeClock(),
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
@@ -209,7 +210,8 @@ class ControlPanelServiceTest {
                 sessions,
                 bans,
                 chat,
-                new FakeClock());
+                new FakeClock(),
+                worldsService);
         var deathRules = new net.ofatech.controlcore.application.players.PlayerDeathRules(
                 directory, guard, playerData, serverConfig, changes, playersChanges, log);
         var playerAdmin = new net.ofatech.controlcore.application.players.PlayersService(

@@ -188,6 +188,9 @@ public interface PlayersView {
 
     CompletableFuture<Result<Profile>> profile(String id);
 
+    /** Speed and jump of an online player, one line each, for an admin: the admin's percent, the factors, the result. */
+    Result<List<String>> movement(String id);
+
     Details chat();
 
     CompletableFuture<Result<Inventory>> inventory(String id);

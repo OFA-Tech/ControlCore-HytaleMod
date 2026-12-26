@@ -256,6 +256,20 @@ final class PlayersViewer implements PlayersView {
     }
 
     @Override
+    public Result<List<String>> movement(String id) {
+        Optional<PlayerId> found = PlayerDirectory.parse(id);
+        if (found.isEmpty()) {
+            return Result.failure(PlayerErrors.unknown(PlayerDirectory.clean(id)));
+        }
+        if (!guard.mayInspect(who)) {
+            return Result.failure(PlayerErrors.forbidden());
+        }
+        return listing.movement(found.get(), tr)
+                .<Result<List<String>>>map(Result::success)
+                .orElseGet(() -> Result.failure(PlayerErrors.notOnline(listing.nameOf(found.get()))));
+    }
+
+    @Override
     public Details chat() {
         return guard.mayInspect(who)
                 ? listing.chatView(tr)
