@@ -265,7 +265,7 @@ class ModerationReportsRuntimeTest extends RuntimeTestBase {
         String untouched = reportId(admin, leo.id(), "cheating");
 
         String answer =
-                run(admin, "cc-forget", Map.of("player", ana.id().value().toString()));
+                run(admin, "cc-forget", Map.of("player", ana.id().value().toString(), "confirm", "confirm"));
 
         assertThat(answer).doesNotStartWith("refused");
         assertThat(platform.moderation.data.reports())
