@@ -144,6 +144,28 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void bothForgetPathsSayThatBackupsStillHoldTheRecords() {
+        start();
+        note(admin, "Ana", "text about Ana");
+        note(admin, "Mia", "text about Mia");
+
+        String byCommand =
+                run(admin, "cc-forget", Map.of("player", ana.id().value().toString()));
+        assertThat(byCommand).doesNotStartWith("refused");
+        assertThat(byCommand)
+                .contains("Backups made by ControlCore or by the owner still hold the records, "
+                        + "and restoring one brings them back.");
+
+        String byScreen =
+                viewOf(admin).forget(mia.id().value().toString()).join().value();
+        assertThat(byScreen)
+                .contains("Backups made by ControlCore or by the owner still hold the records, "
+                        + "and restoring one brings them back.");
+
+        assertThat(platform.moderation.data.notes()).isEmpty();
+    }
+
+    @Test
     void forgettingAPlayerWithNothingKeptStillLeavesTheHistoryLineThatItWasDone() {
         start();
         int before = platform.changeLog.records.size();
