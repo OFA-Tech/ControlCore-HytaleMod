@@ -551,6 +551,13 @@ Never call it from a world's thread or from a listener that a world waits for. `
 the same answer as a `CompletionStage` and never holds the calling thread; the screen uses it. It is a new method with a
 default body, so older implementations of `HistoryApi` still compile.
 
+While a spawn or weather undo waits for its world, the entry is held: a second press, or a second admin, is refused with
+`History.Busy` and only one undo is recorded. The entry is freed when the answer is in, also when it failed, so a failed
+undo can be tried again. ControlCore asks a world for at most 10 seconds. A world that answers later does not change
+anything the admin was told had failed: a change that has not started by then is not run, and one that started is
+recorded. This holds for the spawn, weather and time changes of the screen and the API too. An exception on the screen
+shows "The undo failed. The server log has the details." and is logged.
+
 ## The hub (API 2.8.0)
 
 `/cc-hub` opens the panel for every player, with the pages that player may see. `api.hub()` does the same from code:
@@ -897,7 +904,17 @@ named next to it on the wiki page "World".
   mod that protects an area must protect it another way.
 - **History.** `set` and `remove` through this API or the World tab are recorded in History (kind `WARP`): who, which
   warp, where it was before and where it is now. Changes made by Hytale's commands or by other mods are not. A warp
-  record has no Roll back (`Warps.NoRollback`).
+  record **can be undone** from History (`history().rollback(id)`, the Roll back button, `/cc-rollback`) with every
+  field Hytale keeps (world, position, rotation, creator, time): a changed or moved warp is put back whole, a new warp
+  is taken away, a removed warp is put back. It asks History's rollback right **and** Hytale's `warp set` (put back)
+  or `warp remove` (take away), again at the press; a permission that cannot be resolved refuses
+  (`Warps.PermissionUnknown`). The same cancellable events as `set` and `remove` are fired, so another mod's
+  protection holds (`Warps.Protected`). It is refused when the warp is not what the entry made it, changed since by
+  anyone, Hytale's own commands included (`History.Changed`: roll the newer change back first); when the old warp's
+  world is gone (`Warps.WorldGone`); when the entry was written before History kept the whole warp
+  (`History.NoUndo`, and the row says why). The new warp is built before the live one is touched; if Hytale fails
+  midway the old state is put back, and if even that fails the whole warp is written to the server log
+  (`Warps.UndoFailed`, nothing recorded). The undo is a History entry of its own, by whoever pressed.
 - **`actingFor(player)`** on `world()` and on `warps()` asks Hytale, at every call, whether the player may run the
   matching command (`warp list`, `go`, `set`, `remove`), from the registered command itself, so the node names are
   Hytale's. A permission that cannot be found or resolved refuses the call (`Warps.PermissionUnknown`), never allows it,
@@ -937,8 +954,15 @@ method is the same action as the command named next to it on the wiki page "Worl
   Sending another player also needs Hytale's `/spawn <player>` permission, the Teleport permission of the Players page,
   and a player cannot move an admin. No mod's teleport guard is asked (`teleportRequests().guard`).
 - **History.** `set` and `reset` through this API or the World tab are recorded (kind `SPAWN`): who, which world, the
-  spawn before and after. Changes made by Hytale's commands or by other mods are not. A spawn record has no Roll back
-  (`Spawn.NoRollback`).
+  spawn before and after. Changes made by Hytale's commands or by other mods are not. **A spawn record can be
+  undone**: the world's own provider is put back exactly as it was, several points included, or cleared to "default"
+  when it had none. It asks History's rollback right **and** Hytale's `spawn set` (provider back) or `spawn set
+  default` (cleared), again at the press (`Spawn.PermissionUnknown` refuses if unresolved). It is refused when the
+  world's own provider is no longer what the entry made it, changed since by anyone, Hytale's `/spawn set` included
+  (`History.Changed`); when the world is gone (`Spawn.UnknownWorld`); when the entry was written before the whole
+  provider was kept (`History.NoUndo`). The check and the change are one step on the world's thread. The undo is
+  recorded with who did it. Because it needs the world's thread, see "Rolling back without waiting" above for
+  `rollback` and `rollbackLater`.
 - **`actingFor(player)`** on `world()` and on `spawn()` asks Hytale, at every call, whether the player may run the
   matching command, from the registered command itself, so the node names are Hytale's: `/spawn` to go, `/spawn <player>`
   as well to move somebody else, `/spawn set` and `/spawn set default`. A permission that cannot be found or resolved
@@ -1021,8 +1045,14 @@ are, and each method is the same action as the command named next to it on the w
   written with Hytale's next save. A temporary world is never written.
 - **History.** Changes through this API or the World tab are recorded (kind `WEATHER`): who, which world, and the forced
   and the saved weather before and after. Changes made by Hytale's commands, trigger volumes or other mods are not
-  recorded, because Hytale has no event for them. A weather record **cannot be undone**: there is no Roll back
-  (`Weather.NoRollback`) and `canRollback` is false.
+  recorded, because Hytale has no event for them. **A weather record can be undone**: the forced weather and the
+  saved weather are each put back as they were, also when they differed ("forced, not saved" comes back as forced,
+  not saved). It asks History's rollback right **and** Hytale's `weather reset` (both were none) or `weather set`,
+  again at the press (`Weather.PermissionUnknown` refuses if unresolved). It is refused when either is no longer what
+  the entry made it, changed since by anyone, Hytale's `/weather` included (`History.Changed`); when the world is
+  gone (`Weather.UnknownWorld`) or a weather type the old state names is gone (`Weather.UnknownType`); when the entry
+  was written before both were kept (`History.NoUndo`). The undo is recorded with who did it. See "Rolling back
+  without waiting" above. **A time record still cannot be undone** (`History.NoRollback`).
 - **`actingFor(player)`** on `world()` and on `weather()` asks Hytale, at every call, whether the player may run the
   matching command (`weather get` to see, `weather set`, `weather reset`), from the registered command itself, so the node
   names are Hytale's. A permission that cannot be found or resolved refuses the call (`Weather.PermissionUnknown`), never

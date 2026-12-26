@@ -8,7 +8,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /**
  * The spawn of Hytale's worlds ({@code /spawn}, {@code /spawn <player>}, {@code /spawn set}, {@code /spawn set
  * default}). The spawn is kept by Hytale in the world's config; ControlCore keeps nothing. Changes are recorded in
- * History (kind {@code SPAWN}) with who made them, before and after, and cannot be rolled back. Changes that Hytale's
+ * History (kind {@code SPAWN}) with who made them, before and after, and can be rolled back from History. Changes that Hytale's
  * commands or other mods make are not recorded.
  *
  * <p>With {@link #actingFor}, a player needs the permission of the matching Hytale command: {@code spawn} to go,

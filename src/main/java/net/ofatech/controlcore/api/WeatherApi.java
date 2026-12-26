@@ -9,7 +9,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /**
  * The forced weather of Hytale's worlds ({@code /weather get}, {@code /weather set <weather>}, {@code /weather
  * reset}). ControlCore keeps nothing: Hytale holds the weather in the world and its config. Changes are recorded in
- * History (kind {@code WEATHER}) with who made them, before and after, and have no Roll back. Changes that Hytale's
+ * History (kind {@code WEATHER}) with who made them, before and after, and can be rolled back from History. Changes that Hytale's
  * commands, trigger volumes or other mods make are not recorded, because Hytale has no event for them.
  *
  * <p><b>Saved weather.</b> Hytale's {@code /weather set} and {@code /weather reset} write the forced weather into the

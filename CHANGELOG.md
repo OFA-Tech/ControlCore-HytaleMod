@@ -27,14 +27,14 @@ API 2.14.0, additions only.
   plain add and remove skip the events other mods use to protect a warp, so ControlCore fires them itself, and a
   protected warp is left alone. Replacing a warp asks first. Going yourself needs only Hytale's permission; sending a player also uses
   ControlCore's Teleport checks. History records who set or removed which warp, before and after, for changes made on the screen or
-  through the API (kind `WARP`, no Roll back).
+  through the API (kind `WARP`).
 - The **World** tab also has Hytale's own spawn, and `world().spawn()` (`actingFor` as above): list the worlds' spawns,
   go (or send another player), set where you stand, and back to default. ControlCore keeps no spawn and adds no
   command; each button asks Hytale for the permission of `/spawn`, `/spawn <player>`, `/spawn set` or `/spawn set
   default`, an ordinary player sees nothing until it is granted, and one that cannot be resolved hides the button and
   refuses the call. Hytale's `/spawn set default` does not mark the world's config changed, so the change may not be
   saved; ControlCore marks it. Going yourself needs only Hytale's permission; sending another player also uses ControlCore's Teleport checks. History records the spawn
-  before and after for changes made on the screen or through the API (kind `SPAWN`, no Roll back).
+  before and after for changes made on the screen or through the API (kind `SPAWN`).
 - The **World** tab also has Hytale's own time, and `world().time()` (`actingFor` as above): see each world's time, day
   and pause, set the hour or Dawn, Midday, Dusk and Midnight, and pause or resume. ControlCore keeps no time and adds no
   command; each button asks Hytale for the permission of `/time <hour>`, `/time Dawn` (and the others) or `/time pause`,
@@ -53,8 +53,25 @@ API 2.14.0, additions only.
   world, so they replace a weather the world had saved: before either button, a world with a saved weather is named on
   the screen and the press must be repeated to confirm, and the API documents that a call replaces it. History records
   the forced and the saved weather before and after for changes made on the screen or through the API (kind `WEATHER`);
-  **a change of the weather cannot be undone**, and one made by Hytale's own `/weather` is not recorded.
+  one made by Hytale's own `/weather` is not recorded.
 - `HistoryApi.Kind.WEATHER` is new.
+- A warp, spawn or weather change made through ControlCore can be undone from History (the Roll back button,
+  `/cc-rollback`, `history().rollback`). A warp comes back whole, with every field Hytale keeps (a new one is taken
+  away, a removed one put back); a world's spawn comes back as its own provider was, several points included, or as
+  "default"; the forced and the saved weather come back each as they were. The pressing admin needs History's rollback
+  right **and** Hytale's own permission for the matching command, both asked again at the press; one that cannot be
+  resolved refuses. If the warp, spawn or weather was changed again since, by anyone (Hytale's own commands too), the
+  undo is refused and nothing is overwritten. A missing world or weather type is refused with a reason. Undoing a warp
+  fires the same cancellable events as the screen, so another mod's protection holds. An entry written before History
+  kept the whole old state shows no Roll back and says why. The undo is in History with who did it. **A time change
+  still cannot be undone.**
+- `history().rollbackLater(id)` is the same rollback answered later, without holding the calling thread (a spawn or
+  weather undo needs the world's own thread). A new default method; no existing signature changes.
+
+### Changed
+
+- A change handed to a world (spawn, weather, time, player tasks) is not run after ControlCore told the caller it had
+  failed because the world was slow, and one that did run is recorded.
 
 ### Fixed
 

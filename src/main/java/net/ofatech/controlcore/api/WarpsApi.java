@@ -8,7 +8,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /**
  * Hytale's warps ({@code /warp go}, {@code list}, {@code set}, {@code remove}). Hytale's own plain calls skip the
  * events other mods use to protect a warp; these fire them first and honour a cancel. Changes are recorded in History
- * (kind {@code WARP}) with who made them, and cannot be rolled back. Changes that Hytale's commands or other mods make
+ * (kind {@code WARP}) with who made them, and can be rolled back from History. Changes that Hytale's commands or other mods make
  * are not recorded.
  *
  * <p>With {@link #actingFor}, a player needs the permission of the matching Hytale command ({@code warp.list},

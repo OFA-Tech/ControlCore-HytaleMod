@@ -127,8 +127,33 @@ spawn before and after ("(default)" when cleared). A change of time or pause is 
 time, day and pause before and after. A change of weather is recorded as "Weather of <world>" with the forced weather and
 the saved weather before and after ("normal weather" when none is forced; ", not saved" when forced but not saved).
 **Only changes made through ControlCore reach History**: Hytale sends no event when a warp, spawn, time or weather is
-changed by its own commands, by a trigger volume or by another mod, so those are not recorded. There is no Roll back for
-any of them: **a change of the time or the weather cannot be undone**, set it again.
+changed by its own commands, by a trigger volume or by another mod, so those are not recorded.
+
+### Undoing a warp, spawn or weather change
+
+An admin can press **Roll back** on the History row (or use `/cc-rollback <number>`):
+
+- **Warp:** a changed or moved warp comes back whole (world, position, rotation, creator, time), a new warp is taken
+  away, a removed warp is put back.
+- **Spawn:** the world's own spawn comes back exactly as it was, even with several points, or goes back to "default"
+  if it had none.
+- **Weather:** the forced weather and the saved weather each come back as they were, also when they differed.
+
+**Who may:** someone who may roll back in History **and** has Hytale's own permission for the matching command
+(`/warp set` or `/warp remove`, `/spawn set` or `/spawn set default`, `/weather set` or `/weather reset`). Both are
+asked again when you press. If ControlCore cannot tell whether Hytale allows it, it says no.
+
+**When it says no:**
+
+- The thing was changed again since, by anyone (Hytale's own `/warp`, `/spawn` and `/weather` included): "This was
+  changed again since. Roll the newer change back first." Nothing is overwritten.
+- The world, or a weather type, is no longer there.
+- Another mod protects the warp.
+- The row is from before ControlCore kept the whole old state: it has no Roll back and says "No undo: recorded before
+  the whole old state was kept".
+- The world is slow to answer: look in History before trying again. Only one undo of a row runs at a time.
+
+The undo is in History as its own row, with who did it. **A change of the time cannot be undone**, set it again.
 
 ## For mod authors
 

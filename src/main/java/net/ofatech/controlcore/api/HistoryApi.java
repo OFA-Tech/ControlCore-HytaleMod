@@ -238,13 +238,17 @@ public interface HistoryApi {
          */
         SLOWDOWN,
         /**
-         * A warp set or removed through ControlCore's screen or API. These cannot be rolled back.
+         * A warp set or removed through ControlCore's screen or API, with the whole warp before and after. These can
+         * be rolled back by an admin who also holds Hytale's warp permission; one from before the whole warp was kept
+         * cannot.
          *
          * @since API 2.14.0
          */
         WARP,
         /**
-         * A world's spawn set or cleared through ControlCore's screen or API. These cannot be rolled back.
+         * A world's spawn set or cleared through ControlCore's screen or API, with the world's whole own provider
+         * before and after. These can be rolled back by an admin who also holds Hytale's spawn permission; one from
+         * before the whole provider was kept cannot.
          *
          * @since API 2.14.0
          */
@@ -257,7 +261,8 @@ public interface HistoryApi {
         TIME,
         /**
          * A world's forced weather changed through ControlCore's screen or API, with the weather and the saved weather
-         * before and after. These cannot be undone.
+         * before and after. These can be rolled back by an admin who also holds Hytale's weather permission, forced and
+         * saved each as they were; one from before both were kept cannot.
          *
          * @since API 2.14.0
          */

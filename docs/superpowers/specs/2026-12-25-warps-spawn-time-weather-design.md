@@ -67,7 +67,36 @@ moves to the world's thread.
 
 Recorded: every change made through the screen or the API (who, which world or warp, before, after). **Not recorded:**
 changes by Hytale's own commands, trigger volumes, MultiversalTale or other mods, because Hytale has no event after a
-change. The wiki says so. There is no rollback button and no handler: rollback waits for the owner's decision.
+change. The wiki says so.
+
+### Undo (CC-121, owner-approved)
+
+Warps, spawn and weather entries can be undone from History (screen, `/cc-rollback`, `history().rollback` and
+`rollbackLater`). Time cannot, and its entry says so.
+
+- **Whole old state.** The entry stores the whole warp (every field Hytale's `Warp` keeps), the world's own spawn
+  provider (or "default"), and the forced and the saved weather separately. An entry that does not hold enough, old or
+  damaged, shows no Roll back and says why (`History.NoUndo`).
+- **Changed since.** The current state is compared with what the entry made it. If different, by anyone, Hytale's own
+  commands included, the undo is refused (`History.Changed`) and nothing is overwritten. The check and the change are
+  one step on the world's thread (spawn, weather), or one step after the events (warp).
+- **Who may.** History's rollback right **and** Hytale's own permission for the matching command, both asked again at
+  the press; an unresolvable permission refuses.
+- **Recorded.** The undo is its own History entry with who did it. A missing world or weather type is refused with a
+  reason.
+- **Warp events.** Undoing a warp fires the same cancellable events as the screen's set and remove, so another mod's
+  protection holds. The new warp is built before the live one is touched; on failure the old state is put back, and as
+  a last resort the whole warp goes into the server log.
+- **Threads.** A spawn or weather undo needs the world's thread, so the screen and `rollbackLater` never hold the
+  calling thread; `rollback` waits at most 30 seconds. One undo per entry runs at a time (`History.Busy`). A world
+  task is not run after it was reported failed (10 seconds), and one that ran is recorded.
+- **API.** Additions only: `HistoryApi.rollbackLater(long)` (default method).
+
+### Open for the owner
+
+- A warp entry made by a mod through the API shows the mod's name as who; the undo asks the pressing admin, not the
+  mod. Recommended: keep it.
+- Time undo stays refused, as asked. Recommended: leave it until Hytale saves time with the world on every change.
 
 ## MultiversalTale (read from its source, not run)
 
