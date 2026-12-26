@@ -618,6 +618,31 @@ class ClaimsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void landInAWorldOfAModThatIsNotInstalledIsNeverRemovedAndWorksWhenTheWorldIsBack() throws IOException {
+        String dungeon = "acme-dungeon";
+        Claim home = home();
+        Claim camp =
+                claims.create(owner.id(), "Camp", new ChunkSpot(dungeon, 3, 4)).value();
+        Claim hall = claims.actingFor(admin.id())
+                .createServer("Hall", new ChunkSpot(dungeon, 5, 5))
+                .value();
+        String saved = Files.readString(platform.claimFile);
+
+        FakePlatform away = restart();
+        away.blocks.gone.add(dungeon);
+        away.clock.now = away.clock.now.plus(java.time.Duration.ofDays(400));
+        away.scheduler.runAll();
+        assertThat(claims.all()).extracting(Claim::id).contains(home.id(), camp.id(), hall.id());
+        assertThat(Files.readString(platform.claimFile)).isEqualTo(saved);
+
+        restart();
+
+        assertThat(claims.all()).extracting(Claim::id).contains(home.id(), camp.id(), hall.id());
+        assertThat(claims.at(dungeon, 3 * 32 + 1, 4 * 32 + 1)).isPresent();
+        assertThat(Files.readString(platform.claimFile)).isEqualTo(saved);
+    }
+
+    @Test
     void aCopyPutBackGivesTheClaimsBack() throws IOException {
         Claim home = home();
         ok(claims.actingFor(admin.id()).delete(home.id()));

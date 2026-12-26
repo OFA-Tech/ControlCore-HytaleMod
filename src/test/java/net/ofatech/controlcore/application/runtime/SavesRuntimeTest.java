@@ -23,6 +23,7 @@ import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.command.Reply;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.fakes.FakePlatform;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -286,6 +287,57 @@ class SavesRuntimeTest extends RuntimeTestBase {
                 .contains("== Saves ==")
                 .contains("newer.json")
                 .contains("groups.json");
+    }
+
+    @Test
+    void aModThatIsNotInstalledLeavesItsSavesAndCopiesAloneAndFindsThemWhenItComesBack() throws IOException {
+        Path groups = Files.writeString(folder.resolve("groups.json"), OLD);
+        Path newer = Files.writeString(folder.resolve("newer.json"), NEWER);
+        Path damaged = Files.writeString(folder.resolve("damaged.json"), DAMAGED);
+        String upgraded = saves.file("acme", groups, V2).read().orElseThrow();
+        saves.file("acme", newer, V1).read();
+        saves.file("acme", damaged, V2).read();
+        Map<String, String> before = disk();
+        assertThat(before).containsKeys("groups.json.v1", "newer.json");
+        assertThat(saves.damagedSaves()).isNotEmpty();
+
+        runtime.shutdown();
+        FakePlatform again = new FakePlatform();
+        ModRuntime next = new ModRuntime(again, RuntimeTestBase.class.getClassLoader());
+        try {
+            next.setup();
+            next.start();
+            again.clock.now = again.clock.now.plus(java.time.Duration.ofDays(400));
+            again.scheduler.runAll();
+            ControlCoreApi.get().saves().protectedSaves();
+            ControlCoreApi.get().saves().copies();
+            assertThat(disk()).isEqualTo(before);
+
+            SavesApi back = ControlCoreApi.get().saves();
+            assertThat(back.file("acme", groups, V2).read()).contains(upgraded);
+            back.file("acme", newer, V1).read();
+            back.file("acme", damaged, V2).read();
+            assertThat(back.copies()).anySatisfy(copy -> {
+                assertThat(copy.modId()).isEqualTo("acme");
+                assertThat(copy.save()).endsWith("groups.json");
+            });
+            assertThat(back.protectedSaves())
+                    .extracting(ProtectedSave::save)
+                    .anyMatch(name -> name.endsWith("newer.json"));
+            assertThat(disk()).isEqualTo(before);
+        } finally {
+            next.shutdown();
+        }
+    }
+
+    private Map<String, String> disk() throws IOException {
+        Map<String, String> found = new java.util.TreeMap<>();
+        try (var files = Files.list(folder)) {
+            for (Path path : files.toList()) {
+                found.put(path.getFileName().toString(), Files.readString(path));
+            }
+        }
+        return found;
     }
 
     private void file(String name, String text, SaveFormat format) throws IOException {
