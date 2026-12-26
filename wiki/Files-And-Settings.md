@@ -60,14 +60,6 @@ file without it is read as it is. A file with a higher version than this Control
 written over; for `SettingPermissions.json` that locks settings to admins like a damaged file, and Health says so.
 Use the newer ControlCore again or replace the file, then restart. `Settings.json` has no version: Hytale reads it.
 
-If `SettingPermissions.json` is missing and a copy named `SettingPermissions.json.broken-<number>` lies beside it
-(ControlCore 0.22.2 and older moved a damaged file there and started with no rules), settings are for admins only and
-Health names the newest copy. ControlCore never changes, moves or deletes the copies. Either repair the newest copy and
-rename it to `SettingPermissions.json`, or write `{}` into `SettingPermissions.json` to start with no rules (`{}` means
-the old rules are gone), then restart. Deleting all the copies also ends it at the next start. A readable
-`SettingPermissions.json` is used whatever copies lie beside it, and a server with neither is open. If the folder
-cannot be listed, the file counts as damaged and Health says so.
-
 If a JSON file of the table changed on disk while the server ran, ControlCore first copies it beside itself
 (`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged. The same
 edit is copied only once. Only the 10 newest copies of each file are kept: when a new one is written, older ones are deleted, so take out any you want to keep for longer.
