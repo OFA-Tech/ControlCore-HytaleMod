@@ -21,6 +21,9 @@ import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.server.BackupsView;
 import net.ofatech.controlcore.domain.model.server.PendingRestore;
+import net.ofatech.controlcore.domain.model.serverconfig.ConfigEntry;
+import net.ofatech.controlcore.domain.model.serverconfig.ConfigValueKind;
+import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.fakes.FakeServerBackups;
@@ -632,6 +635,36 @@ class BackupsRuntimeTest extends RuntimeTestBase {
                 .singleElement()
                 .extracting(BackupsView.Row::name, BackupsView.Row::pending)
                 .containsExactly("archive/" + name, true);
+    }
+
+    @Test
+    void theBackupSettingsOfTheServerAreShownAsTheyAreInConfigJson() throws Exception {
+        startUp();
+        PlayerInfo admin = platform.players.join("Admin");
+        assertThat(service().viewedBy(admin.id()).settings())
+                .isEqualTo("Automatic backups: Off, every - min, keep - recent and - archived."
+                        + " Change them in the config.json view (search Backup); they apply after a restart.");
+
+        platform.serverConfig.write("Backup.Enabled", "true");
+        for (String[] key : new String[][] {
+            {"Backup.FrequencyMinutes", "30"}, {"Backup.MaxCount", "5"}, {"Backup.ArchiveMaxCount", "7"}
+        }) {
+            platform.serverConfig.entries.add(new ConfigEntry(
+                    key[0],
+                    "Backup",
+                    key[0],
+                    "",
+                    ConfigValueKind.INTEGER,
+                    List.of(),
+                    1,
+                    999,
+                    key[1],
+                    Optional.empty(),
+                    SettingAccess.APPLIES_AFTER_RESTART));
+        }
+
+        assertThat(service().viewedBy(admin.id()).settings())
+                .startsWith("Automatic backups: On, every 30 min, keep 5 recent and 7 archived.");
     }
 
     @Test
