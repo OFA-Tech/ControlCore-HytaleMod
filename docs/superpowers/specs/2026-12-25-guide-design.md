@@ -102,7 +102,7 @@ A bookmark of an entry that is locked again is drawn as "???". Only an open entr
 | What | Limit |
 |---|---|
 | Unlock keys, **one saved value per mod** | 1,000 per mod |
-| Bookmarks | 32 |
+| Bookmarks | 32 listed ones; those of entries that are gone or switched off do not count and stay saved, 96 in all, oldest hidden first dropped |
 | Last read entry | 1 |
 
 One value per mod means a mod that reaches its limit blocks no other mod. A refused unlock returns a failure and is
@@ -113,8 +113,10 @@ logged once. HelixCore's bestiary keeps its own storage; ControlCore stores only
 no ControlCore lock is held while events are told, an event is told only when something really changed, and many unlocks
 become one write. A failed write is shown on Health and tried again.
 
-ControlCore keeps each player's unlock keys in memory, per mod, and does not read the saved JSON again on each read.
-The saved value is only read when a player's keys are first needed, and written when they change. If
+ControlCore keeps the unlock keys of a player who is online in memory, per mod, and does not read the saved JSON again on
+each read. A player who leaves, and a player who is not online, is not kept: the keys are read from the saved value
+when needed, and written when they change. `unlocked` also lists the keys of a mod without a chapter, found from the
+player's saved keys. If
 `playerData().removeAll(...)` erases the Guide's data, the player simply has no unlocks until the mod sends its keys again.
 
 ## 8. Limits on content

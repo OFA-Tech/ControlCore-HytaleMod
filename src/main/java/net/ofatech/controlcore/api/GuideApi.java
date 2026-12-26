@@ -91,7 +91,7 @@ public interface GuideApi {
     Result<Void> lock(PlayerId player, String key);
 
     /**
-     * The keys a player has, for the mods that have a chapter or sent a key since the server started.
+     * Every key a player has saved, also those of a mod that has no chapter now.
      *
      * @param player the player
      * @return a copy of the keys
@@ -99,7 +99,9 @@ public interface GuideApi {
     Set<String> unlocked(PlayerId player);
 
     /**
-     * Adds a bookmark. Only an entry the player can open can be bookmarked.
+     * Adds a bookmark. Only an entry the player can open can be bookmarked, and only 32 listed ones are allowed; the
+     * bookmarks of entries that are gone or switched off do not count and stay saved, up to 96 in all (the oldest of
+     * those go first).
      *
      * @param player the player
      * @param entryId the entry's id

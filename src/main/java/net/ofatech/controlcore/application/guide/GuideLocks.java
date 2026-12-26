@@ -18,6 +18,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.guide.GuideIds;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -32,6 +33,7 @@ public final class GuideLocks {
     static final int LIMIT = 1_000;
 
     private static final SaveFormat FORMAT = SaveFormat.version(1);
+    private static final String HEAD = stored("x").substring(0, stored("x").length() - 1);
     private static final Pattern SAVED = Pattern.compile("\"([^\"\\\\]+)\"");
 
     /** What a change did. */
@@ -51,23 +53,36 @@ public final class GuideLocks {
 
     private final SavesService saves;
     private final PlayerData data;
+    private final Players players;
     private final Log log;
     private final Map<PlayerId, Map<String, Bucket>> loaded = new HashMap<>();
     private final Set<String> told = ConcurrentHashMap.newKeySet();
 
-    public GuideLocks(SavesService saves, PlayerData data, Log log) {
+    public GuideLocks(SavesService saves, PlayerData data, Players players, Log log) {
         this.saves = saves;
         this.data = data;
+        this.players = players;
         this.log = log;
     }
 
-    /** Every key the player has for the given mods and for the mods that sent a key since the server started. */
+    /**
+     * Every key the player has: for the given mods, and for every mod that has a saved value for this player, also one
+     * that has no chapter now. The mods are found from the saved keys of this player, not from what was in memory.
+     */
     public synchronized Set<String> held(PlayerId player, Collection<String> mods) {
         Set<String> names = new HashSet<>(mods);
-        names.addAll(loaded.getOrDefault(player, Map.of()).keySet());
+        data.keys(player).stream()
+                .filter(key -> key.startsWith(HEAD))
+                .map(key -> key.substring(HEAD.length()))
+                .forEach(names::add);
         Set<String> all = new HashSet<>();
         names.forEach(mod -> all.addAll(bucket(player, mod).keys));
         return Set.copyOf(all);
+    }
+
+    /** Drops what is kept in memory for a player who left. Everything is saved already. */
+    public synchronized void forget(PlayerId player) {
+        loaded.remove(player);
     }
 
     public synchronized boolean has(PlayerId player, String key) {
@@ -126,15 +141,13 @@ public final class GuideLocks {
             if (written.isFailure()) {
                 return new Change(written, false);
             }
-            loaded.computeIfAbsent(player, id -> new HashMap<>())
-                    .put(mod, new Bucket(data.get(player, stored(mod)), Set.copyOf(next), false));
+            keep(player, mod, new Bucket(data.get(player, stored(mod)), Set.copyOf(next), false));
             return new Change(Result.success(), true);
         }
     }
 
     private Bucket bucket(PlayerId player, String mod) {
-        Map<String, Bucket> mine = loaded.computeIfAbsent(player, id -> new HashMap<>());
-        Bucket known = mine.get(mod);
+        Bucket known = loaded.getOrDefault(player, Map.of()).get(mod);
         Optional<String> raw = data.get(player, stored(mod));
         if (known != null && known.raw.equals(raw)) {
             return known;
@@ -145,8 +158,27 @@ public final class GuideLocks {
         boolean refused =
                 state == Save.State.NEWER || state == Save.State.UPGRADE_FAILED || state == Save.State.UNREADABLE;
         Bucket fresh = new Bucket(data.get(player, stored(mod)), keys(body), refused);
-        mine.put(mod, fresh);
+        keep(player, mod, fresh);
         return fresh;
+    }
+
+    /**
+     * Keeps a player's keys in memory only while the player is online; a leave drops them ({@link #forget}). The
+     * check and the put are one step under this lock, and a player is offline before the leave is told, so nobody who
+     * has left stays here.
+     */
+    private void keep(PlayerId player, String mod, Bucket bucket) {
+        if (players.find(player).isPresent()) {
+            loaded.computeIfAbsent(player, id -> new HashMap<>()).put(mod, bucket);
+            return;
+        }
+        Map<String, Bucket> mine = loaded.get(player);
+        if (mine != null) {
+            mine.remove(mod);
+            if (mine.isEmpty()) {
+                loaded.remove(player);
+            }
+        }
     }
 
     private static Set<String> keys(Optional<String> body) {

@@ -2,6 +2,7 @@ package net.ofatech.controlcore.domain.ports.game;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.ofatech.controlcore.domain.model.PlayerId;
 
 public interface PlayerData {
@@ -19,4 +20,7 @@ public interface PlayerData {
     boolean flush();
 
     Map<PlayerId, Map<String, String>> all();
+
+    /** The keys stored for one player, without copying what the other players have. */
+    Set<String> keys(PlayerId player);
 }

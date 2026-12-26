@@ -42,6 +42,11 @@ public final class FakePlayerData implements PlayerData {
     }
 
     @Override
+    public java.util.Set<String> keys(PlayerId player) {
+        return java.util.Set.copyOf(values.getOrDefault(player, Map.of()).keySet());
+    }
+
+    @Override
     public boolean writable() {
         return true;
     }

@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.guide;
 
 import com.google.auto.service.AutoService;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -29,7 +30,10 @@ import net.ofatech.controlcore.domain.result.Result;
 @AutoService(GuideApi.class)
 public final class GuideService implements GuideApi {
 
+    /** Bookmarks a player can have of entries that are listed now. */
     static final int BOOKMARKS = 32;
+    /** Bookmarks kept in all, with those of entries that are gone or switched off. */
+    static final int SAVED_BOOKMARKS = 96;
 
     private static final SaveFormat FORMAT = SaveFormat.version(1);
     private static final Pattern SAVED = Pattern.compile("\"([^\"\\\\]+)\"");
@@ -164,7 +168,7 @@ public final class GuideService implements GuideApi {
             if (all.contains(entry.get().id())) {
                 return Result.success(all);
             }
-            if (all.size() >= BOOKMARKS) {
+            if (all.stream().filter(id -> entry(id).isPresent()).count() >= BOOKMARKS) {
                 return Result.failure(Error.validation(
                         "Guide.TooManyBookmarks",
                         Text.key(
@@ -174,6 +178,12 @@ public final class GuideService implements GuideApi {
             }
             List<String> next = new ArrayList<>(all);
             next.add(entry.get().id());
+            // The ones that are not listed now stay saved so they come back with their entries, but only so many.
+            for (Iterator<String> oldest = next.iterator(); next.size() > SAVED_BOOKMARKS && oldest.hasNext(); ) {
+                if (entry(oldest.next()).isEmpty()) {
+                    oldest.remove();
+                }
+            }
             return Result.success(next);
         });
     }

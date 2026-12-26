@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,6 +57,11 @@ public final class JsonPlayerDataStore implements PlayerData, OwnFile {
         Map<PlayerId, Map<String, String>> copy = new HashMap<>();
         data.forEach((id, values) -> copy.put(PlayerId.of(id), Map.copyOf(values)));
         return copy;
+    }
+
+    @Override
+    public Set<String> keys(PlayerId player) {
+        return Set.copyOf(data.getOrDefault(player.value(), Map.of()).keySet());
     }
 
     @Override

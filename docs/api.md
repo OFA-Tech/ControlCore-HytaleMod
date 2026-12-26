@@ -1199,7 +1199,12 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
   `Guide.TooManyChaptersInAll`, `Guide.TooManyEntriesInAll`, `Guide.TooManyUnlocks`, `Guide.TooManyBookmarks`,
   `Guide.InvalidKey`.
 - **Bookmarks** (`bookmark`, `unbookmark`, `bookmarks`) and `lastRead` are for oneself. Only an open entry can be
-  bookmarked (`Guide.Locked`); a bookmark of an entry that is gone or whose mod is switched off stays saved and comes back.
+  bookmarked (`Guide.Locked`). Only bookmarks of entries that are listed count towards the 32; one whose entry is gone or
+  whose mod is switched off is not listed, stays saved and comes back with its entry. Up to 96 are kept in all; past
+  that the oldest hidden ones are dropped when a new one is added.
+- **In memory:** a player's keys are kept in memory only while the player is online and are dropped at the leave; they
+  are saved already, so `unlocked` reads them again. A mod's keys stay saved and are returned by `unlocked` also when
+  the mod has no chapter now.
 - **Switching a mod off:** admins list mod ids in the setting `controlcore:guide-off-mods`. Those chapters and entries are
   then not listed and not found; keys and bookmarks stay saved.
 - **`actingFor(player)`** limits every call: reading and bookmarks are for oneself (`unlocked` also for an admin, who may

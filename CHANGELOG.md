@@ -14,7 +14,8 @@ API 2.16.0, additions only.
   real change. Keys are saved per player and mod with a save version number; a newer or damaged save is never written
   over, and `playerData().removeAll(..)` leaves the player with no unlocks until the mod sends its keys again. Limits per
   mod: 20 chapters, 500 entries, 1,000 unlock keys; 40 parts per entry; 100 chapters and 2,000 entries for all mods; 32
-  bookmarks per player (`bookmark`, `unbookmark`, `bookmarks`, `lastRead`). A refused change names the mod and the limit
+  bookmarks per player (`bookmark`, `unbookmark`, `bookmarks`, `lastRead`; only bookmarks of entries that are listed
+  count, the others stay saved, up to 96 in all). A player's keys are kept in memory only while they are online. A refused change names the mod and the limit
   and is logged once, for Health. `actingFor(player)`: reading and bookmarks are for oneself, `register`, `unregister`,
   `unlock` and `lock` for admins, and another player's keys are shown to admins only. Admins can switch one mod's chapters
   off with the setting `controlcore:guide-off-mods`. In English, Portuguese and Spanish.
