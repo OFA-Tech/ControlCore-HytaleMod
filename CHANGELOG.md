@@ -95,9 +95,10 @@ API 2.14.0, additions only.
 - **Admins: `SettingValues.json`, `WorldSettings.json` and `SettingPermissions.json` now start with a `saveVersion`
   entry (1) the first time ControlCore writes them.** It is not a setting or a rule: the settings check does not list
   it. A file without it is read as before. A file whose version is higher than this ControlCore reads is left as it is
-  and never written over; the log, Saves (`/cc-saves`) and the settings check say it was made by a newer version, and
-  for `SettingPermissions.json` only admins can see and change settings until it is replaced and the server restarted,
-  as with a damaged one. Going back to ControlCore 0.22.2 still works: it reads these files with the same rules and
+  and never written over; the log, Saves (`/cc-saves`) and, for `SettingPermissions.json`, Health say it was made by a
+  newer version. The settings check lists it as not loaded. For `SettingPermissions.json` only admins can see and
+  change settings until it is replaced and the server restarted, as with a damaged one; for the two value files the
+  saved values are not used and nothing new is saved until then. Going back to ControlCore 0.22.2 still works: it reads these files with the same rules and
   settings, and logs one line saying it ignores `saveVersion` in `SettingValues.json` and `WorldSettings.json`.
   `Settings.json` is read by Hytale and is not changed.
 - A change handed to a world (spawn, weather, time, player tasks) is not run after ControlCore told the caller it had
