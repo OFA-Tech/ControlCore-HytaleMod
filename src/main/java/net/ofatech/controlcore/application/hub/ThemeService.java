@@ -8,11 +8,14 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import net.ofatech.controlcore.api.AddonTable;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.api.ThemesApi;
+import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
+import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.event.ThemeChosen;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -39,6 +42,12 @@ public final class ThemeService implements ThemesApi {
     private final EventPublisher publisher;
     private final Set<String> builtIn;
     private final Map<String, Theme> themes = new LinkedHashMap<>();
+    // Looks of mods, by folder name. Two mods with the same look: the first by mod id shows, and the clash is listed.
+    private final AddonTable<Theme> contenders;
+    private final Map<String, Held> held = new LinkedHashMap<>();
+
+    private record Held(Theme theme, Subscription handle) {}
+
     private Setting<String> choice;
     private Setting<String> standard;
     // A mod's look may be the default and arrive later, so the saved default is only read once all mods are set up.
@@ -48,7 +57,12 @@ public final class ThemeService implements ThemesApi {
     private final ActingPlayers acting;
 
     public ThemeService(
-            SettingsRegistry settings, LookRegistrar looks, EventPublisher publisher, ActingPlayers acting) {
+            SettingsRegistry settings,
+            LookRegistrar looks,
+            EventPublisher publisher,
+            ActingPlayers acting,
+            ClashesService clashes) {
+        this.contenders = clashes.table("controlcore:looks", Text.key("controlcore.themes.clash_table", "Looks"));
         this.acting = acting;
         this.settings = settings;
         this.looks = looks;
@@ -87,7 +101,7 @@ public final class ThemeService implements ThemesApi {
         }
         // A look's folder is its id without the dashes, so two such ids would overwrite each other's files.
         String folder = theme.id().replace("-", "");
-        if (themes.keySet().stream().anyMatch(id -> id.replace("-", "").equals(folder))) {
+        if (builtIn.stream().anyMatch(id -> id.replace("-", "").equals(folder))) {
             return Result.failure(Error.conflict(
                     "Themes.Taken",
                     Text.key("controlcore.errors.themes.taken", "There already is a look {id}.")
@@ -113,10 +127,22 @@ public final class ThemeService implements ThemesApi {
                                     "The kit of the look {id} names pictures that did not come with it: {names}.")
                             .with("id", theme.id(), "names", String.join(", ", pictures))));
         }
-        looks.add(theme);
-        themes.put(theme.id(), theme);
+        held.put(
+                Guard.notBlank(modId, "modId").strip().toLowerCase(java.util.Locale.ROOT) + "|" + folder,
+                new Held(theme, contenders.put(modId, folder, 0, theme)));
+        show(folder);
         define();
         return Result.success();
+    }
+
+    /** Makes the look that shows for a folder the one that wins, and drops the one it replaces. */
+    private void show(String folder) {
+        themes.keySet()
+                .removeIf(id -> !builtIn.contains(id) && id.replace("-", "").equals(folder));
+        contenders.find(folder).ifPresent(winner -> {
+            looks.add(winner);
+            themes.put(winner.id(), winner);
+        });
     }
 
     /** Hytale finds {@code panel@2x.png} when a kit says {@code panel.png}, so either name will do. */
@@ -137,9 +163,20 @@ public final class ThemeService implements ThemesApi {
 
     @Override
     public synchronized void unregister(String id) {
-        if (id == null || builtIn.contains(id) || themes.remove(id) == null) {
+        if (id == null || builtIn.contains(id) || !themes.containsKey(id)) {
             return;
         }
+        // The call names no mod, so what goes is the look that shows; another mod's look with the same id takes over.
+        String folder = id.replace("-", "");
+        Theme winner = themes.get(id);
+        held.entrySet().removeIf(entry -> {
+            boolean shown = entry.getValue().theme() == winner;
+            if (shown) {
+                entry.getValue().handle().close();
+            }
+            return shown;
+        });
+        show(folder);
         define();
     }
 

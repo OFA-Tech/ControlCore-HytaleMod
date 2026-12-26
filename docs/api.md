@@ -456,6 +456,20 @@ next mod in line takes over. Look entries up when you need them instead of keepi
 Admins see each clash on the Health tab, with `/cc-clashes` and in the log. `clashes().list()` gives the same, with
 `actingFor(playerId)` for one player's rights.
 
+**Where this rule applies, and where it does not need to.** Two mods can end up on one single thing in two ways, and each
+has one answer:
+
+- *The id is free and the mod is known* (hub pages, home cards, profile facts, extensions, and since 0.29.0 looks): the
+  table above. The look id is shared the same way, with dashes not counting.
+- *The id starts with the mod's id* (`modId:key`: settings, links, key actions, HUDs, automation actions, Coming up, Waiting
+  items, Guide chapters): two different mods cannot meet, because each writes under its own name, and the same mod again
+  replaces its own. Nothing to decide, so nothing is listed.
+
+Not covered, because the call does not say which mod makes it: the id of `notifications().warning(player, id, ...)`.
+Start it with your mod's id, for example `vampires:restart`, so another mod's warning is not replaced. The Guide also
+stops taking chapters from all mods together at a total (see `Guide.TooManyChaptersInAll`); there the order mods load in
+still decides which are left out.
+
 ## Links between mods and services (API 2.7.0)
 
 ```java
@@ -891,6 +905,10 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
 
 - Add a look while your mod is being set up. Later it is refused with `Themes.TooLate`, because players' games load looks
   when they join.
+- Two mods with the same look id (dashes do not count) follow the clash rule: the mod id that comes first in the alphabet
+  shows, whichever loads first, and admins see the clash in `/cc-clashes` and on the Health tab. The same mod adding its
+  look again replaces its own. `unregister(id)` removes the look that shows and the other mod's look takes over.
+  `Themes.Taken` is now only for ControlCore's own four looks.
 - `kit` is the text of a `Kit.ui`. Start from `looks/Slate/Kit.ui` in ControlCore's jar and keep every name; a missing one
   is refused with `Themes.IncompleteKit`, which says which. A kit has colours, styles and pictures only: the pages stay the
   same in every look.

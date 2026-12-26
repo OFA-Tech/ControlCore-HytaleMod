@@ -1689,6 +1689,7 @@ themes.slate = Slate
 themes.grimoire = Grimoire
 themes.blood_moon = Blood Moon
 themes.azure = Azure
+themes.clash_table = Looks
 settings.theme.name = Look
 settings.theme.desc = The colours and frames of ControlCore's pages.
 settings.default_theme.name = Default look

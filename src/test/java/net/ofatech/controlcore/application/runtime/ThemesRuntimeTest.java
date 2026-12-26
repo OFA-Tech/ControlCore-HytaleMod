@@ -124,16 +124,80 @@ class ThemesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void idsThatDifferOnlyInDashesAreTheSameLook() {
-        themes.register(MOD, Theme.of("look-2", Text.of("First"), KIT, Map.of()));
+    void idsThatDifferOnlyInDashesAreTheSameLookAndTheModThatComesFirstByIdWinsInAnyOrder() {
+        themes.register("wolves", Theme.of("look2", Text.of("Second"), KIT, Map.of()));
+        Result<Void> second = themes.register(MOD, Theme.of("look-2", Text.of("First"), KIT, Map.of()));
 
-        Result<Void> second = themes.register("wolves", Theme.of("look2", Text.of("Second"), KIT, Map.of()));
+        assertThat(second.isSuccess()).isTrue();
+        assertThat(themes.all()).extracting(Theme::id).contains("look-2").doesNotContain("look2");
+        assertThat(ControlCoreApi.get().clashes().list()).singleElement().satisfies(clash -> {
+            assertThat(clash.tableId()).isEqualTo("controlcore:looks");
+            assertThat(clash.winner().modId()).isEqualTo(MOD);
+            assertThat(clash.losers()).extracting(loser -> loser.modId()).containsExactly("wolves");
+        });
+    }
 
-        assertThat(second.error().code()).isEqualTo("Themes.Taken");
-        assertThat(platform.looks.added)
-                .extracting(Theme::id)
-                .contains("look-2")
-                .doesNotContain("look2");
+    @Test
+    void twoModsWithTheSameLookIdBothStayTheFirstByModIdWinsWhicheverLoadsFirstAndTheClashIsListed() {
+        assertThat(themes.register("wolves", named("Wolf crypt")).isSuccess()).isTrue();
+        assertThat(themes.register(MOD, named("Vampire crypt")).isSuccess()).isTrue();
+
+        assertThat(themes.all())
+                .filteredOn(look -> look.id().equals("crypt"))
+                .singleElement()
+                .extracting(look -> look.name().fallback())
+                .isEqualTo("Vampire crypt");
+        assertThat(platform.looks.added.getLast().name().fallback()).isEqualTo("Vampire crypt");
+        assertThat(ControlCoreApi.get().clashes().list()).singleElement().satisfies(clash -> {
+            assertThat(clash.entryId()).isEqualTo("crypt");
+            assertThat(clash.winner().modId()).isEqualTo(MOD);
+            assertThat(clash.losers()).extracting(loser -> loser.modId()).containsExactly("wolves");
+        });
+    }
+
+    @Test
+    void whenTheWinningLookIsRemovedTheOtherModsLookTakesOverAndTheClashIsGone() {
+        themes.register("wolves", named("Wolf crypt"));
+        themes.register(MOD, named("Vampire crypt"));
+
+        themes.unregister("crypt");
+
+        assertThat(themes.all())
+                .filteredOn(look -> look.id().equals("crypt"))
+                .singleElement()
+                .extracting(look -> look.name().fallback())
+                .isEqualTo("Wolf crypt");
+        assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
+    }
+
+    @Test
+    void aModThatRegistersItsOwnLookAgainReplacesItWithoutAClash() {
+        themes.register(MOD, named("Vampire crypt"));
+
+        assertThat(themes.register(MOD, named("Vampire crypt, new")).isSuccess())
+                .isTrue();
+
+        assertThat(themes.all())
+                .filteredOn(look -> look.id().equals("crypt"))
+                .singleElement()
+                .extracting(look -> look.name().fallback())
+                .isEqualTo("Vampire crypt, new");
+        assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
+    }
+
+    @Test
+    void aLookThatIsRefusedForItsKitTakesNoPartInAClash() {
+        themes.register(MOD, named("Vampire crypt"));
+
+        Result<Void> refused =
+                themes.register("wolves", Theme.of("crypt", Text.of("Broken"), "@Ink = #ffffff;\n", Map.of()));
+
+        assertThat(refused.error().code()).isEqualTo("Themes.IncompleteKit");
+        assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
+    }
+
+    private static Theme named(String name) {
+        return Theme.of("crypt", Text.of(name), KIT, Map.of());
     }
 
     @Test

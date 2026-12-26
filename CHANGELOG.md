@@ -15,6 +15,11 @@ API 2.18.0, additions only.
 
 ### Fixed
 
+- Two mods adding a look with the same id no longer depend on load order: the mod id that comes first in the alphabet
+  shows, whichever loads first, the other stays registered and takes over if the first look is removed, and the clash is
+  listed in `/cc-clashes` and on the Health tab under "Looks". Before, the second mod's look was refused with
+  `Themes.Taken`, so which mod got its look depended on which loaded first. `Themes.Taken` is now only for ControlCore's own
+  four looks. A mod adding its own look again still replaces it.
 - A snapshot file saved by a newer ControlCore (a higher `format`) is no longer read as if it were an older one with the
   rest dropped, and a file with a part this version does not know is no longer loaded without it. Both are left exactly as
   they are, named in the list and in the log, and refused by preview, restore, delete and save-over with one sentence
