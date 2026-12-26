@@ -5,9 +5,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.api.ModerationApi;
@@ -50,6 +52,8 @@ public final class ModerationService implements ModerationApi {
 
     /** What every {@code actingFor} view shares: the loaded file. */
     private static final class Shared {
+        // Players whose expired notes may still be in a kept copy of the file.
+        private final Set<PlayerId> uncleared = new HashSet<>();
         private ModerationData loaded;
     }
 
@@ -163,7 +167,9 @@ public final class ModerationService implements ModerationApi {
                     .filter(note -> !note.player().equals(player))
                     .toList();
             removed = stored.notes().size() - kept.size();
-            if (removed > 0 && !save(new ModerationData(kept))) {
+            // Saved even when nothing was removed: a hand edit may hold what memory does not. The save keeps that
+            // edit as a copy, so the copies are cleared after it.
+            if (!save(new ModerationData(kept)) || !store.deleteCopies(Set.of(player))) {
                 return Result.failure(notSaved());
             }
         }
@@ -216,6 +222,9 @@ public final class ModerationService implements ModerationApi {
                 .filter(note -> !expired(note, now))
                 .toList();
         if (alive.size() != shared.loaded.notes().size()) {
+            shared.loaded.notes().stream()
+                    .filter(note -> expired(note, now))
+                    .forEach(note -> shared.uncleared.add(note.player()));
             ModerationData trimmed = new ModerationData(alive);
             // Written when it can be; kept for later when the file cannot be written right now.
             if (store.usable() && store.save(trimmed)) {
@@ -223,6 +232,9 @@ public final class ModerationService implements ModerationApi {
             } else {
                 return trimmed;
             }
+        }
+        if (!shared.uncleared.isEmpty() && store.deleteCopies(Set.copyOf(shared.uncleared))) {
+            shared.uncleared.clear();
         }
         return shared.loaded;
     }

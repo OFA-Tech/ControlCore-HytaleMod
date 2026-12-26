@@ -1060,7 +1060,7 @@ Result<Integer> deleted = moderation.forget(player);                            
 - The player is never told about a note. The History line of a note or an erasing holds no text, and has no undo
   (`Players.NoteUndo`): what was deleted is gone.
 - A note is deleted the next time the file is saved once 365 days have passed since the later of the player's last
-  join and the note's own date (a new note is never deleted at once). `forget` deletes
+  join and the note's own date (a new note is never deleted at once). Both also delete the kept hand-edit copies of the file that name the player. `forget` deletes
   everything moderation keeps about the player and writes one History line even when there was nothing to delete.
 - Screen: the Players action list (**Write a staff note**, **Forget player**) and the **Staff notes** lines of the
   Details page. Commands: `/cc-note`, `/cc-notes`, `/cc-forget`.

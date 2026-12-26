@@ -1,10 +1,12 @@
 package net.ofatech.controlcore.infrastructure.persistence;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
@@ -16,6 +18,8 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 public final class JsonModerationStore implements ModerationStore, OwnFile {
 
     static final int VERSION = 1;
+
+    private static final Duration COPIES_KEPT_FOR = Duration.ofDays(365);
 
     private final JsonFile file;
     private final Log log;
@@ -48,6 +52,7 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
 
     @Override
     public synchronized ModerationData load() {
+        file.deleteCopiesOlderThan(COPIES_KEPT_FOR);
         Optional<FileForm> form = file.<FileForm>read(FileForm.class);
         if (form.isEmpty()) {
             return ModerationData.EMPTY;
@@ -94,7 +99,14 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
             out.text = note.text();
             form.notes.add(out);
         }
+        file.deleteCopiesOlderThan(COPIES_KEPT_FOR);
         return file.write(form, FileForm.class);
+    }
+
+    @Override
+    public synchronized boolean deleteCopies(Set<PlayerId> players) {
+        return file.deleteCopies(
+                players.stream().map(id -> id.value().toString()).toList());
     }
 
     private static final class FileForm {

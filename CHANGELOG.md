@@ -42,7 +42,7 @@ API 2.18.0, additions only.
   it can't be undone, and it is refused (nothing is written to History) while `Moderation.json` is damaged, from a newer
   version or can't be written, because then a record of that player might still be on disk. Notes are kept in the new
   file `Moderation.json` and are deleted a year after the later of the player's last join and the note itself, so a
-  new note is never deleted at once. A damaged `Moderation.json` is left where it is, not moved aside (a copy would keep
+  new note is never deleted at once. Forget player and the year limit also delete the kept hand-edit copies (`Moderation.json.edited-<number>`) that name the player, and a copy made over a year ago is deleted. A damaged `Moderation.json` is left where it is, not moved aside (a copy would keep
   the notes), and the notes then say they could not be read instead of looking empty. The History line of a note or an
   erasing holds no text and has no undo.
 - A player can switch off teleport requests to themselves: the player setting `controlcore:accept-teleport-requests`

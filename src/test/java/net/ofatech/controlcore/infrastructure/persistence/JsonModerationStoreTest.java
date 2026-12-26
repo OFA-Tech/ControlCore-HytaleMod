@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
@@ -41,6 +42,80 @@ class JsonModerationStoreTest {
         assertThat(again.usable()).isTrue();
         assertThat(new JsonModerationStore(folder.resolve("none.json"), new RecordingLog()).readable())
                 .isTrue();
+    }
+
+    private StaffNote note(String id, PlayerId about) {
+        return new StaffNote(id, Instant.parse("2026-12-26T10:00:00Z"), about, Optional.empty(), "text " + id);
+    }
+
+    private List<Path> copies() throws IOException {
+        try (var files = Files.list(folder)) {
+            return files.filter(path -> path.getFileName().toString().startsWith("Moderation.json.edited-"))
+                    .toList();
+        }
+    }
+
+    @Test
+    void eraseLeavesNoCopyNamingThePlayerNotEvenTheOneItsOwnSaveMakes() throws IOException {
+        PlayerId mia = PlayerId.of(UUID.randomUUID());
+        Path file = folder.resolve("Moderation.json");
+        JsonModerationStore store = store();
+        assertThat(store.save(new ModerationData(List.of(note("n-1", ana))))).isTrue();
+        Files.writeString(
+                folder.resolve("Moderation.json.edited-1"),
+                "broken { " + ana.value().toString().toUpperCase());
+        Files.writeString(folder.resolve("Moderation.json.edited-9999999999999"), "about " + mia.value());
+        Files.writeString(file, Files.readString(file) + "\n");
+
+        assertThat(store.save(ModerationData.EMPTY)).isTrue();
+        assertThat(store.deleteCopies(Set.of(ana))).isTrue();
+
+        assertThat(copies())
+                .extracting(path -> path.getFileName().toString())
+                .containsExactly("Moderation.json.edited-9999999999999");
+        assertThat(Files.readString(file)).doesNotContain(ana.value().toString());
+    }
+
+    @Test
+    void eraseAlsoTakesOutWhatAHandEditAddedForAPlayerWithNothingInMemory() throws IOException {
+        Path file = folder.resolve("Moderation.json");
+        JsonModerationStore store = store();
+        assertThat(store.save(ModerationData.EMPTY)).isTrue();
+        Files.writeString(file, "{\"version\":1,\"notes\":[],\"added\":\"" + ana.value() + "\"}");
+
+        assertThat(store.save(ModerationData.EMPTY)).isTrue();
+        assertThat(store.deleteCopies(Set.of(ana))).isTrue();
+
+        assertThat(Files.readString(file)).doesNotContain(ana.value().toString());
+        assertThat(copies()).isEmpty();
+    }
+
+    @Test
+    void eraseFailsWhenACopyCannotBeCleared() throws IOException {
+        Files.createDirectory(folder.resolve("Moderation.json.edited-1"));
+
+        assertThat(store().deleteCopies(Set.of(ana))).isFalse();
+    }
+
+    @Test
+    void aCopyMadeOverAYearAgoIsDeletedAtTheNextReadOrSave() throws IOException {
+        long now = System.currentTimeMillis();
+        long day = 24L * 60 * 60 * 1000;
+        Path old = folder.resolve("Moderation.json.edited-" + (now - 366 * day));
+        Path oldSecond = folder.resolve("Moderation.json.edited-" + (now - 366 * day) + "-1");
+        Path recent = folder.resolve("Moderation.json.edited-" + (now - 364 * day));
+        for (Path copy : List.of(old, oldSecond, recent)) {
+            Files.writeString(copy, "x");
+        }
+
+        store().load();
+
+        assertThat(copies()).containsExactly(recent);
+
+        Files.writeString(old, "x");
+        store().save(ModerationData.EMPTY);
+
+        assertThat(copies()).containsExactly(recent);
     }
 
     @Test

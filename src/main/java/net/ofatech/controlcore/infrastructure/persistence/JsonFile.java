@@ -15,10 +15,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -280,6 +282,52 @@ final class JsonFile {
                         e);
             }
             return false;
+        }
+    }
+
+    /** Deletes each kept hand edit that names one of these, whatever its case. False when one may remain. */
+    synchronized boolean deleteCopies(List<String> names) {
+        try {
+            for (Path copy : editedCopies()) {
+                // Byte for byte: a hand edit need not be valid text, and the names looked for are ASCII.
+                String text =
+                        new String(Files.readAllBytes(copy), StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
+                if (names.stream().anyMatch(name -> text.contains(name.toLowerCase(Locale.ROOT)))) {
+                    Files.delete(copy);
+                }
+            }
+            return true;
+        } catch (IOException e) {
+            deleteFailed(e);
+            return false;
+        }
+    }
+
+    /** By the time in the copy's name, which is when it was made. */
+    synchronized void deleteCopiesOlderThan(Duration age) {
+        BigInteger oldest = BigInteger.valueOf(System.currentTimeMillis() - age.toMillis());
+        Pattern ours = Pattern.compile(Pattern.quote(file.getFileName() + ".edited-") + "(\\d+)(?:-\\d+)?");
+        try {
+            for (Path copy : editedCopies()) {
+                Matcher made = ours.matcher(copy.getFileName().toString());
+                if (made.matches() && new BigInteger(made.group(1)).compareTo(oldest) < 0) {
+                    Files.delete(copy);
+                }
+            }
+        } catch (IOException e) {
+            deleteFailed(e);
+        }
+    }
+
+    private List<Path> editedCopies() throws IOException {
+        Path folder = file.toAbsolutePath().getParent();
+        if (Files.notExists(folder)) {
+            return List.of();
+        }
+        String prefix = file.getFileName() + ".edited-";
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.filter(path -> path.getFileName().toString().startsWith(prefix))
+                    .toList();
         }
     }
 

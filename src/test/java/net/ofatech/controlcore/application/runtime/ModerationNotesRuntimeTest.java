@@ -271,6 +271,55 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void forgetFailsAndWritesNoHistoryLineWhenACopyOfTheFileCannotBeCleared() {
+        start();
+        note(admin, "Ana", "text about Ana");
+        platform.moderation.copiesStuck = true;
+        int before = platform.changeLog.records.size();
+
+        var forgotten = ControlCoreApi.get().moderation().forget(ana.id());
+
+        assertThat(forgotten.isFailure()).isTrue();
+        assertThat(forgotten.error().code()).isEqualTo("Moderation.NotSaved");
+        assertThat(platform.changeLog.records).hasSize(before);
+
+        platform.moderation.copiesStuck = false;
+        assertThat(ControlCoreApi.get().moderation().forget(ana.id()).isSuccess())
+                .isTrue();
+        assertThat(platform.moderation.erasedCopiesOf).containsExactly(ana.id());
+    }
+
+    @Test
+    void forgetOfAPlayerWithNothingInMemoryStillRewritesTheFile() {
+        start();
+        platform.moderation.writable = false;
+
+        var forgotten = ControlCoreApi.get().moderation().forget(ana.id());
+
+        assertThat(forgotten.isFailure()).isTrue();
+        assertThat(forgotten.error().code()).isEqualTo("Moderation.NotSaved");
+    }
+
+    @Test
+    void anExpiryWhoseCopiesCouldNotBeClearedIsTriedAgain() {
+        PlayerId old = PlayerId.of(java.util.UUID.randomUUID());
+        platform.moderation.data = new ModerationData(List.of(new StaffNote(
+                "n-old", platform.clock.now.minus(Duration.ofDays(500)), old, java.util.Optional.empty(), "old")));
+        start();
+        platform.playerData.put(
+                old,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(400)).toString());
+        platform.moderation.copiesStuck = true;
+        note(admin, "Ana", "a save while the copy is stuck");
+        platform.moderation.copiesStuck = false;
+
+        ControlCoreApi.get().moderation().notes(ana.id());
+
+        assertThat(platform.moderation.erasedCopiesOf).containsExactly(old);
+    }
+
+    @Test
     void aFileThatCouldNotBeReadSaysSoInsteadOfNoNotes() {
         start();
         note(admin, "Ana", "kept in a file that later cannot be read");
