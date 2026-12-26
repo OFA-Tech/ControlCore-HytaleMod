@@ -25,10 +25,14 @@ public final class MovementFactors {
 
     private record Key(String modId, String name, Stat stat) {}
 
+    /** A stored factor and the number of the call that put it, so an old handle cannot remove a newer factor. */
+    private record Entry(double factor, long serial) {}
+
     private final ModCatalog catalog;
     private final Log log;
-    private final Map<PlayerId, Map<Key, Double>> factors = new HashMap<>();
+    private final Map<PlayerId, Map<Key, Entry>> factors = new HashMap<>();
     private final Map<String, Integer> missing = new HashMap<>();
+    private long serials;
 
     public MovementFactors(ModCatalog catalog, Log log) {
         this.catalog = catalog;
@@ -39,20 +43,30 @@ public final class MovementFactors {
         return catalog.runningId(modId).isPresent();
     }
 
-    /** Adds or replaces; false if this would be the 17th of one player and stat. */
-    synchronized boolean put(String modId, String name, PlayerId player, Stat stat, double factor) {
-        Map<Key, Double> own = factors.computeIfAbsent(player, id -> new LinkedHashMap<>());
+    /** Adds or replaces; the number of this call, or 0 if this would be the 17th of one player and stat. */
+    synchronized long put(String modId, String name, PlayerId player, Stat stat, double factor) {
+        Map<Key, Entry> own = factors.computeIfAbsent(player, id -> new LinkedHashMap<>());
         Key key = new Key(modId, name, stat);
         if (!own.containsKey(key)
                 && own.keySet().stream().filter(k -> k.stat() == stat).count() >= MOST_PER_PLAYER_AND_STAT) {
+            return 0;
+        }
+        own.put(key, new Entry(factor, ++serials));
+        return serials;
+    }
+
+    /** Removes the factor only if it is still the one the call with this number put. */
+    synchronized boolean removeIfStill(String modId, String name, PlayerId player, Stat stat, long serial) {
+        Map<Key, Entry> own = factors.get(player);
+        Key key = new Key(modId, name, stat);
+        if (own == null || own.get(key) == null || own.get(key).serial() != serial) {
             return false;
         }
-        own.put(key, factor);
-        return true;
+        return remove(modId, name, player, stat);
     }
 
     synchronized boolean remove(String modId, String name, PlayerId player, Stat stat) {
-        Map<Key, Double> own = factors.get(player);
+        Map<Key, Entry> own = factors.get(player);
         boolean removed = own != null && own.remove(new Key(modId, name, stat)) != null;
         if (own != null && own.isEmpty()) {
             factors.remove(player);
@@ -61,7 +75,7 @@ public final class MovementFactors {
     }
 
     synchronized int removeAll(String modId, PlayerId player) {
-        Map<Key, Double> own = factors.get(player);
+        Map<Key, Entry> own = factors.get(player);
         if (own == null) {
             return 0;
         }
@@ -80,7 +94,8 @@ public final class MovementFactors {
     synchronized List<Multiplier> list(PlayerId player) {
         List<Multiplier> all = new ArrayList<>();
         factors.getOrDefault(player, Map.of())
-                .forEach((key, factor) -> all.add(new Multiplier(key.modId(), key.name(), player, key.stat(), factor)));
+                .forEach((key, factor) ->
+                        all.add(new Multiplier(key.modId(), key.name(), player, key.stat(), factor.factor())));
         return List.copyOf(all);
     }
 

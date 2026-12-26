@@ -77,7 +77,8 @@ public final class PlayerMovementApiService implements PlayerMovementApi {
                     "Movement.ModNotRunning",
                     Text.key("controlcore.errors.movement.mod_not_running", "That mod is not running.")));
         }
-        if (!factors.put(modId, name, player, stat, factor)) {
+        long serial = factors.put(modId, name, player, stat, factor);
+        if (serial == 0) {
             return Result.failure(Error.conflict(
                     "Movement.TooMany",
                     Text.key(
@@ -85,7 +86,11 @@ public final class PlayerMovementApiService implements PlayerMovementApi {
                             "A player can have 16 factors on speed and 16 on jump.")));
         }
         worlds.tune(player);
-        return Result.success(() -> remove(modId, name, player, stat));
+        return Result.success(() -> {
+            if (factors.removeIfStill(modId, name, player, stat, serial)) {
+                worlds.tune(player);
+            }
+        });
     }
 
     @Override

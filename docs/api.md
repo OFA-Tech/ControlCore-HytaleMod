@@ -1024,7 +1024,8 @@ movement.refresh(player);
   a product of 0.05 gives 5 percent. A factor of 0 is allowed and gives 0.
 - **Clamp your factor to 0..5 before you call `set`.** A mod that multiplies its own bonuses first can pass more than 5 or a
   negative number; `set` refuses it with `Movement.BadFactor` and the factor you set before stays in force.
-- Same (modId, name, player, stat) replaces. At most 16 factors for one player and stat (`Movement.TooMany`). The name is 1
+- Same (modId, name, player, stat) replaces. The handle `set` returns removes only the factor its own call put: if a later
+  `set` replaced it (two overlapping fields), closing the older handle does nothing. At most 16 factors for one player and stat (`Movement.TooMany`). The name is 1
   to 40 characters (`Movement.BadName`). The player must be online (`Movement.NotOnline`) and the mod running
   (`Movement.ModNotRunning`).
 - **A freeze always wins:** a frozen player has 0 for both, whatever the factors are. A factor set for a frozen player is

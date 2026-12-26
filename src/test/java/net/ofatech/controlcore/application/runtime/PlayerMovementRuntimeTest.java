@@ -113,6 +113,36 @@ class PlayerMovementRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void anOldHandleDoesNothingOnceItsFactorWasReplacedAndTheNewestHandleStillRemovesIt() {
+        var first = movement.set(MOONS, "acme:field", ana.id(), Stat.SPEED, 0.5).value();
+        var second =
+                movement.set(MOONS, "acme:field", ana.id(), Stat.SPEED, 0.25).value();
+
+        first.close();
+
+        assertThat(movement.list(ana.id()))
+                .as("leaving one of two overlapping fields keeps the newer factor")
+                .extracting(PlayerMovementApi.Multiplier::factor)
+                .containsExactly(0.25);
+        assertThat(applied(ana).speedRatio()).isEqualTo(0.25);
+
+        second.close();
+        assertThat(movement.list(ana.id())).isEmpty();
+        assertThat(applied(ana).speedRatio()).isEqualTo(1.0);
+    }
+
+    @Test
+    void aHandleClosedTwiceOrAfterRemoveAndAddAgainDoesNothingTheSecondTime() {
+        var first = movement.set(MOONS, "acme:field", ana.id(), Stat.SPEED, 0.5).value();
+        first.close();
+        movement.set(MOONS, "acme:field", ana.id(), Stat.SPEED, 0.25);
+
+        first.close();
+
+        assertThat(movement.list(ana.id())).hasSize(1);
+    }
+
+    @Test
     void anAdminJumpValueIsWritten() {
         adminSets("controlcore:player-jump", "150");
 

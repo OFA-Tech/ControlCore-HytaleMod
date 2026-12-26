@@ -61,7 +61,9 @@ public interface PlayerMovementApi {
     PlayerMovementApi actingFor(PlayerId player);
 
     /**
-     * Adds or replaces the factor with this (modId, name, player, stat). Close the handle to remove it.
+     * Adds or replaces the factor with this (modId, name, player, stat). Close the handle to remove it. A handle only
+     * removes the factor its own call put: once a later call replaced the factor (two overlapping fields of one mod),
+     * closing the older handle does nothing and the newer factor stays until its own handle is closed.
      *
      * <p>The factor is 0 to 5.0 (0 is allowed and gives 0). The caller clamps to 0..5 before calling: a mod that
      * multiplies its own bonuses first can reach more than 5 or fall below 0, and a refused call leaves the mod's old
