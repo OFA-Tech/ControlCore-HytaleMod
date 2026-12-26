@@ -18,7 +18,9 @@ import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.players.PlayerActService;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
+import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsCheck;
 import net.ofatech.controlcore.application.slowdown.SlowdownService;
@@ -68,6 +70,8 @@ public final class DiagnosticsService {
     private final SlowdownService slowdown;
     private final SettingsCheck settingsCheck;
     private final MaintenanceService maintenance;
+    private final PlayerActService playerActs;
+    private final ModNames modNames;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -83,7 +87,11 @@ public final class DiagnosticsService {
             Log log,
             SlowdownService slowdown,
             SettingsCheck settingsCheck,
-            MaintenanceService maintenance) {
+            MaintenanceService maintenance,
+            PlayerActService playerActs,
+            ModNames modNames) {
+        this.playerActs = playerActs;
+        this.modNames = modNames;
         this.maintenance = maintenance;
         this.slowdown = slowdown;
         this.settingsCheck = settingsCheck;
@@ -335,6 +343,12 @@ public final class DiagnosticsService {
         }
         if (!failed) {
             lines.add(line(tr, "failed", tr.t("controlcore.diagnostics.value.no_failed"), false));
+        }
+        for (String modId : playerActs.failingMods()) {
+            lines.add(new Line(
+                    modNames.of(modId).fallbackText(),
+                    tr.t("controlcore.diagnostics.value.player_guard_failing", "mod", modId),
+                    true));
         }
         return new Section(tr.t("controlcore.diagnostics.section.mods"), lines);
     }

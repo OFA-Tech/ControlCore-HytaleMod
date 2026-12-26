@@ -799,6 +799,7 @@ diagnostics.value.none = none
 diagnostics.value.mods = {running} of {total} running ({own} not from Hytale)
 diagnostics.value.failed = failed to load
 diagnostics.value.no_failed = No mod failed to load.
+diagnostics.value.player_guard_failing = The player check of {mod} is failing. Until it works again, trust on claims counts as stopped, and commands, travel and messages count as allowed. The server log says more.
 diagnostics.value.no_problems = No warnings or errors from ControlCore since the server started.
 diagnostics.value.warning = warning
 diagnostics.value.error = error

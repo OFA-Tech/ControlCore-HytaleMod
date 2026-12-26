@@ -45,6 +45,11 @@ public final class ModCode {
         }
     }
 
+    /** Whether a part failed the last time it ran. */
+    public boolean isFailing() {
+        return !failing.isEmpty();
+    }
+
     Text problem() {
         return Text.key(
                         "controlcore.errors.hub.page_failed",

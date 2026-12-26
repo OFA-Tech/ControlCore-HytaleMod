@@ -799,6 +799,7 @@ diagnostics.value.none = nenhum
 diagnostics.value.mods = {running} de {total} rodando ({own} fora do Hytale)
 diagnostics.value.failed = falhou ao carregar
 diagnostics.value.no_failed = Nenhum mod falhou ao carregar.
+diagnostics.value.player_guard_failing = A verificação de jogadores de {mod} está falhando. Até voltar a funcionar, a confiança em terrenos conta como impedida, e comandos, viagens e mensagens contam como permitidos. O registro do servidor tem mais detalhes.
 diagnostics.value.no_problems = Nenhum aviso ou erro do ControlCore desde que o servidor ligou.
 diagnostics.value.warning = aviso
 diagnostics.value.error = erro

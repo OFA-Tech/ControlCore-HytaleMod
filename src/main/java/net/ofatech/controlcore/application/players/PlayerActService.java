@@ -68,6 +68,15 @@ public final class PlayerActService {
         return stops(player, act).toList();
     }
 
+    /** The mods whose guard failed the last time it ran; a guard that is switched off is not asked, so it is not named. */
+    public List<String> failingMods() {
+        return guards.stream()
+                .filter(asked -> asked.code().isFailing() && !settings.ignored(asked.modId()))
+                .map(Asked::modId)
+                .distinct()
+                .toList();
+    }
+
     private Stream<Stop> stops(PlayerId player, PlayerAct act) {
         Guard.notNull(player, "player");
         Guard.notNull(act, "act");
