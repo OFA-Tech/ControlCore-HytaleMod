@@ -116,7 +116,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aTpsRuleFiresOnceEachTimeAWorldFallsBelowAndAgainWhenAWorldThatWentIsBackBelow() {
-        save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", ""));
+        save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", "0"));
         var dungeon = new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false);
         platform.health.worlds.add(dungeon);
 
