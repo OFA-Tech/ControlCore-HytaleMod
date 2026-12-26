@@ -24,6 +24,11 @@ public interface SettingPermissionStore {
         return Optional.empty();
     }
 
+    /** The save versions, when the file was made by a newer ControlCore and is left as it is. Counts as unreadable. */
+    default Optional<OwnFiles.Newer> madeByNewer() {
+        return Optional.empty();
+    }
+
     /** Whether the folder could not be listed for such copies, which counts as the file being damaged. */
     default boolean folderUnlisted() {
         return false;

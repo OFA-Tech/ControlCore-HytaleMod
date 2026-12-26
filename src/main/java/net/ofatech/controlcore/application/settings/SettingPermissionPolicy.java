@@ -19,6 +19,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.result.Error;
@@ -88,6 +89,10 @@ public final class SettingPermissionPolicy {
 
     public boolean folderUnlisted() {
         return store.folderUnlisted();
+    }
+
+    public Optional<OwnFiles.Newer> madeByNewer() {
+        return store.madeByNewer();
     }
 
     /** Whether this viewer is kept out of every setting until the rules can be read again. */

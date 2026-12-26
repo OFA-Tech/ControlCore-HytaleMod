@@ -94,8 +94,10 @@ public final class SavesService {
                 found.add(new ProtectedSave(
                         CONTROLCORE,
                         slashed(problem.file()),
-                        Save.State.UNREADABLE,
-                        StoredSave.UNREADABLE_REASON,
+                        problem.newer().isPresent() ? Save.State.NEWER : Save.State.UNREADABLE,
+                        problem.newer()
+                                .map(newer -> StoredSave.newerReason(newer.found(), newer.current()))
+                                .orElse(StoredSave.UNREADABLE_REASON),
                         Set.of()));
             }
         }

@@ -1536,6 +1536,7 @@ diagnostics.section.saves = Dados salvos
 diagnostics.permissions = Regras de permissão
 diagnostics.value.permissions_unreadable = SettingPermissions.json não pode ser lido. Só admins veem e mudam configurações até você consertá-lo e reiniciar o servidor.
 diagnostics.value.permissions_old_copy = SettingPermissions.json não existe, e {copy} foi deixado pelo ControlCore 0.22.2 ou mais antigo. Só admins veem e mudam configurações. Conserte {copy} e renomeie para SettingPermissions.json, ou escreva {} em SettingPermissions.json para começar sem regras (as regras antigas se perdem), e reinicie o servidor. Apagar as cópias também encerra isso na próxima inicialização. O ControlCore nunca as altera nem as apaga.
+diagnostics.value.permissions_newer = SettingPermissions.json foi feito por uma versão mais nova do ControlCore (versão de salvamento {found}; esta versão lê até {current}). Ele é deixado como está. Só admins veem e mudam configurações. Volte a usar o ControlCore mais novo, ou troque o arquivo por um que esta versão consiga ler, e reinicie o servidor.
 diagnostics.value.permissions_folder = A pasta de SettingPermissions.json não pôde ser listada para procurar cópias que uma versão antiga moveu, então o arquivo conta como danificado. Só admins veem e mudam configurações. Deixe a pasta legível e reinicie o servidor.
 diagnostics.label.saves = Dados salvos
 saves.all_kept = Todos os dados estão sendo salvos.

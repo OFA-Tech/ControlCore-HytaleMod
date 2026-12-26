@@ -12,10 +12,17 @@ public final class FakeSettingPermissionStore implements SettingPermissionStore 
     public boolean unreadable;
     public java.nio.file.Path movedAside;
     public boolean folderUnlisted;
+    public java.util.Optional<net.ofatech.controlcore.domain.ports.config.OwnFiles.Newer> newer =
+            java.util.Optional.empty();
 
     @Override
     public boolean unreadable() {
-        return unreadable || movedAside != null || folderUnlisted;
+        return unreadable || movedAside != null || folderUnlisted || newer.isPresent();
+    }
+
+    @Override
+    public java.util.Optional<net.ofatech.controlcore.domain.ports.config.OwnFiles.Newer> madeByNewer() {
+        return newer;
     }
 
     @Override

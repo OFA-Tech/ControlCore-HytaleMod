@@ -1536,6 +1536,7 @@ diagnostics.section.saves = Saves
 diagnostics.permissions = Permission rules
 diagnostics.value.permissions_unreadable = SettingPermissions.json can't be read. Only admins can see and change settings until you repair it and restart the server.
 diagnostics.value.permissions_old_copy = SettingPermissions.json is missing, and {copy} is left by ControlCore 0.22.2 or older. Only admins can see and change settings. Repair {copy} and rename it to SettingPermissions.json, or write {} into SettingPermissions.json to start with no rules (the old rules are gone), then restart the server. Deleting the copies also ends this at the next start. ControlCore never changes or deletes them.
+diagnostics.value.permissions_newer = SettingPermissions.json was made by a newer version of ControlCore (save version {found}; this version reads up to {current}). It is left as it is. Only admins can see and change settings. Use the newer ControlCore again, or replace the file with one this version can read, then restart the server.
 diagnostics.value.permissions_folder = The folder of SettingPermissions.json could not be listed to look for copies an older version moved aside, so the file counts as damaged. Only admins can see and change settings. Make the folder readable and restart the server.
 diagnostics.label.saves = Saves
 saves.all_kept = Every save is being kept.

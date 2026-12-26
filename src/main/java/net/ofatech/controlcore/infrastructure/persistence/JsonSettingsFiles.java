@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -108,8 +109,33 @@ public final class JsonSettingsFiles implements SettingsFiles {
             // A key written twice is told as such; anything else refused is a broken file.
             return reader.peek() != JsonToken.END_DOCUMENT || refused && !twice
                     ? BROKEN
-                    : new Content(State.READ, entries);
+                    : new Content(State.READ, withoutVersion(entries));
         }
+    }
+
+    /**
+     * The save version is not a setting or a rule. A file from a newer version is not checked: it is not in use, and
+     * the start already said so.
+     */
+    private static List<Entry> withoutVersion(List<Entry> entries) {
+        List<Entry> marker = entries.stream()
+                .filter(entry -> entry.key().equals(SettingFileFormat.KEY))
+                .toList();
+        if (marker.size() != 1 || marker.get(0).quoted()) {
+            return entries;
+        }
+        Entry entry = marker.get(0);
+        Optional<String> number = entry.value()
+                .or(() -> entry.fields()
+                        .filter(fields -> fields.size() == 1)
+                        .flatMap(fields -> fields.getOrDefault("version", Optional.empty())));
+        OptionalInt version = number.map(SettingFileFormat::versionOf).orElse(OptionalInt.empty());
+        if (version.isEmpty()) {
+            return entries;
+        }
+        return version.getAsInt() > SettingFileFormat.CURRENT
+                ? List.of()
+                : entries.stream().filter(other -> other != entry).toList();
     }
 
     private static List<Entry> object(JsonReader reader) throws IOException {

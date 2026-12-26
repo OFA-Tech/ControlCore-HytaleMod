@@ -37,6 +37,7 @@ class UnknownKeysSurviveTest {
         store.flush();
 
         written.addProperty("homes:max", "4");
+        written.addProperty("saveVersion", 1);
         assertThat(parse(Files.readString(file))).isEqualTo(written);
         assertThat(store.get(SettingId.of("homes:motd"))).contains("Hi");
         assertThat(store.get(SettingId.of("homes:gone"))).contains("5");
@@ -54,7 +55,7 @@ class UnknownKeysSurviveTest {
         store.flush();
 
         assertThat(parse(Files.readString(file)))
-                .isEqualTo(parse("{\"homes:motd\": \"Yo\", \"homes:empty\": \"full\"}"));
+                .isEqualTo(parse("{\"saveVersion\": 1, \"homes:motd\": \"Yo\", \"homes:empty\": \"full\"}"));
     }
 
     @Test
@@ -75,6 +76,7 @@ class UnknownKeysSurviveTest {
             written.add(key, parse("{\"view\": \"chat.staff\", \"edit\": \"chat.staff\"}"));
         }
         written.getAsJsonObject("homes:set").add("veiw", com.google.gson.JsonNull.INSTANCE);
+        written.add("saveVersion", parse("{\"version\": 1}"));
         assertThat(parse(Files.readString(file))).isEqualTo(written);
         assertThat(store.all())
                 .containsOnlyKeys("contrlcore:motd", "homes:set", "homes:other", "homes:spaced", "homes:text");
@@ -89,7 +91,8 @@ class UnknownKeysSurviveTest {
         store.put("homes:set", SettingPermission.INHERIT);
         store.put("homes:x", SettingPermission.INHERIT);
 
-        assertThat(parse(Files.readString(file))).isEqualTo(parse("{\"homes:set\": {\"veiw\": \"v\"}}"));
+        assertThat(parse(Files.readString(file)))
+                .isEqualTo(parse("{\"saveVersion\": {\"version\": 1}, \"homes:set\": {\"veiw\": \"v\"}}"));
         assertThat(new JsonSettingPermissionStore(file, log).all()).isEmpty();
     }
 

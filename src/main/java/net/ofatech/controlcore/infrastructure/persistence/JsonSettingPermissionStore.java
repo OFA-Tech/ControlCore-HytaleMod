@@ -50,7 +50,9 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
                 file,
                 log,
                 "setting permissions",
-                "Until it is repaired and the server restarted, only admins can see and change settings");
+                "Until it is repaired and the server restarted, only admins can see and change settings",
+                true,
+                true);
         this.log = log;
         load();
         if (this.file.problem().isEmpty() && Files.notExists(file)) {
@@ -84,6 +86,11 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
     @Override
     public Optional<Path> movedAside() {
         return Optional.ofNullable(movedAside);
+    }
+
+    @Override
+    public Optional<OwnFiles.Newer> madeByNewer() {
+        return file.problem().flatMap(OwnFiles.Problem::newer);
     }
 
     @Override

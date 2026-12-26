@@ -20,6 +20,13 @@ final class StoredSave implements Save {
     static final Text UNREADABLE_REASON = Text.key(
             "controlcore.saves.reason.unreadable", "It could not be opened. Fix the file and restart the server.");
 
+    static Text newerReason(int found, int current) {
+        return Text.key(
+                        "controlcore.saves.reason.newer",
+                        "Made by a newer version of the mod (save version {found}, this mod reads up to {current}).")
+                .with("found", found, "current", current);
+    }
+
     private final String label;
     private final SaveSlot slot;
     private final SaveFormat format;
@@ -158,14 +165,7 @@ final class StoredSave implements Save {
         if (found.version() > format.current()) {
             warn("was made by a newer version of the mod: it has version " + found.version() + ", this mod reads up to "
                     + format.current() + ". It is left untouched and nothing is saved over it");
-            return protect(
-                    State.NEWER,
-                    text,
-                    Text.key(
-                                    "controlcore.saves.reason.newer",
-                                    "Made by a newer version of the mod (save version {found}, this mod reads up to"
-                                            + " {current}).")
-                            .with("found", found.version(), "current", format.current()));
+            return protect(State.NEWER, text, newerReason(found.version(), format.current()));
         }
         if (found.version() == format.current()) {
             state = state == State.UPGRADED ? State.UPGRADED : State.CURRENT;

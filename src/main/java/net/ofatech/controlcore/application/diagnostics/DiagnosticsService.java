@@ -382,11 +382,18 @@ public final class DiagnosticsService {
         if (policy.unreadable()) {
             lines.add(new Line(
                     tr.t("controlcore.diagnostics.permissions"),
-                    policy.movedAside()
-                            .map(copy -> tr.t(
-                                    "controlcore.diagnostics.value.permissions_old_copy",
-                                    "copy",
-                                    copy.getFileName().toString()))
+                    policy.madeByNewer()
+                            .map(newer -> tr.t(
+                                    "controlcore.diagnostics.value.permissions_newer",
+                                    "found",
+                                    Integer.toString(newer.found()),
+                                    "current",
+                                    Integer.toString(newer.current())))
+                            .or(() -> policy.movedAside()
+                                    .map(copy -> tr.t(
+                                            "controlcore.diagnostics.value.permissions_old_copy",
+                                            "copy",
+                                            copy.getFileName().toString())))
                             .orElseGet(() -> tr.t(
                                     policy.folderUnlisted()
                                             ? "controlcore.diagnostics.value.permissions_folder"

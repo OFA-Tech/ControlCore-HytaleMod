@@ -22,7 +22,7 @@ public final class JsonSettingStore implements SettingStore, OwnFile {
     private volatile boolean dirty;
 
     public JsonSettingStore(Path file, Log log) {
-        this.file = new JsonFile(file, log, "settings");
+        this.file = new JsonFile(file, log, "settings", null, true, false);
         this.log = log;
         load();
     }

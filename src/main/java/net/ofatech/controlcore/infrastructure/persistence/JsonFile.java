@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -50,6 +51,10 @@ final class JsonFile {
     private volatile boolean readOnly;
     private volatile boolean toldReadOnly;
     private volatile Path keptAs;
+    private final boolean versioned;
+    private final boolean markerAsObject;
+    private volatile OwnFiles.Newer newer;
+    private volatile String refusal = "it could not be read at start";
     // What we last read or wrote, to notice an edit by hand.
     private byte[] known;
     private boolean copyFailed;
@@ -62,10 +67,22 @@ final class JsonFile {
 
     /** A file that is left where it is when damaged, so every start sees it until it is repaired. */
     JsonFile(Path file, Log log, String contents, String untilRepaired) {
+        this(file, log, contents, untilRepaired, false, false);
+    }
+
+    /**
+     * A file whose names are all settings or rules, so it can hold a save version beside them.
+     *
+     * @param versioned whether the file carries the version of {@link SettingFileFormat}
+     * @param markerAsObject how the version is written, see {@link SettingFileFormat}
+     */
+    JsonFile(Path file, Log log, String contents, String untilRepaired, boolean versioned, boolean markerAsObject) {
         this.untilRepaired = untilRepaired;
         this.file = file;
         this.log = log;
         this.contents = contents;
+        this.versioned = versioned;
+        this.markerAsObject = markerAsObject;
     }
 
     Path path() {
@@ -78,7 +95,8 @@ final class JsonFile {
 
     Optional<OwnFiles.Problem> problem() {
         return readOnly || keptAs != null
-                ? Optional.of(new OwnFiles.Problem(file, readOnly ? Optional.empty() : Optional.of(keptAs)))
+                ? Optional.of(new OwnFiles.Problem(
+                        file, readOnly ? Optional.empty() : Optional.of(keptAs), Optional.ofNullable(newer)))
                 : Optional.empty();
     }
 
@@ -107,10 +125,38 @@ final class JsonFile {
             if (untilRepaired != null && !(GSON.fromJson(text, JsonElement.class) instanceof JsonObject)) {
                 return broken(new JsonParseException("not an object"));
             }
+            if (versioned && parsed.isPresent() && parsed.get() instanceof Map<?, ?> map) {
+                return withoutVersion(parsed, map);
+            }
             return parsed;
         } catch (JsonParseException e) {
             return broken(e);
         }
+    }
+
+    /** The version is taken out, so that what the store keeps and writes back holds only its own entries. */
+    private <T> Optional<T> withoutVersion(Optional<T> parsed, Map<?, ?> map) {
+        if (!map.containsKey(SettingFileFormat.KEY)) {
+            return parsed;
+        }
+        OptionalInt found = SettingFileFormat.versionOf((JsonElement) map.remove(SettingFileFormat.KEY));
+        if (found.isEmpty()) {
+            return broken(new JsonParseException("the save version is not a whole number"));
+        }
+        if (found.getAsInt() <= SettingFileFormat.CURRENT) {
+            return parsed;
+        }
+        readOnly = true;
+        newer = new OwnFiles.Newer(found.getAsInt(), SettingFileFormat.CURRENT);
+        refusal = "it was made by a newer version of ControlCore";
+        log.error(
+                contents + " in " + file + " was made by a newer version of ControlCore (save version "
+                        + found.getAsInt() + ", this version reads up to " + SettingFileFormat.CURRENT
+                        + "); it is left untouched and changes to it are not saved. Use the newer version again, or"
+                        + " replace the file, and restart the server"
+                        + (untilRepaired == null ? "" : ". " + untilRepaired),
+                new IOException("NewerSaveVersion"));
+        return Optional.empty();
     }
 
     private <T> Optional<T> broken(Exception e) {
@@ -149,7 +195,17 @@ final class JsonFile {
 
     /** Writes what was read back as it was: a null stays in the file. */
     boolean writeAsRead(Map<String, JsonElement> entries) {
-        return write(AS_READ, entries, AS_READ_TYPE, true);
+        if (!versioned) {
+            return write(AS_READ, entries, AS_READ_TYPE, true);
+        }
+        Map<String, JsonElement> withVersion = new LinkedHashMap<>();
+        withVersion.put(SettingFileFormat.KEY, SettingFileFormat.marker(markerAsObject));
+        entries.forEach((name, value) -> {
+            if (!name.equals(SettingFileFormat.KEY)) {
+                withVersion.put(name, value);
+            }
+        });
+        return write(AS_READ, withVersion, AS_READ_TYPE, true);
     }
 
     boolean write(Object value, Type type) {
@@ -165,7 +221,7 @@ final class JsonFile {
         if (readOnly) {
             if (!toldReadOnly) {
                 toldReadOnly = true;
-                log.warn(file + " was not saved: it could not be read at start; fix the file and restart");
+                log.warn(file + " was not saved: " + refusal + "; fix the file and restart");
             }
             return false;
         }
