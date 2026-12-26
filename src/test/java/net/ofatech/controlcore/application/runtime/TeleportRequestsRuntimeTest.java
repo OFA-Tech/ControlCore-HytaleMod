@@ -791,11 +791,11 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aRequestToldAtAnswerTimeIsNotToldAgainAtTheMove() {
-        int[] checks = {0};
+        boolean[] open = {false};
         Jail jail = new Jail(false, () -> Optional.of("The door is shut.")) {
             @Override
             public boolean mayTravel(PlayerId traveller, PlayerId other, BlockSpot from, BlockSpot to) {
-                return ++checks[0] > 1;
+                return open[0];
             }
         };
         api().guard("jail", jail);
@@ -804,9 +804,17 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
         accept(bob);
         assertThat(times(told(alice), "The door is shut.")).isEqualTo(1);
 
+        open[0] = true;
         accept(bob);
+        open[0] = false;
         tick(4);
 
+        assertThat(platform.admin.moved)
+                .as("the door shut again before the move")
+                .isEmpty();
+        assertThat(told(alice))
+                .as("the general sentence follows the move's refusal")
+                .hasSize(2);
         assertThat(times(told(alice), "The door is shut.")).isEqualTo(1);
     }
 

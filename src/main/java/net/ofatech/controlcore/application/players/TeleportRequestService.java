@@ -389,7 +389,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             }
             // A guard that threw said nothing on purpose, so it is not asked why; the ones after it are not asked.
             if (answer.isPresent()) {
-                reasonFor(asked, traveller, from).ifPresent(reason -> why.compareAndSet(null, reason));
+                reasonFor(asked, traveller, from).ifPresent(why::set);
             }
             return false;
         }
@@ -577,8 +577,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                     }
                     if (failed != null || !done) {
                         tell(request.traveller(), "controlcore.teleport.not_there", request.other());
-                        // After the general sentence, once per request; a failure is not a guard's no.
-                        if (failed == null && why != null && request.reasoned().compareAndSet(false, true)) {
+                        // After the general sentence, once per request. A reason only exists when a guard said no, and
+                        // then nobody was moved, so a failed move never has one.
+                        if (why != null && request.reasoned().compareAndSet(false, true)) {
                             messenger.send(request.traveller(), why);
                         }
                     }
