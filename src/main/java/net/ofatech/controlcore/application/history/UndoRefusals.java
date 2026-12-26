@@ -17,6 +17,15 @@ public final class UndoRefusals {
                         "This entry does not hold enough to undo it: it was recorded before ControlCore kept the whole old state."));
     }
 
+    /** The thread waiting for the undo was interrupted; whether the undo ran is in History. */
+    public static Error interrupted() {
+        return Error.failure(
+                "History.UndoInterrupted",
+                Text.key(
+                        "controlcore.errors.history.undo_interrupted",
+                        "The wait for the undo was interrupted. Look in History to see whether it was done."));
+    }
+
     /** What the entry changed is not what is there now. */
     public static Error changedAgain() {
         return Error.conflict(

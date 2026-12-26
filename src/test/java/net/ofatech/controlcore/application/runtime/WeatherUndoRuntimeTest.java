@@ -210,6 +210,74 @@ class WeatherUndoRuntimeTest extends RuntimeTestBase {
         assertThat(sky("moon")).isEqualTo(new Sky("moon", "Zone1_Rain", "Zone1_Sunny"));
     }
 
+    // ---- the caller is never held by a slow world
+
+    private void releaseTheWorld() {
+        platform.weathers.hold = false;
+        platform.weathers.held.forEach(Runnable::run);
+        platform.weathers.held.clear();
+    }
+
+    @Test
+    void theApiUndoLaterNeverHoldsTheCallingThreadWhileTheWorldIsSlow() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        long before = records();
+        platform.weathers.hold = true;
+        try {
+            var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> undo.rollbackLater(id));
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(2));
+            var answer = called.join().toCompletableFuture();
+            assertThat(answer).isNotDone();
+            assertThat(records()).isEqualTo(before);
+            releaseTheWorld();
+            assertThat(answer).succeedsWithin(java.time.Duration.ofSeconds(2));
+            ok(answer.join());
+            assertThat(sky("moon")).isEqualTo(new Sky("moon", "Zone1_Rain", "Zone1_Sunny"));
+            assertThat(records()).isEqualTo(before + 1);
+        } finally {
+            releaseTheWorld();
+        }
+    }
+
+    @Test
+    void theRecordOfTheUndoCannotHoldTheCallingThreadEither() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        platform.scheduler.holdApart = true;
+        var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> undo.rollbackLater(id));
+        try {
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(2));
+            assertThat(called.join().toCompletableFuture()).isNotDone();
+        } finally {
+            platform.scheduler.holdApart = false;
+            platform.scheduler.held.forEach(Runnable::run);
+            platform.scheduler.held.clear();
+        }
+        assertThat(called.join().toCompletableFuture()).succeedsWithin(java.time.Duration.ofSeconds(2));
+    }
+
+    @Test
+    void theBlockingUndoGivesUpWaitingForASlowWorldAndTheUndoIsStillRecordedWhenItIsDone() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        long before = records();
+        platform.weathers.hold = true;
+        var editor = service(net.ofatech.controlcore.application.history.HistoryEditor.class);
+        editor.waitAtMost(java.time.Duration.ofMillis(100));
+        try {
+            var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> undo.rollback(id));
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(5));
+            assertThat(code(called.join())).isEqualTo("History.UndoSlow");
+            assertThat(records()).isEqualTo(before);
+        } finally {
+            editor.waitAtMost(java.time.Duration.ofSeconds(30));
+            releaseTheWorld();
+        }
+        assertThat(records()).isEqualTo(before + 1);
+        assertThat(shown(id).rolledBack()).isTrue();
+    }
+
     // ---- who may
 
     @Test

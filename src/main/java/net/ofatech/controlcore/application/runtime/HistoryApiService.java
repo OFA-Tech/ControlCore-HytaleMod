@@ -80,6 +80,11 @@ public final class HistoryApiService implements HistoryApi {
     }
 
     @Override
+    public java.util.concurrent.CompletionStage<Result<String>> rollbackLater(long id) {
+        return actor.run(() -> editor.rollbackLater(id, actor.who(), actor.actor(), tr()));
+    }
+
+    @Override
     public Result<String> clearOlderThan(int days) {
         return editor.clear(Optional.of(Duration.ofDays(Math.max(0, days))), actor.who(), tr());
     }

@@ -94,7 +94,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | List the latest changes | History tab -> Changes (newest 200, then "Show older changes") | `/cc-history` | `history().list` |
 | Search the changes, or one row's changes | History search; History button on a row | `/cc-history --filter=<text>` | `history().list` with a search |
 | Show one kind of change | History: kind dropdown | `/cc-history --kind=<kind>` | `history().list` with a kind |
-| Roll back a change | History row: Roll back; "Show 200 older changes" below the list reaches older rows | `/cc-rollback <number>` | `history().rollback` |
+| Roll back a change | History row: Roll back; "Show 200 older changes" below the list reaches older rows | `/cc-rollback <number>` | `history().rollback`; `history().rollbackLater` answers without holding the calling thread |
 | Delete changes older than N days | History: Clear field (1 to 3650 days) | `/cc-history-clear <days>` | `history().clearOlderThan` |
 | Delete every change | History: Clear field (`all`) | `/cc-history-clear all` | `history().clearAll` |
 | What a mod did | History tab -> Changes (rows written by mods) | `/cc-history` | `history().record` |

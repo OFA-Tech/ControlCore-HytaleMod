@@ -10,7 +10,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
@@ -77,6 +81,8 @@ public final class HistoryEditor {
     private final ShortcutService shortcuts;
     private final ClaimService claims;
     private final FrequencyService frequencies;
+    private volatile java.time.Duration syncWait = java.time.Duration.ofSeconds(30);
+
     private final ModCatalog catalog;
     private final WarpService warps;
     private final SpawnService spawn;
@@ -190,6 +196,11 @@ public final class HistoryEditor {
             @Override
             public Result<String> rollback(long id) {
                 return HistoryEditor.this.rollback(id, who, Actor.player(viewer, name), tr);
+            }
+
+            @Override
+            public CompletableFuture<Result<String>> rollbackLater(long id) {
+                return HistoryEditor.this.rollbackLater(id, who, Actor.player(viewer, name), tr);
             }
 
             @Override
@@ -319,31 +330,82 @@ public final class HistoryEditor {
         return names;
     }
 
+    /** How long {@link #rollback} waits for a slow world before it says so; the undo is still recorded when done. */
+    public void waitAtMost(java.time.Duration wait) {
+        syncWait = wait;
+    }
+
+    /**
+     * Rolls back and waits for the answer: at most {@code waitAtMost} for a spawn or weather undo, which needs a
+     * world's own thread. Never call it from a world's thread; use {@link #rollbackLater}.
+     */
     public Result<String> rollback(long id, Optional<PlayerId> who, Actor actor, Translator tr) {
+        CompletableFuture<Result<String>> later = rollbackLater(id, who, actor, tr);
+        if (later.isDone()) {
+            return later.join();
+        }
+        try {
+            return later.get(syncWait.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            return Result.failure(
+                    Error.failure(
+                            "History.UndoSlow",
+                            Text.key(
+                                    "controlcore.errors.history.undo_slow",
+                                    "The world is slow to answer. The undo is recorded in History when it is done; look there before trying again.")));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Result.failure(UndoRefusals.interrupted());
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    /**
+     * Rolls back without holding the caller: what is not about a world's thread is answered at once, a spawn or
+     * weather undo when the world has done it. What the caller can throw is thrown here, as for {@link #rollback}.
+     */
+    public CompletableFuture<Result<String>> rollbackLater(
+            long id, Optional<PlayerId> who, Actor actor, Translator tr) {
         Error unknown = Error.notFound(
                 "History.Unknown",
                 Text.key("controlcore.errors.history.unknown", "There is no change #{id}.")
                         .with("id", id));
         Optional<ChangeRecord> found = history.find(id);
         if (found.isEmpty()) {
-            return Result.failure(unknown);
+            return CompletableFuture.completedFuture(Result.failure(unknown));
         }
         ChangeRecord record = found.get();
         if (!mayRollBack(who)) {
-            return Result.failure(Error.forbidden(
+            return CompletableFuture.completedFuture(Result.failure(Error.forbidden(
                     "History.Forbidden",
-                    Text.key("controlcore.errors.history.forbidden", "You may not roll changes back.")));
+                    Text.key("controlcore.errors.history.forbidden", "You may not roll changes back."))));
         }
         if (visible(List.of(record), who).isEmpty()) {
-            return Result.failure(unknown);
+            return CompletableFuture.completedFuture(Result.failure(unknown));
         }
         if (history.rolledBack(id)) {
-            return already(id);
+            return CompletableFuture.completedFuture(already(id));
+        }
+        if (record.mod().isEmpty() && (record.kind() == Kind.SPAWN || record.kind() == Kind.WEATHER)) {
+            // These need a world's own thread: the answer comes later, and no thread of ours waits for it.
+            CompletableFuture<Result<String>> later = ChangeContext.rollingBack(
+                    actor,
+                    id,
+                    () -> record.kind() == Kind.SPAWN
+                            ? spawn.rollback(record.target(), record.oldValue(), record.newValue(), who)
+                            : weather.rollback(record.target(), record.oldValue(), record.newValue(), who));
+            return later.thenApply(done -> finished(record, done, tr));
         }
         // A mod's handler is not run inside the rollback context: what it changes through our API is its own change.
         Result<?> done = record.mod().isPresent()
                 ? undo(record, who, actor)
                 : ChangeContext.rollingBack(actor, id, () -> apply(record, who));
+        return CompletableFuture.completedFuture(finished(record, done, tr));
+    }
+
+    private Result<String> finished(ChangeRecord record, Result<?> done, Translator tr) {
+        long id = record.id();
         if (done.isSuccess() && done.value() instanceof BackupService.Copying copying) {
             return Result.success(copying.text());
         }
@@ -474,8 +536,7 @@ public final class HistoryEditor {
                                 "controlcore.errors.slowdown.no_rollback",
                                 "This can't be rolled back. Use Restore now instead.")));
             case WARP -> warps.rollback(record.target(), old, record.newValue(), who);
-            case SPAWN ->
-                spawn.rollback(record.target(), old, record.newValue(), who).join();
+            case SPAWN, WEATHER -> throw new IllegalStateException("a world's undo is answered by rollbackLater");
             case TIME ->
                 Result.failure(
                         Error.conflict(
@@ -483,8 +544,6 @@ public final class HistoryEditor {
                                 Text.key(
                                         "controlcore.errors.time.no_rollback",
                                         "A change of the time can't be undone. Set the time or the pause again on the World tab.")));
-            case WEATHER ->
-                weather.rollback(record.target(), old, record.newValue(), who).join();
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",

@@ -56,7 +56,13 @@ class HistoryTabTest {
 
                 @Override
                 public Result<String> rollback(long id) {
-                    return Result.success("");
+                    throw new AssertionError("the page must not wait for a world: it runs on one");
+                }
+
+                @Override
+                public java.util.concurrent.CompletableFuture<Result<String>> rollbackLater(long id) {
+                    rolledBack.add(id);
+                    return pendingUndo;
                 }
 
                 @Override
@@ -82,7 +88,32 @@ class HistoryTabTest {
 
                 @Override
                 public void showRestartNotice(UICommandBuilder update) {}
+
+                @Override
+                public void whileOpenOrTell(Runnable work, String closedText) {
+                    shownLater.add(closedText);
+                    work.run();
+                }
             });
+
+    private final List<Long> rolledBack = new ArrayList<>();
+    private final List<String> shownLater = new ArrayList<>();
+    private final java.util.concurrent.CompletableFuture<Result<String>> pendingUndo =
+            new java.util.concurrent.CompletableFuture<>();
+
+    @Test
+    void aRollbackPressDoesNotWaitForTheAnswerAndShowsItWhenItComes() {
+        PanelAction action = new PanelAction();
+        action.name = "HistoryRollback";
+        action.id = "7";
+        assertThat(tab.handle(action)).isTrue();
+        assertThat(rolledBack).containsExactly(7L);
+        assertThat(rebuilds).isZero();
+        assertThat(shownLater).isEmpty();
+        pendingUndo.complete(Result.success("Change #7 rolled back"));
+        assertThat(rebuilds).isEqualTo(1);
+        assertThat(shownLater).hasSize(1);
+    }
 
     @Test
     void anyNumberOfDaysUpTo3650IsClearedOnTheSecondPress() {

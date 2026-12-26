@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ClearHistoryCommand;
 import net.ofatech.controlcore.application.history.HistoryCommand;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
@@ -38,6 +39,9 @@ final class HistoryTab {
         void send(UICommandBuilder update);
 
         void showRestartNotice(UICommandBuilder update);
+
+        /** Runs on the player's world thread while the panel is open; otherwise tells the player the text. */
+        void whileOpenOrTell(Runnable work, String closedText);
     }
 
     private final Look look;
@@ -208,17 +212,26 @@ final class HistoryTab {
     }
 
     private void rollback(String id) {
-        Result<String> result;
+        CompletableFuture<Result<String>> later;
         try {
-            result = view.rollback(Long.parseLong(id));
+            // Never waits: a spawn or weather undo needs a world's thread, and this runs on one.
+            later = view.rollbackLater(Long.parseLong(id));
         } catch (NumberFormatException e) {
             return;
         }
+        later.thenAccept(result -> host.whileOpenOrTell(() -> showRollback(result), text(result)));
+    }
+
+    private String text(Result<String> result) {
+        return result.isSuccess() ? result.value() : tr.error(result.error());
+    }
+
+    private void showRollback(Result<String> result) {
         if (result.isSuccess()) {
             host.rebuild();
         }
         UICommandBuilder update = new UICommandBuilder();
-        update.set("#FooterStatus.Text", result.isSuccess() ? result.value() : tr.error(result.error()));
+        update.set("#FooterStatus.Text", text(result));
         host.showRestartNotice(update);
         host.send(update);
     }

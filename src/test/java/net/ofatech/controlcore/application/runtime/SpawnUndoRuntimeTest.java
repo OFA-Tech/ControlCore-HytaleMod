@@ -217,6 +217,80 @@ class SpawnUndoRuntimeTest extends RuntimeTestBase {
         assertThat(platform.spawns.providers.get("default")).isEqualTo(MANY);
     }
 
+    // ---- the caller is never held by a slow world
+
+    private void releaseTheWorld() {
+        platform.spawns.hold = false;
+        platform.spawns.held.forEach(Runnable::run);
+        platform.spawns.held.clear();
+    }
+
+    @Test
+    void theApiUndoLaterNeverHoldsTheCallingThreadWhileTheWorldIsSlow() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        long before = records();
+        platform.spawns.hold = true;
+        try {
+            var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> undo.rollbackLater(id));
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(2));
+            var answer = called.join().toCompletableFuture();
+            assertThat(answer).isNotDone();
+            assertThat(records()).isEqualTo(before);
+            releaseTheWorld();
+            assertThat(answer).succeedsWithin(java.time.Duration.ofSeconds(2));
+            ok(answer.join());
+            assertThat(platform.spawns.providers.get("default")).isEqualTo(MANY);
+            assertThat(records()).isEqualTo(before + 1);
+            assertThat(last().actor().player()).contains(undoer.id());
+        } finally {
+            releaseTheWorld();
+        }
+    }
+
+    @Test
+    void thePageUndoNeverHoldsTheCallingThreadEitherAndTheListenerOfTheRecordCannotFreezeIt() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        // the record is written later, as a listener on the History event would make it
+        platform.scheduler.holdApart = true;
+        var view = ControlCoreApi.get().history().actingFor(undoer.id());
+        var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> view.rollbackLater(id));
+        try {
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(2));
+            assertThat(called.join().toCompletableFuture()).isNotDone();
+        } finally {
+            platform.scheduler.holdApart = false;
+            platform.scheduler.held.forEach(Runnable::run);
+            platform.scheduler.held.clear();
+        }
+        assertThat(called.join().toCompletableFuture()).succeedsWithin(java.time.Duration.ofSeconds(2));
+    }
+
+    @Test
+    void theBlockingUndoGivesUpWaitingForASlowWorldAndTheUndoIsStillRecordedWhenItIsDone() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        long before = records();
+        platform.spawns.hold = true;
+        var editor = service(net.ofatech.controlcore.application.history.HistoryEditor.class);
+        editor.waitAtMost(java.time.Duration.ofMillis(100));
+        try {
+            var called = java.util.concurrent.CompletableFuture.supplyAsync(() -> undo.rollback(id));
+            assertThat(called).succeedsWithin(java.time.Duration.ofSeconds(5));
+            assertThat(code(called.join())).isEqualTo("History.UndoSlow");
+            assertThat(records()).isEqualTo(before);
+        } finally {
+            editor.waitAtMost(java.time.Duration.ofSeconds(30));
+            releaseTheWorld();
+        }
+        assertThat(records()).isEqualTo(before + 1);
+        assertThat(shown(id).rolledBack()).isTrue();
+    }
+
     // ---- who may
 
     @Test

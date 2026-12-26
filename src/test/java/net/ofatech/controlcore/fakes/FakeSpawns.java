@@ -93,17 +93,31 @@ public final class FakeSpawns implements Spawns {
     /** Hytale fails while the provider is put in. */
     public volatile boolean restoreFails;
 
+    /** While set, a restore is not done until the test runs the work in {@link #held}: a world that answers late. */
+    public volatile boolean hold;
+
+    public final List<Runnable> held = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @Override
     public CompletableFuture<Restored> restore(String world, String expectedNow, String old) {
+        if (!hold) {
+            return CompletableFuture.completedFuture(restoreNow(world, expectedNow, old));
+        }
+        CompletableFuture<Restored> later = new CompletableFuture<>();
+        held.add(() -> later.complete(restoreNow(world, expectedNow, old)));
+        return later;
+    }
+
+    private Restored restoreNow(String world, String expectedNow, String old) {
         beforeRestore.run();
         if (!spawns.containsKey(world)) {
-            return CompletableFuture.completedFuture(Restored.WORLD_GONE);
+            return Restored.WORLD_GONE;
         }
         if (!providers.getOrDefault(world, "").equals(expectedNow)) {
-            return CompletableFuture.completedFuture(Restored.CHANGED);
+            return Restored.CHANGED;
         }
         if (unreadable && !old.isEmpty() || restoreFails) {
-            return CompletableFuture.completedFuture(Restored.FAILED);
+            return Restored.FAILED;
         }
         restored.add(old);
         if (old.isEmpty()) {
@@ -123,6 +137,6 @@ public final class FakeSpawns implements Spawns {
                             Double.parseDouble(at[2])));
         }
         markedChanged.add(world);
-        return CompletableFuture.completedFuture(Restored.DONE);
+        return Restored.DONE;
     }
 }

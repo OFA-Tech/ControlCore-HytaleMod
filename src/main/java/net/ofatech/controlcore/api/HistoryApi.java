@@ -52,6 +52,19 @@ public interface HistoryApi {
     Result<String> rollback(long id);
 
     /**
+     * Rolls a change back like {@link #rollback}, but never holds the calling thread: undoing a spawn or weather
+     * change needs the world's own thread, so the answer comes when that world has done it. Use this from a world's
+     * thread or an event handler, where {@link #rollback} could wait on a world that is waiting on you.
+     *
+     * @param id the change's number
+     * @return the answer {@link #rollback} would give, possibly later
+     * @since API 2.14.0
+     */
+    default java.util.concurrent.CompletionStage<Result<String>> rollbackLater(long id) {
+        return java.util.concurrent.CompletableFuture.completedFuture(rollback(id));
+    }
+
+    /**
      * Deletes changes older than some days.
      *
      * @param days the age in days; changes newer than this are kept

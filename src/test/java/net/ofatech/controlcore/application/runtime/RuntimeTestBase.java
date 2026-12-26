@@ -19,6 +19,17 @@ abstract class RuntimeTestBase {
         TestModPlatforms.OPENED.clear();
     }
 
+    /** A service the runtime built, as another class of it would be given it. */
+    <T> T service(Class<T> type) {
+        try {
+            var field = ModRuntime.class.getDeclaredField("injector");
+            field.setAccessible(true);
+            return ((Injector) field.get(runtime)).get(type);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @AfterEach
     void shutDown() {
         runtime.shutdown();

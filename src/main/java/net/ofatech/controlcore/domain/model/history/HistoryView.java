@@ -79,6 +79,11 @@ public interface HistoryView {
 
     Result<String> rollback(long id);
 
+    /** As {@link #rollback}, but the answer may come later; the caller (the page, on a world's thread) is not held. */
+    default java.util.concurrent.CompletableFuture<Result<String>> rollbackLater(long id) {
+        return java.util.concurrent.CompletableFuture.completedFuture(rollback(id));
+    }
+
     boolean canClear();
 
     Result<String> clear(Optional<Duration> olderThan);

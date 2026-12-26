@@ -58,8 +58,22 @@ public final class FakeWorldWeathers implements WorldWeathers {
     /** Runs between the service's look and the swap, as another thread or a Hytale command could. */
     public volatile Runnable beforeRestore = () -> {};
 
+    /** While set, a restore is not done until the test runs the work in {@link #held}: a world that answers late. */
+    public volatile boolean hold;
+
+    public final List<Runnable> held = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @Override
     public CompletableFuture<Restored> restore(String world, Sky expectedNow, Sky old) {
+        if (!hold) {
+            return restoreNow(world, expectedNow, old);
+        }
+        CompletableFuture<Restored> later = new CompletableFuture<>();
+        held.add(() -> restoreNow(world, expectedNow, old).thenAccept(later::complete));
+        return later;
+    }
+
+    private CompletableFuture<Restored> restoreNow(String world, Sky expectedNow, Sky old) {
         beforeRestore.run();
         Sky now = skies.get(world);
         if (now == null) {

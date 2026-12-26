@@ -543,6 +543,14 @@ history.onRollback("Group:Name", request -> eclipses.undo(request.undo()));
   secret in it.
 - Closing the handler's subscription removes it. A newer handler replaces the older one.
 
+### Rolling back without waiting (API 2.14.0)
+
+Undoing a spawn or weather change needs that world's own thread. `history().rollback(id)` therefore waits for the world
+(at most 30 seconds, then answers `History.UndoSlow`; the undo is still written to History when the world has done it).
+Never call it from a world's thread or from a listener that a world waits for. `history().rollbackLater(id)` gives
+the same answer as a `CompletionStage` and never holds the calling thread; the screen uses it. It is a new method with a
+default body, so older implementations of `HistoryApi` still compile.
+
 ## The hub (API 2.8.0)
 
 `/cc-hub` opens the panel for every player, with the pages that player may see. `api.hub()` does the same from code:
