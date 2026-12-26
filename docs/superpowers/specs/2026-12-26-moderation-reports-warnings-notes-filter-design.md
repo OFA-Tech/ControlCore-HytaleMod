@@ -143,8 +143,9 @@ Hidden mods and privacy rules follow the existing `actingFor` rules.
 
 ## 8. Not checked
 
-- Whether the Hytale chat event gives `/cc-msg` or `/tell` style commands the same hook (ControlCore's own messages go
-  through `MessagesApi.send`; Hytale's own message commands, if any, do not and would bypass the filter).
-- Whether a Hytale ban/mute already keeps a reason or a count that the warning steps should read instead of copying.
+- Settled in `docs/hytale-facts.md` section 6 (read in the 0.8.3 source): `PlayerChatEvent` is never fired for a `/` line, and
+  I found no private-message command of Hytale's own, so only `/cc-msg` needs the filter. Hytale has no text mute, keeps
+  one ban record with a reason and an optional end date and no count, and `/kick` has no reason: warning steps keep their
+  own count.
 - The legal side (a report names two people and holds free text). I only set the delete path and the retention;
   whether a notice to players is needed is the owner's decision.
