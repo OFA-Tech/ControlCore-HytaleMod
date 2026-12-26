@@ -187,6 +187,8 @@ public final class NotificationService implements NotificationsApi {
         Overlay.Line line = line(title, text, level);
         if (HYTALE.equals(toastPosition.get(player))) {
             display.hytaleToast(player, line.title(), line.text(), line.level());
+            // Hytale 0.8.3 has no way to take a toast back: its Notification packet has no id and no duration, and
+            // there is no packet that dismisses one. The client alone decides when it goes.
             return () -> {};
         }
         Entry entry = new Entry(sequence.incrementAndGet(), line);

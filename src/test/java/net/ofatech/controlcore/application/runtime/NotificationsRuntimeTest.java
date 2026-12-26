@@ -61,6 +61,20 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aToastShownByHytaleCannotBeTakenBackAndTheTakingBackDoesNothing() {
+        pref("controlcore:toast-position", "Hytale notifications");
+        var notifications = (net.ofatech.controlcore.application.automation.NotificationService)
+                ControlCoreApi.get().notifications();
+
+        Runnable dismiss = notifications.showToast(admin.id(), "Saved", "done", ToastLevel.INFO, 5);
+        dismiss.run();
+        platform.scheduler.runAll();
+
+        assertThat(platform.overlay.hytaleToasts).containsExactly("info:done");
+        assertThat(overlay().toasts()).isEmpty();
+    }
+
+    @Test
     void warningsForEveryoneReachLateJoinersUntilCleared() {
         var notifications = ControlCoreApi.get().notifications();
         notifications.warningAll("restart", "Restart in 10 minutes", ToastLevel.WARNING, 0);

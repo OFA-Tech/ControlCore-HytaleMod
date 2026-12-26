@@ -39,6 +39,10 @@ chooses:
 
 The colour bar on the left shows the level: blue information, green success, gold warning, red error.
 
+With **Hytale notifications** the toast is Hytale's own. Hytale gives the server no way to take it back: it stays
+as long as the game shows it, so a toast that ControlCore would remove early (for example the "press a key" prompt
+when a key is detected) stays until Hytale's own time is up.
+
 ## Admins
 
 Mod Settings → **ControlCore: HUD** has a rule for each part (`controlcore:hud-rule.<part>`):
