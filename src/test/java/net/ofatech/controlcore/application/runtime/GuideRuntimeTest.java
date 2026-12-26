@@ -129,6 +129,23 @@ class GuideRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aRefusedChapterOrEntryIsWarnedInTheLogOncePerModAndReason() {
+        wolf();
+
+        guide.register("acme", chapter("other:moons", entry("other:a")));
+        guide.register("acme", chapter("other:moons", entry("other:b")));
+        guide.register("acme", chapter("acme:more", entry("acme:wolf")));
+        guide.register("acme", chapter("acme:again", entry("acme:moon")));
+
+        List<String> warnings = platform.log.lines.stream()
+                .filter(line -> line.startsWith("WARN Guide: "))
+                .toList();
+        assertThat(warnings).hasSize(2);
+        assertThat(warnings.get(0)).contains("other:moons").contains("acme");
+        assertThat(warnings.get(1)).contains("acme:wolf");
+    }
+
+    @Test
     void aChapterIdOfAnotherModIsRefusedWhateverItsEntriesAre() {
         assertThat(code(guide.register("acme", chapter("other:moons", entry("acme:a")))))
                 .isEqualTo("Guide.WrongMod");

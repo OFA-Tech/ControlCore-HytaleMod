@@ -202,11 +202,16 @@ public final class GuideContent {
         return mod;
     }
 
-    private static <T> Result<T> wrongMod(String mod, String id) {
-        return Result.failure(Error.validation(
-                "Guide.WrongMod",
-                Text.key("controlcore.errors.guide.wrong_mod", "{id} does not start with {mod}:, so it was not added.")
-                        .with("id", id, "mod", mod)));
+    private <T> Result<T> wrongMod(String mod, String id) {
+        return refuse(
+                mod,
+                "WrongMod",
+                "controlcore.errors.guide.wrong_mod",
+                "{id} does not start with {mod}:, so it was not added.",
+                "id",
+                id,
+                "mod",
+                mod);
     }
 
     /** Logs a refusal once for each mod and limit, so Health says what happened without filling the log. */
