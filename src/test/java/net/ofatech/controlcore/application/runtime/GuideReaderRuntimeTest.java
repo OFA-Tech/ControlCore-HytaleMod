@@ -643,14 +643,47 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
                 .contains("no bookmarks");
 
         var lockedMark = platform.commands.run("cc-guide-bookmark", ben, Map.of("entry", "Blood moon"));
+        var unknownMark = platform.commands.run("cc-guide-bookmark", ben, Map.of("entry", "No such entry"));
         assertThat(lockedMark.isFailure())
                 .as("a title that is locked is not found")
                 .isTrue();
+        assertThat(lockedMark.error().code())
+                .as("and it is refused like a title that does not exist, so it does not tell that one is there")
+                .isEqualTo(unknownMark.error().code());
+        assertThat(lockedMark.error().message().fallbackText())
+                .isEqualTo(unknownMark.error().message().fallbackText());
         assertThat(platform.commands
                         .run("cc-guide-bookmark", ben, Map.of("entry", "acme:blood"))
                         .isFailure())
                 .isTrue();
         assertThat(guide.bookmarks(ben.id())).isEmpty();
+    }
+
+    @Test
+    void theBookmarksCommandShowsAnEntryThatIsLockedAgainAsQuestionMarks() {
+        content();
+        guide.unlock(ana.id(), "acme:blood");
+        guide.bookmark(ana.id(), "acme:blood");
+        guide.lock(ana.id(), "acme:blood");
+
+        String text = platform.commands
+                .run("cc-guide-bookmarks", ana, Map.of())
+                .value()
+                .text()
+                .orElse("");
+
+        assertThat(text).contains("???").doesNotContain("Blood moon");
+    }
+
+    @Test
+    void thePanelRefusesToOpenTheGuideWithNoChaptersInTheWordsOfTheCommands() {
+        var panel = service(net.ofatech.controlcore.application.controlpanel.ControlPanelService.class);
+
+        var refused = panel.openGuide(ana.id(), Optional.empty());
+
+        assertThat(refused.isFailure()).isTrue();
+        assertThat(refused.error().code()).isEqualTo("Guide.Empty");
+        assertThat(refused.error().message().fallbackText()).isEqualTo("No mod has added a guide yet.");
     }
 
     @Test
