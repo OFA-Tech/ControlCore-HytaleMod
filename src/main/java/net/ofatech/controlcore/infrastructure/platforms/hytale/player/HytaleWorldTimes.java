@@ -4,17 +4,18 @@ import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldConfig;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.game.WorldTimes;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldAnswer;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 /**
@@ -95,34 +96,34 @@ public final class HytaleWorldTimes implements WorldTimes {
 
     /** Reads before and after on the world's own thread, around the change. */
     private CompletableFuture<Optional<Changed>> onWorld(String name, String doing, Consumer<World> change) {
-        CompletableFuture<Optional<Changed>> done = new CompletableFuture<>();
         World world = Universe.get().getWorld(name);
         if (world == null) {
-            done.complete(Optional.empty());
-            return done;
+            return CompletableFuture.completedFuture(Optional.empty());
         }
-        done.completeOnTimeout(Optional.empty(), WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        // The change is on the world's thread: one that started is waited for and told as it happened.
+        WorldAnswer<Optional<Changed>> answer =
+                WorldAnswer.giveUpAfter(Duration.ofSeconds(WORLD_ANSWER_SECONDS), Optional.empty());
         Runnable task = () -> {
+            if (!answer.start()) {
+                return;
+            }
             try {
-                if (done.isDone()) {
-                    return;
-                }
                 Clock before = describe(world);
                 change.accept(world);
                 Clock after = describe(world);
-                done.complete(
+                answer.finish(
                         before == null || after == null ? Optional.empty() : Optional.of(new Changed(before, after)));
             } catch (Throwable e) {
                 log.error("Could not " + doing + " " + name, e);
                 Failures.throwIfFatal(e);
-                done.complete(Optional.empty());
+                answer.finish(Optional.empty());
             }
         };
         if (world.isInThread()) {
             task.run();
-        } else if (!WorldTasks.run(world, task, () -> done.completeAsync(Optional::empty), log)) {
-            done.complete(Optional.empty());
+        } else if (!WorldTasks.run(world, task, () -> answer.dropped(Optional.empty()), log)) {
+            answer.giveUp(Optional.empty());
         }
-        return done;
+        return answer.future();
     }
 }

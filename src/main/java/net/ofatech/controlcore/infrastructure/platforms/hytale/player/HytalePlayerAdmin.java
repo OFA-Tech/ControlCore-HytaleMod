@@ -25,6 +25,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +33,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -40,6 +40,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.Footing;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldAnswer;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import org.joml.Vector3d;
 
@@ -343,18 +344,22 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
         }
         Store<EntityStore> store = ref.getStore();
         World world = store.getExternalData().getWorld();
-        // A closing world can take a task and drop it, so the answer has a last moment of its own.
-        done.completeOnTimeout(whenMissing, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        // A closing world can take a task and drop it, so the answer has a last moment of its own. One that has not
+        // started by then never runs; one that started is waited for, and some of them answer later, through
+        // something that may never answer, so that wait is bounded once the work has returned.
+        Duration wait = Duration.ofSeconds(WORLD_ANSWER_SECONDS);
+        WorldAnswer<T> answer = WorldAnswer.over(done, wait, whenMissing);
         Runnable task = () -> {
+            if (!answer.start()) {
+                return;
+            }
             try {
-                if (done.isDone()) {
-                    return;
-                }
                 if (!ref.isValid()) {
                     done.complete(whenMissing);
                     return;
                 }
                 work.accept(ref, store);
+                answer.answerWithin(wait, whenMissing);
             } catch (Throwable e) {
                 log.error("Could not " + doing + " " + playerRef.getUsername(), e);
                 Failures.throwIfFatal(e);
@@ -365,8 +370,8 @@ public final class HytalePlayerAdmin implements PlayerAdmin {
             task.run();
         } else {
             // completeAsync: what waits for the answer must not run on a closing world's thread.
-            if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> whenMissing), log)) {
-                done.complete(whenMissing);
+            if (!WorldTasks.run(world, task, () -> answer.dropped(whenMissing), log)) {
+                answer.giveUp(whenMissing);
             }
         }
     }

@@ -15,16 +15,17 @@ import com.hypixel.hytale.server.core.universe.world.WorldConfig;
 import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
 import com.hypixel.hytale.server.core.universe.world.spawn.GlobalSpawnProvider;
 import com.hypixel.hytale.server.core.universe.world.spawn.ISpawnProvider;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldAnswer;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 import org.bson.BsonDocument;
 import org.bson.BsonValue;
@@ -170,31 +171,30 @@ public final class HytaleSpawns implements Spawns {
     /** Runs on the world's own thread, as the world's answer; empty or the given failure if it does not come. */
     private <T> CompletableFuture<T> onWorld(
             String name, String doing, T failure, java.util.function.Function<World, T> job) {
-        CompletableFuture<T> done = new CompletableFuture<>();
         World world = Universe.get().getWorld(name);
         if (world == null) {
-            done.complete(failure);
-            return done;
+            return CompletableFuture.completedFuture(failure);
         }
-        done.completeOnTimeout(failure, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        // The change is on the world's thread: one that started is waited for and told as it happened.
+        WorldAnswer<T> answer = WorldAnswer.giveUpAfter(Duration.ofSeconds(WORLD_ANSWER_SECONDS), failure);
         Runnable task = () -> {
+            if (!answer.start()) {
+                return;
+            }
             try {
-                if (done.isDone()) {
-                    return;
-                }
-                done.complete(job.apply(world));
+                answer.finish(job.apply(world));
             } catch (Throwable e) {
                 log.error("Could not " + doing + " " + name, e);
                 Failures.throwIfFatal(e);
-                done.complete(failure);
+                answer.finish(failure);
             }
         };
         if (world.isInThread()) {
             task.run();
-        } else if (!WorldTasks.run(world, task, () -> done.complete(failure), log)) {
-            done.complete(failure);
+        } else if (!WorldTasks.run(world, task, () -> answer.dropped(failure), log)) {
+            answer.giveUp(failure);
         }
-        return done;
+        return answer.future();
     }
 
     @Override

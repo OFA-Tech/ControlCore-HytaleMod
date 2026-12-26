@@ -5,15 +5,16 @@ import com.hypixel.hytale.builtin.weather.resources.WeatherResource;
 import com.hypixel.hytale.server.core.asset.type.weather.config.Weather;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.ports.game.WorldWeathers;
 import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldAnswer;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.WorldTasks;
 
 /**
@@ -91,80 +92,78 @@ public final class HytaleWorldWeathers implements WorldWeathers {
      */
     @Override
     public CompletableFuture<Restored> restore(String name, Sky expectedNow, Sky old) {
-        CompletableFuture<Restored> done = new CompletableFuture<>();
         World world = Universe.get().getWorld(name);
         if (world == null) {
-            done.complete(Restored.WORLD_GONE);
-            return done;
+            return CompletableFuture.completedFuture(Restored.WORLD_GONE);
         }
         if (!available()) {
-            done.complete(Restored.FAILED);
-            return done;
+            return CompletableFuture.completedFuture(Restored.FAILED);
         }
-        done.completeOnTimeout(Restored.FAILED, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        WorldAnswer<Restored> answer =
+                WorldAnswer.giveUpAfter(Duration.ofSeconds(WORLD_ANSWER_SECONDS), Restored.FAILED);
         Runnable task = () -> {
+            if (!answer.start()) {
+                return;
+            }
             try {
-                if (done.isDone()) {
-                    return;
-                }
                 Sky now = describe(world);
                 if (now == null) {
-                    done.complete(Restored.FAILED);
+                    answer.finish(Restored.FAILED);
                 } else if (!now.forced().equals(expectedNow.forced())
                         || !now.saved().equals(expectedNow.saved())) {
-                    done.complete(Restored.CHANGED);
+                    answer.finish(Restored.CHANGED);
                 } else {
                     WeatherResource resource =
                             world.getEntityStore().getStore().getResource(WeatherResource.getResourceType());
                     resource.setForcedWeather(old.forced().isEmpty() ? null : old.forced());
                     world.getWorldConfig().setForcedWeather(old.saved().isEmpty() ? null : old.saved());
                     world.getWorldConfig().markChanged();
-                    done.complete(Restored.DONE);
+                    answer.finish(Restored.DONE);
                 }
             } catch (Throwable e) {
                 log.error("Could not put the weather of " + name + " back", e);
                 Failures.throwIfFatal(e);
-                done.complete(Restored.FAILED);
+                answer.finish(Restored.FAILED);
             }
         };
         if (world.isInThread()) {
             task.run();
-        } else if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> Restored.FAILED), log)) {
-            done.complete(Restored.FAILED);
+        } else if (!WorldTasks.run(world, task, () -> answer.dropped(Restored.FAILED), log)) {
+            answer.giveUp(Restored.FAILED);
         }
-        return done;
+        return answer.future();
     }
 
     /** Reads before and after on the world's own thread, around the change. */
     private CompletableFuture<Optional<Changed>> onWorld(String name, String doing, Consumer<World> change) {
-        CompletableFuture<Optional<Changed>> done = new CompletableFuture<>();
         World world = Universe.get().getWorld(name);
         if (world == null || !available()) {
-            done.complete(Optional.empty());
-            return done;
+            return CompletableFuture.completedFuture(Optional.empty());
         }
-        done.completeOnTimeout(Optional.empty(), WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        // The change is on the world's thread: one that started is waited for and told as it happened.
+        WorldAnswer<Optional<Changed>> answer =
+                WorldAnswer.giveUpAfter(Duration.ofSeconds(WORLD_ANSWER_SECONDS), Optional.empty());
         Runnable task = () -> {
+            if (!answer.start()) {
+                return;
+            }
             try {
-                if (done.isDone()) {
-                    return;
-                }
                 Sky before = describe(world);
                 change.accept(world);
                 Sky after = describe(world);
-                done.complete(
+                answer.finish(
                         before == null || after == null ? Optional.empty() : Optional.of(new Changed(before, after)));
             } catch (Throwable e) {
                 log.error("Could not " + doing + " " + name, e);
                 Failures.throwIfFatal(e);
-                done.complete(Optional.empty());
+                answer.finish(Optional.empty());
             }
         };
         if (world.isInThread()) {
             task.run();
-        } else if (!WorldTasks.run(world, task, () -> done.completeAsync(Optional::empty), log)) {
-            done.complete(Optional.empty());
+        } else if (!WorldTasks.run(world, task, () -> answer.dropped(Optional.empty()), log)) {
+            answer.giveUp(Optional.empty());
         }
-        return done;
+        return answer.future();
     }
 }

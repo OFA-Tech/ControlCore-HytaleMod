@@ -157,7 +157,10 @@ class HytaleCallsTest {
         Map<String, String> passesOn = Map.of(
                 "HytaleHudDisplay.java", "task,()->done.complete(false),log)",
                 "HytaleWorlds.java", "()->tpsApplied.remove(name),log)",
-                "HytalePlayerAdmin.java", "task,()->done.completeAsync(()->whenMissing),log)",
+                "HytalePlayerAdmin.java", "task,()->answer.dropped(whenMissing),log)",
+                "HytaleSpawns.java", "task,()->answer.dropped(failure),log)",
+                "HytaleWorldTimes.java", "task,()->answer.dropped(Optional.empty()),log)",
+                "HytaleWorldWeathers.java", "task,()->answer.dropped(Restored.FAILED),log)",
                 "HytalePages.java", "task,failed,log)",
                 "ControlPanelPage.java", "task,gone,log)");
         Map<String, String> sources = new LinkedHashMap<>();
