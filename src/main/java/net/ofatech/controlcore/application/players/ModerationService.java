@@ -316,26 +316,32 @@ public final class ModerationService implements ModerationApi {
         return Result.success(new WarningReceipt(shown, count));
     }
 
+    private static PlayerWarning.StepStatus outcome(boolean ran) {
+        return ran ? PlayerWarning.StepStatus.RAN : PlayerWarning.StepStatus.FAILED;
+    }
+
     private PlayerWarning finishStep(PlayerWarning warning, WarningSteps.Step step) {
-        boolean ran = false;
+        PlayerWarning.StepStatus status = PlayerWarning.StepStatus.FAILED;
         try {
             // The saved rule is the server's action. Never pass the warning reason into a punishment or its History.
             PlayerId player = warning.player();
             Optional<PlayerId> server = Optional.empty();
             Translator tr = texts.forPlayer(who);
-            ran = switch (step.action()) {
+            status = switch (step.action()) {
                 case "mute" ->
-                    actions.mute(server, player, step.duration(), true, tr).isSuccess();
-                case "kick" -> actions.kick(server, player, "", tr).isSuccess();
+                    actions.muteNoShorter(player, step.duration(), tr)
+                            .map(muted -> outcome(muted.isSuccess()))
+                            .orElse(PlayerWarning.StepStatus.KEPT);
+                case "kick" -> outcome(actions.kick(server, player, "", tr).isSuccess());
                 case "ban" ->
-                    bans.commitBan(server, player, step.duration(), "", tr).isSuccess();
-                default -> false;
+                    outcome(bans.commitBan(server, player, step.duration(), "", tr)
+                            .isSuccess());
+                default -> PlayerWarning.StepStatus.FAILED;
             };
         } catch (RuntimeException failure) {
             log.error("A warning step failed", Failures.withoutText(failure));
         }
-        PlayerWarning finished =
-                warning.withStatus(ran ? PlayerWarning.StepStatus.RAN : PlayerWarning.StepStatus.FAILED);
+        PlayerWarning finished = warning.withStatus(status);
         synchronized (shared) {
             ModerationData data = stored();
             if (data.warnings().contains(warning)) {
@@ -412,6 +418,7 @@ public final class ModerationService implements ModerationApi {
             String key = switch (warning.stepStatus()) {
                 case RAN -> "controlcore.moderation.warning_step_ran";
                 case FAILED -> "controlcore.moderation.warning_step_failed";
+                case KEPT -> "controlcore.moderation.warning_step_kept";
                 default -> "controlcore.moderation.warning_saved";
             };
             return tr.t(key, "player", directory.nameOf(id), "count", receipt.count(), "step", stepLabel(warning, tr));
@@ -431,6 +438,7 @@ public final class ModerationService implements ModerationApi {
                 switch (warning.stepStatus()) {
                     case FAILED -> tr.t("controlcore.moderation.step_not_run", "step", stepLabel(warning, tr));
                     case PENDING -> tr.t("controlcore.moderation.step_unconfirmed", "step", stepLabel(warning, tr));
+                    case KEPT -> tr.t("controlcore.moderation.step_kept", "step", stepLabel(warning, tr));
                     default -> stepLabel(warning, tr);
                 });
     }

@@ -27,6 +27,8 @@ ControlCore keeps its data in `mods/OFATech_ControlCore/`. Back up this folder b
 `7 ban 1d` by default. Use a unique positive count and `kick`, `mute <duration>` or `ban <duration>`. Lengths use
 `m`, `h`, `d` or `w`. An empty list or invalid rule disables automatic steps. Warnings are still saved. Deleting a
 warning does not undo a punishment, and undoing a mute or ban does not delete the warning. A kick cannot be undone.
+A mute step never shortens a mute: if the player is already muted for good or until a later time, that mute stays and the
+staff member is told so. Muting by hand still replaces the length.
 
 The Server Configs tab writes to Hytale's own `config.json` in the server folder, and its Worlds view to each
 world's `universe/worlds/<world>/config.json`. A world's TPS and speed/jump overrides are kept in

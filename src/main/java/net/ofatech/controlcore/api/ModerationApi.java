@@ -28,7 +28,9 @@ public interface ModerationApi {
         NONE,
         PENDING,
         RAN,
-        FAILED
+        FAILED,
+        /** A mute step that changed nothing: a mute ending no sooner was already running. */
+        KEPT
     }
 
     /** A warning; {@code staff} is hidden from the warned player. {@code step} is the configured action and length. */

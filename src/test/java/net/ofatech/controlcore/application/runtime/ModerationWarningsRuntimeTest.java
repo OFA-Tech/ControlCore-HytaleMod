@@ -100,6 +100,50 @@ class ModerationWarningsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aStepNeverShortensAPermanentOrLongerMute() {
+        steps("1 mute 10m");
+        for (String length : List.of("permanent", "7d")) {
+            warnings().forget(target.id());
+            platform.commands.run("cc-mute", admin, Map.of("player", "Target", "length", length));
+            String before = mutedUntil();
+            int lines = muteLines();
+
+            assertThat(strike("Target", "reason")).contains("already muted for longer");
+
+            assertThat(mutedUntil()).isEqualTo(before);
+            assertThat(muteLines()).isEqualTo(lines);
+            assertThat(warnings().warnings(target.id()).value())
+                    .singleElement()
+                    .satisfies(found -> assertThat(found.stepStatus()).isEqualTo(ModerationApi.StepStatus.KEPT));
+        }
+    }
+
+    @Test
+    void aStepExtendsAShorterOrExpiredMute() {
+        steps("1 mute 10m");
+        for (Duration wait : List.of(Duration.ZERO, Duration.ofMinutes(6))) {
+            warnings().forget(target.id());
+            platform.commands.run("cc-mute", admin, Map.of("player", "Target", "length", "5m"));
+            platform.clock.now = platform.clock.now.plus(wait);
+
+            assertThat(strike("Target", "reason")).contains("Step ran");
+
+            assertThat(mutedUntil())
+                    .isEqualTo(platform.clock.now.plus(Duration.ofMinutes(10)).toString());
+        }
+    }
+
+    private String mutedUntil() {
+        return platform.playerData.get(target.id(), "players.muted-until").orElse("");
+    }
+
+    private int muteLines() {
+        return (int) platform.changeLog.records.stream()
+                .filter(entry -> entry.target().startsWith("player:mute:"))
+                .count();
+    }
+
+    @Test
     void aWarningExactlyThirtyDaysOldDoesNotCount() {
         assertThat(strike("Target", "old")).contains("Warning");
         platform.clock.now = platform.clock.now.plus(Duration.ofDays(30));

@@ -1054,7 +1054,7 @@ Use `moderation().actingFor(viewer)`:
 Reasons are 1–200 characters. Warning counts use the saved warnings, including after restart. Once a step is reserved
 at a count, it is not tried again at that count within 30 days, even if a warning is deleted or the punishment
 undone. A step interrupted by a shutdown or a failure saving the outcome can appear as `PENDING` (outcome unknown);
-ControlCore never retries that step automatically. Warnings are kept for 180 days. `forget(player)` also erases
+ControlCore never retries that step automatically. `KEPT` means a mute step changed nothing because a mute ending no sooner was already running. Warnings are kept for 180 days. `forget(player)` also erases
 warnings and their step reservations.
 
 Subscribe to `PlayerWarned` from `events()`. The event has the warning ID, player ID, active count, and optional action

@@ -17,7 +17,8 @@ public record PlayerWarning(
         NONE,
         PENDING,
         RAN,
-        FAILED
+        FAILED,
+        KEPT
     }
 
     public PlayerWarning withStatus(StepStatus next) {

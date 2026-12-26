@@ -128,6 +128,24 @@ public final class PlayerModeration {
         return HeldChanges.during(() -> muteLocked(who, id, length, add, tr));
     }
 
+    /** A warning step's mute. Empty, and nothing changed, when the running mute ends no sooner than this one. */
+    Optional<Result<String>> muteNoShorter(PlayerId id, Optional<Duration> length, Translator tr) {
+        return HeldChanges.during(() -> muteNoShorterLocked(id, length, tr));
+    }
+
+    private synchronized Optional<Result<String>> muteNoShorterLocked(
+            PlayerId id, Optional<Duration> length, Translator tr) {
+        Optional<String> running = activeMute(id);
+        if (running.isPresent()
+                && (PERMANENT.equals(running.get())
+                        || length.isPresent()
+                                && !Instant.parse(running.get())
+                                        .isBefore(clock.now().plus(length.get())))) {
+            return Optional.empty();
+        }
+        return Optional.of(muteLocked(Optional.empty(), id, length, true, tr));
+    }
+
     private synchronized Result<String> muteLocked(
             Optional<PlayerId> who, PlayerId id, Optional<Duration> length, boolean add, Translator tr) {
         if (!guard.may(who, PlayerRights.MUTE)) {
