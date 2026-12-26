@@ -157,7 +157,8 @@ final class SettingRowEditor {
                     section,
                     row.kind(),
                     element,
-                    new SettingSnapshot(shown.definition(), typed, shown.overridden(), shown.access()),
+                    new SettingSnapshot(
+                            shown.definition(), typed, shown.overridden(), shown.access(), shown.disabledBy()),
                     commands);
         }
         showHistoryLink(key, element, row.id(), commands, events);
@@ -418,6 +419,16 @@ final class SettingRowEditor {
     private void showDependentRows(PanelSection key, SettingId changed, UICommandBuilder update) {
         if (ServerConfigEditor.isDeathChoice(changed)) {
             host.applySearch(key, sections.get(key), update, false);
+        }
+        boolean othersDependOnIt = sections.get(key).entries().stream()
+                .anyMatch(entry -> entry instanceof SettingsSection.Row row
+                        && row.snapshot()
+                                .definition()
+                                .enabledWhen()
+                                .filter(changed::equals)
+                                .isPresent());
+        if (othersDependOnIt) {
+            host.rebuild();
         }
     }
 

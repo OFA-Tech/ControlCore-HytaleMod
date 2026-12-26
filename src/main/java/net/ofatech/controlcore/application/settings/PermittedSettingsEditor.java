@@ -111,7 +111,11 @@ public final class PermittedSettingsEditor implements GatedSettingsEditor {
             return snapshot;
         }
         return new SettingSnapshot(
-                snapshot.definition(), snapshot.value(), snapshot.overridden(), SettingAccess.READ_ONLY);
+                snapshot.definition(),
+                snapshot.value(),
+                snapshot.overridden(),
+                SettingAccess.READ_ONLY,
+                snapshot.disabledBy());
     }
 
     private static <T> Result<T> unknown(SettingId id) {

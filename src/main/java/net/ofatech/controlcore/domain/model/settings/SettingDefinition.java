@@ -33,6 +33,7 @@ import net.ofatech.controlcore.domain.result.Result;
  * @param optionsKey key prefix that translates a choice's options, see {@link #optionsKey(String)} (since API 1.5.0)
  * @param colorSetting a colour setting shown in this text setting's row, see {@link #coloredBy(String)} (since
  *     API 2.0.0)
+ * @param enabledWhen the on/off setting this one depends on, see {@link #enabledWhen(String)} (since API 2.18.0)
  * @param <T> Java type of the value
  */
 public record SettingDefinition<T>(
@@ -46,7 +47,8 @@ public record SettingDefinition<T>(
         Text modNameText,
         SettingPermission permission,
         Optional<String> optionsKey,
-        Optional<SettingId> colorSetting) {
+        Optional<SettingId> colorSetting,
+        Optional<SettingId> enabledWhen) {
 
     /**
      * Creates a definition from all its parts; most mods start with
@@ -82,10 +84,55 @@ public record SettingDefinition<T>(
                 ? Optional.empty()
                 : optionsKey.map(String::strip).filter(k -> !k.isEmpty());
         colorSetting = colorSetting == null ? Optional.empty() : colorSetting;
+        enabledWhen = enabledWhen == null ? Optional.empty() : enabledWhen;
         Result<T> valid = type.validate(defaultValue);
         if (valid.isFailure()) {
             throw new DomainException("Default of " + id + ": " + valid.error().description());
         }
+    }
+
+    /**
+     * Creates a definition from all its parts except {@code enabledWhen}, which is empty: the constructor of API 2.17.0
+     * and before.
+     *
+     * @param id unique id, {@code namespace:key}
+     * @param type kind of value and its limits
+     * @param defaultValue value used until someone changes it
+     * @param scope server-wide or per player
+     * @param nameText short name; its English text must not be blank
+     * @param descriptionText one sentence explaining the setting; may be empty
+     * @param categoryText the mod's own group for the setting; may be empty
+     * @param modNameText the mod's name in headings
+     * @param permission who may see and change it
+     * @param optionsKey key prefix that translates a choice's options
+     * @param colorSetting a colour setting shown in this text setting's row
+     * @throws DomainException as the canonical constructor
+     */
+    public SettingDefinition(
+            SettingId id,
+            SettingType<T> type,
+            T defaultValue,
+            SettingScope scope,
+            Text nameText,
+            Text descriptionText,
+            Text categoryText,
+            Text modNameText,
+            SettingPermission permission,
+            Optional<String> optionsKey,
+            Optional<SettingId> colorSetting) {
+        this(
+                id,
+                type,
+                defaultValue,
+                scope,
+                nameText,
+                descriptionText,
+                categoryText,
+                modNameText,
+                permission,
+                optionsKey,
+                colorSetting,
+                Optional.empty());
     }
 
     /**
@@ -219,7 +266,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -252,7 +300,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -287,7 +336,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -311,7 +361,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 Optional.ofNullable(prefix),
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -333,7 +384,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -393,7 +445,8 @@ public record SettingDefinition<T>(
                 modNameText,
                 rule,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**
@@ -418,7 +471,40 @@ public record SettingDefinition<T>(
                 modNameText,
                 permission,
                 optionsKey,
-                Optional.of(SettingId.of(colorSettingId)));
+                Optional.of(SettingId.of(colorSettingId)),
+                enabledWhen);
+    }
+
+    /**
+     * Makes this setting depend on an on/off setting: it can be changed only while that one is on. While it is off the
+     * setting is shown as disabled, with the reason, and every way of changing it (control panel, commands, API) is
+     * refused with {@code Settings.Disabled}. The value saved before stays and comes back when the other setting is
+     * turned on again; {@code get()} keeps returning it, so a mod that must ignore a disabled setting checks the other
+     * one itself.
+     *
+     * <p>If the other setting is not registered, is not an on/off setting, has another scope than a server setting or
+     * this setting's scope, or the dependencies form a circle, ControlCore writes a warning in the log and does not
+     * disable this setting: a wrong dependency never locks a setting.
+     *
+     * @param settingId id of an on/off setting ({@link SettingType#bool()}), for example {@code homes:enabled}
+     * @return a copy that depends on that setting
+     * @throws DomainException if {@code settingId} is not a valid setting id
+     * @since API 2.18.0
+     */
+    public SettingDefinition<T> enabledWhen(String settingId) {
+        return new SettingDefinition<>(
+                id,
+                type,
+                defaultValue,
+                scope,
+                nameText,
+                descriptionText,
+                categoryText,
+                modNameText,
+                permission,
+                optionsKey,
+                colorSetting,
+                Optional.of(SettingId.of(settingId)));
     }
 
     /**
@@ -501,7 +587,8 @@ public record SettingDefinition<T>(
                 name,
                 permission,
                 optionsKey,
-                colorSetting);
+                colorSetting,
+                enabledWhen);
     }
 
     /**

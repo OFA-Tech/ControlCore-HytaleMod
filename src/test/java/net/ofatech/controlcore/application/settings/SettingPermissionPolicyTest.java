@@ -109,6 +109,21 @@ class SettingPermissionPolicyTest {
     }
 
     @Test
+    void aViewOnlyPlayerStillSeesWhichSettingKeepsAnotherOneDisabled() {
+        registry.register(SettingDefinition.server("homes", "feature", SettingType.bool(), false)
+                .viewPermission(SettingPermission.EVERYONE));
+        registry.register(maxHomes.viewPermission(SettingPermission.EVERYONE).enabledWhen("homes:feature"));
+
+        var row = policy.editor(registry, player)
+                .read(SettingId.of("homes:max-homes"), Optional.empty())
+                .value();
+
+        assertThat(row.access()).isEqualTo(SettingAccess.READ_ONLY);
+        assertThat(row.disabledBy())
+                .hasValueSatisfying(off -> assertThat(off.id().toString()).isEqualTo("homes:feature"));
+    }
+
+    @Test
     void targetsNeedAPrefixUnlessTheyAreSettingIds() {
         assertThat(SettingPermissionPolicy.target("Homes:Max-Homes").value()).isEqualTo("setting:homes:max-homes");
         assertThat(SettingPermissionPolicy.target("category:Backup").value()).isEqualTo("category:backup");

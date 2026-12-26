@@ -174,7 +174,8 @@ final class SectionState {
     }
 
     SettingRows.State state(SettingSnapshot snapshot, Predicate<SettingSnapshot> restartPending) {
-        if (snapshot.access() == SettingAccess.READ_ONLY) {
+        if (snapshot.access() == SettingAccess.READ_ONLY
+                || snapshot.disabledBy().isPresent()) {
             return SettingRows.State.LOCKED;
         }
         if (snapshot.access() == SettingAccess.APPLIES_AFTER_RESTART && restartPending.test(snapshot)) {

@@ -101,6 +101,14 @@ class SectionStateTest {
     }
 
     @Test
+    void aSettingThatIsOffBecauseOfAnotherOneIsLockedLikeAReadOnlyOne() {
+        var other = snapshot("1", SettingAccess.EDITABLE).definition();
+        var disabled = new SettingSnapshot(other, "5", true, SettingAccess.EDITABLE, java.util.Optional.of(other));
+
+        assertThat(state.state(disabled, s -> false)).isEqualTo(SettingRows.State.LOCKED);
+    }
+
+    @Test
     void rebuildingForgetsRowPositionsButKeepsEdits() {
         state.index(ID, 4);
         state.inlineColor(ID);

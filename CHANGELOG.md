@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.17.0, additions only.
+API 2.18.0, additions only.
 
 ### Changed
 
@@ -21,6 +21,16 @@ API 2.17.0, additions only.
 
 ### Added
 
+- Settings that depend on each other (API 2.18.0). A mod can make a setting depend on an on/off setting with
+  `SettingDefinition.enabledWhen("mod:id")`: while the other one is off, the panel shows the row read-only with
+  "Off while <name> is off" (English, Portuguese and Spanish), and the panel, `/cc-set`, `/cc-reset`, the API and
+  `Setting.set` all refuse a change with `Settings.Disabled` and one message. The saved value is kept and comes back into
+  use when the other setting is turned on. A dependency that cannot be followed (the other setting is missing, is not
+  on/off, or the dependencies make a circle) is one warning in the log and never locks a setting. New:
+  `SettingSnapshot.disabledBy()`.
+- A mod can check one of its settings against another before a value is kept: `settings().require(id, rule)` with the
+  new `SettingRule`. It runs for the panel, the commands and the API alike. A rule that throws is logged and lets the
+  change through; a rule on a `controlcore:` setting answers `Settings.OwnSetting`.
 - A reason for a refused teleport (API 2.17.0): a mod's `TeleportGuard` can override `reasonFor(traveller, from)` to say
   why the traveller may not leave from where they stand. Only the traveller is told, once per request, in their own
   language, as one line of at most 200 characters; the other player still reads only "You can't teleport there". The

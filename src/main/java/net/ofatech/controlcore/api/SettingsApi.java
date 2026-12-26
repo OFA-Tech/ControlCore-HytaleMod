@@ -116,6 +116,24 @@ public interface SettingsApi extends SettingsEditor {
     SettingPermission categoryPermission(String category);
 
     /**
+     * Puts a check on one of the calling mod's settings: before a new value is kept, {@code rule} is asked, and a
+     * failure refuses the change with its message. It runs for every way of changing the setting (the control panel,
+     * the commands, {@link #write}, {@link Setting#set} and a reset, which asks with the default value) and may read
+     * other settings to compare against them. A second rule for the same setting replaces the first. A rule that
+     * throws is logged and lets the change through: it never locks the setting.
+     *
+     * <p>Put rules only on the calling mod's own settings. For a setting of the {@code controlcore} namespace this fails
+     * with {@code Settings.OwnSetting}, and for one that is not registered with {@code Settings.UnknownSetting}.
+     *
+     * @param id the setting to check
+     * @param rule the check
+     * @return success, or the reason the rule was not accepted
+     * @throws NullPointerException if {@code id} or {@code rule} is {@code null}
+     * @since API 2.18.0
+     */
+    Result<Void> require(SettingId id, SettingRule rule);
+
+    /**
      * Returns this API acting for a player. {@code snapshot}, {@code read}, {@code write}, {@code reset} and
      * {@link #serverConfigs()} then follow the player's rights in the control panel: settings they may not see are
      * left out or reported as unknown, settings they may only see are read-only, preferences of other players are

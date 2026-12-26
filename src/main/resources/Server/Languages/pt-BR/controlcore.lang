@@ -326,6 +326,8 @@ errors.settings.unknown_config_key = Não existe a chave de configuração do se
 errors.settings.unknown_setting = Não existe a configuração {id}.
 errors.settings.config_not_preference = {id} faz parte da configuração do servidor, não é uma preferência de jogador.
 errors.settings.server_not_preference = {id} é uma configuração do servidor, não uma preferência de jogador.
+errors.settings.disabled = {id} só pode ser alterada enquanto {other} estiver ligada.
+errors.settings.own_setting = {id} é uma configuração do ControlCore; um mod só pode verificar as suas.
 errors.settings.preference_not_server = {id} é uma preferência de jogador; cada jogador define a sua.
 
 # ---- HUD ----
@@ -440,6 +442,7 @@ settings.details.read_only = Somente leitura.
 ui.undo = Desfazer
 panel.row_default = Padrão: {value}
 panel.row_read_only = Somente leitura
+panel.row_disabled = Desligada enquanto {name} estiver desligada
 panel.undone = Desfeito: {name} voltou a ser {value}.
 panel.heading_count = {count} configurações
 types.integer_any = número inteiro

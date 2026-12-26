@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.settings;
 
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,15 +13,18 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.Setting;
+import net.ofatech.controlcore.api.SettingRule;
 import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
+import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
@@ -48,6 +52,7 @@ public final class SettingsRegistry implements SettingsEditor {
     private final Map<SettingId, SettingDefinition<?>> definitions = new ConcurrentHashMap<>();
     private final Map<SettingId, Text> listedUnder = new ConcurrentHashMap<>();
     private final Set<String> reportedInvalid = ConcurrentHashMap.newKeySet();
+    private final Set<String> reportedDependency = ConcurrentHashMap.newKeySet();
     private final Map<String, SettingPermission> categoryPermissions = new ConcurrentHashMap<>();
 
     public SettingsRegistry(
@@ -163,6 +168,7 @@ public final class SettingsRegistry implements SettingsEditor {
     @Override
     public Result<SettingSnapshot> reset(SettingId id, Optional<PlayerId> player) {
         return find(id).flatMap(definition -> checkScope(definition, player)
+                .flatMap(ok -> enabled(definition, player))
                 .flatMap(ok -> allowedDefault(definition))
                 .map(ignored -> {
                     String before = effective(definition, player);
@@ -193,6 +199,108 @@ public final class SettingsRegistry implements SettingsEditor {
         rules.put(id, rule);
     }
 
+    /**
+     * A rule a mod put on its setting through the API. A rule that throws is logged and lets the change through: a
+     * broken rule never locks a setting.
+     */
+    public Result<Void> requireFromMod(SettingId id, SettingRule rule) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(rule, "rule");
+        if (id.namespace().equalsIgnoreCase("controlcore")) {
+            return Result.failure(Error.forbidden(
+                    "Settings.OwnSetting",
+                    Text.key(
+                                    "controlcore.errors.settings.own_setting",
+                                    "{id} is a ControlCore setting; a mod can only check its own.")
+                            .with("id", id)));
+        }
+        return find(id).map(definition -> {
+            rules.put(id, value -> {
+                try {
+                    return rule.check(value);
+                } catch (RuntimeException e) {
+                    log.warn("The rule on setting " + id + " threw " + e + "; the change was let through");
+                    return Result.success();
+                }
+            });
+            return null;
+        });
+    }
+
+    /** A change to a setting that depends on one that is off is refused, whoever asks and by whatever way. */
+    private Result<Void> enabled(SettingDefinition<?> definition, Optional<PlayerId> player) {
+        return disabledBy(definition, player)
+                .<Result<Void>>map(off -> Result.failure(Error.conflict(
+                        "Settings.Disabled",
+                        Text.key(
+                                        "controlcore.errors.settings.disabled",
+                                        "{id} can be changed only while {other} is on.")
+                                .with("id", definition.id(), "other", off.id()))))
+                .orElseGet(Result::success);
+    }
+
+    /**
+     * The nearest setting that is off in the chain this one depends on, or empty when it can be changed. A link that
+     * cannot be followed (missing, not on/off, a player preference under a server setting, or a circle) is logged once
+     * and counts as no dependency, so a wrong declaration never locks a setting.
+     */
+    private Optional<SettingDefinition<?>> disabledBy(SettingDefinition<?> definition, Optional<PlayerId> player) {
+        Set<SettingId> seen = new HashSet<>();
+        SettingDefinition<?> current = definition;
+        while (seen.add(current.id())) {
+            Optional<SettingDefinition<?>> link = dependency(current);
+            if (link.isEmpty()) {
+                return Optional.empty();
+            }
+            SettingDefinition<?> other = link.get();
+            Optional<PlayerId> who = other.scope() == SettingScope.PLAYER ? player : Optional.empty();
+            if (!Boolean.TRUE.equals(typed(other, who))) {
+                return link;
+            }
+            current = other;
+        }
+        return Optional.empty();
+    }
+
+    private Optional<SettingDefinition<?>> dependency(SettingDefinition<?> definition) {
+        Optional<SettingId> wanted = definition.enabledWhen();
+        if (wanted.isEmpty()) {
+            return Optional.empty();
+        }
+        SettingDefinition<?> other = definitions.get(wanted.get());
+        String problem = null;
+        if (other == null) {
+            problem = "is not registered";
+        } else if (!(other.type() instanceof SettingType.BooleanType)) {
+            problem = "is not an on/off setting";
+        } else if (other.scope() == SettingScope.PLAYER && definition.scope() == SettingScope.SERVER) {
+            problem = "is a player preference, and a server setting cannot depend on one";
+        } else if (circle(definition)) {
+            problem = "depends on this setting again, directly or through others";
+        }
+        if (problem != null) {
+            if (reportedDependency.add(definition.id() + ">" + wanted.get())) {
+                log.warn("The setting " + definition.id() + " should be enabled only when " + wanted.get()
+                        + " is on, but " + wanted.get() + " " + problem + ". " + definition.id() + " stays enabled.");
+            }
+            return Optional.empty();
+        }
+        return Optional.of(other);
+    }
+
+    private boolean circle(SettingDefinition<?> definition) {
+        Set<SettingId> seen = new HashSet<>();
+        Optional<SettingId> next = definition.enabledWhen();
+        while (next.isPresent() && seen.add(next.get())) {
+            if (next.get().equals(definition.id())) {
+                return true;
+            }
+            SettingDefinition<?> step = definitions.get(next.get());
+            next = step == null ? Optional.empty() : step.enabledWhen();
+        }
+        return false;
+    }
+
     private <T> Result<Void> allowed(SettingDefinition<T> definition, T value) {
         Function<String, Result<Void>> rule = rules.get(definition.id());
         return rule == null ? Result.success() : rule.apply(definition.type().format(value));
@@ -205,6 +313,7 @@ public final class SettingsRegistry implements SettingsEditor {
     private <T> Result<SettingSnapshot> writeText(
             SettingDefinition<T> definition, Optional<PlayerId> player, String text) {
         return checkScope(definition, player)
+                .flatMap(ignored -> enabled(definition, player))
                 .flatMap(ignored -> definition.type().parse(text))
                 .flatMap(value -> allowed(definition, value).map(ignored -> value))
                 .map(value -> store(definition, player, definition.type().format(value)));
@@ -212,6 +321,7 @@ public final class SettingsRegistry implements SettingsEditor {
 
     private <T> Result<Void> writeValue(SettingDefinition<T> definition, Optional<PlayerId> player, T value) {
         return checkScope(definition, player)
+                .flatMap(ignored -> enabled(definition, player))
                 .flatMap(ignored -> definition.type().validate(value))
                 .flatMap(valid -> allowed(definition, valid).map(ignored -> valid))
                 .map(valid -> {
@@ -265,7 +375,12 @@ public final class SettingsRegistry implements SettingsEditor {
         boolean overridden = stored(definition, player)
                 .map(text -> definition.type().parse(text).isSuccess())
                 .orElse(false);
-        return new SettingSnapshot(definition, effective(definition, player), overridden);
+        return new SettingSnapshot(
+                definition,
+                effective(definition, player),
+                overridden,
+                SettingAccess.EDITABLE,
+                disabledBy(definition, player));
     }
 
     private <T> String effective(SettingDefinition<T> definition, Optional<PlayerId> player) {

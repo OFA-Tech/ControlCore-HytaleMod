@@ -36,6 +36,7 @@ class ParityDocTest extends RuntimeTestBase {
             "settings().setModName",
             "settings().modName",
             "settings().setCategoryPermission",
+            "settings().require",
             "settings().categoryPermission",
             "settings().onAnyChange",
             "players().rights",

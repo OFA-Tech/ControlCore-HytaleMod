@@ -119,12 +119,17 @@ final class SettingsSection {
     String description(SettingSnapshot snapshot) {
         SettingDefinition<?> definition = snapshot.definition();
         String text = SettingSearch.description(snapshot, tr, keys);
-        String details = snapshot.access() == SettingAccess.READ_ONLY
-                ? tr.t("controlcore.panel.row_read_only")
-                : tr.t(
-                        "controlcore.panel.row_default",
-                        "value",
-                        keys ? definition.formattedDefault() : shown(definition.formattedDefault(), snapshot));
+        String details = snapshot.disabledBy().isPresent()
+                ? tr.t(
+                        "controlcore.panel.row_disabled",
+                        "name",
+                        tr.translate(snapshot.disabledBy().get().nameText()))
+                : snapshot.access() == SettingAccess.READ_ONLY
+                        ? tr.t("controlcore.panel.row_read_only")
+                        : tr.t(
+                                "controlcore.panel.row_default",
+                                "value",
+                                keys ? definition.formattedDefault() : shown(definition.formattedDefault(), snapshot));
         return text.isBlank() ? details : text + " · " + details;
     }
 
@@ -237,7 +242,8 @@ final class SettingsSection {
     }
 
     static Kind kindOf(SettingSnapshot snapshot) {
-        if (snapshot.access() == SettingAccess.READ_ONLY) {
+        if (snapshot.access() == SettingAccess.READ_ONLY
+                || snapshot.disabledBy().isPresent()) {
             return Kind.INFO;
         }
         return switch (snapshot.definition().type()) {

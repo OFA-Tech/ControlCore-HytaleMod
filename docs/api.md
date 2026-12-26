@@ -102,11 +102,41 @@ ControlCoreApi.find().ifPresent(api -> {
 - **Re-registering** the same id with the same value type and scope (for example after `/plugin reload`)
   replaces the definition and keeps the stored values; another type or scope returns `Settings.Conflict`.
 - **Errors:** `Settings.InvalidId`, `Settings.UnknownSetting`, `Settings.InvalidValue`,
-  `Settings.WrongScope`, `Settings.Conflict`, `Settings.Forbidden` (may see but not change).
+  `Settings.WrongScope`, `Settings.Conflict`, `Settings.Forbidden` (may see but not change), `Settings.Disabled`
+  (the setting depends on one that is off, API 2.18.0), `Settings.OwnSetting` (a rule on a `controlcore` setting).
 - Keep the handle and call `get()` when you need the value; it is a map lookup. A stored value that no
   longer fits the type (say you narrowed a range) falls back to the default with one warning in the log.
 - Server values are saved immediately to `SettingValues.json`; player values go to `players.json`
   (key `setting:<id>`), flushed every 5 minutes and at shutdown.
+
+### A setting that needs another one on, and a check against another setting (API 2.18.0)
+
+```java
+api.settings().register(SettingDefinition.server("homes", "enabled", SettingType.bool(), true));
+api.settings().register(SettingDefinition.server("homes", "max-homes", SettingType.integer(1, 50), 3)
+        .enabledWhen("homes:enabled"));                       // only while homes:enabled is on
+
+api.settings().require(SettingId.of("homes:min-homes"), value ->
+        Integer.parseInt(value) <= maxHomes.get()
+                ? Result.success()
+                : Result.failure(Error.validation("Homes.Order", "The minimum may not pass the maximum.")));
+```
+
+- **`enabledWhen(id)`** makes a setting depend on an on/off setting. While that one is off the panel shows the row
+  read-only with "Off while <name> is off", and **every** way of changing it (panel, `/cc-set`, `/cc-reset`,
+  `settings().write`, `reset`, `Setting.set`) is refused with `Settings.Disabled` and one message.
+  The saved value is kept, `get()` still returns it, and it is changeable again as soon as the other one is on. A mod
+  that must ignore a disabled setting checks the other one itself. `SettingSnapshot.disabledBy()` names the setting that
+  is off.
+- **A dependency can chain** (A on B on C): the nearest one that is off is named. A preference may depend on a server
+  setting or on another preference of the same player; a server setting may not depend on a preference.
+- **A wrong dependency never locks a setting.** If the other setting is not registered (it may be registered later,
+  and is then followed at once), is not on/off, is a preference under a server setting, or the dependencies make a
+  circle (also a setting on itself), ControlCore writes one warning in the log and the setting stays enabled.
+- **`settings().require(id, rule)`** adds a check that runs before a value is kept, for every way of changing it and
+  for a reset (with the default). It may read other settings. A rule that throws is logged and lets the change
+  through. Only for the mod's own settings: `controlcore:*` answers `Settings.OwnSetting`. A second rule on the same
+  setting replaces the first.
 
 ### Who may see and change a setting (API 1.4.0)
 

@@ -412,6 +412,7 @@ them: `actingFor` and `register`/`unregister` on every section, `events()`, `sch
 (automation actions and triggers a mod adds), `playerData()` (a mod's own values per player),
 `saves().file` and `saves().player` (a mod's own saves), `permissions().has`
 (a mod checking its own nodes), `settings().setModName`, `settings().modName`,
-`settings().setCategoryPermission`, `settings().categoryPermission`, `settings().onAnyChange`, `players().rights`, and
+`settings().setCategoryPermission`, `settings().categoryPermission`, `settings().require` (a mod's own check on its
+setting), `settings().onAnyChange`, `players().rights`, and
 the chat/title helpers `notifications().message`, `broadcast`, `toAdmins`, `title`, `titleAll` (automation rules
 send these as actions).

@@ -4,11 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.domain.result.Error;
+import net.ofatech.controlcore.domain.result.Result;
 import org.junit.jupiter.api.Test;
 
 class SettingsRuntimeTest extends RuntimeTestBase {
@@ -117,6 +121,79 @@ class SettingsRuntimeTest extends RuntimeTestBase {
         assertThat(compact.get(player.id())).isTrue();
         assertThat(prefs.value().text().orElseThrow()).contains("hud:compact = true");
         assertThat(wrongScope.error().code()).isEqualTo("Settings.WrongScope");
+    }
+
+    @Test
+    void aDisabledSettingIsRefusedWithTheSameReasonByTheCommandTheApiAndAnActingPlayer() {
+        runtime.setup();
+        PlayerInfo admin = platform.players.join("Admin");
+        var settings = ControlCoreApi.get().settings();
+        var feature = settings.register(SettingDefinition.server("homes", "feature", SettingType.bool(), false))
+                .value();
+        var limit = settings.register(SettingDefinition.server("homes", "limit", SettingType.integer(1, 50), 3)
+                        .enabledWhen("homes:feature"))
+                .value();
+        var id = SettingId.of("homes:limit");
+
+        var byCommand = platform.commands.run("cc-set", admin, Map.of("id", "homes:limit", "value", "7"));
+        var byResetCommand = platform.commands.run("cc-reset", admin, Map.of("id", "homes:limit"));
+        var byApi = settings.write(id, Optional.empty(), "7");
+        var byActing = settings.actingFor(admin.id()).write(id, Optional.empty(), "7");
+        var byHandle = limit.set(7);
+
+        assertThat(byCommand.isFailure()).isTrue();
+        assertThat(byResetCommand.isFailure()).isTrue();
+        assertThat(byApi.isFailure()).isTrue();
+        assertThat(byActing.isFailure()).isTrue();
+        assertThat(byHandle.isFailure()).isTrue();
+        for (String code : List.of(
+                byCommand.error().code(),
+                byResetCommand.error().code(),
+                byApi.error().code(),
+                byActing.error().code(),
+                byHandle.error().code())) {
+            assertThat(code).isEqualTo("Settings.Disabled");
+        }
+        assertThat(byCommand.error().description())
+                .isEqualTo("homes:limit can be changed only while homes:feature is on.");
+        assertThat(limit.get()).isEqualTo(3);
+
+        feature.set(true);
+
+        assertThat(platform.commands
+                        .run("cc-set", admin, Map.of("id", "homes:limit", "value", "7"))
+                        .isSuccess())
+                .isTrue();
+        assertThat(limit.get()).isEqualTo(7);
+    }
+
+    @Test
+    void aModChecksItsSettingAgainstAnotherThroughTheApi() {
+        runtime.setup();
+        PlayerInfo admin = platform.players.join("Admin");
+        var settings = ControlCoreApi.get().settings();
+        var high = settings.register(SettingDefinition.server("zones", "high", SettingType.integer(0, 100), 50))
+                .value();
+        var low = settings.register(SettingDefinition.server("zones", "low", SettingType.integer(0, 100), 10))
+                .value();
+        var id = SettingId.of("zones:low");
+
+        var accepted = settings.require(
+                id,
+                value -> Integer.parseInt(value) < high.get()
+                        ? Result.success()
+                        : Result.failure(Error.validation("Zones.Order", "Low must stay below high.")));
+        var ownRefused = settings.require(SettingId.of("controlcore:slowdown-below"), value -> Result.success());
+
+        var byCommand = platform.commands.run("cc-set", admin, Map.of("id", "zones:low", "value", "60"));
+
+        assertThat(accepted.isSuccess()).isTrue();
+        assertThat(ownRefused.error().code()).isEqualTo("Settings.OwnSetting");
+        assertThat(byCommand.error().code()).isEqualTo("Zones.Order");
+        assertThat(low.set(20).isSuccess()).isTrue();
+        assertThat(low.set(70).error().code()).isEqualTo("Zones.Order");
+        assertThat(settings.write(id, Optional.empty(), "80").error().code()).isEqualTo("Zones.Order");
+        assertThat(low.get()).isEqualTo(20);
     }
 
     @Test

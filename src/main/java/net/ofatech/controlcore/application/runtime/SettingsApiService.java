@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.api.Setting;
+import net.ofatech.controlcore.api.SettingRule;
 import net.ofatech.controlcore.api.SettingsApi;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
@@ -70,6 +71,11 @@ public final class SettingsApiService implements SettingsApi {
     @Override
     public List<SettingDefinition<?>> definitions() {
         return registry.definitions();
+    }
+
+    @Override
+    public Result<Void> require(SettingId id, SettingRule rule) {
+        return registry.requireFromMod(id, rule);
     }
 
     @Override

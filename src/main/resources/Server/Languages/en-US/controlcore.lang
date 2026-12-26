@@ -326,6 +326,8 @@ errors.settings.unknown_config_key = There is no server config key {id}.
 errors.settings.unknown_setting = There is no setting {id}.
 errors.settings.config_not_preference = {id} is part of the server config, not a player preference.
 errors.settings.server_not_preference = {id} is a server setting, not a player preference.
+errors.settings.disabled = {id} can be changed only while {other} is on.
+errors.settings.own_setting = {id} is a ControlCore setting; a mod can only check its own.
 errors.settings.preference_not_server = {id} is a player preference; each player sets their own.
 
 # ---- HUD ----
@@ -440,6 +442,7 @@ settings.details.read_only = Read-only.
 ui.undo = Undo
 panel.row_default = Default: {value}
 panel.row_read_only = Read-only
+panel.row_disabled = Off while {name} is off
 panel.undone = Undone: {name} is {value} again.
 panel.heading_count = {count} settings
 types.integer_any = whole number

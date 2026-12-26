@@ -55,6 +55,32 @@ class SettingsSectionTest {
     }
 
     @Test
+    void aDisabledSettingShowsAsReadOnlyWithTheReasonAndCannotBeSavedFromTheSection() {
+        var feature = registry.register(SettingDefinition.server("homes", "feature", SettingType.bool(), false)
+                        .named("Home switch"))
+                .value();
+        registry.register(SettingDefinition.server("homes", "limit", SettingType.integer(1, 9), 3)
+                .named("Max homes")
+                .describedAs("Homes per player")
+                .enabledWhen("homes:feature"));
+        var section = section(SettingScope.SERVER);
+        var disabled =
+                registry.read(SettingId.of("homes:limit"), Optional.empty()).value();
+
+        assertThat(SettingsSection.kindOf(disabled)).isEqualTo(SettingsSection.Kind.INFO);
+        assertThat(section.description(disabled)).isEqualTo("Homes per player · Off while Home switch is off");
+        assertThat(section.save("homes:limit", "5").error().code()).isEqualTo("Settings.Disabled");
+        assertThat(section.reset("homes:limit").error().code()).isEqualTo("Settings.Disabled");
+
+        feature.set(true);
+
+        var enabled =
+                registry.read(SettingId.of("homes:limit"), Optional.empty()).value();
+        assertThat(SettingsSection.kindOf(enabled)).isEqualTo(SettingsSection.Kind.INTEGER);
+        assertThat(section.save("homes:limit", "5").isSuccess()).isTrue();
+    }
+
+    @Test
     void anEmptySectionExplainsItself() {
         assertThat(section(SettingScope.PLAYER).entries())
                 .containsExactly(new SettingsSection.Heading("Nothing here."));
