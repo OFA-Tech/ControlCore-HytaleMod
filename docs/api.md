@@ -387,6 +387,12 @@ A damaged save is kept under another name and starts empty; `state()` is then `D
 Admins see all of these and the copies on the Health tab. `protectedSaves()`, `damagedSaves()`, `copies()` and
 `deleteCopy(id)` give the same, with `actingFor(playerId)` for one player's rights. `HistoryApi.Kind.SAVE` is new.
 
+A plain call (without `actingFor`) is a mod's own call and sees everything: the save copies, the damaged saves and the
+protected saves of **every** mod (ControlCore's own files too), each with the save's name and the players it concerns
+(never the saved values). A plain `deleteCopy(id)` deletes any listed copy, except a copy of ControlCore's own saves
+(`Saves.Own`). A mod that shows these lists to a player, or lets a player delete a copy, must go through
+`actingFor(playerId)`: only then do players who are not admins get empty lists and `Saves.Forbidden`.
+
 ## Tables other mods add to (API 2.7.0)
 
 ```java
