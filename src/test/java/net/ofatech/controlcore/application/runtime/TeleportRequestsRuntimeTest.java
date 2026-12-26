@@ -814,7 +814,7 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
                 .isEmpty();
         assertThat(told(alice))
                 .as("the general sentence follows the move's refusal")
-                .hasSize(2);
+                .endsWith("You can't teleport there");
         assertThat(times(told(alice), "The door is shut.")).isEqualTo(1);
     }
 
