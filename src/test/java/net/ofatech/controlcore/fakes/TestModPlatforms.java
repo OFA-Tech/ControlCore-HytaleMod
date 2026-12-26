@@ -53,6 +53,42 @@ public final class TestModPlatforms {
         }
     }
 
+    public interface Shared {
+        String owner();
+    }
+
+    public static final String EARLY = "Test:Zulu";
+    public static final String LATE = "Test:Alpha";
+
+    /** Its class name comes first and its mod id last, the other way round from {@link Late}. */
+    @AutoService(ModPlatform.class)
+    public static final class Early implements ModPlatform {
+
+        @Override
+        public String modId() {
+            return EARLY;
+        }
+
+        @Override
+        public void bind(CapabilityBinder binder) {
+            binder.provide(Shared.class, () -> () -> EARLY);
+        }
+    }
+
+    @AutoService(ModPlatform.class)
+    public static final class Late implements ModPlatform {
+
+        @Override
+        public String modId() {
+            return LATE;
+        }
+
+        @Override
+        public void bind(CapabilityBinder binder) {
+            binder.provide(Shared.class, () -> () -> LATE);
+        }
+    }
+
     @AutoService(ModPlatform.class)
     public static final class Broken implements ModPlatform {
 

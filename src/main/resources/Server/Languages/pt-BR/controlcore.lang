@@ -1690,6 +1690,7 @@ themes.grimoire = Grimório
 themes.blood_moon = Lua de Sangue
 themes.azure = Azul-celeste
 themes.clash_table = Visuais
+capabilities.clash_table = Integrações com mods
 settings.theme.name = Visual
 settings.theme.desc = As cores e molduras das páginas do ControlCore.
 settings.default_theme.name = Visual padrão

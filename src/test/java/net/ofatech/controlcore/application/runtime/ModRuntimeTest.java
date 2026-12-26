@@ -52,6 +52,23 @@ class ModRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void twoIntegrationsOfferingTheSameCapabilityAreDecidedByModIdNotByLoadOrder() {
+        platform.mods.loaded.add(TestModPlatforms.EARLY);
+        platform.mods.loaded.add(TestModPlatforms.LATE);
+        runtime.setup();
+        runtime.start();
+
+        var shared = runtime.capabilities().find(TestModPlatforms.Shared.class);
+
+        assertThat(shared).isPresent();
+        assertThat(shared.get().owner()).isEqualTo(TestModPlatforms.LATE);
+        assertThat(ControlCoreApi.get().clashes().list()).singleElement().satisfies(clash -> {
+            assertThat(clash.winner().modId()).isEqualTo("test:alpha");
+            assertThat(clash.losers()).extracting(loser -> loser.modId()).containsExactly("test:zulu");
+        });
+    }
+
+    @Test
     void aBrokenModPlatformStaysIsolated() {
         platform.mods.loaded.add(TestModPlatforms.WORKING);
         platform.mods.loaded.add(TestModPlatforms.BROKEN);

@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ControlCoreApiProvider;
 import net.ofatech.controlcore.api.ControlCoreEvents;
+import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModCommand;
 import net.ofatech.controlcore.application.component.ModEventHandler;
@@ -27,6 +28,7 @@ import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.guard.RepeatedFailure;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
@@ -71,6 +73,8 @@ public final class ModRuntime {
         bus = injector.get(DomainEventBus.class);
         injector.bind(EventPublisher.class, bus);
         injector.bind(ControlCoreEvents.class, new ModEvents(bus));
+        capabilities.decideIn(injector.get(ClashesService.class)
+                .table("controlcore:capabilities", Text.key("controlcore.capabilities.clash_table", "Capabilities")));
         context = new ModuleContext(
                 injector.get(SettingsProvider.class),
                 capabilities,
@@ -218,7 +222,7 @@ public final class ModRuntime {
                     log.debug(descriptor.modId() + " is not installed; " + type.getSimpleName() + " stays inactive"));
             return;
         }
-        StagedBinding binding = new StagedBinding();
+        StagedBinding binding = new StagedBinding(descriptor.modId());
         try {
             descriptor.bind(binding);
             binding.commit();
@@ -300,6 +304,11 @@ public final class ModRuntime {
 
         private final Map<Class<?>, Object> provided = new LinkedHashMap<>();
         private final List<Runnable> releases = new ArrayList<>();
+        private final String modId;
+
+        StagedBinding(String modId) {
+            this.modId = modId;
+        }
 
         @Override
         public <T> void provide(Class<T> capability, Supplier<? extends T> factory) {
@@ -317,11 +326,7 @@ public final class ModRuntime {
         }
 
         void commit() {
-            provided.forEach((capability, implementation) -> {
-                if (!capabilities.offer(capability, implementation)) {
-                    log.warn(capability.getSimpleName() + " is already provided by another mod; keeping the first");
-                }
-            });
+            provided.forEach((capability, implementation) -> capabilities.offer(modId, capability, implementation));
             releaseActions.addAll(releases);
         }
 
