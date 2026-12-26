@@ -177,6 +177,19 @@ class WarpsUndoRuntimeTest extends RuntimeTestBase {
         assertThat(platform.warps.warps.get("arena")).isEqualTo(theirs);
     }
 
+    @Test
+    void aWarpChangedSinceIsRefusedBeforeAnyOtherModIsAskedAboutIt() {
+        platform.warps.warps.put("arena", ORIGINAL);
+        ok(trusted.set(admin.id(), "arena", true).join());
+        Warps.Warp theirs = new Warps.Warp("arena", "default", 7, 7, 7, "Hytale");
+        platform.warps.warps.put("arena", theirs);
+        platform.warps.protectedBy.put("arena", Optional.empty());
+        platform.warps.asked.clear();
+        assertThat(code(undo.rollback(last().id()))).isEqualTo("History.Changed");
+        assertThat(platform.warps.asked).isEmpty();
+        assertThat(platform.warps.warps.get("arena")).isEqualTo(theirs);
+    }
+
     // ---- Hytale fails in the middle
 
     @Test

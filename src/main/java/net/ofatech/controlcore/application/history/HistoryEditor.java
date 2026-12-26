@@ -384,9 +384,6 @@ public final class HistoryEditor {
         if (visible(List.of(record), who).isEmpty()) {
             return CompletableFuture.completedFuture(Result.failure(unknown));
         }
-        if (history.rolledBack(id)) {
-            return CompletableFuture.completedFuture(already(id));
-        }
         if (record.mod().isEmpty() && (record.kind() == Kind.SPAWN || record.kind() == Kind.WEATHER)) {
             // The world answers later, so the entry is held until it has: a second press or admin is refused.
             if (!undoing.add(id)) {
@@ -394,7 +391,7 @@ public final class HistoryEditor {
             }
             CompletableFuture<Result<String>> later;
             try {
-                // Checked again now that the entry is held: the undo that held it before may have just finished.
+                // Only asked once the entry is held, so an undo that finished a moment ago cannot be missed.
                 if (history.rolledBack(id)) {
                     undoing.remove(id);
                     return CompletableFuture.completedFuture(already(id));
@@ -413,6 +410,9 @@ public final class HistoryEditor {
             }
             // Released when the answer is in, whatever it is, so a failed undo can be tried again.
             return later.whenComplete((ignored, failure) -> undoing.remove(id));
+        }
+        if (history.rolledBack(id)) {
+            return CompletableFuture.completedFuture(already(id));
         }
         // A mod's handler is not run inside the rollback context: what it changes through our API is its own change.
         Result<?> done = record.mod().isPresent()

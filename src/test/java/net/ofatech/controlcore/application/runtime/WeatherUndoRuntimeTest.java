@@ -391,6 +391,44 @@ class WeatherUndoRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWorldThatIsNotThereIsNeverAskedToPutAnythingBack() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        platform.weathers.skies.remove("moon");
+        int[] asked = {0};
+        platform.weathers.beforeRestore = () -> asked[0]++;
+        assertThat(code(undo.rollback(id))).isEqualTo("Weather.UnknownWorld");
+        assertThat(asked[0]).isZero();
+    }
+
+    @Test
+    void aWorldThatGoesAwayWhileTheUndoIsOnItsWayIsRefusedAndNothingIsRecorded() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        long before = records();
+        platform.weathers.beforeRestore = () -> platform.weathers.skies.remove("moon");
+        Result<?> undone = undo.rollback(id);
+        assertThat(code(undone)).isEqualTo("Weather.UnknownWorld");
+        assertThat(undone.error().description()).contains("moon");
+        assertThat(records()).isEqualTo(before);
+        assertThat(shown(id).rolledBack()).isFalse();
+    }
+
+    @Test
+    void anUndoToANormalSkyWithOnlyASavedWeatherLeftNeedsWeatherSetNotReset() {
+        platform.weathers.world("moon", "", "Zone1_Sunny");
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        platform.commandPermissions.set(undoer.id(), "weather set", false);
+        platform.commandPermissions.set(undoer.id(), "weather reset", true);
+        assertThat(code(undo.rollback(id))).isEqualTo("Weather.Forbidden");
+        assertThat(sky("moon").forced()).isEqualTo("Zone3_Storm");
+        platform.commandPermissions.set(undoer.id(), "weather set", true);
+        ok(undo.rollback(id));
+        assertThat(sky("moon")).isEqualTo(new Sky("moon", "", "Zone1_Sunny"));
+    }
+
+    @Test
     void aWeatherTypeThatIsGoneIsRefusedWithItsNameAndNothingChanges() {
         ok(asBuilder.set("moon", "Zone3_Storm").join());
         long id = last().id();

@@ -431,6 +431,32 @@ class SpawnUndoRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWorldThatIsNotThereIsNeverAskedToPutAnythingBack() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        platform.spawns.spawns.remove("default");
+        int[] asked = {0};
+        platform.spawns.beforeRestore = () -> asked[0]++;
+        assertThat(code(undo.rollback(id))).isEqualTo("Spawn.UnknownWorld");
+        assertThat(asked[0]).isZero();
+    }
+
+    @Test
+    void aWorldThatGoesAwayWhileTheUndoIsOnItsWayIsRefusedAndNothingIsRecorded() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        long before = records();
+        platform.spawns.beforeRestore = () -> platform.spawns.spawns.remove("default");
+        Result<?> undone = undo.rollback(id);
+        assertThat(code(undone)).isEqualTo("Spawn.UnknownWorld");
+        assertThat(undone.error().description()).contains("default");
+        assertThat(records()).isEqualTo(before);
+        assertThat(shown(id).rolledBack()).isFalse();
+    }
+
+    @Test
     void anOldProviderThatCannotBeReadBackChangesNothingAndRecordsNothing() {
         manyPoints();
         ok(trusted.set(admin.id()).join());
