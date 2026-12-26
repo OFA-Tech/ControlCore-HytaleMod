@@ -29,7 +29,14 @@ API 2.18.0, additions only.
   on/off, or the dependencies make a circle) is one warning in the log and never locks a setting. New:
   `SettingSnapshot.disabledBy()`.
 - A mod can check one of its settings against another before a value is kept: `settings().require(id, rule)` with the
-  new `SettingRule`. It runs for the panel, the commands and the API alike. A rule that throws is logged and lets the
+  new `SettingRule`. It runs for the panel, the commands and the API alike. It is not asked step by step while a
+  snapshot, a profile or a reset to defaults is put back: it judges the values that restore ends with.
+- Restoring a snapshot or a profile, and putting a group back to its defaults, now ends on exactly the saved or default
+  values whatever the switches say and in whatever order the settings are written. A setting whose switch is off no longer
+  holds back a restore; a setting whose end value breaks a mod's rule stays as it was and is named. Putting a group
+  back to defaults now also says which settings it could not put back. One person changing one setting is still refused
+  while its switch is off, and so is a History rollback of one such setting (turn the switch on, then roll back).
+  New text `panel.defaults.not_reset` in English, Portuguese and Spanish. A rule that throws is logged and lets the
   change through; a rule on a `controlcore:` setting answers `Settings.OwnSetting`.
 - A reason for a refused teleport (API 2.17.0): a mod's `TeleportGuard` can override `reasonFor(traveller, from)` to say
   why the traveller may not leave from where they stand. Only the traveller is told, once per request, in their own

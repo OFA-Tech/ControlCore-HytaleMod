@@ -130,23 +130,35 @@ public final class DefaultsService {
                             "name",
                             saved.value().name());
         }
-        int done = 0;
+        int[] done = {0};
+        List<String> notReset = new ArrayList<>();
         if (target.isEmpty()) {
             PermissionsView view = permissions.viewedBy(tr);
             for (String row : rows) {
-                done += view.reset(row).isSuccess() ? 1 : 0;
+                done[0] += view.reset(row).isSuccess() ? 1 : 0;
             }
         } else {
-            for (SettingSnapshot snapshot : resettable(target.get(), rows::contains)) {
-                done += target.get()
-                                .editor()
-                                .reset(snapshot.id(), target.get().player())
-                                .isSuccess()
-                        ? 1
-                        : 0;
+            Target chosen = target.get();
+            // Any order ends on the defaults: a switch that is off does not hold back the setting that needs it.
+            List<SettingsRegistry.Refusal> refused = settings.restoring(() -> {
+                for (SettingSnapshot snapshot : resettable(chosen, rows::contains)) {
+                    if (chosen.editor().reset(snapshot.id(), chosen.player()).isSuccess()) {
+                        done[0]++;
+                    } else {
+                        notReset.add(snapshot.id().toString());
+                    }
+                }
+            });
+            for (SettingsRegistry.Refusal refusal : refused) {
+                done[0]--;
+                notReset.add(refusal.id().toString());
             }
         }
-        return Result.success(tr.t("controlcore.panel.defaults.done", "count", done) + safety);
+        String text = tr.t("controlcore.panel.defaults.done", "count", done[0]);
+        if (!notReset.isEmpty()) {
+            text += " " + tr.t("controlcore.panel.defaults.not_reset", "names", String.join(", ", notReset));
+        }
+        return Result.success(text + safety);
     }
 
     public Predicate<String> matching(

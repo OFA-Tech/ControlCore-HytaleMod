@@ -435,22 +435,34 @@ public final class SnapshotService {
         // The log gets codes only: a description can quote a value saved in the snapshot.
         List<String> logged = new ArrayList<>();
         int applied = ChangeContext.restoringSnapshot(actor, () -> {
-            int done = 0;
-            for (Change change : allowed.changes()) {
-                Result<?> result;
-                try {
-                    result = change.apply().get();
-                } catch (RuntimeException e) {
-                    result = Result.failure(Error.failure("Snapshots.ApplyFailed", String.valueOf(e.getMessage())));
+            int[] done = {0};
+            // Settings go back in any order: a switch that is off now, or a rule between two settings, never makes
+            // a step fail; a rule a mod put on a setting judges the values the restore ends with.
+            List<SettingsRegistry.Refusal> refused = settings.restoring(() -> {
+                for (Change change : allowed.changes()) {
+                    Result<?> result;
+                    try {
+                        result = change.apply().get();
+                    } catch (RuntimeException e) {
+                        result = Result.failure(Error.failure("Snapshots.ApplyFailed", String.valueOf(e.getMessage())));
+                    }
+                    if (result.isSuccess()) {
+                        done[0]++;
+                    } else {
+                        failures.add(change.what() + ": " + tr.error(result.error()));
+                        logged.add(change.what() + " failed (" + result.error().code() + ")");
+                    }
                 }
-                if (result.isSuccess()) {
-                    done++;
-                } else {
-                    failures.add(change.what() + ": " + tr.error(result.error()));
-                    logged.add(change.what() + " failed (" + result.error().code() + ")");
-                }
+            });
+            for (SettingsRegistry.Refusal refusal : refused) {
+                String what = refusal.player().isPresent()
+                        ? refusal.id().toString()
+                        : history.what(Kind.SETTING, refusal.id().toString(), tr);
+                done[0]--;
+                failures.add(what + ": " + tr.error(refusal.error()));
+                logged.add(what + " failed (" + refusal.error().code() + ")");
             }
-            return done;
+            return done[0];
         });
         playerData.flush();
         log.info(actor.name() + " restored snapshot " + plan.snapshot().name() + ": " + applied + " change(s), "

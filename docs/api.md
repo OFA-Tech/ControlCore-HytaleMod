@@ -128,6 +128,16 @@ api.settings().require(SettingId.of("homes:min-homes"), value ->
   The saved value is kept, `get()` still returns it, and it is changeable again as soon as the other one is on. A mod
   that must ignore a disabled setting checks the other one itself. `SettingSnapshot.disabledBy()` names the setting that
   is off.
+- **Restoring is whole.** Restoring a snapshot or a profile, and putting a group back to its defaults (the panel, the
+  commands, `snapshots().restore`, `profiles().switchTo`, `defaults().restore`), ends on exactly the saved or default
+  values, in any order and whatever the switches say: a switch that is off now does not hold back its dependents, and a
+  setting that depends on a switch which the same restore turns on or off follows. Only ControlCore's own restore code
+  can do this; the API has no way for a mod to write past the check. Permission checks, type checks and ControlCore's
+  own rules still apply to each value.
+- **History rollback of one dependent setting** is an ordinary single change: while the switch it depends on is off,
+  `history().rollback(id)` and the Roll back button refuse with `Settings.Disabled` and the same sentence, and the entry
+  stays as it was. Turn the switch on, then roll back. (A rollback of the switch itself is allowed, and a snapshot
+  restore brings both back.)
 - **A dependency can chain** (A on B on C): the nearest one that is off is named. A preference may depend on a server
   setting or on another preference of the same player; a server setting may not depend on a preference.
 - **A wrong dependency never locks a setting.** If the other setting is not registered (it may be registered later,
@@ -136,7 +146,10 @@ api.settings().require(SettingId.of("homes:min-homes"), value ->
 - **`settings().require(id, rule)`** adds a check that runs before a value is kept, for every way of changing it and
   for a reset (with the default). It may read other settings. A rule that throws is logged and lets the change
   through. Only for the mod's own settings: `controlcore:*` answers `Settings.OwnSetting`. A second rule on the same
-  setting replaces the first.
+  setting replaces the first. **While a snapshot, a profile or a reset to defaults is restored the rule is not asked
+  step by step**: it judges the values the restore ends with, so a minimum and a maximum can come back in either order.
+  A setting whose end value breaks the rule goes back to what it was and is named in the answer (`Restored x: n
+  change(s), m failed. First failure: ...`, and for defaults "Not put back: ...").
 
 ### Who may see and change a setting (API 1.4.0)
 

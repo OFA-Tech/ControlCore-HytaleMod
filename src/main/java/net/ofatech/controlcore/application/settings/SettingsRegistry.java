@@ -1,7 +1,9 @@
 package net.ofatech.controlcore.application.settings;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,6 +45,8 @@ public final class SettingsRegistry implements SettingsEditor {
             .thenComparing(SettingSnapshot::id);
 
     private final Map<SettingId, Function<String, Result<Void>>> rules = new ConcurrentHashMap<>();
+    private final Map<SettingId, Function<String, Result<Void>>> modRules = new ConcurrentHashMap<>();
+    private final ThreadLocal<Restore> restore = new ThreadLocal<>();
     private final SettingStore store;
     private final PlayerData playerData;
     private final EventPublisher publisher;
@@ -171,15 +175,7 @@ public final class SettingsRegistry implements SettingsEditor {
                 .flatMap(ok -> enabled(definition, player))
                 .flatMap(ok -> allowedDefault(definition))
                 .map(ignored -> {
-                    String before = effective(definition, player);
-                    if (player.isPresent()) {
-                        playerData.remove(player.get(), PLAYER_KEY_PREFIX + id);
-                    } else {
-                        store.remove(id);
-                        store.flush();
-                    }
-                    reportedInvalid.remove(reportKey(id, player));
-                    changed(definition, player, before);
+                    putRaw(definition, player, Optional.empty());
                     return snapshotOf(definition, player);
                 }));
     }
@@ -215,7 +211,7 @@ public final class SettingsRegistry implements SettingsEditor {
                             .with("id", id)));
         }
         return find(id).map(definition -> {
-            rules.put(id, value -> {
+            modRules.put(id, value -> {
                 try {
                     return rule.check(value);
                 } catch (RuntimeException e) {
@@ -229,6 +225,9 @@ public final class SettingsRegistry implements SettingsEditor {
 
     /** A change to a setting that depends on one that is off is refused, whoever asks and by whatever way. */
     private Result<Void> enabled(SettingDefinition<?> definition, Optional<PlayerId> player) {
+        if (restore.get() != null) {
+            return Result.success();
+        }
         return disabledBy(definition, player)
                 .<Result<Void>>map(off -> Result.failure(Error.conflict(
                         "Settings.Disabled",
@@ -302,8 +301,14 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     private <T> Result<Void> allowed(SettingDefinition<T> definition, T value) {
-        Function<String, Result<Void>> rule = rules.get(definition.id());
-        return rule == null ? Result.success() : rule.apply(definition.type().format(value));
+        String text = definition.type().format(value);
+        Function<String, Result<Void>> own = rules.get(definition.id());
+        Result<Void> ownAnswer = own == null ? Result.success() : own.apply(text);
+        Function<String, Result<Void>> mods = modRules.get(definition.id());
+        if (ownAnswer.isFailure() || mods == null || restore.get() != null) {
+            return ownAnswer;
+        }
+        return mods.apply(text);
     }
 
     private <T> Result<Void> allowedDefault(SettingDefinition<T> definition) {
@@ -331,23 +336,116 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     private SettingSnapshot store(SettingDefinition<?> definition, Optional<PlayerId> player, String text) {
+        putRaw(definition, player, Optional.of(text));
+        return snapshotOf(definition, player);
+    }
+
+    /** Keeps a stored text or removes it; the one place a value reaches the store, so a restore can note the old one. */
+    private void putRaw(SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> text) {
+        Restore scope = restore.get();
+        if (scope != null) {
+            scope.before.putIfAbsent(new Touched(definition.id(), player), stored(definition, player));
+        }
         String before = effective(definition, player);
         if (player.isPresent()) {
-            playerData.put(player.get(), PLAYER_KEY_PREFIX + definition.id(), text);
+            if (text.isPresent()) {
+                playerData.put(player.get(), PLAYER_KEY_PREFIX + definition.id(), text.get());
+            } else {
+                playerData.remove(player.get(), PLAYER_KEY_PREFIX + definition.id());
+            }
+        } else if (text.isPresent()) {
+            store.put(definition.id(), text.get());
+            store.flush();
         } else {
-            store.put(definition.id(), text);
+            store.remove(definition.id());
             store.flush();
         }
         reportedInvalid.remove(reportKey(definition.id(), player));
         changed(definition, player, before);
-        return snapshotOf(definition, player);
+    }
+
+    /** A setting a restore could not keep, because the end state broke the rule a mod put on it. */
+    public record Refusal(SettingId id, Optional<PlayerId> player, Error error) {}
+
+    private record Touched(SettingId id, Optional<PlayerId> player) {}
+
+    private static final class Restore {
+        final Map<Touched, Optional<String>> before = new LinkedHashMap<>();
+    }
+
+    /**
+     * Runs a restore (a snapshot, a profile, a reset to defaults) in which settings are written in any order. Inside,
+     * a setting whose switch is off may still be written and a mod's rule is not asked step by step; at the end the
+     * rule judges the values the restore left. A setting whose end state breaks its rule goes back to what it was and
+     * is returned, so the caller can name it. Permissions, types and ControlCore's own rules apply as always. Only
+     * code inside ControlCore can call this: the mod API has no way in.
+     */
+    public List<Refusal> restoring(Runnable body) {
+        if (restore.get() != null) {
+            body.run();
+            return List.of();
+        }
+        Restore scope = new Restore();
+        restore.set(scope);
+        try {
+            body.run();
+        } finally {
+            restore.remove();
+        }
+        return judge(scope);
+    }
+
+    private List<Refusal> judge(Restore scope) {
+        List<Refusal> refused = new ArrayList<>();
+        Set<Touched> back = new HashSet<>();
+        boolean again = true;
+        while (again) {
+            again = false;
+            List<Map.Entry<Touched, Result<Void>>> broken = new ArrayList<>();
+            for (Touched touched : scope.before.keySet()) {
+                SettingDefinition<?> definition = definitions.get(touched.id());
+                Function<String, Result<Void>> rule = modRules.get(touched.id());
+                if (back.contains(touched)
+                        || definition == null
+                        || rule == null
+                        || stored(definition, touched.player()).equals(scope.before.get(touched))) {
+                    continue;
+                }
+                Result<Void> answer = rule.apply(effective(definition, touched.player()));
+                if (answer.isFailure()) {
+                    broken.add(Map.entry(touched, answer));
+                }
+            }
+            for (Map.Entry<Touched, Result<Void>> entry : broken) {
+                Touched touched = entry.getKey();
+                putRaw(definitions.get(touched.id()), touched.player(), scope.before.get(touched));
+                back.add(touched);
+                refused.add(new Refusal(
+                        touched.id(), touched.player(), entry.getValue().error()));
+                again = true;
+            }
+        }
+        return refused;
     }
 
     private void changed(SettingDefinition<?> definition, Optional<PlayerId> player, String before) {
         String after = effective(definition, player);
         if (!after.equals(before)) {
-            HeldChanges.send(() ->
-                    publisher.publish(new SettingChanged(definition.id(), definition.scope(), player, before, after)));
+            HeldChanges.send(() -> outsideRestore(() ->
+                    publisher.publish(new SettingChanged(definition.id(), definition.scope(), player, before, after))));
+        }
+    }
+
+    /** A listener runs with the usual checks, whatever restore the change that told it belongs to. */
+    private void outsideRestore(Runnable work) {
+        Restore held = restore.get();
+        restore.remove();
+        try {
+            work.run();
+        } finally {
+            if (held != null) {
+                restore.set(held);
+            }
         }
     }
 

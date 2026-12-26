@@ -721,6 +721,7 @@ panel.defaults.nothing = Nada que restaurar: todas las filas mostradas ya están
 panel.defaults.confirm = Pulsa otra vez para devolver {count} fila(s) a su valor por defecto.
 panel.defaults.confirm_safe = Pulsa otra vez para devolver {count} fila(s) a su valor por defecto. Antes se guarda un snapshot del estado actual.
 panel.defaults.done = {count} fila(s) volvieron a su valor por defecto.
+panel.defaults.not_reset = No volvieron a su valor por defecto: {names}.
 panel.history.clear_age.all = Todo
 panel.history.clear_age.days = Más antiguos que {days} días
 panel.history.confirm_clear = Pulsa Borrar otra vez para eliminar estos cambios: {what}.

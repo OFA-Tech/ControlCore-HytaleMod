@@ -721,6 +721,7 @@ panel.defaults.nothing = Nada para restaurar: todas as linhas mostradas já est�
 panel.defaults.confirm = Pressione de novo para voltar {count} linha(s) ao padrão.
 panel.defaults.confirm_safe = Pressione de novo para voltar {count} linha(s) ao padrão. Um snapshot do estado atual é salvo antes.
 panel.defaults.done = {count} linha(s) voltaram ao padrão.
+panel.defaults.not_reset = Não voltaram ao padrão: {names}.
 panel.history.clear_age.all = Tudo
 panel.history.clear_age.days = Mais antigas que {days} dias
 panel.history.confirm_clear = Pressione Limpar de novo para apagar estas alterações: {what}.

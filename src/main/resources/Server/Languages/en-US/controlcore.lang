@@ -721,6 +721,7 @@ panel.defaults.nothing = Nothing to restore: every row shown is already on its d
 panel.defaults.confirm = Press again to put {count} row(s) back to their default.
 panel.defaults.confirm_safe = Press again to put {count} row(s) back to their default. A snapshot of the current state is saved first.
 panel.defaults.done = Put {count} row(s) back to their default.
+panel.defaults.not_reset = Not put back: {names}.
 panel.history.clear_age.all = Everything
 panel.history.clear_age.days = Older than {days} days
 panel.history.confirm_clear = Press Clear again to delete these changes: {what}.
