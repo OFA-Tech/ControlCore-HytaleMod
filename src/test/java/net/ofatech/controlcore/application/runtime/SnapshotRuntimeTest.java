@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 import java.util.Optional;
+import net.ofatech.controlcore.api.AnnouncementsApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
@@ -171,6 +172,51 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
                         .value()
                         .overridden())
                 .isFalse();
+    }
+
+    @Test
+    void theRotatingAnnouncementsAreSavedWithASnapshotAndComeBack() {
+        var announcements = ControlCoreApi.get().announcements();
+        announcements.add("Vote for us");
+        announcements.add("Join Discord");
+        assertThat(run("cc-snapshot-save", Map.of("name", "talk", "parts", "announcements"))
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.snapshots.snapshots.get("talk").parts()).containsExactly(Snapshot.Part.ANNOUNCEMENTS);
+
+        announcements.remove("1");
+        announcements.add("Something else");
+        run("cc-set", Map.of("id", WELCOME, "value", "Changed"));
+        assertThat(reply("cc-snapshot-diff", Map.of("name", "talk")))
+                .contains("Restoring talk changes 1:")
+                .contains("announcements:");
+
+        assertThat(reply("cc-snapshot-restore", Map.of("name", "talk"))).contains("0 failed");
+
+        assertThat(announcements.list())
+                .extracting(AnnouncementsApi.Announcement::text)
+                .containsExactly("Vote for us", "Join Discord");
+        assertThat(value(WELCOME))
+                .as("a snapshot of the announcements leaves other parts alone")
+                .isEqualTo("Changed");
+    }
+
+    @Test
+    void aProfileThatHoldsTheAnnouncementsSwitchesThemToo() {
+        var announcements = ControlCoreApi.get().announcements();
+        announcements.add("Event tonight");
+        run("cc-snapshot-save", Map.of("name", "event-night", "parts", "announcements"));
+        assertThat(run("cc-profile-mark", Map.of("snapshot", "event-night")).isSuccess())
+                .isTrue();
+        announcements.remove("1");
+        assertThat(announcements.list()).isEmpty();
+
+        assertThat(run("cc-profile", Map.of("profile", "event-night")).isSuccess())
+                .isTrue();
+
+        assertThat(announcements.list())
+                .extracting(AnnouncementsApi.Announcement::text)
+                .containsExactly("Event tonight");
     }
 
     @Test
