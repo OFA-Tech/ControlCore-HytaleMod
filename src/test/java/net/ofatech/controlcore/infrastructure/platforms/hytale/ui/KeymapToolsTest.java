@@ -8,13 +8,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
+import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.TestTexts;
@@ -175,6 +179,122 @@ class KeymapToolsTest {
 
         assertThat(page).contains("includeRegisteredActions() ? content.debug()");
         assertThat(page).doesNotContain("manageKeys ? content.debug()");
+    }
+
+    private static SettingSnapshot action(String key, String keys, boolean own) {
+        return new SettingSnapshot(
+                SettingDefinition.player("acme", key, SettingType.text(200), "none")
+                        .named(key),
+                keys,
+                own);
+    }
+
+    private static void row(Map<PanelSection, SectionState> states, PanelSection key, SettingSnapshot snapshot) {
+        SectionState state = states.computeIfAbsent(key, ignored -> new SectionState());
+        state.index(snapshot.id(), state.indexes().size());
+        state.remember(snapshot);
+    }
+
+    private static SettingsSection keysSection(PanelSection key) {
+        return SettingsSection.keymaps(
+                null,
+                key == PanelSection.SERVER_KEYMAPS ? SettingScope.SERVER : SettingScope.PLAYER,
+                Optional.empty(),
+                "",
+                TestTexts.english(),
+                () -> false);
+    }
+
+    private static String note(Map<PanelSection, SectionState> states, PanelSection key, SettingSnapshot saved) {
+        KeymapTools tools = new KeymapTools(
+                Look.SLATE,
+                states,
+                null,
+                Optional.empty(),
+                Optional.empty(),
+                null,
+                null,
+                () -> false,
+                TestTexts.english(),
+                null);
+        return tools.conflictNote(key, keysSection(key), saved);
+    }
+
+    @Test
+    void aServerKeyIsFlaggedAgainstAnActionTheViewerBoundToTheSameKeyHimself() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        SettingSnapshot dig = action("dig", "G", false);
+        SettingSnapshot jump = action("jump", "F", false);
+        row(states, PanelSection.SERVER_KEYMAPS, dig);
+        row(states, PanelSection.SERVER_KEYMAPS, jump);
+        row(states, PanelSection.KEYMAPS, action("dig", "G", false));
+        row(states, PanelSection.KEYMAPS, action("jump", "R", true));
+        SettingSnapshot saved = action("dig", "R", false);
+        row(states, PanelSection.SERVER_KEYMAPS, saved);
+        row(states, PanelSection.KEYMAPS, action("dig", "R", false));
+
+        assertThat(note(states, PanelSection.SERVER_KEYMAPS, saved)).isEqualTo(" Also used by: jump.");
+    }
+
+    @Test
+    void aServerKeyIsNotFlaggedWhenTheViewerHasHisOwnKeyForThatActionOrNoSuchBind() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        row(states, PanelSection.SERVER_KEYMAPS, action("jump", "F", false));
+        SettingSnapshot saved = action("dig", "R", false);
+        row(states, PanelSection.SERVER_KEYMAPS, saved);
+        row(states, PanelSection.KEYMAPS, action("jump", "R", true));
+        row(states, PanelSection.KEYMAPS, action("dig", "G", true));
+
+        assertThat(note(states, PanelSection.SERVER_KEYMAPS, saved)).isEmpty();
+    }
+
+    @Test
+    void aServerKeyIsNotFlaggedAgainstAViewerRowThatOnlyFollowsAnOlderServerKey() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        row(states, PanelSection.SERVER_KEYMAPS, action("jump", "T", false));
+        SettingSnapshot saved = action("dig", "R", false);
+        row(states, PanelSection.SERVER_KEYMAPS, saved);
+        row(states, PanelSection.KEYMAPS, action("jump", "R", false));
+
+        assertThat(note(states, PanelSection.SERVER_KEYMAPS, saved)).isEmpty();
+    }
+
+    @Test
+    void anActionBoundTwiceIsListedOnce() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        row(states, PanelSection.SERVER_KEYMAPS, action("jump", "R", false));
+        SettingSnapshot saved = action("dig", "R", false);
+        row(states, PanelSection.SERVER_KEYMAPS, saved);
+        row(states, PanelSection.KEYMAPS, action("jump", "R", true));
+        row(states, PanelSection.KEYMAPS, action("dig", "R", false));
+
+        assertThat(note(states, PanelSection.SERVER_KEYMAPS, saved)).isEqualTo(" Also used by: jump.");
+    }
+
+    @Test
+    void aPlayersOwnKeyIsOnlyComparedWithWhatThatPlayerCanPressNow() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        row(states, PanelSection.SERVER_KEYMAPS, action("jump", "R", false));
+        row(states, PanelSection.SERVER_KEYMAPS, action("fly", "R", false));
+        row(states, PanelSection.SERVER_KEYMAPS, action("dig", "G", false));
+        row(states, PanelSection.KEYMAPS, action("jump", "T", true));
+        SettingSnapshot saved = action("dig", "R", true);
+        row(states, PanelSection.KEYMAPS, saved);
+        row(states, PanelSection.KEYMAPS, action("sit", "R", false));
+
+        assertThat(note(states, PanelSection.KEYMAPS, saved)).isEqualTo(" Also used by: sit.");
+    }
+
+    @Test
+    void settingsThatAreNotKeysAreNeverComparedWithKeys() {
+        Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
+        row(states, PanelSection.SETTINGS, action("motd", "R", true));
+        row(states, PanelSection.PREFS, action("nick", "R", true));
+        row(states, PanelSection.HUB_PLAYER, action("title", "R", true));
+        SettingSnapshot saved = action("dig", "R", true);
+        row(states, PanelSection.KEYMAPS, saved);
+
+        assertThat(note(states, PanelSection.KEYMAPS, saved)).isEmpty();
     }
 
     @Test

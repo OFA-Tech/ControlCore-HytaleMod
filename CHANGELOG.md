@@ -122,6 +122,8 @@ API 2.15.0, additions only.
 - A machine's block change no longer goes through a claim because its owner has admin mode on. It is judged by the
   owner's own claims, trust and groups; what a player does by hand keeps admin mode.
 - Snapshots made at the same moment are listed by name, the same on every system.
+- The "Also used by" note after setting a key now also checks a server key against the keys you set for yourself, unless
+  you set your own key for that action (then the server's key does not reach you).
 
 ## Unreleased: 0.27.0
 

@@ -5,9 +5,11 @@ import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -235,19 +237,39 @@ final class KeymapTools {
         return text.toString();
     }
 
+    /**
+     * Only the two key lists hold keys. A player presses what the keys list shows (his own key, else the server's), so
+     * his own key is compared with that list alone. A server key is also compared with the keys the viewer set for
+     * himself (the other rows of his list just follow the server keys, already compared), unless he set his own key for
+     * this action, since then the server key is not the one he presses.
+     */
     String conflictNote(PanelSection key, SettingsSection section, SettingSnapshot saved) {
-        SectionState state = states.get(key);
-        List<String> others = state.indexes().entrySet().stream()
+        Set<String> others = new LinkedHashSet<>();
+        sharing(states.get(key), saved, false).forEach(other -> others.add(section.name(other)));
+        if (key == PanelSection.SERVER_KEYMAPS) {
+            SectionState mine = states.get(PanelSection.KEYMAPS);
+            SettingSnapshot own = mine == null ? null : mine.latest(saved.id());
+            if (own == null || !own.overridden()) {
+                sharing(mine, saved, true).forEach(other -> others.add(section.name(other)));
+            }
+        }
+        return others.isEmpty()
+                ? ""
+                : " " + tr.t("controlcore.keys.detect.also_used", "actions", String.join(", ", others));
+    }
+
+    private static List<SettingSnapshot> sharing(SectionState state, SettingSnapshot saved, boolean ownKeysOnly) {
+        if (state == null) {
+            return List.of();
+        }
+        return state.indexes().entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
                 .filter(id -> !id.equals(saved.id()))
                 .map(state::latest)
-                .filter(other -> other != null && KeyPicker.sharesKeys(other.value(), saved.value()))
-                .map(section::name)
+                .filter(other -> other != null && (!ownKeysOnly || other.overridden()))
+                .filter(other -> KeyPicker.sharesKeys(other.value(), saved.value()))
                 .toList();
-        return others.isEmpty()
-                ? ""
-                : " " + tr.t("controlcore.keys.detect.also_used", "actions", String.join(", ", others));
     }
 
     private void pickGameAction(PanelSection key, PanelAction action) {
