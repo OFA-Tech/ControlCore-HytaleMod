@@ -45,6 +45,7 @@ a shared place for their settings, key binds and HUDs.
 - [Settings](Settings-API)
 - [Key actions](Key-Actions-API)
 - [HUD elements](HUD-API)
+- [Player checks](Player-Checks-API): stop a player from claims, commands, travel and messages.
 - [Translations](Translations-API)
 - [Control panel, events and logos](Panel-Events-And-Logos)
 

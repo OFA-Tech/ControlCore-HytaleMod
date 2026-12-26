@@ -91,6 +91,8 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:teleport-wait` | `3` | seconds between accepting a request and the move (0 to 30) |
 | `controlcore:private-messages` | `true` | players can send each other private messages |
 | `controlcore:ignore-hides-chat` | `true` | players also stop seeing the public chat of players they ignore |
+| `controlcore:stopped-player-commands` | `help` | commands a player may still run while a mod has stopped them from running commands (names separated by commas; a name allows its subcommands) |
+| `controlcore:player-checks-ignored-mods` | empty | mods whose player checks are off: not asked, and not named in Health |
 
 ### Each player
 

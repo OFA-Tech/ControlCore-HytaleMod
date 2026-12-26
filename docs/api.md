@@ -10,10 +10,11 @@ types, so the API survives Hytale updates.
 | Type | Purpose |
 |---|---|
 | `ControlCoreApi` | entry point: `get()`, `find()`, `apiVersion()`, `controlPanel()`, `events()`, `settings()`, `keymaps()` (1.3.0); setting permissions (1.4.0); translations (1.5.0); `server(modId, key, ...)`, mod names and `huds()` (2.0.0) |
+| `PlayerActsApi` (2.14.0) | "may this player act?": `guard(modId, guard, wayOut)` stops a player from trust-based claim access, commands, travel or private messages; `may(player, act)` |
 | `ControlPanelApi` | `isAvailable()`, `open(player, request)` |
 | `HubApi` (2.8.0) | the hub every player can open: `open(player, pageId)`, `openPage(player)`, `refresh(player)`, `close(player)` |
 | `ThemesApi` (2.8.0) | the looks of ControlCore's pages: `all()`, `of(player)`, `choose(player, id)`, `register(modId, theme)` |
-| `ClaimsApi` (2.10.0) | land claims: `at(world, x, z)`, `mayBuild(player, world, x, z)`, `mayBuildWithoutAdminMode(..)` (2.14.0: for machines; a player's admin mode does not count, everything else is as `mayBuild`, so it also answers yes while neither the claims file nor its copy can be read: check `problem()` before a machine changes anything), `mayUse(..)`, `create(owner, name, chunk)`, `trust(..)`, `actingFor(player)`. `at` tells any mod the name and owner of the claim at a spot, so a mod can map claims spot by spot. A claim name with a line break or a hidden character is refused, and `trust` refuses a new player once the claim has as many as the server allows |
+| `ClaimsApi` (2.10.0) | land claims: `at(world, x, z)`, `mayBuild(player, world, x, z)`, `mayBuildWithoutAdminMode(..)` (2.14.0: for machines; a player's admin mode does not count, everything else is as `mayBuild`, so it also answers yes while neither the claims file nor its copy can be read: check `problem()` before a machine changes anything), `mayUse(..)`, `mayUseWithoutTrust(..)` (2.14.0: `mayUse` as if a mod had stopped the player's trust, see [Player checks](#player-checks-may-this-player-act-api-2140)), `create(owner, name, chunk)`, `trust(..)`, `actingFor(player)`. `at` tells any mod the name and owner of the claim at a spot, so a mod can map claims spot by spot. A claim name with a line break or a hidden character is refused, and `trust` refuses a new player once the claim has as many as the server allows |
 | `FrequenciesApi` (2.10.0) | frequencies that teleporters, signals and storage share: `create(owner, name, isPublic)`, `mayUse(player, id)`, `find(id)`, `actingFor(player)`. A private one is for its owner and admins: without `actingFor`, never show its name or owner to another player. Save the `id` in a block, not the name. An empty `find` can be temporary (the file may be locked), so never erase a saved id; a locked file is read again after 10 seconds and `FrequencyChanged` is then sent for each frequency |
 | `ControlCoreEvents` | `subscribe(eventType, listener)` returning a closable `Subscription`; `publish(event)` sends your own event (2.7.0) |
 | `SettingsApi` (1.1.0) | shared settings registry: `register(definition)`, `definitions()`, `snapshot(scope, player)`, `read` / `write` / `reset` by id, `onAnyChange(listener)` (1.2.0) |
@@ -875,6 +876,64 @@ player ids only. A request the receiver ignores sends no event and is not in the
   while the land claims cannot be read.
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
   moves a player who agreed to nothing.
+
+## Player checks: "may this player act?" (API 2.14.0)
+
+`playerActs()` lets a mod say that a player is stopped (a ghost, a stranded player). ControlCore then takes away what it
+controls. First user: a mod that turns dead players into ghosts.
+
+```java
+var acts = api.playerActs();
+Subscription handle = acts.guard("acme:moons", new PlayerGuard() {
+    public Boolean mayAct(PlayerId player, PlayerAct act) {
+        return !ghosts.contains(player);           // from memory, never wait
+    }
+    public Optional<String> reason(PlayerId player, PlayerAct act) {
+        return Optional.of("You are a ghost.");    // one short line, only asked after a no
+    }
+}, Set.of("ghost return"));                        // commands a stopped player may still run
+// handle.close() removes the guard
+```
+
+- `PlayerAct` is `CLAIM_TRUST`, `COMMAND`, `TRAVEL` or `MESSAGE`. A guard answers each act on its own: stopping
+  `CLAIM_TRUST` leaves commands, travel and messages working. Any one guard that says `false` stops the player.
+- `wayOut` matters only for `COMMAND`. A stopped player may run the `wayOut` of every guard that is stopping them, plus
+  the admin setting `stopped-player-commands` (default `help`). An entry allows that command and everything under it:
+  `ghost` allows `ghost return`, and `ghost return` does not allow a bare `/ghost`. Aliases and capitals count as the
+  command. A guard with an empty `wayOut` is accepted: a screen button is not a command.
+- `may(player, act)` gives the answer ControlCore itself uses, admins counted, so a shop can honour it.
+  `actingFor(player)` limits `may` to that player and refuses `guard`.
+- The guard runs on any thread, several at once (the network thread for commands, world threads for blocks), with no
+  lock held. Answer from memory: a slow guard stalls that thread. ControlCore does not cache the answer.
+- **Error or `null`:** logged once per mod until it works again (never with the typed text), and named in Health. For
+  `CLAIM_TRUST` it counts as stopped, which protects land: owners keep their claims and unclaimed land stays free. For
+  `COMMAND`, `TRAVEL` and `MESSAGE` it counts as not stopped, so a broken mod never locks everybody out.
+- The admin setting `player-checks-ignored-mods` switches one mod's guard off: it is not asked and not named in Health.
+- **Who is exempt:** the console. Admins are never stopped from `COMMAND`, `TRAVEL` and `MESSAGE`. For claims an admin
+  with admin mode on keeps access, and the guard is not called for them; with admin mode off an admin is stopped like
+  anyone.
+- A stopped player is a stranger to claims, not an outsider: their own claim and open-to-use claims still work, and
+  machines keep running for a stopped owner.
+- **`claims().mayUseWithoutTrust(player, world, x, z)`** answers what `mayUse` would answer if `CLAIM_TRUST` were
+  stopped for this player, whether or not it is now: yes on unclaimed land, on the player's own claim and on an
+  open-to-use claim, no where only the trust list or a `ClaimFriends` group would let them in, yes for an admin with
+  admin mode on. It asks no guard. Who may ask, and the answer while the claims file cannot be read, are as `mayUse`.
+  Call it before you start something a trust-based claim would otherwise allow (a ghost must not start inside a
+  friend's base).
+- The player is told "You can't do that right now.", then your reason as one line, then "You can use: /ghost return"
+  when there is a way out, at most once every few seconds. Claims give their usual refusal with the reason added.
+- Refusals are not logged, and no error or log line carries a typed command, as it can hold a private message.
+
+| Act | Covered | Not covered |
+|---|---|---|
+| `CLAIM_TRUST` | Trust list, `ClaimFriends`, in-hand edits, block changes by a player, and `claims().mayBuild` / `mayUse` | The player's own claim, open-to-use, unclaimed land, machines (`mayBuildWithoutAdminMode` and machine block changes), frequencies |
+| `COMMAND` | Commands the player types, their key binds and shortcuts | Commands started by another mod, its pages, `/sudo`, automation and the console. A key action set to run as the server is not stopped |
+| `TRAVEL` | ControlCore warp go, spawn go, and teleport requests (the stopped player cannot start or accept one) | Admin Teleport/Bring/send by somebody else; Hytale's own teleports except when typed |
+| `MESSAGE` | ControlCore private messages sent by the player, from a command or a screen | Public chat (the mod filters it itself), other mods' message screens |
+
+Also not covered: a mod that replaces the chat packet handler after ControlCore gets around the command check.
+`CLAIM_TRUST` has no path left over: a claim is managed only by its owner or an admin, never through trust, so no
+trusted manager is let in. Trust still lets a trusted player see that the claim exists; that is reading, not acting.
 
 ## World: Hytale's warps (API 2.14.0)
 

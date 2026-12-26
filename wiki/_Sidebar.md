@@ -26,5 +26,6 @@
 - [HUD elements](HUD-API)
 - [Automation API](Automation-API)
 - [Server management API](Server-Management-API)
+- [Player checks](Player-Checks-API)
 - [Translations](Translations-API)
 - [Panel, events, logos](Panel-Events-And-Logos)

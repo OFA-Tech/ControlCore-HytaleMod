@@ -6,6 +6,19 @@ API 2.14.0, additions only.
 
 ### Added
 
+- A mod can say a player is stopped (a ghost, a stranded player): `playerActs().guard(modId, guard, wayOut)`. ControlCore
+  then takes away, one act at a time, access to land through trust (`CLAIM_TRUST`), typed commands (`COMMAND`, with the
+  key binds and shortcuts that run them as the player), its own warps, spawn and teleport requests (`TRAVEL`) and its
+  private messages (`MESSAGE`). A stopped player runs only the commands the guard names as a way out and the new admin
+  setting `stopped-player-commands` (default `help`). Admins are never stopped from commands, travel and messages; an
+  admin with admin mode on keeps access to land. A guard that fails counts as stopped for land and as allowed for the
+  rest, is logged once without any typed text, and Health names the mod. The admin setting
+  `player-checks-ignored-mods` switches one mod's guard off. Both settings are on the Settings page, under **Player
+  checks**, in English, Portuguese and Spanish. `claims().mayUseWithoutTrust(player, world, x, z)` tells what `mayUse`
+  would say if the player's trust were stopped, so a mod can check before a stop begins. `playerActs().may(player, act)`
+  gives the answer ControlCore uses. Not covered (also in the API guide): commands started by another mod, `/sudo`,
+  automation and the console, key actions set to run as the server, admin Teleport/Bring/send, public chat, machines and
+  frequencies.
 - `playerData().removeAll(modId, player)` erases one mod's data for a player and leaves every other mod's. The old
   `removeAll(player)`, which erases every mod's, is deprecated.
 - A mod can offer to undo what it wrote into History (`history().onRollback`). Admins roll such an entry back from the

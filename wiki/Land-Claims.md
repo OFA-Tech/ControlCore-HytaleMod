@@ -13,6 +13,8 @@ Open the **Land** page in `/cc-hub`, or use the [commands](Commands).
 - The search field narrows your claims by name.
 - You can have 16 chunks in up to 8 claims, unless your server says otherwise.
 - Trust a player to **use** your blocks (chests, doors and the like), or to **use and build**. Remove them at any time.
+  While another mod has stopped a player (a ghost, for example), their trust does not count: they are treated as a
+  stranger on your land until the stop ends. Your own claim and claims open to use work as before.
 - "Everybody may use blocks here" is for shops. It lets nobody build.
 - The page gives the corners of each chunk as numbers. Nothing is drawn in the world.
 
