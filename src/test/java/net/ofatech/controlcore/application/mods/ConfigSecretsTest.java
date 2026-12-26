@@ -38,7 +38,15 @@ public class ConfigSecretsTest {
             "credentials.user = " + SECRET,
             "tokens = [\"" + SECRET + "\"]",
             "keyBinds.jump = F",
-            "authors = [\"Someone\"]");
+            "authors = [\"Someone\"]",
+            "apiKeys.openai = " + SECRET,
+            "keys.discord = " + SECRET,
+            "licenseKey.value = " + SECRET,
+            "auth.user = " + SECRET,
+            "database.url = mysql://app:" + SECRET + "@db.example.invalid/game",
+            "mirrors = [\"redis://:" + SECRET + "@cache.example.invalid\",\"https://example.invalid/status\"]",
+            "homepage = http://localhost:8080/status",
+            "mirror = postgres://admin:" + SECRET + "x".repeat(77) + "...");
 
     public static final List<String> SHOWN = List.of(
             "port = 25565",
@@ -50,7 +58,15 @@ public class ConfigSecretsTest {
             "credentials.user = ******",
             "tokens = ******",
             "keyBinds.jump = F",
-            "authors = [\"Someone\"]");
+            "authors = [\"Someone\"]",
+            "apiKeys.openai = ******",
+            "keys.discord = ******",
+            "licenseKey.value = ******",
+            "auth.user = ******",
+            "database.url = mysql://app:******@db.example.invalid/game",
+            "mirrors = [\"redis://:******@cache.example.invalid\",\"https://example.invalid/status\"]",
+            "homepage = http://localhost:8080/status",
+            "mirror = postgres://admin:******...");
 
     /** The editor that every screen, command and API call reads other mods' files through, over a fake catalog. */
     public static ModsEditor editor(FakeModCatalog catalog, RecordingLog log, boolean admin) {
@@ -114,7 +130,75 @@ public class ConfigSecretsTest {
         assertThat(ConfigSecrets.looksSecret("secrets.first.value")).isTrue();
         assertThat(ConfigSecrets.looksSecret("tokens[2].id")).isTrue();
         assertThat(ConfigSecrets.looksSecret("keyBinds.jump")).isFalse();
-        assertThat(ConfigSecrets.looksSecret("auth.mode")).isFalse();
+    }
+
+    @Test
+    void anObjectWhoseLastWordIsKeyOrKeysOrAuthHidesEverythingInsideIt() {
+        for (String name : List.of(
+                "apiKeys.openai",
+                "keys.discord",
+                "licenseKey.value",
+                "keys[0].id",
+                "service.apiKeys[2]",
+                "db.privateKey.value",
+                "auth.mode",
+                "auth.user",
+                "authorization.value",
+                "server.auth.name")) {
+            assertThat(ConfigSecrets.looksSecret(name)).as(name).isTrue();
+        }
+        for (String name : List.of(
+                "keyBinds.jump",
+                "keyboard.layout",
+                "keyMap.jump",
+                "authors.first",
+                "authority.name",
+                "author.keyBinds.jump")) {
+            assertThat(ConfigSecrets.looksSecret(name)).as(name).isFalse();
+        }
+    }
+
+    @Test
+    void thePasswordInsideAnAddressIsHiddenAndTheRestOfTheAddressStays() {
+        assertThat(ConfigSecrets.hide(List.of(
+                        "databaseUrl = mysql://user:password@host/db",
+                        "url = redis://:p%40ss@cache:6379",
+                        "url = postgres://u:pa@ss@host/db",
+                        "urls = [\"mysql://u:one@h/db\",\"https://example.invalid\",\"redis://:two@h2\"]",
+                        "url = https://example.invalid/path",
+                        "url = http://localhost:8080",
+                        "url = http://localhost:8080/status",
+                        "link = http://localhost:8080/send?to=ops@example.invalid",
+                        "page = http://localhost:8080/users/ops@example.invalid/home",
+                        "mail = someone@example.invalid")))
+                .containsExactly(
+                        "databaseUrl = mysql://user:******@host/db",
+                        "url = redis://:******@cache:6379",
+                        "url = postgres://u:******@host/db",
+                        "urls = [\"mysql://u:******@h/db\",\"https://example.invalid\",\"redis://:******@h2\"]",
+                        "url = https://example.invalid/path",
+                        "url = http://localhost:8080",
+                        "url = http://localhost:8080/status",
+                        "link = http://localhost:8080/send?to=ops@example.invalid",
+                        "page = http://localhost:8080/users/ops@example.invalid/home",
+                        "mail = someone@example.invalid");
+    }
+
+    @Test
+    void anAddressTheCatalogCutBeforeItsAtSignShowsNoPasswordEither() {
+        String cut = "postgres://admin:hunter2-" + "x".repeat(92) + "...";
+        assertThat(cut).hasSize(120);
+
+        assertThat(ConfigSecrets.hide(List.of("mirror = " + cut)))
+                .containsExactly("mirror = postgres://admin:******...");
+    }
+
+    @Test
+    void aLongValueThatIsNotAnAddressWithAPasswordIsLeftAlone() {
+        String cut = "http://localhost:8080/" + "x".repeat(95) + "...";
+        assertThat(cut).hasSize(120);
+
+        assertThat(ConfigSecrets.hide(List.of("note = " + cut))).containsExactly("note = " + cut);
     }
 
     @Test

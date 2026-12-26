@@ -38,10 +38,14 @@ API 2.18.0, additions only.
 - Passwords, keys and tokens in other mods' config files are hidden wherever an admin can read them: the Mods tab's
   **Config files** page, `/cc-mod-configs`, and `mods().configFiles(..)`. A value is shown as `******` when its name
   (or the name of an object around it) contains `password`, `passwd`, `secret`, `token`, `webhook` or `credential`, or
-  when it is called `auth`, `authorization`, `pass`, `pwd` or ends in `key` or `keys` (`apiKey`, `licenseKey`). The
-  match is by name only, so a harmless value called `maxTokens` is hidden too and a secret kept under a plain name such
-  as `value` is not: admins read those on disk. Nothing else changed: the files are still read-only and admin-only, and
-  they never went into History, snapshots or the log.
+  when a word of it is `auth`, `authorization`, `pass` or `pwd`, or ends in `key` or `keys` (`apiKey`, `licenseKey`).
+  Everything inside an object whose name ends in a key word or is an auth word is hidden too (`apiKeys.openai`,
+  `keys.discord`, `auth.mode`); `keyBinds.jump` stays visible. A password written inside an address
+  (`mysql://user:password@host/db`) is hidden between the `:` and the `@`, also inside lists, and also in an address
+  that the page cut short before its `@`. Everything is decided by names and by the place in an address, never by
+  looking at what a value is, so a harmless value called `maxTokens` is hidden too, and a secret kept under a plain name
+  such as `value`, or a password that contains a `/` inside an address, is not: admins read those on disk. Nothing else
+  changed: the files are still read-only and admin-only, and they never went into History, snapshots or the log.
 
 - A **?** button in the footer of the control panel shows what the tab is for, in English, Portuguese and Spanish. It reuses the introduction lines the tabs already had (History shows those of Snapshots and Profiles too) and has a line of its own for Home, Mod Hub, Land, People, World and Guide. It stays open while you change tabs; pressing it again hides it.
 
