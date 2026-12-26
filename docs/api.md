@@ -482,11 +482,11 @@ Entries can be undone since 2.14.0, see [Undoing your entries](#undoing-your-ent
 
 ```java
 ControlCoreApi.get().history().record(
-        "OFATech:MultiversalTale", Optional.of(playerId), "world:default",
-        Text.key("multiversaltale.history.eclipse", "Started an eclipse"), "", "", false);
+        "acme:moons", Optional.of(playerId), "world:default",
+        Text.key("moons.history.eclipse", "Started an eclipse"), "", "", false);
 ```
 
-- Every entry shows your mod first ("MultiversalTale (OFATech:MultiversalTale)", then ", for Bob" with a player). Only a mod that is installed
+- Every entry shows your mod first ("moons (acme:moons)", then ", for Bob" with a player). Only a mod that is installed
   and running can record; `modId` is `Group:Name`. Record from your `start()` or later: a record made in your own
   `setup()` is refused.
 - **The id is taken on trust.** Every mod runs inside the same server, so one mod can pass another's id, and doing so
@@ -863,8 +863,8 @@ player ids only. A request the receiver ignores sends no event and is not in the
 
 ## World: Hytale's warps (API 2.14.0)
 
-`world()` is for Hytale's own warps, spawn, time and weather. Only `world().warps()`, `world().spawn()` and
-`world().time()` (below) are here so far; weather comes later. ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
+`world()` is for Hytale's own warps, spawn, time and weather: `world().warps()`, `world().spawn()`, `world().time()` and
+`world().weather()` (all below). ControlCore keeps nothing of its own: Hytale's Teleport plugin holds the warps and Hytale's own
 commands (`/warp list`, `go`, `set`, `remove`) stay as they are. Each method below is the same action as the command
 named next to it on the wiki page "World".
 
@@ -983,6 +983,45 @@ command named next to it on the wiki page "World". Time dilation (`/time dilatio
 - Calls may come from any thread. Reading and changing the time and the pause happen on the world's thread; the History
   write happens off it. A world that does not answer within ten seconds fails the call (`Time.Failed`).
 - Without `actingFor` a mod can change any world's time in anybody's name.
+
+## World: Hytale's weather (API 2.14.0)
+
+`world().weather()` is the forced weather of Hytale's worlds. ControlCore keeps nothing of its own: the weather plugin
+holds the forced weather of each loaded world and the world's config saves it. Hytale's `/weather` commands stay as they
+are, and each method is the same action as the command named next to it on the wiki page "World".
+
+- `available()` is false when Hytale's Weather plugin (which owns `/weather`) is off; every call then answers
+  `Weather.Unavailable` and the lists are empty.
+- `list()` gives `Sky(world, forced, saved)` for each loaded world, sorted by name. `forced` is the weather forced on the
+  world now (empty while it changes by itself). `saved` is the weather in the world's config (empty if none). They differ
+  when something forced a weather without saving it.
+- `types()` is the weather ids the server knows, sorted: the ids `/weather set` takes. Hytale's placeholder "Unknown" is
+  not one of them. Both lists are empty for a player who may use none of the weather commands.
+- `set(world, weather)` is `/weather set <weather>`, and `clear(world)` is `/weather reset` (let the weather change by
+  itself again). Both answer a future with the world's name or an error. The world and the weather are matched without
+  regard to case; a weather that is not in `types()` is `Weather.UnknownType`, and a world that is not loaded
+  `Weather.UnknownWorld`. Setting what is already forced **and** saved, or clearing a world with nothing forced or saved,
+  changes and records nothing.
+- Errors: `Weather.Forbidden`, `Weather.PermissionUnknown`, `Weather.Unavailable`, `Weather.UnknownWorld`,
+  `Weather.UnknownType`, `Weather.Failed`.
+- **A call replaces what the world has saved.** Hytale's own `/weather set` and `/weather reset` write the forced weather
+  into the world's config (`ForcedWeather`), and so do these calls. A world may have been given weather of its own that
+  way, or by a mod. `set` and `clear` **replace or clear it without asking**. A mod that wants to ask first reads
+  `list()`, and asks its own user when `saved` is not empty; the World tab does this. With this API a world whose weather
+  was only forced for now (nothing saved) loses nothing but that.
+- **Saved by Hytale, not by us.** The change is marked changed in the world's config, as `/weather set` does, and is
+  written with Hytale's next save. A temporary world is never written.
+- **History.** Changes through this API or the World tab are recorded (kind `WEATHER`): who, which world, and the forced
+  and the saved weather before and after. Changes made by Hytale's commands, trigger volumes or other mods are not
+  recorded, because Hytale has no event for them. A weather record **cannot be undone**: there is no Roll back
+  (`Weather.NoRollback`) and `canRollback` is false.
+- **`actingFor(player)`** on `world()` and on `weather()` asks Hytale, at every call, whether the player may run the
+  matching command (`weather get` to see, `weather set`, `weather reset`), from the registered command itself, so the node
+  names are Hytale's. A permission that cannot be found or resolved refuses the call (`Weather.PermissionUnknown`), never
+  allows it. Ordinary players have none until an admin grants it.
+- Calls may come from any thread. Reading and changing the weather happen on the world's thread; the History write
+  happens off it. A world that does not answer within ten seconds fails the call (`Weather.Failed`).
+- Without `actingFor` a mod can change any world's weather in anybody's name.
 
 ## Settings check (API 2.12.0)
 

@@ -196,6 +196,9 @@ every press or call; a permission that cannot be found or resolved hides the but
 | Set Dawn, Midday, Dusk or Midnight | World: Time, Dawn, Midday, Dusk, Midnight | Hytale's own: time Dawn (and the others) | `world().time`, then `set` |
 | Pause or resume the time | World: Time, Pause or Resume | Hytale's own: time pause | `world().time`, then `setPaused` |
 | Say that a mod keeps a world's time | World: Time names the mod | none (a mod's own call) | `world().keepsTime` |
+| See the forced and saved weather of each world, and the weather types | World: Weather | Hytale's own: weather get | `world().weather`, then `list` and `types` |
+| Set a weather on a world | World: Weather, Weather to set and Set weather (asks first if the world has a saved weather) | Hytale's own: weather set | `world().weather`, then `set` |
+| Let a world's weather change by itself again | World: Weather, Let it change again (asks first if the world has a saved weather) | Hytale's own: weather reset | `world().weather`, then `clear` |
 
 ## Automation
 

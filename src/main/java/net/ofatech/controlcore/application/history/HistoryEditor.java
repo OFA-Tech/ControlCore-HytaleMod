@@ -483,6 +483,13 @@ public final class HistoryEditor {
                                 Text.key(
                                         "controlcore.errors.time.no_rollback",
                                         "A change of the time can't be undone. Set the time or the pause again on the World tab.")));
+            case WEATHER ->
+                Result.failure(
+                        Error.conflict(
+                                "Weather.NoRollback",
+                                Text.key(
+                                        "controlcore.errors.weather.no_rollback",
+                                        "A change of the weather can't be undone. Set it again or let it change again on the World tab.")));
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -529,7 +536,7 @@ public final class HistoryEditor {
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack);
+                !rolledBack && mayRollBack && record.kind() != Kind.WEATHER);
     }
 
     /** Always the mod first, so its entry never reads as a player's own change or one of ours. */
@@ -595,6 +602,7 @@ public final class HistoryEditor {
             case WARP -> tr.t("controlcore.history.what.warp", "name", target);
             case SPAWN -> tr.t("controlcore.history.what.spawn", "world", target);
             case TIME -> tr.t("controlcore.history.what.time", "world", target);
+            case WEATHER -> tr.t("controlcore.history.what.weather", "world", target);
             case MOD_ACTION -> target;
             case FREQUENCY -> frequencies.what(target, tr);
             case SLOWDOWN ->
@@ -650,6 +658,7 @@ public final class HistoryEditor {
             case WARP -> value.isEmpty() ? tr.t("controlcore.history.value.warp_none") : value;
             case SPAWN -> value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value;
             case TIME -> time(value, tr);
+            case WEATHER -> weather(value, tr);
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case BAN -> bans.shown(value, tr);
@@ -675,6 +684,21 @@ public final class HistoryEditor {
                 parts[0],
                 "day",
                 parts[1]);
+    }
+
+    /** A stored weather, {@code forced|saved} with an empty part for none, as words. */
+    private static String weather(String value, Translator tr) {
+        String[] parts = value.split("\\|", -1);
+        if (parts.length != 2) {
+            return value;
+        }
+        String forced = parts[0].isEmpty() ? tr.t("controlcore.history.value.weather_normal") : parts[0];
+        if (parts[1].equals(parts[0])) {
+            return forced;
+        }
+        return parts[1].isEmpty()
+                ? tr.t("controlcore.history.value.weather_unsaved", "weather", forced)
+                : tr.t("controlcore.history.value.weather_saved", "weather", forced, "saved", parts[1]);
     }
 
     private String permissionTarget(String target, Translator tr) {

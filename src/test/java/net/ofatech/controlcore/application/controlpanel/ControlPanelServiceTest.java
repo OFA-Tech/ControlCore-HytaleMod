@@ -525,6 +525,12 @@ class ControlPanelServiceTest {
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
                         log),
+                new net.ofatech.controlcore.application.world.WeatherService(
+                        new net.ofatech.controlcore.fakes.FakeWorldWeathers(),
+                        new net.ofatech.controlcore.fakes.FakeCommandPermissions(),
+                        changes,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log),
                 new net.ofatech.controlcore.application.hub.HubSessions(
                         new net.ofatech.controlcore.application.event.DomainEventBus(log),
                         playerData,
@@ -539,6 +545,7 @@ class ControlPanelServiceTest {
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(
                                 clashes, modNames, log, guard, directory, null),
+                        null,
                         null,
                         null,
                         null,

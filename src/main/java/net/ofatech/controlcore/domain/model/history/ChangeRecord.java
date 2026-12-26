@@ -39,6 +39,7 @@ public record ChangeRecord(
         WARP,
         SPAWN,
         TIME,
+        WEATHER,
         MOD_ACTION
     }
 

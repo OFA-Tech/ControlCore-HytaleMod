@@ -13,6 +13,7 @@ import java.util.function.Function;
 import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.TimeService;
 import net.ofatech.controlcore.application.world.WarpService;
+import net.ofatech.controlcore.application.world.WeatherService;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
@@ -27,6 +28,7 @@ import net.ofatech.controlcore.domain.ports.game.Messenger;
 import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.game.WorldTimes;
+import net.ofatech.controlcore.domain.ports.game.WorldWeathers;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -45,6 +47,7 @@ final class WorldPage {
     private final WarpService warps;
     private final SpawnService spawn;
     private final TimeService time;
+    private final WeatherService weather;
     private final Messenger messenger;
     private final Log log;
     private final Translator tr;
@@ -54,6 +57,10 @@ final class WorldPage {
     private String spawnPlayer = "";
     private String timeWorld = "";
     private String timeHour = "";
+    private String weatherWorld = "";
+    private String weatherType = "";
+    /** What the last press of Set weather or Let it change again asked about; the same press again does it. */
+    private String weatherAsked = "";
     /** What the last press of Set spawn here asked about; the same press again does it. */
     private String asked = "";
 
@@ -62,9 +69,11 @@ final class WorldPage {
             WarpService warps,
             SpawnService spawn,
             TimeService time,
+            WeatherService weather,
             Messenger messenger,
             Log log,
             Translator tr) {
+        this.weather = weather;
         this.player = player;
         this.warps = warps;
         this.spawn = spawn;
@@ -77,7 +86,7 @@ final class WorldPage {
     /** Whether Hytale lets this player use at least one of its warp, spawn or time commands. Asked every time. */
     boolean mayOpen() {
         Optional<PlayerId> who = Optional.of(player);
-        return warps.mayOpen(who) || spawn.mayOpen(who) || time.mayOpen(who);
+        return warps.mayOpen(who) || spawn.mayOpen(who) || time.mayOpen(who) || weather.mayOpen(who);
     }
 
     HomePage.Shown read() {
@@ -92,6 +101,9 @@ final class WorldPage {
         }
         if (time.mayOpen(who)) {
             time(elements, actions, who);
+        }
+        if (weather.mayOpen(who)) {
+            weather(elements, actions, who);
         }
         return new HomePage.Shown(
                 List.copyOf(elements),
@@ -316,6 +328,140 @@ final class WorldPage {
         if (!buttons.isEmpty()) {
             elements.add(HubElement.Buttons.of("time-buttons", buttons.toArray(HubButton[]::new)));
         }
+    }
+
+    private void weather(
+            List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions, Optional<PlayerId> who) {
+        elements.add(HubElement.Heading.of("weather", Text.key("controlcore.world.weather", "Weather")));
+        List<WorldWeathers.Sky> worlds = weather.list(who);
+        Optional<String> own = spawn.worldOf(player);
+        Map<String, Text> options = new LinkedHashMap<>();
+        own.flatMap(name -> worlds.stream().filter(w -> w.world().equals(name)).findFirst())
+                .ifPresent(w -> options.put(w.world(), Text.of(w.world())));
+        worlds.forEach(w -> options.putIfAbsent(w.world(), Text.of(w.world())));
+        String chosen = options.containsKey(weatherWorld)
+                ? weatherWorld
+                : options.keySet().stream().findFirst().orElse("");
+        if (!options.isEmpty()) {
+            elements.add(HubElement.Dropdown.of(
+                    "weather-world", Text.key("controlcore.world.weather_world", "World"), chosen, options));
+            actions.put("weather-world", click -> {
+                weatherWorld = click.value().orElse("");
+                weatherAsked = "";
+                return HubReply.none();
+            });
+        }
+        worlds.stream().filter(w -> w.world().equals(chosen)).findFirst().ifPresent(sky -> {
+            elements.add(HubElement.Fact.of(
+                    "weather-now",
+                    Text.key("controlcore.world.weather_now", "Weather now"),
+                    sky.forced().isEmpty()
+                            ? Text.key("controlcore.world.weather_normal", "Changes by itself")
+                            : Text.of(sky.forced())));
+            if (!sky.saved().isEmpty()) {
+                elements.add(HubElement.Fact.of(
+                        "weather-saved",
+                        Text.key("controlcore.world.weather_saved", "Saved in this world"),
+                        Text.of(sky.saved())));
+            }
+        });
+        List<String> types = weather.types(who);
+        boolean set = weather.maySet(who) && !types.isEmpty();
+        Map<String, Text> kinds = new LinkedHashMap<>();
+        types.forEach(id -> kinds.put(id, Text.of(id)));
+        String type = kinds.containsKey(weatherType)
+                ? weatherType
+                : kinds.keySet().stream().findFirst().orElse("");
+        List<HubButton> buttons = new ArrayList<>();
+        if (set) {
+            elements.add(HubElement.Dropdown.of(
+                    "weather-type", Text.key("controlcore.world.weather_type", "Weather to set"), type, kinds));
+            actions.put("weather-type", click -> {
+                weatherType = click.value().orElse("");
+                weatherAsked = "";
+                return HubReply.none();
+            });
+            buttons.add(HubButton.of("weather-set", Text.key("controlcore.world.weather_set", "Set weather")));
+            actions.put("weather-set", click -> {
+                String key = "set:" + chosen + ":" + type;
+                Optional<HubReply> ask = askBeforeReplacing(
+                        who,
+                        chosen,
+                        key,
+                        sky -> {
+                            boolean same =
+                                    sky.forced().equals(type) && sky.saved().equals(type);
+                            return same ? Optional.<String>empty() : Optional.of(sky.saved());
+                        },
+                        saved -> tr.t(
+                                "controlcore.world.weather_ask_set", "world", chosen, "saved", saved, "weather", type));
+                return ask.orElseGet(
+                        () -> laterWeather(weather.set(who, chosen, type), "controlcore.world.weather_was_set"));
+            });
+        }
+        if (weather.mayClear(who)) {
+            buttons.add(
+                    HubButton.of("weather-clear", Text.key("controlcore.world.weather_clear", "Let it change again")));
+            actions.put("weather-clear", click -> {
+                String key = "clear:" + chosen;
+                Optional<HubReply> ask = askBeforeReplacing(
+                        who,
+                        chosen,
+                        key,
+                        sky -> Optional.of(sky.saved()),
+                        saved -> tr.t("controlcore.world.weather_ask_clear", "world", chosen, "saved", saved));
+                return ask.orElseGet(
+                        () -> laterWeather(weather.clear(who, chosen), "controlcore.world.weather_was_cleared"));
+            });
+        }
+        if (!buttons.isEmpty()) {
+            elements.add(HubElement.Buttons.of("weather-buttons", buttons.toArray(HubButton[]::new)));
+        }
+    }
+
+    /**
+     * A world's own saved weather is replaced by a set and cleared by a clear, which Hytale's call does without asking.
+     * The first press names the saved weather; the same press again does it. Nothing is asked when the press is refused
+     * (the call says why), when nothing is saved, or when the press would change nothing.
+     */
+    private Optional<HubReply> askBeforeReplacing(
+            Optional<PlayerId> who,
+            String world,
+            String key,
+            Function<WorldWeathers.Sky, Optional<String>> losing,
+            Function<String, String> question) {
+        Optional<String> saved = weather.list(who).stream()
+                .filter(sky -> sky.world().equals(world))
+                .findFirst()
+                .flatMap(losing)
+                .filter(text -> !text.isEmpty());
+        boolean may = key.startsWith("set:") ? weather.maySet(who) : weather.mayClear(who);
+        if (saved.isEmpty() || !may) {
+            weatherAsked = "";
+            return Optional.empty();
+        }
+        String asked = key + ":" + saved.get();
+        if (weatherAsked.equals(asked)) {
+            weatherAsked = "";
+            return Optional.empty();
+        }
+        weatherAsked = asked;
+        return Optional.of(HubReply.of(Text.of(question.apply(saved.get()))));
+    }
+
+    private HubReply laterWeather(CompletableFuture<Result<String>> started, String done) {
+        CompletableFuture<Result<String>> work = started.exceptionally(failure -> {
+            log.error("A weather action failed", Failures.withoutText(failure));
+            return Result.failure(net.ofatech.controlcore.domain.result.Error.failure(
+                    "Weather.Failed",
+                    Text.key(
+                            "controlcore.errors.weather.failed", "That didn't work. The server log has the details.")));
+        });
+        if (work.isDone()) {
+            return HubReply.of(Text.of(work.join().fold(world -> tr.t(done, "world", world), tr::error)));
+        }
+        work.thenAccept(result -> messenger.send(player, result.fold(world -> tr.t(done, "world", world), tr::error)));
+        return HubReply.none();
     }
 
     private static HubButton grey(HubButton button, Optional<Text> kept) {

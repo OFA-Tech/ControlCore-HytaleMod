@@ -1,8 +1,8 @@
 # World
 
-The **World** tab of the panel (Ctrl+F) is for things Hytale itself keeps about the world. So far it has three parts:
-**Warps**, **Spawn** and **Time**. ControlCore adds no command and keeps nothing of its own: Hytale holds the warps, each
-world's spawn and its time, and Hytale's own commands keep working as they always did.
+The **World** tab of the panel (Ctrl+F) is for things Hytale itself keeps about the world. It has four parts:
+**Warps**, **Spawn**, **Time** and **Weather**. ControlCore adds no command and keeps nothing of its own: Hytale holds the
+warps, each world's spawn, its time and its weather, and Hytale's own commands keep working as they always did.
 
 ## Who sees it
 
@@ -24,9 +24,13 @@ Hytale command permission (the permission of the command is shown by Hytale; Con
 | **Set time** (with **Hour (0 to 24)**) | `/time <hour>` | Sets the time of day of the picked world |
 | **Dawn**, **Midday**, **Dusk**, **Midnight** | `/time Dawn`, `/time Midday`, `/time Dusk`, `/time Midnight` | Sets the time of day of the picked world to that time |
 | **Pause** and **Resume** | `/time pause` | Stops or restarts the time of the picked world |
+| The weather shown under **Weather** | `/weather get` | Shows the weather forced on the picked world and the one it has saved |
+| **Set weather** (with **Weather to set**) | `/weather set <weather>` | Forces the weather picked in the list on the picked world |
+| **Let it change again** | `/weather reset` | Lets the weather of the picked world change by itself again |
 
-The **World** tab shows when Hytale lets you use at least one of the twelve. If Hytale's Teleport plugin is off, or
-ControlCore cannot tell whether you may, there is no tab and no button, and an API call is refused.
+The **World** tab shows when Hytale lets you use at least one of the fifteen. If Hytale's Teleport plugin is off (or its
+Weather plugin, for the Weather part), or ControlCore cannot tell whether you may, there is no tab (or no part) and no
+button, and an API call is refused.
 
 ## Setting and replacing a warp
 
@@ -95,16 +99,40 @@ buttons for that world are grey, and a press or an API call is refused with the 
 are not affected. Hytale's own `/time` still works: ControlCore cannot stop it. When the mod stops, or tells ControlCore it
 is done, the buttons come back. Without such a mod nothing changes, and ControlCore does not know any mod by name.
 
+## Weather
+
+Under **Weather**, pick a world in **World**; it starts as the world you are in. **Weather now** shows the weather forced
+on it, or "Changes by itself". **Saved in this world** appears when the world's config holds a weather. **Weather to set**
+lists the weather types the server knows (Hytale's placeholder "Unknown" is not one of them). Each button needs the
+permission of its own Hytale command (the table above): **Weather now** and **Saved in this world** need `/weather get`,
+`/weather set` or `/weather reset`, and nobody has any until it is granted. Hytale's weather commands change the weather
+for everybody in that world, so grant them as you would `/weather`.
+
+- **Set weather** is what `/weather set <weather>` does, and **Let it change again** is what `/weather reset` does. Hytale
+  writes the forced weather into the world's config, so it stays over a restart.
+- **A world that has a weather of its own saved is asked about first.** When **Saved in this world** is shown, the first
+  press of **Set weather** says "<world> has its own saved weather: <saved>. Setting <weather> replaces it. Press Set
+  weather again to do it." and the first press of **Let it change again** says "<world> has its own saved weather:
+  <saved>. Letting it change again clears it. Press Let it change again once more to do it." Changing the world, the
+  weather or pressing the other button starts the question over. Hytale's own commands replace that weather without asking.
+  A world whose weather is forced only for now (nothing saved) has nothing to lose, so it is not asked.
+- Setting the weather that is already forced and saved, or letting a world change again when nothing is forced or saved,
+  changes and records nothing.
+
 ## History
 
 When you set, replace or remove a warp on this screen, or a mod does through the API, History records who, which warp,
 where it was and where it is now. Setting or clearing a spawn is recorded the same way, as "Spawn of <world>", with the
 spawn before and after ("(default)" when cleared). A change of time or pause is recorded as "Time of <world>" with the
-time, day and pause before and after. Warps, spawns and times changed by Hytale's own commands or by other mods are not
-recorded. There is no Roll back for any of them: **a change of the time cannot be undone**, set it again.
+time, day and pause before and after. A change of weather is recorded as "Weather of <world>" with the forced weather and
+the saved weather before and after ("normal weather" when none is forced; ", not saved" when forced but not saved).
+**Only changes made through ControlCore reach History**: Hytale sends no event when a warp, spawn, time or weather is
+changed by its own commands, by a trigger volume or by another mod, so those are not recorded. There is no Roll back for
+any of them: **a change of the time or the weather cannot be undone**, set it again.
 
 ## For mod authors
 
-`ControlCoreApi.get().world().warps()`, `.spawn()` and `.time()`, and `actingFor(player)` for what a player asked for;
-`world().keepsTime(modId, world)` to say that your mod keeps a world's time. See `docs/api.md`, "World: Hytale's warps",
-"World: Hytale's spawn" and "World: Hytale's time".
+`ControlCoreApi.get().world().warps()`, `.spawn()`, `.time()` and `.weather()`, and `actingFor(player)` for what a player
+asked for; `world().keepsTime(modId, world)` to say that your mod keeps a world's time. `weather().set` and `clear`
+replace a weather the world has saved without asking: read `list()` and ask your own user first. See `docs/api.md`,
+"World: Hytale's warps", "World: Hytale's spawn", "World: Hytale's time" and "World: Hytale's weather".

@@ -41,6 +41,13 @@ public final class FakeCommandPermissions implements CommandPermissions {
         }
     }
 
+    /** What Hytale gives a world editor: to see, to set and to reset the weather. */
+    public void grantWeather(PlayerId player) {
+        for (String command : List.of("weather get", "weather set", "weather reset")) {
+            set(player, command, true);
+        }
+    }
+
     @Override
     public Optional<Boolean> may(PlayerId player, List<String> command) {
         if (fails) {

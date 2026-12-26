@@ -7,8 +7,6 @@ import net.ofatech.controlcore.domain.model.PlayerId;
  * Hytale's own warps, spawn, time and weather, with the rights and the History of the World tab. ControlCore keeps
  * nothing of its own: Hytale holds the data and decides who may.
  *
- * <p>Only {@link #warps()}, {@link #spawn()} and {@link #time()} are here so far.
- *
  * @since API 2.14.0
  */
 public interface WorldApi {
@@ -24,6 +22,9 @@ public interface WorldApi {
 
     /** The game time of Hytale's worlds ({@code /time}). */
     TimeApi time();
+
+    /** The forced weather of Hytale's worlds ({@code /weather}). */
+    WeatherApi weather();
 
     /**
      * Says that a mod keeps the time of a world, such as a mod that sets the time and the pause of a world itself on

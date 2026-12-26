@@ -12,6 +12,7 @@ import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.TimeService;
 import net.ofatech.controlcore.application.world.WarpService;
+import net.ofatech.controlcore.application.world.WeatherService;
 import net.ofatech.controlcore.domain.event.HubPageClosed;
 import net.ofatech.controlcore.domain.event.HubPageOpened;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -46,6 +47,7 @@ public final class HubSessions {
     private final WarpService warps;
     private final SpawnService spawn;
     private final TimeService time;
+    private final WeatherService weather;
     private final Messenger messenger;
     private final Log log;
     private final Map<PlayerId, Shown> open = new HashMap<>();
@@ -64,8 +66,10 @@ public final class HubSessions {
             WarpService warps,
             SpawnService spawn,
             TimeService time,
+            WeatherService weather,
             Messenger messenger,
             Log log) {
+        this.weather = weather;
         this.warps = warps;
         this.spawn = spawn;
         this.time = time;
@@ -100,7 +104,7 @@ public final class HubSessions {
                 profiles,
                 new LandPage(player, desk, frequencies, tr),
                 new PeoplePage(player, messages, teleports, players, tr),
-                new WorldPage(player, warps, spawn, time, messenger, log, tr),
+                new WorldPage(player, warps, spawn, time, weather, messenger, log, tr),
                 mayOpen,
                 settings,
                 tr,

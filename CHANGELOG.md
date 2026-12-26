@@ -27,7 +27,7 @@ API 2.14.0, additions only.
   plain add and remove skip the events other mods use to protect a warp, so ControlCore fires them itself, and a
   protected warp is left alone. Replacing a warp asks first. Going yourself needs only Hytale's permission; sending a player also uses
   ControlCore's Teleport checks. History records who set or removed which warp, before and after, for changes made on the screen or
-  through the API (kind `WARP`, no Roll back). Time and weather come later.
+  through the API (kind `WARP`, no Roll back).
 - The **World** tab also has Hytale's own spawn, and `world().spawn()` (`actingFor` as above): list the worlds' spawns,
   go (or send another player), set where you stand, and back to default. ControlCore keeps no spawn and adds no
   command; each button asks Hytale for the permission of `/spawn`, `/spawn <player>`, `/spawn set` or `/spawn set
@@ -45,6 +45,16 @@ API 2.14.0, additions only.
 - `world().keepsTime(modId, world)`: a mod says that it keeps a world's time. While it runs, the screen names it and
   greys out the Time buttons, and ControlCore's time and pause calls for that world are refused with a reason, for every
   caller. Closing an older handle does not remove a newer declaration. Without a declaration nothing changes.
+- The **World** tab also has Hytale's own weather, and `world().weather()` (`actingFor` as above): see the weather forced
+  on each world and the weather the world has saved, list the weather types the server knows, set one, and **Let it
+  change again**. ControlCore keeps no weather and adds no command; each button asks Hytale for the permission of
+  `/weather set` or `/weather reset` (and `/weather get` to see), an ordinary player sees nothing until it is granted, and
+  one that cannot be resolved hides the button and refuses the call. Hytale's own set and reset save the weather in the
+  world, so they replace a weather the world had saved: before either button, a world with a saved weather is named on
+  the screen and the press must be repeated to confirm, and the API documents that a call replaces it. History records
+  the forced and the saved weather before and after for changes made on the screen or through the API (kind `WEATHER`);
+  **a change of the weather cannot be undone**, and one made by Hytale's own `/weather` is not recorded.
+- `HistoryApi.Kind.WEATHER` is new.
 
 ### Fixed
 

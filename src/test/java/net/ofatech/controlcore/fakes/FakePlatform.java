@@ -110,6 +110,7 @@ public final class FakePlatform implements Platform {
     public final FakeWarps warps = new FakeWarps();
     public final FakeSpawns spawns = new FakeSpawns();
     public final FakeWorldTimes times = new FakeWorldTimes();
+    public final FakeWorldWeathers weathers = new FakeWorldWeathers();
     public final FakeCommandPermissions commandPermissions = new FakeCommandPermissions();
     public final FakeAccessLists access = new FakeAccessLists();
     public final FakeChatGate chat = new FakeChatGate();
@@ -290,6 +291,7 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.Warps.class, warps);
         binder.bind(net.ofatech.controlcore.domain.ports.game.Spawns.class, spawns);
         binder.bind(net.ofatech.controlcore.domain.ports.game.WorldTimes.class, times);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.WorldWeathers.class, weathers);
         binder.bind(net.ofatech.controlcore.domain.ports.game.CommandPermissions.class, commandPermissions);
         binder.bind(net.ofatech.controlcore.domain.ports.game.AccessLists.class, access);
         binder.bind(net.ofatech.controlcore.domain.ports.game.ChatGate.class, chat);

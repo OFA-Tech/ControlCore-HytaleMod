@@ -33,6 +33,7 @@ import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.TimeService;
 import net.ofatech.controlcore.application.world.WarpService;
+import net.ofatech.controlcore.application.world.WeatherService;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -83,6 +84,7 @@ public final class ControlPanelService implements ControlPanelApi {
     private final WarpService warps;
     private final SpawnService spawn;
     private final TimeService time;
+    private final WeatherService weather;
     private final HubSessions sessions;
 
     private final ActingPlayers acting;
@@ -117,9 +119,11 @@ public final class ControlPanelService implements ControlPanelApi {
             WarpService warps,
             SpawnService spawn,
             TimeService time,
+            WeatherService weather,
             HubSessions sessions,
             ActingPlayers acting) {
         this.time = time;
+        this.weather = weather;
         this.warps = warps;
         this.spawn = spawn;
         this.acting = acting;
@@ -358,7 +362,8 @@ public final class ControlPanelService implements ControlPanelApi {
                 restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty(),
                 warps.mayOpen(Optional.of(player))
                         || spawn.mayOpen(Optional.of(player))
-                        || time.mayOpen(Optional.of(player)),
+                        || time.mayOpen(Optional.of(player))
+                        || weather.mayOpen(Optional.of(player)),
                 sessions.start(
                         player,
                         tab -> maySee(player, tab),

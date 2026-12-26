@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import net.ofatech.controlcore.api.SpawnApi;
 import net.ofatech.controlcore.api.TimeApi;
 import net.ofatech.controlcore.api.WarpsApi;
+import net.ofatech.controlcore.api.WeatherApi;
 import net.ofatech.controlcore.api.WorldApi;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -15,13 +16,21 @@ public final class WorldApiService implements WorldApi {
     private final WarpsApi warps;
     private final SpawnApi spawn;
     private final TimeApi time;
+    private final WeatherApi weather;
     private final TimeKeepers keepers;
     private final ActingPlayers acting;
 
-    public WorldApiService(WarpsApi warps, SpawnApi spawn, TimeApi time, TimeKeepers keepers, ActingPlayers acting) {
+    public WorldApiService(
+            WarpsApi warps,
+            SpawnApi spawn,
+            TimeApi time,
+            WeatherApi weather,
+            TimeKeepers keepers,
+            ActingPlayers acting) {
         this.warps = warps;
         this.spawn = spawn;
         this.time = time;
+        this.weather = weather;
         this.keepers = keepers;
         this.acting = acting;
     }
@@ -29,7 +38,12 @@ public final class WorldApiService implements WorldApi {
     @Override
     public WorldApi actingFor(PlayerId player) {
         return new ActingWorld(
-                this, warps.actingFor(player), spawn.actingFor(player), time.actingFor(player), acting.of(player));
+                this,
+                warps.actingFor(player),
+                spawn.actingFor(player),
+                time.actingFor(player),
+                weather.actingFor(player),
+                acting.of(player));
     }
 
     @Override
@@ -45,6 +59,11 @@ public final class WorldApiService implements WorldApi {
     @Override
     public TimeApi time() {
         return time;
+    }
+
+    @Override
+    public WeatherApi weather() {
+        return weather;
     }
 
     @Override

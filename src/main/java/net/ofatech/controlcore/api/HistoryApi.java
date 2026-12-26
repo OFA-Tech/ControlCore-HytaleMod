@@ -243,6 +243,13 @@ public interface HistoryApi {
          */
         TIME,
         /**
+         * A world's forced weather changed through ControlCore's screen or API, with the weather and the saved weather
+         * before and after. These cannot be undone.
+         *
+         * @since API 2.14.0
+         */
+        WEATHER,
+        /**
          * Something another mod did, written with {@link #record}. Only those recorded with an undo can be rolled
          * back.
          *
