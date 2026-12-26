@@ -22,7 +22,7 @@ Status: design only, 2026-12-26. Owner's answers needed on the picks marked **[c
   and unregistered through the handle that `HytaleCommandRegistrar` must keep. Not through `addAliases`, which cannot
   be used after start.
 - It runs the target command **as the same player, with the player's own permissions**. The alias never gives a right.
-  If the player may not run the target, the answer is the target's own refusal.
+  If the player may not run the target, the answer is the target's own refusal (Hytale checks again, see section 4).
 - Rules at creation, each with one clear reason: the name is letters, digits and dashes; it is not a name or alias that
   already resolves (ours, the game's, another mod's) or the game would pick by registration order, which is exactly the
   load-order problem CC-801 removes; the target is a **real command**, never another alias (so no loops, depth 1); the
@@ -57,11 +57,34 @@ packets), which I have **not** checked can rewrite one.
 - Clients get the command list when they connect and when permissions change (`buildCommandTree`); whether a **new alias
   shows in a player's autocomplete without reconnecting** was not checked. Only a game run can show it. Until then the
   alias works when typed in full.
-- How a forwarding command takes "the rest of the line" as arguments was **not checked**: `SpecCommand` defines typed
-  arguments, and I did not find out whether 0.8.3 has a free-text rest argument. If it does not, v1 limits an alias to
-  commands whose arguments are plain words and says so.
-- Dispatching the target as the player (which `CommandManager` call, and whether it re-checks permissions) was not
-  checked. It must, or an alias would bypass the target's permission. A test and an in-game row are needed first.
+- **Free text: yes (read from the 0.8.3 source, not run).** A command can take the rest of the line two ways:
+  1. a required `ArgTypes.GREEDY_STRING` argument: `AbstractCommand.processRequiredArguments` gives it the raw tail
+     (`extractGreedyRawTail` cuts the command name and earlier arguments off `ParserContext.getRawInput()`, so quotes and
+     spaces stay as typed); `registerRequiredArg` also sets `allowsExtraArguments`. It needs at least one word, so an
+     alias typed with nothing after it is refused with "wrong number of parameters". `SpecCommand` already maps
+     `ArgType.GREEDY_STRING` to it (line 139), and ControlCore uses it in about a dozen commands.
+  2. `AbstractCommand.setAllowsExtraArguments(true)` with no required argument (the way `EventTitleCommand` does it, then
+     `CommandContext.getInputString()`, which the source calls the "cleaned input"; whether it keeps quotes as typed was
+     not checked). This takes zero or more words but needs a command class of its own, not `SpecCommand`.
+  An optional `GREEDY_STRING` does **not** give the raw tail: `processOptionalArguments` reads `--name=value` pairs.
+  **Pick:** the alias is its own small class on `AbstractCommand` with way 2 (zero words must work: `/home`), and the
+  tail is passed on unchanged. Way 1 is the fallback if `getInputString` turns out to alter quotes.
+- **The target's permission is checked again: yes (source, not run).** `CommandManager.handleCommand(CommandSender,
+  String)` resolves the command and calls `AbstractCommand.acceptCall`, which in `acceptCall0` runs
+  `hasPermission(sender)` on the chosen command or subcommand and fails with "no permission for command" when it is
+  false; `hasPermission` asks the sender (`PlayerRef.hasPermission` -> `PermissionsModule.hasPermission(uuid, ...)`) and
+  walks to the parent command. `SudoCommand.executeSync` does exactly this with `handleCommand(playerRef, line)`, and
+  ControlCore's `HytaleCommandRunner.runAs` already does it for key binds. A command with no permission set is open to
+  everybody, as when typed. So the alias must hand the **player's own `PlayerRef`** to `handleCommand`, never the console
+  or the alias's sender wrapper; with the console sender it would run with the console's rights.
+- **What the alias does not get for free.** `handleCommand` is not the chat path: the packet filter `HytaleCommandGate`
+  (the player-acts "stop commands" check, `PlayerActChecks`) sees only the alias name the player typed. A mod that has
+  stopped a player's commands and left an alias open would let the target through. **Pick:** the alias asks
+  `PlayerActChecks.mayRun(player, target)` itself before it forwards, and refuses with the same notice. A test needs it.
+- `handleCommand` returns a future that runs on the common pool; the alias returns it so Hytale reports a failure once,
+  and does not `join()` on the command thread (`runAs` joins on its own virtual thread, which an alias need not).
+- Still only a game run can show: that `getInputString` keeps the text as typed, that the new command appears in the
+  player's autocomplete without reconnecting, and the refusal message a player sees. Rows to add to the in-game checks.
 
 ## 5. Owner choices
 
