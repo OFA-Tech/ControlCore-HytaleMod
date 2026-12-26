@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.ports.game.WarpSwap;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 
 public final class FakeWarps implements Warps {
@@ -92,22 +93,55 @@ public final class FakeWarps implements Warps {
     /** Runs just before a restore looks at the warp: somebody else's change in the gap. */
     public volatile Runnable beforeRestore = () -> {};
 
+    /** A restore whose warp cannot be built, as when its world went in between. */
+    public volatile boolean failBuild;
+    /** The next add of a restore throws, once: Hytale failing while it puts the warp in. */
+    public volatile boolean failAdd;
+
+    public final RecordingLog log = new RecordingLog();
+
     @Override
     public Restored restore(Optional<Warp> expectedNow, Optional<Warp> old) {
         beforeRestore.run();
-        String id = expectedNow.or(() -> old).orElseThrow().id().toLowerCase(Locale.ROOT);
-        Warp now = warps.get(id);
-        boolean same = expectedNow.isEmpty() ? now == null : expectedNow.get().same(now);
-        if (!same) {
-            return Restored.CHANGED;
-        }
-        restored.add(old.map(Warp::stored).orElse("remove:" + id));
-        if (old.isEmpty()) {
-            warps.remove(id);
-        } else {
-            warps.put(id, old.get());
-        }
-        return Restored.DONE;
+        return WarpSwap.swap(
+                new WarpSwap.Table<Warp>() {
+                    @Override
+                    public Optional<Warp> held(String id) {
+                        return Optional.ofNullable(warps.get(id.toLowerCase(Locale.ROOT)));
+                    }
+
+                    @Override
+                    public Warp shown(Warp held) {
+                        return held;
+                    }
+
+                    @Override
+                    public Warp build(Warp warp) {
+                        if (failBuild) {
+                            throw new IllegalStateException("the world is gone");
+                        }
+                        return warp;
+                    }
+
+                    @Override
+                    public boolean removeIfSame(Warp held) {
+                        restored.add("remove:" + held.id());
+                        return warps.remove(held.id().toLowerCase(Locale.ROOT), held);
+                    }
+
+                    @Override
+                    public boolean addIfAbsent(Warp made) {
+                        if (failAdd) {
+                            failAdd = false;
+                            throw new IllegalStateException("could not add");
+                        }
+                        restored.add(made.stored());
+                        return warps.putIfAbsent(made.id().toLowerCase(Locale.ROOT), made) == null;
+                    }
+                },
+                expectedNow,
+                old,
+                log);
     }
 
     @Override

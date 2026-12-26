@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.ports.game.WarpSwap;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import org.joml.Vector3d;
@@ -93,27 +94,35 @@ public final class HytaleWarps implements Warps {
      */
     @Override
     public Restored restore(Optional<Warps.Warp> expectedNow, Optional<Warps.Warp> old) {
-        try {
-            String id = expectedNow.or(() -> old).orElseThrow().id();
-            Optional<com.hypixel.hytale.builtin.teleport.Warp> held = find(id);
-            if (held.isPresent() != expectedNow.isPresent()
-                    || held.isPresent() && !expectedNow.get().same(shown(held.get()))) {
-                return Restored.CHANGED;
-            }
-            if (held.isPresent() && !plugin().removeWarp(held.get())) {
-                return Restored.CHANGED;
-            }
-            if (old.isPresent() && !plugin().addWarp(rebuilt(old.get()), false)) {
-                return Restored.CHANGED;
-            }
-            return Restored.DONE;
-        } catch (RuntimeException e) {
-            Failures.throwIfFatal(e);
-            log.error(
-                    "Could not put the warp " + old.or(() -> expectedNow).get().id() + " back", e);
-            return Restored.FAILED;
-        }
+        return WarpSwap.swap(TABLE, expectedNow, old, log);
     }
+
+    private static final WarpSwap.Table<com.hypixel.hytale.builtin.teleport.Warp> TABLE = new WarpSwap.Table<>() {
+        @Override
+        public Optional<com.hypixel.hytale.builtin.teleport.Warp> held(String id) {
+            return find(id);
+        }
+
+        @Override
+        public Warps.Warp shown(com.hypixel.hytale.builtin.teleport.Warp held) {
+            return HytaleWarps.shown(held);
+        }
+
+        @Override
+        public com.hypixel.hytale.builtin.teleport.Warp build(Warps.Warp warp) {
+            return rebuilt(warp);
+        }
+
+        @Override
+        public boolean removeIfSame(com.hypixel.hytale.builtin.teleport.Warp held) {
+            return plugin().removeWarp(held);
+        }
+
+        @Override
+        public boolean addIfAbsent(com.hypixel.hytale.builtin.teleport.Warp made) {
+            return plugin().addWarp(made, false);
+        }
+    };
 
     @Override
     public List<Warps.Warp> all() {

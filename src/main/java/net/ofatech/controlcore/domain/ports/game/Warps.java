@@ -3,6 +3,7 @@ package net.ofatech.controlcore.domain.ports.game;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -86,6 +87,10 @@ public interface Warps {
                 return Optional.empty();
             }
             try {
+                String created = untext(part[10]);
+                if (created != null) {
+                    Instant.parse(created);
+                }
                 return Optional.of(new Warp(
                         untext(part[1]),
                         untext(part[2]),
@@ -96,7 +101,7 @@ public interface Warps {
                         Float.parseFloat(part[7]),
                         Float.parseFloat(part[8]),
                         untext(part[9]),
-                        untext(part[10]),
+                        created,
                         Integer.parseInt(part[11])));
             } catch (RuntimeException e) {
                 return Optional.empty();

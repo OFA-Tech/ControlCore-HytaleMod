@@ -167,6 +167,14 @@ public final class WarpService {
                 Text.key("controlcore.errors.warps.failed", "That didn't work. The server log has the details."));
     }
 
+    private static Error undoFailed() {
+        return Error.failure(
+                "Warps.UndoFailed",
+                Text.key(
+                        "controlcore.errors.warps.undo_failed",
+                        "The undo didn't work and nothing was recorded. The server log has the details."));
+    }
+
     private static Error badName() {
         return Error.validation(
                 "Warps.BadName",
@@ -386,7 +394,7 @@ public final class WarpService {
         }
         return switch (warps.restore(now, old)) {
             case CHANGED -> Result.failure(UndoRefusals.changedAgain());
-            case FAILED -> Result.failure(failedToMove());
+            case FAILED -> Result.failure(undoFailed());
             case DONE -> {
                 history.record(Kind.WARP, target, after, before, false);
                 yield Result.success(target);

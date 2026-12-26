@@ -73,6 +73,17 @@ class WorldUndoOldEntriesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWarpEntryWhoseCreationDateDoesNotParseOffersNoUndo() {
+        String bad = new net.ofatech.controlcore.domain.ports.game.Warps.Warp(
+                        "arena", "default", 1, 2, 3, 0f, 0f, 0f, "Someone", "last tuesday", 1)
+                .stored();
+        seed(903, Kind.WARP, "arena", bad, "");
+        HistoryApi history = history();
+        assertThat(shown(history, 903).canRollback()).isFalse();
+        assertThat(code(history.rollback(903))).isEqualTo("History.NoUndo");
+    }
+
+    @Test
     void aNewWarpEntryFromTheOldFormatHasNothingToRestoreEither() {
         seed(902, Kind.WARP, "arena", "", "default 1, 2, 3");
         HistoryApi history = history();

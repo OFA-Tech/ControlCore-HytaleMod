@@ -177,6 +177,39 @@ class WarpsUndoRuntimeTest extends RuntimeTestBase {
         assertThat(platform.warps.warps.get("arena")).isEqualTo(theirs);
     }
 
+    // ---- Hytale fails in the middle
+
+    @Test
+    void anUndoThatFailsWhilePuttingTheOldWarpInLeavesTheWarpFromBeforeAndRecordsNothing() {
+        platform.warps.warps.put("arena", ORIGINAL);
+        ok(trusted.set(admin.id(), "arena", true).join());
+        Warps.Warp moved = platform.warps.warps.get("arena");
+        long id = last().id();
+        long before = records();
+        platform.warps.failAdd = true;
+        Result<?> undone = undo.rollback(id);
+        assertThat(code(undone)).isEqualTo("Warps.UndoFailed");
+        assertThat(platform.warps.warps.get("arena")).isEqualTo(moved);
+        assertThat(records()).isEqualTo(before);
+        assertThat(shown(id).rolledBack()).isFalse();
+        assertThat(shown(id).canRollback()).isTrue();
+        platform.warps.failAdd = false;
+        ok(undo.rollback(id));
+        assertThat(platform.warps.warps.get("arena")).isEqualTo(ORIGINAL);
+    }
+
+    @Test
+    void anUndoThatCannotBuildTheOldWarpRemovesNothing() {
+        platform.warps.warps.put("arena", ORIGINAL);
+        ok(trusted.set(admin.id(), "arena", true).join());
+        Warps.Warp moved = platform.warps.warps.get("arena");
+        platform.warps.restored.clear();
+        platform.warps.failBuild = true;
+        assertThat(code(undo.rollback(last().id()))).isEqualTo("Warps.UndoFailed");
+        assertThat(platform.warps.warps.get("arena")).isEqualTo(moved);
+        assertThat(platform.warps.restored).isEmpty();
+    }
+
     // ---- who may
 
     @Test
@@ -306,6 +339,32 @@ class WarpsUndoRuntimeTest extends RuntimeTestBase {
         assertThat(code(undo.rollback(last().id()))).isEqualTo("Warps.Protected");
         assertThat(platform.warps.asked).containsExactly("replace:arena");
         assertThat(platform.warps.warps.get("arena")).isNotEqualTo(ORIGINAL);
+    }
+
+    @Test
+    void theUndoAsksTheOtherModsExactlyWhatTheChangeItUndoesAsked() {
+        platform.warps.warps.put("arena", ORIGINAL);
+        platform.warps.warps.put("pit", new Warps.Warp("pit", "default", 4, 5, 6, "Someone"));
+        // set over an existing warp asks "replace"; its undo asks the same
+        platform.warps.asked.clear();
+        ok(trusted.set(admin.id(), "arena", true).join());
+        List<String> asked = List.copyOf(platform.warps.asked);
+        platform.warps.asked.clear();
+        ok(undo.rollback(last().id()));
+        assertThat(platform.warps.asked).isEqualTo(asked).containsExactly("replace:arena");
+        // remove asks "remove"; its undo (a new warp put back) asks nobody, as set of a new warp does
+        platform.warps.asked.clear();
+        ok(trusted.remove("pit").join());
+        assertThat(platform.warps.asked).containsExactly("remove:pit");
+        platform.warps.asked.clear();
+        ok(undo.rollback(last().id()));
+        assertThat(platform.warps.asked).isEmpty();
+        platform.warps.asked.clear();
+        ok(trusted.set(admin.id(), "fresh", false).join());
+        assertThat(platform.warps.asked).isEmpty();
+        // a new warp taken away again asks what remove asks
+        ok(undo.rollback(last().id()));
+        assertThat(platform.warps.asked).containsExactly("remove:fresh");
     }
 
     @Test
