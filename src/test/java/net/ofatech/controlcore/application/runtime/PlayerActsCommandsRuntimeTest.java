@@ -12,9 +12,13 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.api.PlayerActsApi;
 import net.ofatech.controlcore.api.PlayerGuard;
+import net.ofatech.controlcore.application.players.CommandChecks;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Buttons;
+import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.keys.Key;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
@@ -344,9 +348,33 @@ class PlayerActsCommandsRuntimeTest extends RuntimeTestBase {
     }
 
     // Shortcuts run only for admins (ShortcutService.mayManage is isAdmin), and an admin is never stopped from a
-    // command.
+    // command. Both places that run one are tried: by name from the API, and by the button on the Home page.
     @Test
-    void aShortcutOfAnAdminStillRuns() {
+    void aShortcutIsCheckedInBothPlacesItRunsACommandAsThePlayer() throws Exception {
+        ControlCoreApi.get().hub().shortcuts().add(Shortcut.of("Home", "home"));
+        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var field = net.ofatech.controlcore.application.hub.ShortcutService.class.getDeclaredField("checks");
+        field.setAccessible(true);
+        field.set(service(net.ofatech.controlcore.application.hub.ShortcutService.class), (CommandChecks)
+                (who, command) -> {
+                    asked.add(who.equals(admin.id()) + ":" + command);
+                    return false;
+                });
+
+        assertThat(ControlCoreApi.get()
+                        .hub()
+                        .shortcuts()
+                        .run(admin.id(), "Home")
+                        .isFailure())
+                .isTrue();
+        openHome(admin).click("controlcore:home", "", homeButtons(admin).getFirst(), Optional.empty());
+
+        assertThat(asked).containsExactly("true:home", "true:home");
+        assertThat(platform.commandRunner.runs).isEmpty();
+    }
+
+    @Test
+    void aShortcutOfAnAdminStillRunsInBothPlaces() {
         mod.stops.put(admin.id(), Set.of(PlayerAct.COMMAND));
         ControlCoreApi.get().hub().shortcuts().add(Shortcut.of("Home", "home"));
 
@@ -356,7 +384,28 @@ class PlayerActsCommandsRuntimeTest extends RuntimeTestBase {
                         .run(admin.id(), "Home")
                         .isSuccess())
                 .isTrue();
-        assertThat(platform.commandRunner.runs).extracting(run -> run.command()).containsExactly("home");
+        var hub = openHome(admin);
+        hub.click("controlcore:home", "", homeButtons(admin).getFirst(), Optional.empty());
+
+        assertThat(platform.commandRunner.runs).extracting(run -> run.command()).containsExactly("home", "home");
+    }
+
+    private HubView openHome(PlayerInfo player) {
+        assertThat(platform.commands
+                        .run("cc-hub", player, Map.of("page", "controlcore:home"))
+                        .isSuccess())
+                .isTrue();
+        return platform.controlPanel.lastContent.hub();
+    }
+
+    private List<String> homeButtons(PlayerInfo player) {
+        return openHome(player).current().elements().stream()
+                .filter(Buttons.class::isInstance)
+                .map(Buttons.class::cast)
+                .flatMap(buttons -> buttons.buttons().stream())
+                .map(HubButton::id)
+                .filter(id -> id.startsWith("shortcut:"))
+                .toList();
     }
 
     private static void set(String key, String value) {

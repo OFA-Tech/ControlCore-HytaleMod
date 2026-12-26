@@ -3,9 +3,11 @@ package net.ofatech.controlcore.application.world;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.UndoRefusals;
+import net.ofatech.controlcore.application.players.PlayerActRefusals;
 import net.ofatech.controlcore.application.players.PlayerControl;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.world.CommandRights.Answer;
@@ -31,6 +33,7 @@ public final class SpawnService {
 
     private final Spawns spawns;
     private final CommandRights rights;
+    private final PlayerActRefusals stops;
     private final PlayerControl control;
     private final PlayerDirectory directory;
     private final PlayerTuning tuning;
@@ -48,7 +51,9 @@ public final class SpawnService {
             Players players,
             ChangeHistory history,
             Scheduler scheduler,
+            PlayerActRefusals stops,
             Log log) {
+        this.stops = stops;
         this.spawns = spawns;
         this.rights = new CommandRights(permissions, log);
         this.control = control;
@@ -220,6 +225,9 @@ public final class SpawnService {
         Optional<Error> refused = refusal(who, Right.GO);
         if (refused.isEmpty() && who.isPresent() && !who.get().equals(mover)) {
             refused = refusal(who, Right.SEND);
+        }
+        if (refused.isEmpty() && who.filter(mover::equals).isPresent()) {
+            refused = stops.refusal(mover, PlayerAct.TRAVEL);
         }
         if (refused.isPresent()) {
             return failed(refused.get());

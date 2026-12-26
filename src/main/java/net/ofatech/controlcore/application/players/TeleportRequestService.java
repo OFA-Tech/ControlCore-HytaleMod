@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.api.TeleportGuard;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.application.claims.ClaimService;
@@ -95,6 +96,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
 
     private record Asked(String modId, TeleportGuard guard, ModCode code) {}
 
+    private final PlayerActRefusals stops;
     private final MessageService messages;
     private final PlayerModeration moderation;
     private final PlayerContext context;
@@ -127,7 +129,9 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             EventPublisher publisher,
             ModNames modNames,
             Log log,
-            TeleportSettings settings) {
+            TeleportSettings settings,
+            PlayerActRefusals stops) {
+        this.stops = stops;
         this.messages = messages;
         this.moderation = moderation;
         this.context = context;
@@ -170,6 +174,10 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     public Result<PlayerId> ask(PlayerId from, PlayerId to, boolean here) {
         if (!settings.on()) {
             return failure("Off");
+        }
+        Optional<Error> stopped = stops.refusal(from, PlayerAct.TRAVEL);
+        if (stopped.isPresent()) {
+            return Result.failure(stopped.get());
         }
         if (from.equals(to)) {
             return failure("Self");
@@ -223,6 +231,14 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         Optional<String> no = settings.on() ? blocked(request) : Optional.of("Off");
         if (no.isPresent()) {
             return failure(no.get());
+        }
+        // The one who answers and the one who moves: a stopped traveller must not be carried by a friend's answer.
+        Optional<Error> stopped = stops.refusal(player, PlayerAct.TRAVEL);
+        if (stopped.isEmpty() && !request.traveller().equals(player)) {
+            stopped = stops.refusal(request.traveller(), PlayerAct.TRAVEL);
+        }
+        if (stopped.isPresent()) {
+            return Result.failure(stopped.get());
         }
         Pending checking = request.in(Stage.CHECKING, null, null, clock.now().plus(ANSWER));
         if (!pending.replace(from, request, checking)) {

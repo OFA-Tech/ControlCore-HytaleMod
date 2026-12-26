@@ -5,9 +5,11 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.UndoRefusals;
+import net.ofatech.controlcore.application.players.PlayerActRefusals;
 import net.ofatech.controlcore.application.players.PlayerControl;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.world.CommandRights.Answer;
@@ -33,6 +35,7 @@ public final class WarpService {
 
     public static final int MAX_NAME = 64;
 
+    private final PlayerActRefusals stops;
     private final Warps warps;
     private final CommandRights rights;
     private final PlayerControl control;
@@ -48,7 +51,9 @@ public final class WarpService {
             PlayerDirectory directory,
             ChangeHistory history,
             Scheduler scheduler,
+            PlayerActRefusals stops,
             Log log) {
+        this.stops = stops;
         this.warps = warps;
         this.rights = new CommandRights(permissions, log);
         this.control = control;
@@ -209,6 +214,9 @@ public final class WarpService {
      */
     public CompletableFuture<Result<String>> go(Optional<PlayerId> who, PlayerId mover, String name) {
         Optional<Error> refused = refusal(who, Right.GO);
+        if (refused.isEmpty() && who.filter(mover::equals).isPresent()) {
+            refused = stops.refusal(mover, PlayerAct.TRAVEL);
+        }
         if (refused.isPresent()) {
             return failed(refused.get());
         }

@@ -277,9 +277,16 @@ class ControlPanelServiceTest {
                         java.nio.file.Path.of("build", "tmp", "shortcuts", java.util.UUID.randomUUID() + ".json")),
                 policy,
                 new RecordingCommandRunner(),
+                (who, command) -> true,
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 log);
+        var acts = new net.ofatech.controlcore.application.players.PlayerActService(
+                policy, new net.ofatech.controlcore.application.players.PlayerActSettings(registry), modNames, log);
+        var stops = new net.ofatech.controlcore.application.players.PlayerActRefusals(
+                acts,
+                new net.ofatech.controlcore.application.players.PlayerActNotice(
+                        texts, new FakeMessenger(), new FakeClock()));
         var claims = new net.ofatech.controlcore.application.claims.ClaimService(
                 new net.ofatech.controlcore.infrastructure.persistence.GsonClaimFile(
                         java.nio.file.Path.of("build", "tmp", "claims", java.util.UUID.randomUUID() + ".json")),
@@ -296,11 +303,7 @@ class ControlPanelServiceTest {
                         policy,
                         texts,
                         log),
-                new net.ofatech.controlcore.application.players.PlayerActService(
-                        policy,
-                        new net.ofatech.controlcore.application.players.PlayerActSettings(registry),
-                        modNames,
-                        log),
+                acts,
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 new FakeClock(),
@@ -343,6 +346,7 @@ class ControlPanelServiceTest {
                         directory,
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        stops,
                         log),
                 new net.ofatech.controlcore.application.world.SpawnService(
                         new net.ofatech.controlcore.fakes.FakeSpawns(),
@@ -353,6 +357,7 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.fakes.FakePlayers(),
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        stops,
                         log),
                 new net.ofatech.controlcore.application.world.WeatherService(
                         new net.ofatech.controlcore.fakes.FakeWorldWeathers(),
@@ -535,6 +540,7 @@ class ControlPanelServiceTest {
                         directory,
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        stops,
                         log),
                 new net.ofatech.controlcore.application.world.SpawnService(
                         new net.ofatech.controlcore.fakes.FakeSpawns(),
@@ -545,6 +551,7 @@ class ControlPanelServiceTest {
                         players,
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        stops,
                         log),
                 new net.ofatech.controlcore.application.world.TimeService(
                         new net.ofatech.controlcore.fakes.FakeWorldTimes(),

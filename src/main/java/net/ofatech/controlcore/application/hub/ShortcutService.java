@@ -8,6 +8,7 @@ import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.history.HeldChanges;
+import net.ofatech.controlcore.application.players.CommandChecks;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.domain.event.ShortcutsChanged;
@@ -34,6 +35,7 @@ public final class ShortcutService {
     private final ShortcutFile file;
     private final SettingPermissionPolicy policy;
     private final CommandRunner commands;
+    private final CommandChecks checks;
     private final ChangeRecorder history;
     private final EventPublisher publisher;
     private final Log log;
@@ -46,9 +48,11 @@ public final class ShortcutService {
             ShortcutFile file,
             SettingPermissionPolicy policy,
             CommandRunner commands,
+            CommandChecks checks,
             ChangeRecorder history,
             EventPublisher publisher,
             Log log) {
+        this.checks = checks;
         this.saves = saves;
         this.file = file;
         this.policy = policy;
@@ -117,7 +121,15 @@ public final class ShortcutService {
         if (shortcut.isEmpty()) {
             return unknown(name);
         }
-        commands.runAs(player, shortcut.get().command());
+        return runAs(player, shortcut.get().command());
+    }
+
+    /** Only admins reach here and an admin is never stopped; the check keeps it so if shortcuts ever open to others. */
+    private Result<Void> runAs(PlayerId player, String command) {
+        if (!checks.mayRun(player, command)) {
+            return Result.failure(forbidden());
+        }
+        commands.runAs(player, command);
         return Result.success();
     }
 
@@ -130,8 +142,7 @@ public final class ShortcutService {
         if (!list(who).contains(drawn)) {
             return HomePage.gone();
         }
-        commands.runAs(player, drawn.command());
-        return Result.success();
+        return runAs(player, drawn.command());
     }
 
     /** Undoes one entry of History, which has the whole shortcut before and after. */

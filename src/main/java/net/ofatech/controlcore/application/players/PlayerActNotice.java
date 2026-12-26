@@ -42,6 +42,11 @@ public final class PlayerActNotice implements ModEventHandler<PlayerLeft> {
             return;
         }
         told.put(player, now);
+        messenger.send(player, text(player, stops));
+    }
+
+    /** "You can't do that right now.", the first reason a guard gave, and the commands the guards leave open. */
+    String text(PlayerId player, List<PlayerActService.Stop> stops) {
         Translator tr = texts.forPlayer(Optional.of(player));
         StringBuilder text = new StringBuilder(tr.t("controlcore.player_acts.stopped"));
         stops.stream()
@@ -56,7 +61,7 @@ public final class PlayerActNotice implements ModEventHandler<PlayerLeft> {
         if (!wayOut.isEmpty()) {
             text.append(' ').append(tr.t("controlcore.player_acts.way_out", "commands", wayOut));
         }
-        messenger.send(player, text.toString());
+        return text.toString();
     }
 
     @Override

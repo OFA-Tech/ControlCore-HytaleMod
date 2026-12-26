@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.application.component.ModEventHandler;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.text.Texts;
@@ -49,6 +50,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
     private final Clock clock;
     private final SettingPermissionPolicy policy;
     private final MessageSettings settings;
+    private final PlayerActRefusals stops;
     private final Map<PlayerId, Deque<Instant>> sentAt = new ConcurrentHashMap<>();
     private final Map<PlayerId, PlayerId> replyTo = new ConcurrentHashMap<>();
     private final Set<PlayerId> toldAboutTheLog = ConcurrentHashMap.newKeySet();
@@ -62,7 +64,9 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
             Clock clock,
             SettingPermissionPolicy policy,
             MessageSettings settings,
+            PlayerActRefusals stops,
             ChatGate chat) {
+        this.stops = stops;
         this.directory = directory;
         this.data = data;
         this.moderation = moderation;
@@ -91,6 +95,10 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
     public Result<PlayerId> send(PlayerId from, PlayerId to, String text) {
         if (!settings.messages()) {
             return failure("Off");
+        }
+        Optional<Error> stopped = stops.refusal(from, PlayerAct.MESSAGE);
+        if (stopped.isPresent()) {
+            return Result.failure(stopped.get());
         }
         if (from.equals(to)) {
             return failure("Self");
