@@ -101,6 +101,26 @@ class NotificationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theLastRuleThatFitsWinsAndAShowRuleCanUndoAHide() {
+        run(
+                "cc-set",
+                Map.of(
+                        "id",
+                        "controlcore:hud-context-rules",
+                        "value",
+                        "compass hide combat, compass show mode:creative, chat hide mode:creative, nonsense"));
+        var hud = ControlCoreApi.get().huds();
+
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "Adventure", true));
+        assertThat(hud.isVisible(admin.id(), HudPart.COMPASS)).isFalse();
+        assertThat(hud.isVisible(admin.id(), HudPart.CHAT)).isTrue();
+
+        platform.context.put(admin.id(), new PlayerContext.Context("default", "Creative", true));
+        assertThat(hud.isVisible(admin.id(), HudPart.COMPASS)).isTrue();
+        assertThat(hud.isVisible(admin.id(), HudPart.CHAT)).isFalse();
+    }
+
+    @Test
     void oneClosingWorldDoesNotKeepTheOthersHudBehind() {
         PlayerInfo bob = platform.players.join("Bob");
         for (PlayerInfo closing : List.of(admin, bob)) {
