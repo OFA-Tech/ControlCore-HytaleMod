@@ -120,21 +120,24 @@ public final class GuideSearch {
         }
         Built mine = built;
         CompletableFuture<List<Prepared>> known = mine.languages.get(language);
-        if (known != null && !known.isCompletedExceptionally()) {
+        if (known != null) {
             return known;
         }
-        // Once per build, not once for each search waiting on it. The searches wait on the future that whenComplete
-        // returns, so the warning is written and the failed build dropped before any of them is answered, and the
-        // next search tries again.
-        CompletableFuture<List<Prepared>> build = CompletableFuture.supplyAsync(
-                        () -> prepare(snapshot, language), GuideSearch::run)
+        // The searches wait on this gate, which is in the map before the build starts. It is opened after a failure
+        // was written to the log once and the build dropped, so every waiting search fails together and the next one
+        // tries again.
+        CompletableFuture<List<Prepared>> gate = new CompletableFuture<>();
+        mine.languages.put(language, gate);
+        CompletableFuture.supplyAsync(() -> prepare(snapshot, language), GuideSearch::run)
                 .whenComplete((list, failure) -> {
                     if (failure != null) {
                         failed(mine, language, failure);
+                        gate.completeExceptionally(failure);
+                    } else {
+                        gate.complete(list);
                     }
                 });
-        mine.languages.put(language, build);
-        return build;
+        return gate;
     }
 
     private synchronized void failed(Built mine, String language, Throwable failure) {
