@@ -28,7 +28,7 @@ structure writes JSON, as with players. **[call]** one API with three owners, no
 
 | Owner | Pick | Why |
 |---|---|---|
-| World | A ControlCore file per world id (`WorldData/<worldId>.json`), written by the same safe writer as the other files (old copy kept when a write fails). | Small, easy to back up and to read. |
+| World | A ControlCore file per world id (`WorldData/<worldId>.json`), written by the same safe writer as the other files (old copy kept when a write fails). It is never deleted by ControlCore on its own (section 4). | Small, easy to back up and to read. |
 | Chunk, creature | **Engine components** (Hytale's own save): a component on the chunk or on the creature entity, holding the mod's keys. | It is saved and unloaded **with** the chunk or creature, so there is no cleanup to write, and no file that grows when worlds are reset. |
 
 Verified in the 0.8.3 source: `Holder` keeps component data it does not know as `UnknownComponents` and revives it later
@@ -39,10 +39,15 @@ chunk data also go to files, keyed by id, with the cleanup in section 4.
 
 ## 4. Cleanup
 
-- **World gone** (deleted or reset): its file is removed on the next start when the world no longer exists, after a copy
-  in the backup folder; never while the world is only unloaded.
-- **Creature gone:** with engine components nothing is needed. With files: removed when the creature dies, not when it
-  unloads (chunk unload is not death).
+- **A world that is not there:** **nothing is removed by itself.** A world can be missing because it was deleted, because
+  the mod that owns it was removed, or because it is not loaded yet; the data must stay and work again when it returns
+  (as claims do). Admins see "data of worlds that are not there: N files, size" on the Saves screen, and can remove one
+  by hand; the removal keeps a copy in the backup folder first and goes through History, so it can be undone.
+  A world that is only unloaded is never listed as missing.
+- **Creature gone:** with engine components nothing is needed. With files (the fallback): the same rule as worlds,
+  nothing is removed by itself; entries whose creature the game no longer knows are listed for admins to remove with a
+  copy. **[call]** the only automatic removal I would allow is a creature the game itself reports as dead, because it can
+  never return; the owner decides whether even that waits for an admin.
 - **Chunk reset:** the component goes with the chunk.
 - **A removed mod's data:** stays (nobody asked to delete it). Admins see "data of mods that are not installed: N keys,
   size" on the Saves screen and can remove it with History, as ControlCore already does for player saves of missing mods.
@@ -62,8 +67,9 @@ creature does not give a right to its data.
 
 ## 7. Tests and in-game rows
 
-Round trip for each owner; a refused value over a limit; world file survives a failed write; a deleted world's file is
-removed after a copy; a mod's data stays after the mod is gone; `controlcore` refused; `actingFor` of a non-admin refused.
+Round trip for each owner; a refused value over a limit; world file survives a failed write; a missing world's file is
+still there and read again when the world returns, and is removed only by an admin, after a copy, through History; a
+mod's data stays after the mod is gone; `controlcore` refused; `actingFor` of a non-admin refused.
 In-game: write to a creature, move away so its chunk unloads, come back, read it; kill it, confirm it is gone.
 
 ## 8. Owner choices

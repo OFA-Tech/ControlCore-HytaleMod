@@ -7,17 +7,19 @@ Status: design only, 2026-12-26. Owner's answers needed on the picks marked **[c
 | What | Class and method | Can it be refused? |
 |---|---|---|
 | Use a block (door, bench, most interactive blocks) | `UseBlockInteraction` makes `UseBlockEvent.Pre` (a `ICancellableEcsEvent`); cancelled means the interaction fails | **Yes.** ControlCore already does it: `HytaleLandGate.UseSystem` / `mayUse`. |
-| **Open a chest** | `OpenContainerInteraction.interactWithBlock` (registered as `"OpenContainer"` in `InteractionModule`) opens a `ContainerBlockWindow` on the block's `ItemContainerBlock`. **It makes no `UseBlockEvent.Pre` itself**; it only has a `TODO: Add check if they are allowed to view the content`. Whether the chest's asset chain goes through `UseBlockInteraction` first is unknown. | **By the use event only if the chain includes it (unverified).** Otherwise two ways: cancel `InteractionChainStartEvent` (cancellable, fires before the first tick, has the root interaction and the context) when the chain leads to `OpenContainerInteraction`; or refuse in `ContainerBlockWindow.onOpen0`, which is a game class we cannot override. |
+| **Open a chest** | `OpenContainerInteraction.interactWithBlock` (registered as `"OpenContainer"` in `InteractionModule`) opens a `ContainerBlockWindow` on the block's `ItemContainerBlock`. **It makes no `UseBlockEvent.Pre` itself**; it only has a `TODO: Add check if they are allowed to view the content`. The chest's asset chain reaches it only after `UseBlockInteraction`. | **Yes, by the use event, which runs before the chest's own action (see below).** A second layer, only if needed: cancel `InteractionChainStartEvent` (cancellable, fires before the first tick, has the root interaction and the context) when the chain leads to `OpenContainerInteraction`; or refuse in `ContainerBlockWindow.onOpen0`, which is a game class we cannot override. |
 | Break a block | `BreakBlockEvent` (cancellable), also made for blocks broken by physics with no player (`BlockHarvestUtils` near line 902, instigator `null`) | Yes, already used by `BreakSystem`. |
 | Explosion damage to blocks | `BlockHarvestUtils` has an `isExplosion` flag and makes the same `BreakBlockEvent` | Yes by `BreakBlockEvent`, but the event has no "who": a lock check must treat "no player" as the explosion case. **Unverified** which explosion paths go through it. |
 | Another mod moving a block | `BreakBlockEvent.setTargetBlock` lets a listener redirect the break | A lock keyed by position can be sidestepped by that; check the final target after other listeners (the land gate already runs `LAST`). |
 
-**Open question, not a finding.** The 0.26.0 in-game row 47 says "refusing `UseBlockEvent.Pre` keeps chests, doors and
-benches closed". In the Java I read, `OpenContainerInteraction` itself makes no `UseBlockEvent.Pre`. But a chest's "Use"
-root interaction is asset data (JSON) that I do not have, and it may chain `UseBlockInteraction` before `OpenContainer`,
-in which case row 47 holds. **Unverified either way.** Row 47 is already an owner game check; read the chest's asset
-root interaction first (cheap), then run row 47 on a chest specifically. Until then it is not known whether claims keep
-chests closed, and that decides whether locks need the `InteractionChainStartEvent` route.
+**The chest, from the lead's reading of the 0.8.3 source and `Assets.zip` (not run).** A chest's Use is
+`Open_Container`. Bare-hand Use (`Server/Item/Unarmed/Interactions/Empty.json`) runs `UseBlock`. `UseBlockInteraction`
+fires `UseBlockEvent.Pre` and stops if it is cancelled, **before** the chest's own action; `HytaleLandGate.UseSystem`
+cancels it, so claims should keep chests closed, and so can a lock, by the same event. `OpenContainerInteraction` itself
+makes no event (I read it), which is why the first version of this doc doubted it. Row 47 stays as the game check.
+**A way round exists:** `BlockInteractionUtils.runRootInteractionOnBlock` starts a block action without that event
+(called only from `ConfirmationPage` and `OpenChapterRewardsInteraction` in 0.8.3); see the claims check in this round.
+So locks use `UseBlockEvent.Pre` first, with `InteractionChainStartEvent` only as a second layer if the owner wants it.
 
 ## 2. How a lock works (picks)
 
@@ -52,7 +54,7 @@ text as the claim refusals.
 
 ## 5. Risks
 
-- The chest open question in section 1 (the biggest one).
+- Ways round `UseBlockEvent.Pre` (section 1): settled by the claims check of this round, not assumed here.
 - `InteractionChainStartEvent` runs on every swing: the check must be cheap first (the land gate already asks the claims
   first and walks the chain only when needed: reuse that).
 - A locked block that is moved by a mod's `setTargetBlock` or by a world edit leaves a lock with no block: a sweep on
@@ -69,7 +71,7 @@ the lock is removed with the block, locks survive a restart. In-game: **first** 
 
 ## 7. Owner choices
 
-1. Confirm the chest check in game before anything is built. **[call]**
+1. Row 47 (a stranger cannot open a chest in a claim) is checked in game before anything is built. **[call]**
 2. Owner, listed players, claim friends (default on); no key items in v1. **[call]**
 3. Explosions and no-player breaks refused for a locked block. **[call]**
 4. Item moves by hoppers and other mods are a documented limit in v1.
