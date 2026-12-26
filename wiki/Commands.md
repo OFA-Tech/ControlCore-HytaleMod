@@ -19,6 +19,7 @@ does not search for both words.
 | `/cc-hub-pages` | admins | list the pages mods add to the hub, and what mods add to other pages |
 | `/cc-hub-page <page> [--enabled=<value>] [--pinned=<value>] [--order=<number>]` | admins | show, hide, pin or move a mod's page, e.g. `/cc-hub-page vampires:clan --pinned=true`; a lower order comes first |
 | `/cc-untrack` | any player | stop tracking the goal shown on your screen |
+| `/cc-upcoming` | any player | list what is coming up, soonest first: the restart, the end of maintenance mode and what mods post |
 | `/cc-waiting` | any player | list what waits for your answer, such as an invitation from a mod |
 | `/cc-waiting-answer <item> <answer>` | any player | answer one of them, e.g. `/cc-waiting-answer vampires:invite yes` |
 | `/cc-shortcuts` | admins | list the command buttons that admins have on Home |

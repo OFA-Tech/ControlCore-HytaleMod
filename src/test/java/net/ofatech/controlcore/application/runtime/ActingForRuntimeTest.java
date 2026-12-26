@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import net.ofatech.controlcore.api.ControlCoreApi;
@@ -19,6 +20,7 @@ import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.ProfileFacts;
 import net.ofatech.controlcore.domain.model.hub.Theme;
 import net.ofatech.controlcore.domain.model.hub.Tracked;
+import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.hud.HudElement;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
@@ -409,6 +411,31 @@ class ActingForRuntimeTest extends RuntimeTestBase {
         asAdmin.update(guest.id(), HUNT, hunt().withProgress(1, 2));
         asGuest.end(guest.id(), HUNT);
         assertThat(tracking.of(guest.id())).isEmpty();
+    }
+
+    @Test
+    void aPlayerReadsTheirOwnComingUpAndAdminsPostAndWithdraw() {
+        var upcoming = api.hub().upcoming();
+        var asGuest = api.hub().actingFor(guest.id()).upcoming();
+        var asAdmin = api.hub().actingFor(admin.id()).upcoming();
+        Upcoming moon = Upcoming.of("mymod:moon", TEXT, platform.clock.now.plus(Duration.ofHours(1)));
+
+        assertThat(code(asGuest.post(moon))).isEqualTo("Hub.Forbidden");
+        assertThat(code(asGuest.post(guest.id(), moon))).isEqualTo("Hub.Forbidden");
+        assertThat(upcoming.of(guest.id())).isEmpty();
+        ok(asAdmin.post(moon));
+        ok(asAdmin.post(guest.id(), Upcoming.of("mymod:own", TEXT, platform.clock.now.plus(Duration.ofHours(2)))));
+
+        assertThat(asGuest.of(guest.id())).extracting(Upcoming::id).containsExactly("mymod:moon", "mymod:own");
+        assertThat(asGuest.of(admin.id())).isEmpty();
+        assertThat(asAdmin.of(guest.id())).isEmpty();
+
+        asGuest.withdraw("mymod:moon");
+        asGuest.withdraw(guest.id(), "mymod:own");
+        assertThat(upcoming.of(guest.id())).hasSize(2);
+        asAdmin.withdraw("mymod:moon");
+        asAdmin.withdraw(guest.id(), "mymod:own");
+        assertThat(upcoming.of(guest.id())).isEmpty();
     }
 
     private static HomeCard card(String id) {

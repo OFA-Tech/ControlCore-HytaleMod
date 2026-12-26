@@ -1,6 +1,6 @@
 # "Coming up" and "Track on HUD": design
 
-Status: approved by the owner (2026-12-25) with the recommendations below, except the build order: "Track on HUD" first, then "Coming up". Nothing is built. Follows "Later release" in the [shared hub design](2026-12-23-shared-hub-design.md).
+Status: approved by the owner (2026-12-25) with the recommendations below, except the build order: "Track on HUD" first, then "Coming up". "Track on HUD" is built (API 2.13.0, `hub().tracking()`, `/cc-untrack`). "Coming up" (CC-911) and its Track button (CC-912) are being built in API 2.15.0; nothing of them is seen in game yet. Follows "Later release" in the [shared hub design](2026-12-23-shared-hub-design.md).
 Neither needs the Guide. "Track on HUD" takes its idea from SupernaturalBloodlines, where a player pins one goal and sees it
 as a small box on the screen. Marks: **[test]** to check in game, **[call]** my choice.
 

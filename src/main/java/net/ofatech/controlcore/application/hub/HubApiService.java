@@ -10,6 +10,7 @@ import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.HubProfileApi;
 import net.ofatech.controlcore.api.HubShortcutsApi;
 import net.ofatech.controlcore.api.HubTrackingApi;
+import net.ofatech.controlcore.api.HubUpcomingApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.controlpanel.ControlPanelService;
 import net.ofatech.controlcore.application.players.ActingPlayers;
@@ -34,6 +35,7 @@ public final class HubApiService implements HubApi {
     private final HubShortcuts shortcuts;
     private final FavouriteService favourites;
     private final TrackingService tracking;
+    private final UpcomingService upcoming;
 
     private final ActingPlayers acting;
 
@@ -49,7 +51,9 @@ public final class HubApiService implements HubApi {
             PlayerDirectory directory,
             FavouriteService favourites,
             TrackingService tracking,
+            UpcomingService upcoming,
             ActingPlayers acting) {
+        this.upcoming = upcoming;
         this.acting = acting;
         this.tracking = tracking;
         this.favourites = favourites;
@@ -134,6 +138,11 @@ public final class HubApiService implements HubApi {
     @Override
     public HubTrackingApi tracking() {
         return tracking;
+    }
+
+    @Override
+    public HubUpcomingApi upcoming() {
+        return upcoming;
     }
 
     private static Result<Void> notOpen() {

@@ -342,6 +342,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Add a card to Home, replace, move or remove one | - | - (mods do this) | `hub().home` |
 | See what waits for your answer | Home: Waiting for you; the number on Home in the menu | `/cc-waiting` | `hub().waiting` |
 | Answer something that waits for you | Home: Waiting for you | `/cc-waiting-answer <item> <answer>` | `hub().waiting` |
+| See what is coming up, soonest first | Home: Coming up (the three next, and the whole list when opened) | `/cc-upcoming` | `hub().upcoming().of` |
+| Add what is coming up for everyone or one player, or take it back | - | - (mods do this) | `hub().upcoming().post`, `hub().upcoming().withdraw` |
 | Put a goal in a box on my screen, change or end it, see which | - | - (mods do this, on the player's own click) | `hub().tracking` |
 | Stop tracking the goal on my screen | Home: On your screen, Stop tracking | `/cc-untrack` | `hub().tracking().end` |
 | See the shortcuts | Home: Shortcuts | `/cc-shortcuts` | `hub().shortcuts` |

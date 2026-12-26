@@ -501,6 +501,8 @@ class ControlPanelServiceTest {
                         texts,
                         new FakeClock(),
                         null),
+                new net.ofatech.controlcore.application.hub.UpcomingService(
+                        restart, maintenance, new FakeClock(), null),
                 null);
         return new ControlPanelService(
                 panelSettings,

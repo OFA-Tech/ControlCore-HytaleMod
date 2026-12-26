@@ -29,8 +29,10 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.Shortcut;
+import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -59,6 +61,7 @@ public final class HomePage implements HubHomeApi {
     private final ShortcutEditor shortcutEditor;
     private final FavouriteService favourites;
     private final TrackingService tracking;
+    private final UpcomingService upcoming;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
     private final ActingPlayers acting;
@@ -74,7 +77,9 @@ public final class HomePage implements HubHomeApi {
             FavouriteService favourites,
             AdminCards adminCards,
             TrackingService tracking,
+            UpcomingService upcoming,
             ActingPlayers acting) {
+        this.upcoming = upcoming;
         this.acting = acting;
         this.tracking = tracking;
         this.bans = bans;
@@ -158,6 +163,7 @@ public final class HomePage implements HubHomeApi {
         if (!cards.isEmpty()) {
             elements.add(HubElement.CardGrid.of("cards", cards));
         }
+        comingUp(player).ifPresent(elements::add);
         tracking.current(player).ifPresent(what -> {
             HubButton stop = HubButton.of("tracked/stop", Text.key("controlcore.hub.tracking.stop", "Stop tracking"));
             actions.put(stop.id(), click -> {
@@ -207,6 +213,28 @@ public final class HomePage implements HubHomeApi {
                 click -> Optional.ofNullable(actions.get(click.elementId()))
                         .map(action -> action.apply(click))
                         .orElseGet(HubReply::none));
+    }
+
+    /** The next three with their times, and the whole list behind it. */
+    private Optional<HubElement> comingUp(PlayerId player) {
+        List<Upcoming> entries = upcoming.of(player);
+        if (entries.isEmpty()) {
+            return Optional.empty();
+        }
+        Translator tr = texts.forPlayer(Optional.of(player));
+        String soon = String.join(
+                "\n",
+                entries.stream().limit(3).map(entry -> upcoming.line(entry, tr)).toList());
+        List<HubElement> rows = new ArrayList<>();
+        for (Upcoming entry : entries) {
+            rows.add(Card.of(
+                            "upcoming:" + entry.id() + "/" + mark(entry),
+                            Text.of(upcoming.title(entry, tr)),
+                            Text.of(""))
+                    .withCorner(upcoming.in(entry)));
+        }
+        Card card = Card.of("upcoming/list", Text.key("controlcore.hub.upcoming.title", "Coming up"), Text.of(soon));
+        return Optional.of(HubElement.CardGrid.of("upcoming", List.of(card)).withDetails(Map.of(card.id(), rows)));
     }
 
     private Card draw(PlayerId player, Added added, Map<String, Function<HubClick, HubReply>> actions) {

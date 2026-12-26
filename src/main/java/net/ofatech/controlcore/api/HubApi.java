@@ -120,4 +120,12 @@ public interface HubApi {
      * @since API 2.13.0
      */
     HubTrackingApi tracking();
+
+    /**
+     * What is about to happen, shown on every player's Home.
+     *
+     * @return the "Coming up" API
+     * @since API 2.15.0
+     */
+    HubUpcomingApi upcoming();
 }

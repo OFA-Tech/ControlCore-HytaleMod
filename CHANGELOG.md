@@ -2,9 +2,17 @@
 
 ## Unreleased: 0.28.0
 
-API 2.14.0, additions only.
+API 2.15.0, additions only.
 
 ### Added
+
+- "Coming up": a card on Home with the next three things and how long until each, and the whole list, soonest first, when
+  it is opened (`/cc-upcoming` for the console and chat). A mod posts an entry for everyone or for one player with
+  `hub().upcoming().post(Upcoming.of(id, title, at))`, and takes it back with `withdraw`. The list is kept in memory and
+  no mod code runs when Home is drawn; mods post again after a restart. An entry goes away when its time has passed. A
+  mod may have 50 entries for everyone and 50 for each player. ControlCore adds its own restart countdown and the time
+  maintenance mode turns itself off. Nothing is shown when there is nothing coming up. In English, Portuguese and
+  Spanish.
 
 - A mod can say a player is stopped (a ghost, a stranded player): `playerActs().guard(modId, guard, wayOut)`. ControlCore
   then takes away, one act at a time, access to land through trust (`CLAIM_TRUST`), typed commands (`COMMAND`, with the

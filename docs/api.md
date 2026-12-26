@@ -50,6 +50,7 @@ answers empty (`Optional.empty()`, an empty list or `false`). Changes are in His
 | `hub().favourites()` | own only |
 | `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
 | `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
+| `hub().upcoming()` (2.15.0) | `of`: own; `post`, `withdraw`: admins |
 
 `scheduler()`, `actions()`, `playerData()` and `blockChanges()` have no `actingFor`: they are the mod's own acts, or
 (`blockChanges`) already name who acts through the `BlockActor`.
@@ -744,6 +745,31 @@ Optional<String> id = api.hub().tracking().of(player);
 - `.until(instant)` counts down to a moment and stays at 0:00 until you replace or end it. The title is cut after 60
   characters, the line after 100.
 - The player stops it on Home or with `/cc-untrack`. They can also hide it with the HUD element `controlcore:tracked`.
+
+### Coming up (API 2.15.0)
+
+`hub().upcoming()` puts what is about to happen on every player's Home: a card with the next three and how long until
+each, and the whole list, soonest first, when it is opened. `/cc-upcoming` lists it for the console and chat.
+
+```java
+api.hub().upcoming().post(Upcoming.of("mymod:full-moon", Text.of("Full moon"), at));             // everyone
+api.hub().upcoming().post(player, Upcoming.of("mymod:smelter", Text.of("Smelter ready"), at));   // one player
+api.hub().upcoming().withdraw("mymod:full-moon");
+api.hub().upcoming().withdraw(player, "mymod:smelter");
+List<Upcoming> list = api.hub().upcoming().of(player);   // what that player sees, soonest first
+```
+
+- `at` is a real time (`Instant`), so the list can be ordered. Work out game time yourself and post again when it moves.
+- The title is a `Text`, so it follows each player's language. Leave the time out of it: Home adds "in 2 h". Home cuts
+  the title after 60 characters.
+- Posting the same id again replaces the entry. A time that has already passed gives `Upcoming.Past`.
+- An entry goes away when its time has passed. Nothing is saved: after a restart, post again. A mod that is turned off
+  loses its entries at the restart that turns it off.
+- ControlCore calls no mod code to draw Home, so a slow or broken mod cannot hold it up.
+- A mod may have 50 entries for everyone and 50 for each player (`HubUpcomingApi.LIMIT`). The next one gives
+  `Upcoming.TooMany`; replacing one that is there never does.
+- ControlCore adds its own entries: the restart countdown, and the time maintenance mode turns itself off.
+- Players see no card when nothing is coming up.
 
 ### Asking a player something (waiting items)
 

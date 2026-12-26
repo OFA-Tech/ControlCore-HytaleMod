@@ -9,6 +9,7 @@ import net.ofatech.controlcore.api.HubPagesApi;
 import net.ofatech.controlcore.api.HubProfileApi;
 import net.ofatech.controlcore.api.HubShortcutsApi;
 import net.ofatech.controlcore.api.HubTrackingApi;
+import net.ofatech.controlcore.api.HubUpcomingApi;
 import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.ActingPlayers.Acting;
@@ -81,6 +82,11 @@ record ActingHub(HubApiService hub, Acting who) implements HubApi {
     @Override
     public HubTrackingApi tracking() {
         return hub.tracking().actingFor(who.who());
+    }
+
+    @Override
+    public HubUpcomingApi upcoming() {
+        return hub.upcoming().actingFor(who.who());
     }
 
     private static Result<Void> forbidden() {

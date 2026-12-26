@@ -48,6 +48,9 @@ Under **Waiting for you** are questions from mods, such as an invitation, with a
 to Home in the menu says how many there are. A question that runs out says how much time is left, and one that comes from
 another player shows who sent it.
 
+**Coming up** shows the next three things and how long until each, such as a restart or the end of maintenance mode, and
+mods add their own. Open it for the whole list. It is not there when nothing is coming up. `/cc-upcoming` lists them too.
+
 **Favourites** are the settings you use most, with their real controls. Press **Favourite** on a setting in Mod Settings or
 Player Prefs to put it there, and **Unfavourite** to take it off. You can have 30. Keys of Server Configs and key binds
 can't be favourites.
