@@ -185,6 +185,32 @@ public class ConfigSecretsTest {
     }
 
     @Test
+    void aUserNameHoldingAnAtSignDoesNotHideThePasswordBehindIt() {
+        assertThat(ConfigSecrets.hide(List.of(
+                        "mail = smtp://me@site.com:hunter2@mail.example.invalid:587",
+                        "mails = [\"smtp://me@site.com:hunter2@h1\",\"smtp://you@site.com:587\"]",
+                        "relay = smtp://me@site.com:587",
+                        "back = https://example.invalid?next=a:b@c.invalid",
+                        "top = https://example.invalid#a:b@c")))
+                .containsExactly(
+                        "mail = smtp://me@site.com:******@mail.example.invalid:587",
+                        "mails = [\"smtp://me@site.com:******@h1\",\"smtp://you@site.com:587\"]",
+                        "relay = smtp://me@site.com:587",
+                        "back = https://example.invalid?next=a:b@c.invalid",
+                        "top = https://example.invalid#a:b@c");
+    }
+
+    @Test
+    void aPasswordHoldingASlashAQuestionMarkOrAHashIsTheKnownLimitOfTheAddressRule() {
+        assertThat(ConfigSecrets.hide(
+                        List.of("a = mysql://u:pa/ss@h/db", "b = mysql://u:pa?ss@h/db", "c = mysql://u:pa#ss@h/db")))
+                .as("a standard address writes these three as %2F, %3F and %23, which are hidden")
+                .containsExactly("a = mysql://u:pa/ss@h/db", "b = mysql://u:pa?ss@h/db", "c = mysql://u:pa#ss@h/db");
+        assertThat(ConfigSecrets.hide(List.of("a = mysql://u:pa%2Fss%3F%23@h/db")))
+                .containsExactly("a = mysql://u:******@h/db");
+    }
+
+    @Test
     void anAddressTheCatalogCutBeforeItsAtSignShowsNoPasswordEither() {
         String cut = "postgres://admin:hunter2-" + "x".repeat(92) + "...";
         assertThat(cut).hasSize(120);

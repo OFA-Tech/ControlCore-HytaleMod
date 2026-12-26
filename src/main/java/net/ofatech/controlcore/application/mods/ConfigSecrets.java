@@ -28,9 +28,13 @@ final class ConfigSecrets {
 
     private static final Pattern WORD_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+");
 
-    private static final String SCHEME_AND_USER = "([A-Za-z][A-Za-z0-9+.\\-]*://[^/:@?#\"\\s\\[\\],]*:)";
+    /** The user name may hold an at sign ({@code smtp://me@site.com:password@host}); the first colon after it starts the password. */
+    private static final String SCHEME_AND_USER = "([A-Za-z][A-Za-z0-9+.\\-]*://[^/:?#\"\\s\\[\\],]*:)";
 
-    /** {@code scheme://user:password@host}: the part between the colon and the last at sign before the path. */
+    /**
+     * {@code scheme://user:password@host}: the part between the colon and the last at sign before the path. A password
+     * holding a slash, a question mark or a hash is not found; an address writes them as %2F, %3F and %23.
+     */
     private static final Pattern ADDRESS = Pattern.compile(SCHEME_AND_USER + "[^/?#\"\\s]*@");
 
     /** The same address cut short before its at sign, so everything after the colon may be the password. */
