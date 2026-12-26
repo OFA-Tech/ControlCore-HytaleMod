@@ -2,6 +2,8 @@
 
 Design only. Nothing is built. Owner choices are marked **[owner]** with my pick **[call]**.
 
+**Owner's answer (2026-12-26, decision #51): approved as designed.** Per player, off by default, nothing hidden, the minimum sizes of this design. Built after group B (the ControlPanelPage split is done).
+
 ## 1. What exists today (read in code, 2026-12-26)
 
 - No compact, dense or scale code (plan row CC-904).

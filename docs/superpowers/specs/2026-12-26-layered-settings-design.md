@@ -2,6 +2,8 @@
 
 Design only. Nothing is built. Owner choices are marked **[owner]** with my pick **[call]**.
 
+**Owner's answer (2026-12-26, decision #50): approved as designed.** Order player, world, server default, definition default; only PLAYER settings that opt in; a separate `SettingLayerChanged` event, and the old `SettingChanged` is still sent when a player's value in force changes; the values of a missing world are kept. Built after group B (moderation).
+
 ## 1. What exists today (read in code, 2026-12-26)
 
 - `SettingScope` has two values, `SERVER` and `PLAYER` (`domain/model/settings/SettingScope.java`).
