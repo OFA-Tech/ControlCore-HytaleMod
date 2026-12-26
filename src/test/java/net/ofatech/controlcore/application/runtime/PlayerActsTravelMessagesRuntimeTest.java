@@ -249,6 +249,28 @@ class PlayerActsTravelMessagesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void onlyTheTravelActStopsTheMoveDuringTheWait() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        assertThat(run("cc-tpaccept", bob, Map.of())).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        stopped.clear();
+        stopped.add(PlayerAct.MESSAGE);
+        tick(4);
+        assertThat(platform.admin.moved).extracting(Map.Entry::getKey).containsExactly(ghost.id());
+
+        tick(31);
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        assertThat(run("cc-tpaccept", bob, Map.of())).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        stopped.clear();
+        stopped.add(PlayerAct.TRAVEL);
+        tick(4);
+        assertThat(platform.admin.moved).hasSize(1);
+    }
+
+    @Test
     void aTravellerStoppedAfterTheWorldTookTheMoveIsNotMoved() {
         waitSeconds("0");
         stoppedPlayers.clear();
