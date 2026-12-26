@@ -2357,7 +2357,9 @@ commands.cc-forget.desc = Delete everything moderation keeps about a player (adm
 players.action.note-add = Write a staff note
 players.action.forget = Forget player (delete their moderation data)
 moderation.noted = Note about {player} saved. Only staff can read it.
-moderation.forgotten = Everything moderation kept about {player} was deleted. This can't be undone. Backups made by ControlCore or by the owner still hold the records, and restoring one brings them back.
+moderation.forgotten = Everything moderation kept about {player} was deleted. This can't be undone. Backups made by ControlCore or by the owner may still hold the records, and restoring one brings them back.
+moderation.forget_confirm = Delete everything moderation kept about {player}. This can't be undone. Backups made by ControlCore or by the owner may still hold the records, and restoring one brings them back. Press again to confirm.
+moderation.forget_confirm_command = Delete everything moderation keeps about this player (staff notes and warnings). This can't be undone. Backups made by ControlCore or by the owner may still hold the records, and restoring one brings them back. To go ahead, run the command again with --confirm=confirm after the player name.
 moderation.note_line = {at} · {staff}: {text}
 moderation.console = the console
 moderation.no_notes = There are no notes about this player.

@@ -44,6 +44,28 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
                 .fold(reply -> reply.text().orElse(""), error -> "refused: " + error.code());
     }
 
+    private String confirmedForget(PlayerInfo who, String player) {
+        return run(who, "cc-forget", Map.of("player", player, "confirm", "confirm"));
+    }
+
+    @Test
+    void theCommandSaysWhatToTypeBeforeItDeletes() {
+        start();
+        note(admin, "Ana", "text");
+
+        String shown = platform.commands
+                .run("cc-forget", admin, Map.of("player", "Ana"))
+                .fold(
+                        reply -> "",
+                        error -> net.ofatech.controlcore.fakes.TestTexts.english()
+                                .translate(error.message()));
+
+        assertThat(shown)
+                .contains("can't be undone", "may still hold", "--confirm=confirm")
+                .doesNotContain("{", "Press again");
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+    }
+
     private String note(PlayerInfo who, String player, String text) {
         return run(who, "cc-note", Map.of("player", player, "text", text));
     }
@@ -127,8 +149,7 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         note(admin, "Mia", "text about Mia");
         int before = platform.changeLog.records.size();
 
-        String answer =
-                run(admin, "cc-forget", Map.of("player", ana.id().value().toString()));
+        String answer = confirmedForget(admin, ana.id().value().toString());
 
         assertThat(answer).doesNotStartWith("refused");
         assertThat(platform.moderation.data.notes())
@@ -149,19 +170,22 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         note(admin, "Ana", "text about Ana");
         note(admin, "Mia", "text about Mia");
 
-        String byCommand =
-                run(admin, "cc-forget", Map.of("player", ana.id().value().toString()));
+        String byCommand = confirmedForget(admin, ana.id().value().toString());
         assertThat(byCommand).doesNotStartWith("refused");
         assertThat(byCommand)
-                .contains("Backups made by ControlCore or by the owner still hold the records, "
+                .contains("Backups made by ControlCore or by the owner may still hold the records, "
                         + "and restoring one brings them back.");
 
         String byScreen =
                 viewOf(admin).forget(mia.id().value().toString()).join().value();
         assertThat(byScreen)
-                .contains("Backups made by ControlCore or by the owner still hold the records, "
+                .contains("Backups made by ControlCore or by the owner may still hold the records, "
                         + "and restoring one brings them back.");
 
+        assertThat(run(admin, "cc-forget", Map.of("player", ana.id().value().toString())))
+                .isEqualTo("refused: Moderation.Confirm");
+        assertThat(platform.moderation.data.notes()).isEmpty();
+        assertThat(confirmedForget(admin, ana.id().value().toString())).contains("may still hold");
         assertThat(platform.moderation.data.notes()).isEmpty();
     }
 
@@ -182,8 +206,7 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         note(admin, "Ana", "text about Ana");
         miaIsStaffWith();
 
-        assertThat(run(mia, "cc-forget", Map.of("player", ana.id().value().toString())))
-                .isEqualTo("refused: Moderation.Forbidden");
+        assertThat(confirmedForget(mia, ana.id().value().toString())).isEqualTo("refused: Moderation.Forbidden");
         assertThat(platform.moderation.data.notes()).hasSize(1);
         assertThat(ControlCoreApi.get()
                         .moderation()
@@ -258,8 +281,7 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
 
         assertThat(forgotten.isFailure()).isTrue();
         assertThat(forgotten.error().code()).isEqualTo("Moderation.NotSaved");
-        assertThat(run(admin, "cc-forget", Map.of("player", ana.id().value().toString())))
-                .isEqualTo("refused: Moderation.NotSaved");
+        assertThat(confirmedForget(admin, ana.id().value().toString())).isEqualTo("refused: Moderation.NotSaved");
         assertThat(platform.changeLog.records).hasSize(before);
     }
 
@@ -446,8 +468,11 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         start();
         note(admin, "Ana", "kept");
         long noteLine = platform.changeLog.records.getLast().id();
-        run(admin, "cc-forget", Map.of("player", mia.id().value().toString()));
+        assertThat(run(admin, "cc-forget", Map.of("player", mia.id().value().toString())))
+                .isEqualTo("refused: Moderation.Confirm");
         long forgetLine = platform.changeLog.records.getLast().id();
+        confirmedForget(admin, mia.id().value().toString());
+        forgetLine = platform.changeLog.records.getLast().id();
 
         for (long id : new long[] {noteLine, forgetLine}) {
             var undone = ControlCoreApi.get().history().rollback(id);

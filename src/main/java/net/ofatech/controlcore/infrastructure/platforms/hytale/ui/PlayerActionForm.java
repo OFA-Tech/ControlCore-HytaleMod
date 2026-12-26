@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
 import net.ofatech.controlcore.domain.model.players.PlayerAction.Field;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -29,6 +30,7 @@ final class PlayerActionForm {
 
     private final PlayersView view;
     private final Translator tr;
+    private final ConfirmGate forgetConfirm = new ConfirmGate(10_000);
     private boolean open;
     private volatile boolean busy;
     private PlayerAction action = PlayerAction.BAN;
@@ -230,6 +232,20 @@ final class PlayerActionForm {
             send.accept(new UICommandBuilder());
             return;
         }
+        if (action == PlayerAction.FORGET) {
+            String key = "forget:" + player.strip().toLowerCase(java.util.Locale.ROOT);
+            if (forgetConfirm.confirmed(key)) {
+                forgetConfirm.disarm();
+            } else {
+                UICommandBuilder update = new UICommandBuilder();
+                update.set(
+                        "#FooterStatus.Text", tr.t("controlcore.moderation.forget_confirm", "player", player.strip()));
+                send.accept(update);
+                return;
+            }
+        } else {
+            forgetConfirm.disarm();
+        }
         busy = true;
         CompletableFuture<Result<String>> pending;
         try {
@@ -258,6 +274,7 @@ final class PlayerActionForm {
             lengthText = "";
             reason = "";
         }
+        forgetConfirm.disarm();
     }
 
     private static String text(String value) {

@@ -2388,7 +2388,9 @@ commands.cc-forget.desc = Borrar todo lo que la moderación guarda sobre un juga
 players.action.note-add = Escribir una nota del equipo
 players.action.forget = Olvidar jugador (borrar sus datos de moderación)
 moderation.noted = Nota sobre {player} guardada. Solo el equipo puede leerla.
-moderation.forgotten = Todo lo que la moderación guardaba sobre {player} fue borrado. No se puede deshacer. Las copias de seguridad hechas por ControlCore o por el dueño aún conservan los registros, y restaurar una de ellas los trae de vuelta.
+moderation.forgotten = Todo lo que la moderación guardaba sobre {player} fue borrado. No se puede deshacer. Las copias de seguridad hechas por ControlCore o por el dueño aún pueden conservar los registros, y restaurar una de ellas los trae de vuelta.
+moderation.forget_confirm = Borrar todo lo que la moderación guardaba sobre {player}. No se puede deshacer. Las copias de seguridad hechas por ControlCore o por el dueño aún pueden conservar los registros, y restaurar una de ellas los trae de vuelta. Pulsa de nuevo para confirmar.
+moderation.forget_confirm_command = Borrar todo lo que la moderación guarda sobre este jugador (notas del equipo y advertencias). No se puede deshacer. Las copias de seguridad hechas por ControlCore o por el dueño todavía pueden conservar los registros, y restaurar una de ellas los trae de vuelta. Para continuar, repite el comando con --confirm=confirm después del nombre del jugador.
 moderation.note_line = {at} · {staff}: {text}
 moderation.console = la consola
 moderation.no_notes = No hay notas sobre este jugador.
