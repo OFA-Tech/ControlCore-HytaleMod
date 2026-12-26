@@ -82,14 +82,17 @@ public final class HytalePlayerTuning implements PlayerTuning {
             return;
         }
         Store<EntityStore> store = ref.getStore();
+        if (!tuning.movement()) {
+            return;
+        }
         MovementManager movement = store.getComponent(ref, MovementManager.getComponentType());
         if (movement == null || movement.getDefaultSettings() == null || movement.getSettings() == null) {
             return;
         }
         MovementSettings defaults = movement.getDefaultSettings();
         MovementSettings settings = movement.getSettings();
-        float speed = defaults.baseSpeed * tuning.speedPercent() / 100f;
-        float jump = defaults.jumpForce * tuning.jumpPercent() / 100f;
+        float speed = (float) (defaults.baseSpeed * tuning.speedRatio());
+        float jump = (float) (defaults.jumpForce * tuning.jumpRatio());
         if (settings.baseSpeed != speed || settings.jumpForce != jump) {
             settings.baseSpeed = speed;
             settings.jumpForce = jump;

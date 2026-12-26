@@ -1005,6 +1005,41 @@ player ids only. A request the receiver ignores sends no event and is not in the
 - Use `actingFor(player)` for anything a player asked for. Without it a mod can ask and accept in anybody's name, which
   moves a player who agreed to nothing.
 
+## Player speed and jump: factors on top of the admin's value (API 2.19.0)
+
+`playerMovement()`: only ControlCore writes a player's speed and jump. A mod never writes `baseSpeed` or `jumpForce`; it adds a
+named **factor** and ControlCore multiplies it onto the admin's value.
+
+```java
+var movement = api.playerMovement();
+// 0.7 of the admin's value, as long as the player is in the slow field
+Result<Subscription> slow = movement.set("acme:moons", "acme:slow-field", player, Stat.SPEED, 0.7);
+// slow.value().close() or movement.remove("acme:moons", "acme:slow-field", player, Stat.SPEED) ends it
+// after your mod reset the game's own settings of a player (a reset to the defaults, a world rule's jump):
+movement.refresh(player);
+```
+
+- The value in force is the game's default times `min(admin percent / 100 * every factor, 5.0)`. The admin percent is the
+  player's world override, else the server value (`player-speed`, `player-jump`, 10 to 500). The 10 is the admin's own limit:
+  a product of 0.05 gives 5 percent. A factor of 0 is allowed and gives 0.
+- **Clamp your factor to 0..5 before you call `set`.** A mod that multiplies its own bonuses first can pass more than 5 or a
+  negative number; `set` refuses it with `Movement.BadFactor` and the factor you set before stays in force.
+- Same (modId, name, player, stat) replaces. At most 16 factors for one player and stat (`Movement.TooMany`). The name is 1
+  to 40 characters (`Movement.BadName`). The player must be online (`Movement.NotOnline`) and the mod running
+  (`Movement.ModNotRunning`).
+- **A freeze always wins:** a frozen player has 0 for both, whatever the factors are. A factor set for a frozen player is
+  kept and applies on unfreeze. The freeze is written again every second.
+- ControlCore leaves a player's speed and jump alone unless an admin changed them, the player is frozen, a mod added a factor,
+  or ControlCore changed that player before (it then puts the default back once).
+- Factors are kept in memory only. Add them again when a player joins. They go when the player leaves, and when the mod is
+  not running at two looks in a row: ControlCore looks every 10 seconds, so a gone mod loses its factors after 10 to 20
+  seconds. A normal reload that is back within 10 seconds loses nothing. A world change keeps them.
+- Hytale resets the settings on a game-mode change, a mount and a config reload. ControlCore writes a managed player again
+  every 10 seconds (every second for a frozen one), so the longest a player can have a wrong value is 10 seconds; call
+  `refresh(player)` in the same world task for it to be at once.
+- `list(player)` and `effective(player, stat)` read what is in force. `actingFor(player)` reads about that player (an admin's
+  view reads about anyone) and refuses `set`, `remove`, `removeAll` and `refresh`.
+
 ## Player checks: "may this player act?" (API 2.14.0)
 
 `playerActs()` lets a mod say that a player is stopped (a ghost, a stranded player). ControlCore then takes away what it

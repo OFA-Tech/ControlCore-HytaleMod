@@ -379,6 +379,7 @@ public final class PlayerModeration {
         held.forEach((id, spot) -> {
             if (directory.online(id) && frozen(id)) {
                 admin.keepAt(id, spot);
+                worlds.tune(id);
             } else {
                 held.remove(id, spot);
             }

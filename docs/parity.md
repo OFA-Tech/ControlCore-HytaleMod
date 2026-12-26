@@ -172,6 +172,12 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | Let a mod stop a player from using land through trust, running commands, travelling or sending messages | - | - (mods do this) | `playerActs().guard` |
 | Ask whether ControlCore lets a player act now | - | - (mods do this) | `playerActs().may` |
+| Add or replace a mod's factor on a player's speed or jump | - | - (mods do this) | `playerMovement().set` |
+| Remove one factor of a mod | - | - (mods do this) | `playerMovement().remove` |
+| Remove every factor of a mod for a player | - | - (mods do this) | `playerMovement().removeAll` |
+| Tell ControlCore a mod reset the game's movement settings of a player | - | - (mods do this) | `playerMovement().refresh` |
+| Read the factors in force for a player | - | - (mods read this) | `playerMovement().list` |
+| Read the admin's percent, the factors and the result for one stat | - | - (mods read this) | `playerMovement().effective` |
 | Choose the commands a stopped player may still run | Mod Settings: Player checks | `/cc-set controlcore:stopped-player-commands <commands>` | `settings().write` |
 | Switch one mod's player checks off | Mod Settings: Player checks | `/cc-set controlcore:player-checks-ignored-mods <mods>` | `settings().write` |
 

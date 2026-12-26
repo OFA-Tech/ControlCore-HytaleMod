@@ -258,6 +258,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     }
 
     @Override
+    public net.ofatech.controlcore.api.PlayerMovementApi playerMovement() {
+        return server.playerMovement();
+    }
+
+    @Override
     public PlayerDataApi playerData() {
         return playerData;
     }

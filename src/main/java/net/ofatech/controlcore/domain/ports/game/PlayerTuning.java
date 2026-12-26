@@ -5,9 +5,24 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 
 public interface PlayerTuning {
 
-    record Tuning(int speedPercent, int jumpPercent, int sectionsPerSecond, int sectionsPerTick) {
+    /**
+     * What to write for one player.
+     *
+     * @param speedRatio the ratio of the game's own default speed (1.0 unchanged, 0 frozen)
+     * @param jumpRatio the ratio of the game's own default jump
+     * @param movement whether speed and jump are written at all; false leaves whatever the game or another mod set
+     */
+    record Tuning(double speedRatio, double jumpRatio, int sectionsPerSecond, int sectionsPerTick, boolean movement) {
 
-        public static final Tuning NONE = new Tuning(100, 100, 0, 0);
+        public static final Tuning NONE = new Tuning(1.0, 1.0, 0, 0, false);
+
+        public int speedPercent() {
+            return (int) Math.round(speedRatio * 100);
+        }
+
+        public int jumpPercent() {
+            return (int) Math.round(jumpRatio * 100);
+        }
     }
 
     PlayerTuning NONE = new PlayerTuning() {

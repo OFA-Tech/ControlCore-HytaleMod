@@ -35,6 +35,12 @@ API 2.18.0, additions only.
 
 ### Added
 
+- Speed and jump have one writer: only ControlCore. A mod adds a named factor on top of the admin's value with
+  `playerMovement().set(modId, name, player, stat, factor)` (API 2.19.0), `refresh(player)` after it reset the game's
+  own settings, and a freeze always wins. Factor 0 to 5, result at most 500 percent of the default, 16 per player and
+  stat, kept in memory, gone with the player or a mod that stopped running (10 to 20 seconds). ControlCore no longer
+  writes a player's speed and jump when nobody asked for it (at 100 percent it used to overwrite what another mod had
+  set). A frozen player's speed and jump are written again every second.
 - Passwords, keys and tokens in other mods' config files are hidden wherever an admin can read them: the Mods tab's
   **Config files** page, `/cc-mod-configs`, and `mods().configFiles(..)`. A value is shown as `******` when its name
   (or the name of an object around it) contains `password`, `passwd`, `secret`, `token`, `webhook` or `credential`, or

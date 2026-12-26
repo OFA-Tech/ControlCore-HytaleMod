@@ -10,6 +10,11 @@ public final class FakePlayerTuning implements PlayerTuning {
 
     public final Map<PlayerId, String> worlds = new ConcurrentHashMap<>();
     public final Map<PlayerId, Tuning> applied = new ConcurrentHashMap<>();
+    public final Map<PlayerId, Integer> calls = new ConcurrentHashMap<>();
+
+    public int callsFor(PlayerId player) {
+        return calls.getOrDefault(player, 0);
+    }
 
     @Override
     public Optional<String> worldOf(PlayerId player) {
@@ -19,5 +24,6 @@ public final class FakePlayerTuning implements PlayerTuning {
     @Override
     public void apply(PlayerId player, Tuning tuning) {
         applied.put(player, tuning);
+        calls.merge(player, 1, Integer::sum);
     }
 }

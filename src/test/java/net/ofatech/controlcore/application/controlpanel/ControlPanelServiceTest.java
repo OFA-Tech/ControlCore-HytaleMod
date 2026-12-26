@@ -180,7 +180,9 @@ class ControlPanelServiceTest {
                         Worlds.NONE,
                         net.ofatech.controlcore.domain.ports.game.PlayerTuning.NONE,
                         players,
-                        new net.ofatech.controlcore.fakes.FakeScheduler()),
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        new net.ofatech.controlcore.application.worlds.MovementFactors(
+                                new net.ofatech.controlcore.fakes.FakeModCatalog(), log)),
                 changes,
                 new FakeClock(),
                 new net.ofatech.controlcore.fakes.FakeScheduler(),

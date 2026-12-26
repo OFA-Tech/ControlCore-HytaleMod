@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.ofatech.controlcore.api.PlayerMovementApi.Multiplier;
+import net.ofatech.controlcore.api.PlayerMovementApi.Stat;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
@@ -22,6 +24,7 @@ import net.ofatech.controlcore.domain.ports.game.Worlds;
 public final class WorldsService {
 
     static final Duration SETTLE = Duration.ofMillis(750);
+    static final double MOST_RATIO = 5.0;
     private static final Text PERFORMANCE = Text.key("controlcore.settings.category.performance", "Performance");
     private static final Text MOVEMENT = Text.key("controlcore.settings.category.movement", "Movement");
 
@@ -37,6 +40,8 @@ public final class WorldsService {
     private final Setting<Integer> jump;
     private final Set<String> pausedByUs = ConcurrentHashMap.newKeySet();
     private final Set<PlayerId> frozen = ConcurrentHashMap.newKeySet();
+    private final Set<PlayerId> written = ConcurrentHashMap.newKeySet();
+    private final MovementFactors movement;
 
     public WorldsService(
             SettingsRegistry settings,
@@ -44,7 +49,9 @@ public final class WorldsService {
             Worlds worlds,
             PlayerTuning tuning,
             Players players,
-            Scheduler scheduler) {
+            Scheduler scheduler,
+            MovementFactors movement) {
+        this.movement = movement;
         this.serverConfig = serverConfig;
         this.worlds = worlds;
         this.tuning = tuning;
@@ -119,6 +126,7 @@ public final class WorldsService {
     public void tick() {
         worlds.applySaved();
         checkEmptyWorlds();
+        healManaged();
     }
 
     public void tuneLater(PlayerInfo player) {
@@ -140,18 +148,70 @@ public final class WorldsService {
         return changed;
     }
 
-    public Tuning tuningFor(PlayerId player) {
+    /** The admin's percent for one stat: the world's override if the player's world has one, else the server value. */
+    public int adminPercent(PlayerId player, Stat stat) {
         Optional<String> world = tuning.worldOf(player);
-        if (frozen.contains(player)) {
-            return new Tuning(0, 0, sectionsPerSecond.get(), sectionsPerTick.get());
-        }
-        int speedPercent = world.flatMap(name -> override(name, Worlds.SPEED)).orElse(speed.get());
-        int jumpPercent = world.flatMap(name -> override(name, Worlds.JUMP)).orElse(jump.get());
-        return new Tuning(speedPercent, jumpPercent, sectionsPerSecond.get(), sectionsPerTick.get());
+        return stat == Stat.SPEED
+                ? world.flatMap(name -> override(name, Worlds.SPEED)).orElse(speed.get())
+                : world.flatMap(name -> override(name, Worlds.JUMP)).orElse(jump.get());
     }
 
-    private void tune(PlayerId player) {
-        tuning.apply(player, tuningFor(player));
+    public boolean frozen(PlayerId player) {
+        return frozen.contains(player);
+    }
+
+    /** The ratio to the game's default: the admin's percent times every factor, at most 5.0; 0 when frozen. */
+    public double ratio(PlayerId player, Stat stat) {
+        if (frozen.contains(player)) {
+            return 0;
+        }
+        double ratio = adminPercent(player, stat) / 100.0;
+        for (Multiplier factor : movement.list(player, stat)) {
+            ratio *= factor.factor();
+        }
+        return Math.min(ratio, MOST_RATIO);
+    }
+
+    /** What to write: movement only if an admin changed it, the player is frozen, a mod added a factor or we wrote before. */
+    public Tuning tuningFor(PlayerId player) {
+        boolean managed = frozen.contains(player)
+                || movement.any(player)
+                || adminPercent(player, Stat.SPEED) != 100
+                || adminPercent(player, Stat.JUMP) != 100;
+        if (!managed) {
+            return new Tuning(1.0, 1.0, sectionsPerSecond.get(), sectionsPerTick.get(), false);
+        }
+        return new Tuning(
+                ratio(player, Stat.SPEED),
+                ratio(player, Stat.JUMP),
+                sectionsPerSecond.get(),
+                sectionsPerTick.get(),
+                true);
+    }
+
+    /** Writes the player's movement now: only if it is managed, or once to put it back when the last reason ended. */
+    public void tune(PlayerId player) {
+        Tuning wanted = tuningFor(player);
+        if (wanted.movement()) {
+            written.add(player);
+        } else if (written.remove(player)) {
+            wanted = new Tuning(1.0, 1.0, wanted.sectionsPerSecond(), wanted.sectionsPerTick(), true);
+        }
+        tuning.apply(player, wanted);
+    }
+
+    /** A player left: their factors and what we wrote go with them. */
+    public void left(PlayerId player) {
+        movement.forget(player);
+        written.remove(player);
+    }
+
+    private void healManaged() {
+        // A player who lost their last factor is in written, so the loop below puts them back in this same tick.
+        movement.dropMissingMods();
+        Set<PlayerId> again = new java.util.HashSet<>(written);
+        again.addAll(movement.players());
+        again.stream().filter(id -> players.find(id).isPresent()).forEach(this::tune);
     }
 
     private void tuneEveryone() {
