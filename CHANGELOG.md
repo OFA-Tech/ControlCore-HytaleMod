@@ -35,6 +35,16 @@ API 2.14.0, additions only.
   refuses the call. Hytale's `/spawn set default` does not mark the world's config changed, so the change may not be
   saved; ControlCore marks it. Going yourself needs only Hytale's permission; sending another player also uses ControlCore's Teleport checks. History records the spawn
   before and after for changes made on the screen or through the API (kind `SPAWN`, no Roll back).
+- The **World** tab also has Hytale's own time, and `world().time()` (`actingFor` as above): see each world's time, day
+  and pause, set the hour or Dawn, Midday, Dusk and Midnight, and pause or resume. ControlCore keeps no time and adds no
+  command; each button asks Hytale for the permission of `/time <hour>`, `/time Dawn` (and the others) or `/time pause`,
+  an ordinary player sees nothing until it is granted, and one that cannot be resolved hides the button and refuses the
+  call. Hytale moves time only forward (an earlier hour means tomorrow) and saves a changed time only when the world
+  stops, so a crash loses it; ControlCore says so. History records the time, day and pause before and after for changes
+  made on the screen or through the API (kind `TIME`); **a change of the time cannot be undone**.
+- `world().keepsTime(modId, world)`: a mod says that it keeps a world's time. While it runs, the screen names it and
+  greys out the Time buttons, and ControlCore's time and pause calls for that world are refused with a reason, for every
+  caller. Closing an older handle does not remove a newer declaration. Without a declaration nothing changes.
 
 ### Fixed
 

@@ -1,8 +1,8 @@
 # World
 
-The **World** tab of the panel (Ctrl+F) is for things Hytale itself keeps about the world. So far it has two parts:
-**Warps** and **Spawn**. ControlCore adds no command and keeps nothing of its own: Hytale holds the warps and each world's
-spawn, and Hytale's own commands keep working as they always did.
+The **World** tab of the panel (Ctrl+F) is for things Hytale itself keeps about the world. So far it has three parts:
+**Warps**, **Spawn** and **Time**. ControlCore adds no command and keeps nothing of its own: Hytale holds the warps, each
+world's spawn and its time, and Hytale's own commands keep working as they always did.
 
 ## Who sees it
 
@@ -21,8 +21,11 @@ Hytale command permission (the permission of the command is shown by Hytale; Con
 | **Send to spawn** | `/spawn <player>` | Takes the player picked under **Player to send** to the spawn of the picked world |
 | **Set spawn here** | `/spawn set` | Makes where you stand the spawn of the world you are in |
 | **Back to default** | `/spawn set default` | Clears the spawn of the picked world so its default is used |
+| **Set time** (with **Hour (0 to 24)**) | `/time <hour>` | Sets the time of day of the picked world |
+| **Dawn**, **Midday**, **Dusk**, **Midnight** | `/time Dawn`, `/time Midday`, `/time Dusk`, `/time Midnight` | Sets the time of day of the picked world to that time |
+| **Pause** and **Resume** | `/time pause` | Stops or restarts the time of the picked world |
 
-The **World** tab shows when Hytale lets you use at least one of the eight. If Hytale's Teleport plugin is off, or
+The **World** tab shows when Hytale lets you use at least one of the twelve. If Hytale's Teleport plugin is off, or
 ControlCore cannot tell whether you may, there is no tab and no button, and an API call is refused.
 
 ## Setting and replacing a warp
@@ -66,14 +69,42 @@ needs the same permission as `/spawn`.
 - Hytale's `/spawn` can take a spawn number, for a world with several points. The screen does not: it goes to the spawn
   Hytale picks for you, and a world with several points shows its first one and how many there are.
 
+## Time
+
+Under **Time**, pick a world in **World**; it starts as the world you are in. **Time now** shows its hour, the day of the
+year that `/time` shows, and "paused" if the time is stopped. Each button needs the permission of its own Hytale command
+(the table above), so one player may have **Pause** and nothing else. Hytale's time commands change the time for
+everybody in that world, so grant them as you would `/time`.
+
+- **Set time** takes an hour from 0 to 24 with a point or a comma for minutes: 18.5 is 18:30. **Time only moves forward in
+  Hytale**: an hour earlier in the day means that hour tomorrow, and the day number goes up, exactly as `/time 6` does.
+  Anything else than a number from 0 to 24 is refused.
+- **Dawn**, **Midday**, **Dusk** and **Midnight** use Hytale's own times of day (dawn is 04:48 and dusk 19:12 in a day
+  that is 60 percent daylight).
+- Hytale's `/time pause` only flips between paused and running. **Pause** and **Resume** set the state you see, so pressing
+  one for a state the world is already in changes and records nothing.
+- Hytale writes the time of a world to its config only when the world stops. A time set here is therefore kept over a clean
+  restart, and **a crash loses it**. A pause is written with the next periodic save and at a stop.
+- Time dilation (`/time dilation`) is not on the screen.
+
+### A world a mod keeps the time of
+
+A mod that sets the time or the pause of a world itself (so that anything you set would be undone) can say so with one
+call, giving its own mod id. While that mod runs, **Time** names it ("<mod> (<mod id>) keeps the time of <world>."), the
+buttons for that world are grey, and a press or an API call is refused with the same sentence, whoever asks. Other worlds
+are not affected. Hytale's own `/time` still works: ControlCore cannot stop it. When the mod stops, or tells ControlCore it
+is done, the buttons come back. Without such a mod nothing changes, and ControlCore does not know any mod by name.
+
 ## History
 
 When you set, replace or remove a warp on this screen, or a mod does through the API, History records who, which warp,
 where it was and where it is now. Setting or clearing a spawn is recorded the same way, as "Spawn of <world>", with the
-spawn before and after ("(default)" when cleared). Warps and spawns changed by Hytale's own commands or by other mods are
-not recorded. There is no Roll back for either: set or clear it again.
+spawn before and after ("(default)" when cleared). A change of time or pause is recorded as "Time of <world>" with the
+time, day and pause before and after. Warps, spawns and times changed by Hytale's own commands or by other mods are not
+recorded. There is no Roll back for any of them: **a change of the time cannot be undone**, set it again.
 
 ## For mod authors
 
-`ControlCoreApi.get().world().warps()` and `.spawn()`, and `actingFor(player)` for what a player asked for. See
-`docs/api.md`, "World: Hytale's warps" and "World: Hytale's spawn".
+`ControlCoreApi.get().world().warps()`, `.spawn()` and `.time()`, and `actingFor(player)` for what a player asked for;
+`world().keepsTime(modId, world)` to say that your mod keeps a world's time. See `docs/api.md`, "World: Hytale's warps",
+"World: Hytale's spawn" and "World: Hytale's time".
