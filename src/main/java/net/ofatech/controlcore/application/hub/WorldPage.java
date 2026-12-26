@@ -378,7 +378,6 @@ final class WorldPage {
                     "weather-type", Text.key("controlcore.world.weather_type", "Weather to set"), type, kinds));
             actions.put("weather-type", click -> {
                 weatherType = click.value().orElse("");
-                weatherAsked = "";
                 return HubReply.none();
             });
             buttons.add(HubButton.of("weather-set", Text.key("controlcore.world.weather_set", "Set weather")));
@@ -435,8 +434,7 @@ final class WorldPage {
                 .findFirst()
                 .flatMap(losing)
                 .filter(text -> !text.isEmpty());
-        boolean may = key.startsWith("set:") ? weather.maySet(who) : weather.mayClear(who);
-        if (saved.isEmpty() || !may) {
+        if (saved.isEmpty()) {
             weatherAsked = "";
             return Optional.empty();
         }

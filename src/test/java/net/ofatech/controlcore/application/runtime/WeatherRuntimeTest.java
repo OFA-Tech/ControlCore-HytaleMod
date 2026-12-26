@@ -272,6 +272,17 @@ class WeatherRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void clearingAWorldWithOnlyASavedWeatherDropsItAndRecordsIt() {
+        platform.weathers.world("dusk", "", "Zone1_Sunny");
+
+        ok(asBuilder.clear("dusk").join());
+
+        assertThat(platform.weathers.read("dusk").orElseThrow().saved()).isEmpty();
+        assertThat(last().oldValue()).isEqualTo("|Zone1_Sunny");
+        assertThat(last().newValue()).isEqualTo("|");
+    }
+
+    @Test
     void clearingAWeatherThatWasOnlyForcedIsRecorded() {
         ok(asBuilder.clear("nether").join());
         assertThat(last().oldValue()).isEqualTo("Zone3_Storm|");
