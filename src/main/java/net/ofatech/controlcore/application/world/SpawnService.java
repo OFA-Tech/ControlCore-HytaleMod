@@ -247,7 +247,13 @@ public final class SpawnService {
         // Asked again on the world's thread right before the move: a guard may have stopped the player since.
         boolean themselves = who.filter(mover::equals).isPresent();
         AtomicReference<Error> stoppedSince = new AtomicReference<>();
-        return spawns.go(mover, name.get(), () -> !themselves || stops.stillMay(mover, PlayerAct.TRAVEL, stoppedSince))
+        return control.moved(
+                        who,
+                        mover,
+                        () -> spawns.go(
+                                mover,
+                                name.get(),
+                                () -> !themselves || stops.stillMay(mover, PlayerAct.TRAVEL, stoppedSince)))
                 .handle((moved, failure) -> {
                     if (failure != null) {
                         log.warn("Could not move " + mover + " to the spawn of " + name.get() + ": "

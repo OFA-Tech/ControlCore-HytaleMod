@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.HeldChanges;
@@ -31,6 +32,7 @@ public final class PlayerModeration {
     static final String PERMANENT = "permanent";
     private static final Duration HOLD_EVERY = Duration.ofSeconds(1);
     private static final Duration SETTLE = Duration.ofSeconds(1);
+    private static final int LAND_TRIES = 5;
 
     private final PlayerDirectory directory;
     private final PlayerRights guard;
@@ -326,6 +328,51 @@ public final class PlayerModeration {
         if (holding == null) {
             holding = scheduler.schedule(HOLD_EVERY, HOLD_EVERY, this::holdFrozen);
         }
+    }
+
+    /**
+     * Runs a move that somebody else makes of this player. A frozen player's spot is let go before the move starts, so
+     * no hold can pull them back while it lands, and held again once they stand at the new place. A move that fails
+     * keeps the old spot. The game answers when it takes the move, not when the player has arrived, so the new place is
+     * read again until it differs from the old one.
+     */
+    CompletableFuture<Boolean> adminMove(PlayerId id, Supplier<CompletableFuture<Boolean>> move) {
+        if (!frozen(id)) {
+            return move.get();
+        }
+        Spot old = held.remove(id);
+        CompletableFuture<Boolean> moving;
+        try {
+            moving = move.get();
+        } catch (RuntimeException | java.lang.Error failure) {
+            keep(id, old);
+            throw failure;
+        }
+        return moving.whenComplete((moved, failure) -> {
+            if (failure == null && Boolean.TRUE.equals(moved)) {
+                scheduler.runLater(SETTLE, () -> land(id, old, 1));
+            } else {
+                keep(id, old);
+            }
+        });
+    }
+
+    private void keep(PlayerId id, Spot old) {
+        if (old != null) {
+            holdAt(id, old);
+        }
+    }
+
+    private void land(PlayerId id, Spot old, int tries) {
+        admin.spot(id).whenComplete((found, failure) -> {
+            if (failure != null || found == null || found.isEmpty()) {
+                keep(id, old);
+            } else if (found.get().equals(old) && tries < LAND_TRIES) {
+                scheduler.runLater(SETTLE, () -> land(id, old, tries + 1));
+            } else {
+                holdAt(id, found.get());
+            }
+        });
     }
 
     void holdFrozen() {

@@ -96,8 +96,38 @@ public final class FakePlayerAdmin implements PlayerAdmin {
     @Override
     public CompletableFuture<Boolean> teleport(PlayerId player, PlayerId to) {
         teleports.add(player + "->" + to);
+        Runnable land = () -> spots.put(player, spots.getOrDefault(to, new Spot("default", 0, 64, 0)));
+        if (holdAnswers) {
+            CompletableFuture<Boolean> done = new CompletableFuture<>();
+            answers.add(() -> {
+                boolean took = !failTeleports;
+                if (took) {
+                    land.run();
+                }
+                done.complete(took);
+            });
+            return done;
+        }
+        if (failTeleports) {
+            return CompletableFuture.completedFuture(false);
+        }
+        if (landLate) {
+            landings.add(land);
+        } else {
+            land.run();
+        }
         return CompletableFuture.completedFuture(true);
     }
+
+    /** The game refuses the move. */
+    public volatile boolean failTeleports;
+    /** The answer comes, and the player arrives, only when a test runs {@link #answers}. */
+    public volatile boolean holdAnswers;
+    /** The answer comes at once, as Hytale's does, and the player arrives only when a test runs {@link #landings}. */
+    public volatile boolean landLate;
+
+    public final List<Runnable> answers = new ArrayList<>();
+    public final List<Runnable> landings = new ArrayList<>();
 
     public final Map<PlayerId, Spot> spots = new ConcurrentHashMap<>();
     public final List<Map.Entry<PlayerId, Spot>> moved = new ArrayList<>();

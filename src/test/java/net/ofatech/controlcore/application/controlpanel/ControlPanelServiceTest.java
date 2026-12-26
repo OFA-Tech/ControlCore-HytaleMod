@@ -192,6 +192,7 @@ class ControlPanelServiceTest {
                 guard,
                 notices,
                 playerAdminPort,
+                moderation,
                 changes,
                 playersChanges,
                 new net.ofatech.controlcore.fakes.FakeScheduler(),

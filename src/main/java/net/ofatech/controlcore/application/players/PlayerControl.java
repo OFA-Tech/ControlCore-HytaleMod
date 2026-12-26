@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -24,6 +25,7 @@ public final class PlayerControl {
     private final PlayerRights guard;
     private final PlayerNotices notices;
     private final PlayerAdmin admin;
+    private final PlayerModeration moderation;
     private final ChangeHistory history;
     private final PlayersChanges changes;
     private final Scheduler scheduler;
@@ -35,6 +37,7 @@ public final class PlayerControl {
             PlayerRights guard,
             PlayerNotices notices,
             PlayerAdmin admin,
+            PlayerModeration moderation,
             ChangeHistory history,
             PlayersChanges changes,
             Scheduler scheduler,
@@ -43,6 +46,7 @@ public final class PlayerControl {
         this.guard = guard;
         this.notices = notices;
         this.admin = admin;
+        this.moderation = moderation;
         this.history = history;
         this.changes = changes;
         this.scheduler = scheduler;
@@ -145,7 +149,7 @@ public final class PlayerControl {
             }
         }
         PlayerId other = bring ? mover : to;
-        return admin.teleport(mover, to).thenApply(ok -> {
+        return moved(who, mover, () -> admin.teleport(mover, to)).thenApply(ok -> {
             if (!ok) {
                 return Result.<String>failure(PlayerErrors.failed());
             }
@@ -179,6 +183,21 @@ public final class PlayerControl {
             return Optional.of(PlayerErrors.notOnline(name));
         }
         return self ? Optional.empty() : guard.protects(who, mover, name);
+    }
+
+    /**
+     * Runs a move of {@code mover}. When somebody else moves a frozen player, they stay frozen at the new place and are
+     * not pulled back to the old one; a frozen player who moves themselves is still held where they were.
+     *
+     * @param move starts the move and answers whether the game took it
+     * @return the answer of {@code move}
+     */
+    public CompletableFuture<Boolean> moved(
+            Optional<PlayerId> who, PlayerId mover, Supplier<CompletableFuture<Boolean>> move) {
+        if (who.filter(mover::equals).isPresent()) {
+            return move.get();
+        }
+        return moderation.adminMove(mover, move);
     }
 
     /** Whether the player holds the Teleport right that moving somebody else needs. */
