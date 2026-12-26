@@ -296,6 +296,9 @@ the API acts with full rights or a player's through `actingFor`.
 | Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
+| Write a staff note about a player (the player is not told) | + Player action: Write a staff note | `/cc-note <player> <text>` | `moderation().note` |
+| Read the staff notes of a player | Players -> Details (last lines, "Staff notes") | `/cc-notes <player>` | `moderation().notes` |
+| Forget a player: delete what moderation keeps about them (admins only) | + Player action: Forget player | `/cc-forget <player>` | `moderation().forget` |
 | Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |

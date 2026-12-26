@@ -13,7 +13,9 @@ enum PlayerChange {
     MUTE("mute", "controlcore.history.what.player_mute"),
     FREEZE("freeze", "controlcore.history.what.player_freeze"),
     DEATH_RULE("deathrule", "controlcore.history.what.player_death_rule"),
-    INVENTORY("inventory", "controlcore.history.what.player_inventory");
+    INVENTORY("inventory", "controlcore.history.what.player_inventory"),
+    NOTE("note", "controlcore.history.what.player_note"),
+    FORGET("forget", "controlcore.history.what.player_forget");
 
     static final String TARGET = "player:";
     private static final String EXTRA = "\u001f";

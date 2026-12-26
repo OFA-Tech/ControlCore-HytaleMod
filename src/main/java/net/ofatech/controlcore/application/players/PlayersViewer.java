@@ -26,6 +26,7 @@ final class PlayersViewer implements PlayersView {
     private final PlayerControl control;
     private final PlayerDeathRules deathRules;
     private final BansService bans;
+    private final ModerationService notes;
     private final PlayersChanges changes;
 
     PlayersViewer(
@@ -38,7 +39,9 @@ final class PlayersViewer implements PlayersView {
             PlayerControl control,
             PlayerDeathRules deathRules,
             BansService bans,
+            ModerationService notes,
             PlayersChanges changes) {
+        this.notes = notes;
         this.who = who;
         this.tr = tr;
         this.guard = guard;
@@ -222,7 +225,40 @@ final class PlayersViewer implements PlayersView {
             case NODE_ADD, NODE_REMOVE ->
                 PlayerDirectory.completed(
                         groupPermission(input.group(), input.node(), action == PlayerAction.NODE_ADD));
+            case NOTE_ADD -> note(input.player(), input.reason());
+            case FORGET -> forget(input.player());
         };
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> note(String player, String text) {
+        if (!guard.mayNote(who)) {
+            return PlayerDirectory.completed(Result.failure(moderationForbidden()));
+        }
+        return notes.noteNamed(player, text, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<List<String>>> notes(String player) {
+        if (!guard.mayNote(who)) {
+            return PlayerDirectory.completed(Result.failure(moderationForbidden()));
+        }
+        return notes.notesNamed(player, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> forget(String player) {
+        if (!guard.mayForget(who)) {
+            return PlayerDirectory.completed(Result.failure(moderationForbidden()));
+        }
+        return notes.forgetNamed(player, tr);
+    }
+
+    private static Error moderationForbidden() {
+        return Error.forbidden(
+                "Moderation.Forbidden",
+                net.ofatech.controlcore.domain.model.text.Text.key(
+                        "controlcore.errors.moderation.forbidden", "You are not allowed to do that."));
     }
 
     @Override
@@ -234,7 +270,20 @@ final class PlayersViewer implements PlayersView {
         if (!guard.mayInspect(who)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
-        return listing.details(found.get(), guard.mayInspectInventoryOf(who, found.get()), tr);
+        return listing.details(found.get(), guard.mayInspectInventoryOf(who, found.get()), tr)
+                .thenApply(result -> result.map(details -> withNotes(details, found.get())));
+    }
+
+    /** The staff notes come last. {@code noteLines} refuses who may not read them, and then nothing is added. */
+    private Details withNotes(Details details, PlayerId player) {
+        Result<List<String>> found = notes.noteLines(player, tr);
+        if (found.isFailure() || found.value().isEmpty()) {
+            return details;
+        }
+        List<Line> lines = new java.util.ArrayList<>(details.lines());
+        lines.add(new Line(tr.t("controlcore.moderation.notes_heading"), true));
+        found.value().forEach(text -> lines.add(new Line(text, false)));
+        return new Details(details.title(), lines);
     }
 
     @Override

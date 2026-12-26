@@ -85,7 +85,9 @@ public interface PlayersView {
             boolean mute,
             boolean freeze,
             boolean inventory,
-            boolean inspect) {}
+            boolean inspect,
+            boolean notes,
+            boolean forget) {}
 
     record Line(String text, boolean heading) {}
 
@@ -190,6 +192,15 @@ public interface PlayersView {
 
     /** Speed and jump of an online player, one line each, for an admin: the admin's percent, the factors, the result. */
     Result<List<String>> movement(String id);
+
+    /** A staff note about a player (the player is not told). Needs the notes right. */
+    CompletableFuture<Result<String>> note(String player, String text);
+
+    /** The notes about a player, one line each, for who has the notes right. */
+    CompletableFuture<Result<List<String>>> notes(String player);
+
+    /** Deletes what moderation keeps about the player. Admins only. */
+    CompletableFuture<Result<String>> forget(String player);
 
     Details chat();
 

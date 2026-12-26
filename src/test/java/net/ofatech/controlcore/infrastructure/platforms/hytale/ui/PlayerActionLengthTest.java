@@ -21,7 +21,8 @@ class PlayerActionLengthTest {
         return (PlayersView) Proxy.newProxyInstance(
                 PlayersView.class.getClassLoader(), new Class<?>[] {PlayersView.class}, (proxy, method, args) -> {
                     if (method.getReturnType() == PlayersView.Rights.class) {
-                        return new PlayersView.Rights(true, true, true, true, true, true, true, true, true, true);
+                        return new PlayersView.Rights(
+                                true, true, true, true, true, true, true, true, true, true, true, true);
                     }
                     if (method.getName().equals("apply")) {
                         applied.add((PlayerAction.Input) args[1]);

@@ -57,4 +57,5 @@ public record ServerApis(
         WorldApi world,
         PlayerActsApi playerActs,
         GuideApi guide,
-        PlayerMovementApi playerMovement) {}
+        PlayerMovementApi playerMovement,
+        net.ofatech.controlcore.api.ModerationApi moderation) {}

@@ -143,9 +143,11 @@ final class PlayerActionForm {
         commands.set(
                 "#PlayerActionReason.PlaceholderText",
                 tr.t(
-                        action == PlayerAction.KICK
-                                ? "controlcore.players.kick_reason_hint"
-                                : "controlcore.panel.players.reason_hint"));
+                        switch (action) {
+                            case KICK -> "controlcore.players.kick_reason_hint";
+                            case NOTE_ADD -> "controlcore.moderation.note_hint";
+                            default -> "controlcore.panel.players.reason_hint";
+                        }));
         commands.set("#PlayerActionGroup.Visible", action.needs(Field.GROUP));
         boolean note = showsNote();
         commands.set("#PlayerActionNote.Visible", note);

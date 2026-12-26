@@ -263,6 +263,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     }
 
     @Override
+    public net.ofatech.controlcore.api.ModerationApi moderation() {
+        return server.moderation();
+    }
+
+    @Override
     public PlayerDataApi playerData() {
         return playerData;
     }

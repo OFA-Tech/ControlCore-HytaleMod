@@ -21,6 +21,7 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | `ofatech.controlcore.players.whitelist` | add players to or remove them from the whitelist, and turn requiring it on or off |
 | `ofatech.controlcore.players.mute` | mute and unmute players |
 | `ofatech.controlcore.players.freeze` | freeze and unfreeze players |
+| `ofatech.controlcore.players.notes` | write and read staff notes about players (`/cc-note`, `/cc-notes`, the Staff notes lines of the Details page); needs `.players` too. Erasing a player (`/cc-forget`) needs an admin, not this right |
 | `ofatech.controlcore.players.inventory` | see a player's inventory (**Open inventory** on their Details page, `/cc-inventory`, `/cc-inventory-open`); needs `.players` too |
 | `ofatech.controlcore.maintenance` | turn maintenance mode on and off (`/cc-maintenance`, the maintenance bar in Players); may also join during maintenance. Only admins and the console may set the maintenance MOTD; for others it is ignored and the reply says so |
 | `ofatech.controlcore.maintenance.join` | join, and stay online, while maintenance mode is on |

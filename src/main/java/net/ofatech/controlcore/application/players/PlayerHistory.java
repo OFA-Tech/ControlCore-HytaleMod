@@ -41,6 +41,9 @@ public final class PlayerHistory {
         if (change.get() == PlayerChange.INVENTORY) {
             return Result.failure(PlayerErrors.inventoryUndo());
         }
+        if (change.get() == PlayerChange.NOTE || change.get() == PlayerChange.FORGET) {
+            return Result.failure(PlayerErrors.noteUndo());
+        }
         if (change.get() == PlayerChange.GROUP_NODE) {
             return access.setGroupPermission(who, parts.extra(), parts.node(), wanted, tr);
         }
@@ -55,7 +58,7 @@ public final class PlayerHistory {
             case GROUP -> access.group(who, id, parts.extra(), wanted, tr);
             case GAME_MODE -> control.restoreGameMode(who, id, old, current);
             case DEATH_RULE -> deathRules.restore(who, id, old, tr);
-            case KICK, INVENTORY, GROUP_NODE -> Result.failure(PlayerErrors.failed());
+            case KICK, INVENTORY, GROUP_NODE, NOTE, FORGET -> Result.failure(PlayerErrors.failed());
         };
     }
 
@@ -87,6 +90,12 @@ public final class PlayerHistory {
                                 ? "controlcore.history.value.empty"
                                 : "controlcore.history.value.inventory_opened");
             case KICK -> value.isEmpty() ? tr.t("controlcore.history.value.empty") : value;
+            case NOTE, FORGET ->
+                value.isEmpty()
+                        ? tr.t("controlcore.history.value.empty")
+                        : value.equals(ModerationService.ERASED)
+                                ? tr.t("controlcore.history.value.moderation_erased")
+                                : tr.t("controlcore.history.value.moderation_added");
             case WHITELIST, GROUP, GROUP_NODE, FREEZE ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.players.value.yes" : "controlcore.players.value.no");
         };

@@ -19,6 +19,7 @@ public final class PlayerRights {
     public static final String MUTE = "players.mute";
     public static final String FREEZE = "players.freeze";
     public static final String INVENTORY = "players.inventory";
+    public static final String NOTES = "players.notes";
 
     private final SettingPermissionPolicy policy;
     private final Permissions permissions;
@@ -43,6 +44,15 @@ public final class PlayerRights {
 
     boolean may(Optional<PlayerId> who, String node) {
         return isAdmin(who) || permissions.hasOwn(who.get(), node);
+    }
+
+    /** Staff notes: only who holds the notes right, and admins. Like the inventory right, it also needs the players one to be reached on screen. */
+    boolean mayNote(Optional<PlayerId> who) {
+        return may(who, NOTES);
+    }
+
+    boolean mayForget(Optional<PlayerId> who) {
+        return isAdmin(who);
     }
 
     boolean mayChangeGroups(Optional<PlayerId> who) {
@@ -82,7 +92,9 @@ public final class PlayerRights {
                 may(who, MUTE),
                 may(who, FREEZE),
                 may(who, INVENTORY),
-                mayInspect(who));
+                mayInspect(who),
+                mayNote(who),
+                mayForget(who));
     }
 
     private boolean isAdmin(Optional<PlayerId> who) {

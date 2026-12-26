@@ -46,7 +46,9 @@ class ParityButtonsInCodeTest extends RuntimeTestBase {
             new Reach("cc-deop", List.of(PlayerAction.OP_REMOVE), "operator"),
             new Reach("cc-group", List.of(PlayerAction.GROUP_ADD, PlayerAction.GROUP_REMOVE), "group"),
             new Reach("cc-group", List.of(PlayerAction.GROUP_SET), "onlyGroup"),
-            new Reach("cc-group-perm", List.of(PlayerAction.NODE_ADD, PlayerAction.NODE_REMOVE), "groupPermission"));
+            new Reach("cc-group-perm", List.of(PlayerAction.NODE_ADD, PlayerAction.NODE_REMOVE), "groupPermission"),
+            new Reach("cc-note", List.of(PlayerAction.NOTE_ADD), "note"),
+            new Reach("cc-forget", List.of(PlayerAction.FORGET), "forget"));
 
     @Test
     void everyModerationCommandAndItsButtonReachTheSameOperation() throws IOException {

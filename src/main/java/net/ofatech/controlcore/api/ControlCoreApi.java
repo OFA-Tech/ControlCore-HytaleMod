@@ -14,7 +14,7 @@ import java.util.Optional;
 public interface ControlCoreApi {
 
     /** Version of this API contract (semantic versioning), for example {@code "2.0.0"}. */
-    String VERSION = "2.19.0";
+    String VERSION = "2.20.0";
 
     /**
      * Returns the running API; use it when ControlCore is a required dependency.
@@ -339,4 +339,11 @@ public interface ControlCoreApi {
      * @since API 2.19.0
      */
     PlayerMovementApi playerMovement();
+
+    /**
+     * Staff notes about players and erasing a player's moderation data.
+     *
+     * @since API 2.20.0
+     */
+    ModerationApi moderation();
 }

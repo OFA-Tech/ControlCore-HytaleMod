@@ -273,6 +273,12 @@ public final class HytalePlatform implements Platform {
                 net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
                 own(ownFiles, new JsonSlowdownStore(plugin.getDataDirectory().resolve("Slowdown.json"), log)));
         binder.bind(
+                net.ofatech.controlcore.domain.ports.config.ModerationStore.class,
+                own(
+                        ownFiles,
+                        new net.ofatech.controlcore.infrastructure.persistence.JsonModerationStore(
+                                plugin.getDataDirectory().resolve("Moderation.json"), log)));
+        binder.bind(
                 net.ofatech.controlcore.domain.ports.game.LoadControl.class,
                 new net.ofatech.controlcore.infrastructure.platforms.hytale.server.HytaleLoadControl());
         binder.bind(

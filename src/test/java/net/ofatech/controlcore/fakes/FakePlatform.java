@@ -100,6 +100,8 @@ public final class FakePlatform implements Platform {
     /** Set it before setup to use a real file instead of {@link #slowdown}. */
     public net.ofatech.controlcore.domain.ports.config.SlowdownStore slowdownFile;
 
+    public final FakeModerationStore moderation = new FakeModerationStore();
+
     public volatile boolean hudBroken;
     /** The world takes no task: nothing is shown and the answer is no. */
     public volatile boolean hudRefuses;
@@ -207,6 +209,7 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
                 slowdownFile != null ? slowdownFile : slowdown);
+        binder.bind(net.ofatech.controlcore.domain.ports.config.ModerationStore.class, moderation);
         binder.bind(ReportWriter.class, reports);
         binder.bind(Clock.class, clock);
         binder.bind(SettingsProvider.class, settings);

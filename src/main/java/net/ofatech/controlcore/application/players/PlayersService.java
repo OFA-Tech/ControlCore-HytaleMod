@@ -19,6 +19,7 @@ public final class PlayersService {
     private final PlayerControl control;
     private final PlayerDeathRules deathRules;
     private final BansService bans;
+    private final ModerationService notes;
     private final Texts texts;
 
     public PlayersService(
@@ -30,9 +31,11 @@ public final class PlayersService {
             PlayerControl control,
             PlayerDeathRules deathRules,
             BansService bans,
+            ModerationService notes,
             Texts texts,
             ChatGate chatGate,
             DeathGate deathGate) {
+        this.notes = notes;
         this.changes = changes;
         this.guard = guard;
         this.listing = listing;
@@ -86,6 +89,7 @@ public final class PlayersService {
                 control,
                 deathRules,
                 bans,
+                notes.forViewer(viewer),
                 changes);
     }
 }

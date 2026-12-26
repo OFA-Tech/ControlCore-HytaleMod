@@ -116,7 +116,8 @@ class PlayerDetailsPageTest {
                     PlayersView.class.getClassLoader(), new Class<?>[] {PlayersView.class}, (proxy, method, args) -> {
                         if (method.getReturnType() == PlayersView.Rights.class) {
                             return new PlayersView.Rights(
-                                    true, false, false, false, false, false, false, false, false, inspect);
+                                    true, false, false, false, false, false, false, false, false, inspect, false,
+                                    false);
                         }
                         if (method.getName().equals("list")) {
                             return List.of(other);

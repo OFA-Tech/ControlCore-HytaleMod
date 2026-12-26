@@ -1,0 +1,310 @@
+package net.ofatech.controlcore.application.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.ModerationApi;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.moderation.ModerationData;
+import net.ofatech.controlcore.domain.model.moderation.StaffNote;
+import net.ofatech.controlcore.domain.model.players.PlayerAction;
+import net.ofatech.controlcore.domain.model.players.PlayersView;
+import org.junit.jupiter.api.Test;
+
+/** Staff notes and "Forget player" (decision 11, CC-153): one new save file, a right of its own, a delete path. */
+class ModerationNotesRuntimeTest extends RuntimeTestBase {
+
+    private PlayerInfo admin;
+    private PlayerInfo ana;
+    private PlayerInfo mia;
+
+    private void start() {
+        runtime.setup();
+        runtime.start();
+        admin = platform.players.join("Admin");
+        ana = platform.players.join("Ana");
+        mia = platform.players.join("Mia");
+    }
+
+    private void miaIsStaffWith(String... denied) {
+        platform.deniedNodesFor.put(
+                mia.id(),
+                java.util.stream.Stream.concat(
+                                java.util.stream.Stream.of("settings", "admin"), java.util.stream.Stream.of(denied))
+                        .toList());
+    }
+
+    private String run(PlayerInfo who, String command, Map<String, Object> arguments) {
+        return platform.commands
+                .run(command, who, arguments)
+                .fold(reply -> reply.text().orElse(""), error -> "refused: " + error.code());
+    }
+
+    private String note(PlayerInfo who, String player, String text) {
+        return run(who, "cc-note", Map.of("player", player, "text", text));
+    }
+
+    private PlayersView viewOf(PlayerInfo who) {
+        platform.commands.run("cc-hub", who, Map.of());
+        return platform.controlPanel.lastContent.players().orElseThrow();
+    }
+
+    @Test
+    void anAdminWritesAndReadsNotesThroughTheCommandsAndTheApi() {
+        start();
+
+        assertThat(note(admin, "Ana", "burned the farm twice")).doesNotStartWith("refused");
+
+        assertThat(run(admin, "cc-notes", Map.of("player", "Ana"))).contains("burned the farm twice");
+        ModerationApi.Note found = ControlCoreApi.get()
+                .moderation()
+                .actingFor(admin.id())
+                .notes(ana.id())
+                .value()
+                .getFirst();
+        assertThat(found.text()).isEqualTo("burned the farm twice");
+        assertThat(found.staff()).contains(admin.id());
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+        assertThat(platform.moderation.data.notes().getFirst().player()).isEqualTo(ana.id());
+    }
+
+    @Test
+    void staffWithoutTheNotesRightCannotWriteOrReadNotesAndTheDetailsPageHidesThem() {
+        start();
+        note(admin, "Ana", "secret about Ana");
+        miaIsStaffWith("players.notes");
+
+        assertThat(note(mia, "Ana", "mine")).isEqualTo("refused: Moderation.Forbidden");
+        assertThat(run(mia, "cc-notes", Map.of("player", "Ana"))).isEqualTo("refused: Moderation.Forbidden");
+        assertThat(ControlCoreApi.get()
+                        .moderation()
+                        .actingFor(mia.id())
+                        .notes(ana.id())
+                        .isFailure())
+                .isTrue();
+        assertThat(details(mia)).doesNotContain("secret about Ana");
+        assertThat(details(admin)).contains("secret about Ana");
+    }
+
+    private String details(PlayerInfo who) {
+        return viewOf(who).details(ana.id().value().toString()).join().value().lines().stream()
+                .map(PlayersView.Line::text)
+                .reduce("", (left, right) -> left + "\n" + right);
+    }
+
+    @Test
+    void aStaffMemberWithOnlyTheNotesRightMayWriteAndRead() {
+        start();
+        miaIsStaffWith();
+
+        assertThat(note(mia, "Ana", "polite after a talk")).doesNotStartWith("refused");
+        assertThat(run(mia, "cc-notes", Map.of("player", "Ana"))).contains("polite after a talk");
+        assertThat(platform.moderation.data.notes().getFirst().staff()).contains(mia.id());
+    }
+
+    @Test
+    void aNoteIsOneToFiveHundredCharactersAndAFileThatCannotBeWrittenRefusesIt() {
+        start();
+
+        assertThat(note(admin, "Ana", "  ")).isEqualTo("refused: Moderation.BadText");
+        assertThat(note(admin, "Ana", "x".repeat(501))).isEqualTo("refused: Moderation.BadText");
+        assertThat(note(admin, "Ana", "x".repeat(500))).doesNotStartWith("refused");
+
+        platform.moderation.writable = false;
+        assertThat(note(admin, "Ana", "second")).isEqualTo("refused: Moderation.NotSaved");
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+        assertThat(run(admin, "cc-notes", Map.of("player", "Ana"))).doesNotContain("second");
+    }
+
+    @Test
+    void forgetDeletesEveryNoteOfThePlayerOnlyAndWritesOneHistoryLineWithoutContent() {
+        start();
+        note(admin, "Ana", "text about Ana");
+        note(admin, "Mia", "text about Mia");
+        int before = platform.changeLog.records.size();
+
+        String answer =
+                run(admin, "cc-forget", Map.of("player", ana.id().value().toString()));
+
+        assertThat(answer).doesNotStartWith("refused");
+        assertThat(platform.moderation.data.notes())
+                .extracting(StaffNote::player)
+                .containsExactly(mia.id());
+        assertThat(platform.changeLog.records.subList(before, platform.changeLog.records.size()))
+                .hasSize(1)
+                .allSatisfy(record -> {
+                    assertThat(record.target()).startsWith("player:forget:");
+                    assertThat(record.oldValue()).isEmpty();
+                    assertThat(record.newValue()).isEqualTo("erased");
+                });
+    }
+
+    @Test
+    void forgettingAPlayerWithNothingKeptStillLeavesTheHistoryLineThatItWasDone() {
+        start();
+        int before = platform.changeLog.records.size();
+
+        var forgotten = ControlCoreApi.get().moderation().forget(ana.id());
+
+        assertThat(forgotten.value()).isZero();
+        assertThat(platform.changeLog.records.size()).isEqualTo(before + 1);
+    }
+
+    @Test
+    void onlyAnAdminMayForgetAPlayerAndTheNotesRightIsNotEnough() {
+        start();
+        note(admin, "Ana", "text about Ana");
+        miaIsStaffWith();
+
+        assertThat(run(mia, "cc-forget", Map.of("player", ana.id().value().toString())))
+                .isEqualTo("refused: Moderation.Forbidden");
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+        assertThat(ControlCoreApi.get()
+                        .moderation()
+                        .actingFor(mia.id())
+                        .forget(ana.id())
+                        .isFailure())
+                .isTrue();
+        assertThat(ControlCoreApi.get()
+                        .moderation()
+                        .actingFor(admin.id())
+                        .forget(ana.id())
+                        .isSuccess())
+                .isTrue();
+    }
+
+    @Test
+    void theHistoryLineOfANoteHasNoText() {
+        start();
+        int before = platform.changeLog.records.size();
+
+        note(admin, "Ana", "very private words");
+
+        assertThat(platform.changeLog.records.subList(before, platform.changeLog.records.size()))
+                .hasSize(1)
+                .allSatisfy(record -> {
+                    assertThat(record.target()).startsWith("player:note:");
+                    assertThat(record.oldValue() + record.newValue()).doesNotContain("private");
+                });
+    }
+
+    @Test
+    void notesOfAPlayerNotSeenFor365DaysAreErasedTheNextTimeTheFileIsSaved() {
+        PlayerId old = PlayerId.of(java.util.UUID.randomUUID());
+        PlayerId recent = PlayerId.of(java.util.UUID.randomUUID());
+        platform.moderation.data = new ModerationData(List.of(
+                new StaffNote(
+                        "n-old",
+                        platform.clock.now.minus(Duration.ofDays(500)),
+                        old,
+                        java.util.Optional.empty(),
+                        "old"),
+                new StaffNote(
+                        "n-new",
+                        platform.clock.now.minus(Duration.ofDays(20)),
+                        recent,
+                        java.util.Optional.empty(),
+                        "new")));
+        start();
+        platform.playerData.put(
+                old,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(400)).toString());
+        platform.playerData.put(
+                recent,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(10)).toString());
+
+        note(admin, "Ana", "trigger a save");
+
+        assertThat(platform.moderation.data.notes())
+                .extracting(StaffNote::text)
+                .containsExactlyInAnyOrder("new", "trigger a save");
+    }
+
+    @Test
+    void notesOfAPlayerWhoIsOnlineAreKeptEvenIfTheirLastSeenIsOld() {
+        start();
+        platform.moderation.data = new ModerationData(List.of(new StaffNote(
+                "n-online",
+                platform.clock.now.minus(Duration.ofDays(500)),
+                ana.id(),
+                java.util.Optional.empty(),
+                "about the online player")));
+        platform.playerData.put(
+                ana.id(),
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(400)).toString());
+
+        note(admin, "Mia", "trigger a save");
+
+        assertThat(platform.moderation.data.notes())
+                .extracting(StaffNote::text)
+                .containsExactlyInAnyOrder("about the online player", "trigger a save");
+    }
+
+    @Test
+    void theNotesOfOnePlayerAreNeverShownForAnother() {
+        start();
+        note(admin, "Ana", "only about Ana");
+        note(admin, "Mia", "only about Mia");
+
+        assertThat(run(admin, "cc-notes", Map.of("player", "Ana")))
+                .contains("only about Ana")
+                .doesNotContain("only about Mia");
+        assertThat(ControlCoreApi.get().moderation().notes(mia.id()).value())
+                .extracting(ModerationApi.Note::text)
+                .containsExactly("only about Mia");
+        assertThat(details(admin)).contains("only about Ana").doesNotContain("only about Mia");
+    }
+
+    @Test
+    void aNoteOrAnErasingCannotBeUndoneFromHistoryAndSaysWhy() {
+        start();
+        note(admin, "Ana", "kept");
+        long noteLine = platform.changeLog.records.getLast().id();
+        run(admin, "cc-forget", Map.of("player", mia.id().value().toString()));
+        long forgetLine = platform.changeLog.records.getLast().id();
+
+        for (long id : new long[] {noteLine, forgetLine}) {
+            var undone = ControlCoreApi.get().history().rollback(id);
+            assertThat(undone.isFailure()).isTrue();
+            assertThat(undone.error().code()).isEqualTo("Players.NoteUndo");
+        }
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+    }
+
+    @Test
+    void theNoteAndForgetActionsAreOnThePlayersScreenForThoseWhoMayUseThem() {
+        start();
+        PlayersView adminView = viewOf(admin);
+        assertThat(PlayerAction.allowedBy(adminView.rights())).contains(PlayerAction.NOTE_ADD, PlayerAction.FORGET);
+
+        assertThat(adminView
+                        .apply(PlayerAction.NOTE_ADD, new PlayerAction.Input("Ana", "", "from the form", "", ""))
+                        .join()
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.moderation.data.notes().getFirst().text()).isEqualTo("from the form");
+
+        miaIsStaffWith("players.notes");
+        assertThat(PlayerAction.allowedBy(viewOf(mia).rights()))
+                .doesNotContain(PlayerAction.NOTE_ADD, PlayerAction.FORGET);
+
+        miaIsStaffWith();
+        assertThat(PlayerAction.allowedBy(viewOf(mia).rights()))
+                .contains(PlayerAction.NOTE_ADD)
+                .doesNotContain(PlayerAction.FORGET);
+
+        assertThat(adminView
+                        .apply(PlayerAction.FORGET, new PlayerAction.Input("Ana", "", "", "", ""))
+                        .join()
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.moderation.data.notes()).isEmpty();
+    }
+}

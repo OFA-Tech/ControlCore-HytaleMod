@@ -117,6 +117,14 @@ public final class PlayerErrors {
                 Text.key("controlcore.errors.players.inventory_undo", "Looking into an inventory can't be undone."));
     }
 
+    static Error noteUndo() {
+        return Error.validation(
+                "Players.NoteUndo",
+                Text.key(
+                        "controlcore.errors.players.note_undo",
+                        "A note or an erasing can't be undone: what was deleted is gone."));
+    }
+
     static Error playersOnly() {
         return Error.validation(
                 "Players.PlayersOnly",

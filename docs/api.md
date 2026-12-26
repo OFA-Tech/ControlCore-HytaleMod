@@ -1041,6 +1041,27 @@ movement.refresh(player);
 - `list(player)` and `effective(player, stat)` read what is in force. `actingFor(player)` reads about that player (an admin's
   view reads about anyone) and refuses `set`, `remove`, `removeAll` and `refresh`.
 
+## Staff notes and erasing a player (API 2.20.0)
+
+`moderation()`: staff notes about a player, and "Forget player".
+
+```java
+var moderation = api.moderation().actingFor(staffPlayerId);   // without actingFor the caller is the console
+Result<ModerationApi.Note> note = moderation.note(player, "burned the farm twice");   // 1 to 500 characters
+Result<List<ModerationApi.Note>> notes = moderation.notes(player);                     // oldest first
+Result<Integer> deleted = moderation.forget(player);                                   // admins only
+```
+
+- A note needs the `ofatech.controlcore.players.notes` right or an admin; `forget` needs an admin. A refusal is a failed
+  `Result` with `Moderation.Forbidden`, never an exception. Other codes: `Moderation.BadText` (empty or over 500
+  characters) and `Moderation.NotSaved` (the file could not be written, so nothing was kept).
+- The player is never told about a note. The History line of a note or an erasing holds no text, and has no undo
+  (`Players.NoteUndo`): what was deleted is gone.
+- Notes of a player who has not joined for 365 days are deleted the next time the file is saved. `forget` deletes
+  everything moderation keeps about the player and writes one History line even when there was nothing to delete.
+- Screen: the Players action list (**Write a staff note**, **Forget player**) and the **Staff notes** lines of the
+  Details page. Commands: `/cc-note`, `/cc-notes`, `/cc-forget`.
+
 ## Player checks: "may this player act?" (API 2.14.0)
 
 `playerActs()` lets a mod say that a player is stopped (a ghost, a stranded player). ControlCore then takes away what it

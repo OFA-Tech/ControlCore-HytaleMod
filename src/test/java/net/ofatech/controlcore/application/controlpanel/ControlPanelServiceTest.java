@@ -223,6 +223,13 @@ class ControlPanelServiceTest {
                 control,
                 deathRules,
                 bans,
+                new net.ofatech.controlcore.application.players.ModerationService(
+                        new net.ofatech.controlcore.fakes.FakeModerationStore(),
+                        guard,
+                        directory,
+                        playerData,
+                        changes,
+                        new FakeClock()),
                 texts,
                 net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
                 net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
