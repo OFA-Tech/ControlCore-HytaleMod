@@ -1,0 +1,74 @@
+# A small data store for worlds, chunks and creatures: design (CC-866, no code)
+
+Status: design only, 2026-12-26. Owner's answers needed on the picks marked **[call]**. Nothing built.
+
+## 1. What exists
+
+`PlayerDataApi` keeps a text value per player, mod and key (`get`, `put`, `remove`, `removeAll(modId, player)`), under
+the mod id, with the id `controlcore` refused for mods. There is nothing like it for a world, a chunk or a creature.
+Mods that need it today keep their own files (and have to clean up themselves).
+
+## 2. The shape (pick: the same shape as players)
+
+A new `DataStoreApi` (name open), text values like `PlayerDataApi`, with the owner of the value as the first argument:
+
+```
+Optional<String> get(DataOwner owner, String modId, String key)
+void put(DataOwner owner, String modId, String key, String value)
+void remove(DataOwner owner, String modId, String key)
+void removeAll(String modId, DataOwner owner)
+DataStoreApi actingFor(PlayerId player)      // same rule as every API section
+```
+
+`DataOwner.world(String worldId)`, `DataOwner.chunk(String worldId, int chunkX, int chunkZ)`,
+`DataOwner.creature(UUID id)`. A new interface, so no existing signature changes. Text, not objects: a mod that wants
+structure writes JSON, as with players. **[call]** one API with three owners, not three APIs.
+
+## 3. Where it is saved (pick, with what I could and could not verify)
+
+| Owner | Pick | Why |
+|---|---|---|
+| World | A ControlCore file per world id (`WorldData/<worldId>.json`), written by the same safe writer as the other files (old copy kept when a write fails). | Small, easy to back up and to read. |
+| Chunk, creature | **Engine components** (Hytale's own save): a component on the chunk or on the creature entity, holding the mod's keys. | It is saved and unloaded **with** the chunk or creature, so there is no cleanup to write, and no file that grows when worlds are reset. |
+
+Verified in the 0.8.3 source: `Holder` keeps component data it does not know as `UnknownComponents` and revives it later
+(comments around lines 411 to 568), so a removed mod's data stays in the save and comes back with the mod. **Not
+verified:** that this holds for chunk saves too, and the exact registration call for a mod's own component and its
+codec (I did not read that class). Both need a spike before building. **[call]** if the spike fails, creature and
+chunk data also go to files, keyed by id, with the cleanup in section 4.
+
+## 4. Cleanup
+
+- **World gone** (deleted or reset): its file is removed on the next start when the world no longer exists, after a copy
+  in the backup folder; never while the world is only unloaded.
+- **Creature gone:** with engine components nothing is needed. With files: removed when the creature dies, not when it
+  unloads (chunk unload is not death).
+- **Chunk reset:** the component goes with the chunk.
+- **A removed mod's data:** stays (nobody asked to delete it). Admins see "data of mods that are not installed: N keys,
+  size" on the Saves screen and can remove it with History, as ControlCore already does for player saves of missing mods.
+  `removeAll(modId, owner)` is for the mod itself; ControlCore's own id stays refused.
+
+## 5. Size limits (picks)
+
+Key up to 64 characters, value up to 16 KB, 100 keys per mod per owner, 2 MB per mod across all owners. Over a limit the
+`put` returns a failure and says which (never cuts a value). The world file is rewritten whole, so the 2 MB cap also
+bounds the write. **[call]** the numbers; the existing per-mod save limits in `SavesService` are the model.
+
+## 6. Who may call it
+
+Mods through the API (any mod, its own id only: the same `refuseOwnId` rule). With `actingFor(player)` only an admin
+may write another mod's data; a player may read nothing here (there is no player view). A player's presence near a
+creature does not give a right to its data.
+
+## 7. Tests and in-game rows
+
+Round trip for each owner; a refused value over a limit; world file survives a failed write; a deleted world's file is
+removed after a copy; a mod's data stays after the mod is gone; `controlcore` refused; `actingFor` of a non-admin refused.
+In-game: write to a creature, move away so its chunk unloads, come back, read it; kill it, confirm it is gone.
+
+## 8. Owner choices
+
+1. One API, three owners, text values. **[call]**
+2. World in a file, chunk and creature as engine components after a spike. **[call]**
+3. The size numbers in section 5. **[call]**
+4. Build after CC-258 (API baseline) so it ships as one minor.
