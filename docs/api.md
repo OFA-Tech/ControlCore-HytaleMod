@@ -1204,9 +1204,12 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
   at the titles of entries and the parts the player has unlocked, and never at a locked title, a locked part or a hint.
   The text is matched in the player's language (the same file, one of the same family such as `pt-PT` to `pt-BR`, or
   English). It is prepared once per language, away from the world threads, and dropped when a chapter changes; a
-  search that comes while it is built is answered when it is ready, and the caller is never held up. At the total
+  search that comes while it is built is answered when it is ready, and the caller is never held up. **Which thread:**
+  the future can complete on the search's own thread, or at once on the caller's when the text is ready, so a
+  continuation that touches the world or a page must go back to the right thread first. At the total
   limit (2,000 entries of 40 parts) building took about 110 ms in a test and a later search 1 ms. `Guide.SearchFailed`
-  if the text could not be prepared; it is tried again at the next search. The ids in a hit hold the mod's id: do not
+  if the text could not be prepared (one warning in the log for each failed build, however many searches wait on it);
+  it is tried again at the next search. The ids in a hit hold the mod's id: do not
   show them to a player.
 - **Bookmarks** (`bookmark`, `unbookmark`, `bookmarks`) and `lastRead` are for oneself. Only an open entry can be
   bookmarked (`Guide.Locked`). Only bookmarks of entries that are listed count towards the 32; one whose entry is gone or

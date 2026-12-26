@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -50,7 +49,7 @@ public final class GuideSearch {
     /** What was prepared for one version of the content. */
     private static final class Built {
         private final GuideContent.Snapshot content;
-        private final Map<String, CompletableFuture<List<Prepared>>> languages = new ConcurrentHashMap<>();
+        private final Map<String, CompletableFuture<List<Prepared>>> languages = new HashMap<>();
 
         private Built(GuideContent.Snapshot content) {
             this.content = content;
@@ -107,8 +106,6 @@ public final class GuideSearch {
         CompletableFuture<List<Prepared>> ready = prepared(snapshot, language);
         return ready.handle((list, failure) -> {
             if (failure != null) {
-                forget(snapshot, language);
-                log.warn("Guide: the search text could not be prepared: " + failure);
                 return Result.<List<GuideHit>>failure(Error.validation(
                         "Guide.SearchFailed",
                         Text.key("controlcore.errors.guide.search_failed", "The Guide search is not available now.")));
@@ -121,14 +118,28 @@ public final class GuideSearch {
         if (built == null || built.content != snapshot) {
             built = new Built(snapshot);
         }
-        return built.languages.computeIfAbsent(
-                language, key -> CompletableFuture.supplyAsync(() -> prepare(snapshot, key), GuideSearch::run));
+        Built mine = built;
+        CompletableFuture<List<Prepared>> known = mine.languages.get(language);
+        if (known != null && !known.isCompletedExceptionally()) {
+            return known;
+        }
+        // Once per build, not once for each search waiting on it. The searches wait on the future that whenComplete
+        // returns, so the warning is written and the failed build dropped before any of them is answered, and the
+        // next search tries again.
+        CompletableFuture<List<Prepared>> build = CompletableFuture.supplyAsync(
+                        () -> prepare(snapshot, language), GuideSearch::run)
+                .whenComplete((list, failure) -> {
+                    if (failure != null) {
+                        failed(mine, language, failure);
+                    }
+                });
+        mine.languages.put(language, build);
+        return build;
     }
 
-    private synchronized void forget(GuideContent.Snapshot snapshot, String language) {
-        if (built != null && built.content == snapshot) {
-            built.languages.remove(language);
-        }
+    private synchronized void failed(Built mine, String language, Throwable failure) {
+        mine.languages.remove(language);
+        log.warn("Guide: the search text could not be prepared: " + failure);
     }
 
     private static void run(Runnable job) {

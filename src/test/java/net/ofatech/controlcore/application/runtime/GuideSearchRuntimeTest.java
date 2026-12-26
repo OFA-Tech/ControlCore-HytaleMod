@@ -351,6 +351,44 @@ class GuideSearchRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void searchesThatWaitForOneFailedBuildAllFailButOnlyOneWarningIsLogged() throws Exception {
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch go = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        platform.onTranslationLookup = key -> {
+            if (key.endsWith(KEY) && calls.incrementAndGet() == 1) {
+                inside.countDown();
+                try {
+                    go.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new IllegalStateException("translations are down");
+            }
+        };
+        register(chapter(
+                "acme:moons",
+                new GuideEntry("acme:moon", KEYED, Optional.empty(), Optional.empty(), Optional.empty(), List.of())));
+
+        CompletableFuture<Result<List<GuideHit>>> first = guide.search(ana.id(), "guide");
+        assertThat(inside.await(10, TimeUnit.SECONDS)).isTrue();
+        CompletableFuture<Result<List<GuideHit>>> second = guide.search(ana.id(), "entry");
+        CompletableFuture<Result<List<GuideHit>>> third = guide.search(ana.id(), "that");
+        go.countDown();
+
+        for (CompletableFuture<Result<List<GuideHit>>> waiting : List.of(first, second, third)) {
+            Result<List<GuideHit>> answer = waiting.get(10, TimeUnit.SECONDS);
+            assertThat(answer.isFailure()).isTrue();
+            assertThat(answer.error().code()).isEqualTo("Guide.SearchFailed");
+        }
+        assertThat(platform.log.lines.stream()
+                        .filter(line -> line.contains("could not be prepared"))
+                        .count())
+                .as("one warning for the build that failed, not one for each search waiting on it")
+                .isEqualTo(1);
+    }
+
+    @Test
     void aModThatAnAdminSwitchedOffIsNotSearched() {
         register(
                 chapter("acme:moons", entry("acme:moon", "Moon")),

@@ -106,6 +106,9 @@ public interface GuideApi {
      * has no file), without regard to case or accents. The answer comes when the prepared text is ready, which is built
      * away from the world threads the first time and again after a chapter changes; the caller is never held up.
      *
+     * <p>The future can complete on the search's own thread or, when the text is ready, at once on the caller's. A
+     * continuation that touches the world or a page must go back to the right thread first.
+     *
      * @param player the player who searches
      * @param query the words; at least 2 characters after case and accents are folded away, cut at 100
      * @return at most 30 hits, titles first, then in the order of the chapters; or a failure with the code
