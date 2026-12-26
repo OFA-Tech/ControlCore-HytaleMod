@@ -133,6 +133,41 @@ class SettingsRegistryTest {
         assertThat(log.lines).noneMatch(line -> line.startsWith("WARN"));
     }
 
+    private static List<SettingDefinition<?>> everyOptionalPartBuiltFresh() {
+        Text name = Text.key("homes.settings.name", "Name {n}").with("n", 1);
+        return List.of(
+                SettingDefinition.server("homes", "max-homes", SettingType.integer(1, 50), 3)
+                        .named(name)
+                        .describedAs(Text.key("homes.settings.description", "About {n}")
+                                .with("n", 2))
+                        .inCategory(Text.key("homes.settings.category", "Limits"))
+                        .withModName(Text.key("homes.mod", "Homes"))
+                        .viewPermission("homes.view")
+                        .editPermission("homes.edit")
+                        .enabledWhen("homes:enabled"),
+                SettingDefinition.server("homes", "greeting", SettingType.text(40), "Hello")
+                        .named("Greeting")
+                        .coloredBy("homes:greeting-color"),
+                SettingDefinition.server("homes", "greeting-color", SettingType.color(), "#ffffff"),
+                SettingDefinition.player("homes", "tab", SettingType.choice("Server Configs", "Other"), "Other")
+                        .optionsKey("homes.tabs"),
+                SettingDefinition.server("homes", "ratio", SettingType.decimal(0.0, 1.0), 0.5),
+                SettingDefinition.server(
+                        "homes", "names", SettingType.textList(5, 20), new ArrayList<>(List.of("a", "b"))),
+                SettingDefinition.player("homes", "hints", SettingType.bool(), true)
+                        .permission("homes.everyone"));
+    }
+
+    @Test
+    void registeringTheSameSettingsAgainFromFreshlyBuiltDefinitionsWithEveryOptionalPartSaysNothing() {
+        everyOptionalPartBuiltFresh().forEach(registry::register);
+        everyOptionalPartBuiltFresh().forEach(registry::register);
+        everyOptionalPartBuiltFresh().forEach(registry::register);
+
+        assertThat(log.lines).noneMatch(line -> line.startsWith("WARN"));
+        assertThat(registry.definitions()).hasSize(7);
+    }
+
     @Test
     void aDifferentDefinitionUnderTheSameIdWarnsOnceAndTheLaterOneStillWins() {
         registry.register(maxHomes);
