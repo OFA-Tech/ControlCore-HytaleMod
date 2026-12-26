@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.TimeApi;
 import net.ofatech.controlcore.api.WorldApi;
@@ -12,6 +13,7 @@ import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
+import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import org.junit.jupiter.api.BeforeEach;
@@ -296,6 +298,40 @@ class TimeRuntimeTest extends RuntimeTestBase {
         assertThat(of(asBuilder, "default").keptBy()).containsExactly("moons (acme:moons)");
         Result<String> refused = asBuilder.set("default", 12).join();
         assertThat(refused.error().message().fallbackText()).contains("moons (acme:moons)");
+    }
+
+    @Test
+    void aModThatIsNotRunningKeepsNothingEvenWithAHandleStillOpen() {
+        ModInfo off = platform.modCatalog.add("acme:moons", false);
+        platform.modCatalog.mods.set(
+                0,
+                new ModInfo(
+                        off.id(),
+                        off.name(),
+                        off.group(),
+                        off.version(),
+                        "",
+                        off.authors(),
+                        "",
+                        off.kind(),
+                        ModInfo.State.DISABLED,
+                        false,
+                        false,
+                        Optional.empty()));
+        trustedWorld.keepsTime("acme:moons", "default");
+        trustedWorld.keepsTime("acme:never_loaded", "default");
+
+        ok(asBuilder.set("default", 12).join());
+        assertThat(of(asBuilder, "default").keptBy()).isEmpty();
+    }
+
+    @Test
+    void theDeclaredModIdIsMatchedWithoutCaseAgainstTheRunningMod() {
+        platform.modCatalog.add("Acme:Moons", false);
+        trustedWorld.keepsTime("acme:moons", "default");
+
+        assertThat(code(asBuilder.set("default", 12).join())).isEqualTo("Time.Kept");
+        assertThat(of(asBuilder, "default").keptBy()).containsExactly("Moons (Acme:Moons)");
     }
 
     @Test
