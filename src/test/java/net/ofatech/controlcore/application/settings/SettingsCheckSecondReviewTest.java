@@ -37,7 +37,13 @@ class SettingsCheckSecondReviewTest {
                 new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
         registry.register(SettingDefinition.server("homes", "wait", SettingType.bool(), true));
         return new SettingsCheck(
-                new JsonSettingsFiles(directory, Map.of(), ignored -> true), registry, mods, scheduler, log, ownFiles);
+                new JsonSettingsFiles(directory, Map.of(), ignored -> true),
+                registry,
+                mods,
+                scheduler,
+                log,
+                ownFiles,
+                new net.ofatech.controlcore.fakes.FakeSettingPermissionStore());
     }
 
     @Test

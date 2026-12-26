@@ -382,7 +382,15 @@ public final class DiagnosticsService {
         if (policy.unreadable()) {
             lines.add(new Line(
                     tr.t("controlcore.diagnostics.permissions"),
-                    tr.t("controlcore.diagnostics.value.permissions_unreadable"),
+                    policy.movedAside()
+                            .map(copy -> tr.t(
+                                    "controlcore.diagnostics.value.permissions_old_copy",
+                                    "copy",
+                                    copy.getFileName().toString()))
+                            .orElseGet(() -> tr.t(
+                                    policy.folderUnlisted()
+                                            ? "controlcore.diagnostics.value.permissions_folder"
+                                            : "controlcore.diagnostics.value.permissions_unreadable")),
                     true));
         }
         for (String problem : maintenance.problems(tr)) {

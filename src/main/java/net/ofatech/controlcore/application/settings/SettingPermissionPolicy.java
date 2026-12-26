@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.application.settings;
 
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -78,6 +79,15 @@ public final class SettingPermissionPolicy {
 
     public boolean unreadable() {
         return store.unreadable();
+    }
+
+    /** The newest copy an older version moved aside, when that is why the rules are locked. */
+    public Optional<Path> movedAside() {
+        return store.movedAside();
+    }
+
+    public boolean folderUnlisted() {
+        return store.folderUnlisted();
     }
 
     /** Whether this viewer is kept out of every setting until the rules can be read again. */

@@ -28,6 +28,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
+import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
 import net.ofatech.controlcore.domain.ports.mods.ModCatalog;
@@ -48,6 +49,9 @@ public final class SettingsCheck implements FeatureModule {
     private static final int MOST_SHOWN = 150;
     private static final String TOO_LARGE = "too-large";
     private static final String NOT_LOADED = "not-loaded";
+    /** The rules file is missing and an older version's moved-aside copy is next to it. */
+    private static final String OLD_COPY = "old-copy";
+
     private static final String BROKEN = "broken";
     private static final String TWICE = "twice";
     /** The check itself failed for this file, which says nothing about the file. */
@@ -103,6 +107,7 @@ public final class SettingsCheck implements FeatureModule {
     private final Scheduler scheduler;
     private final Log log;
     private final OwnFiles ownFiles;
+    private final SettingPermissionStore permissionStore;
     private Scheduler.ScheduledTask pending;
     // Null until the first check; the Health page shows it without reading a file.
     private volatile Found last;
@@ -114,8 +119,10 @@ public final class SettingsCheck implements FeatureModule {
             ModCatalog mods,
             Scheduler scheduler,
             Log log,
-            OwnFiles ownFiles) {
+            OwnFiles ownFiles,
+            SettingPermissionStore permissionStore) {
         this.ownFiles = ownFiles;
+        this.permissionStore = permissionStore;
         this.files = files;
         this.settings = settings;
         this.mods = mods;
@@ -277,8 +284,13 @@ public final class SettingsCheck implements FeatureModule {
     private List<SettingsFiles.Entry> read(SettingsFiles.File file, List<Issue> issues) {
         SettingsFiles.Content content = files.entries(file);
         // Moved aside or left closed at start: what is in it is not in use.
-        if (ownFiles.problems().stream()
-                .anyMatch(problem -> problem.file().getFileName().toString().equals(file.fileName()))) {
+        if (file == SettingsFiles.File.PERMISSIONS
+                && permissionStore.movedAside().isPresent()) {
+            issues.add(wholeFile(file, OLD_COPY));
+        } else if (ownFiles.problems().stream()
+                        .anyMatch(problem ->
+                                problem.file().getFileName().toString().equals(file.fileName()))
+                || file == SettingsFiles.File.PERMISSIONS && permissionStore.folderUnlisted()) {
             issues.add(wholeFile(file, NOT_LOADED));
         } else if (content.state() != SettingsFiles.State.READ) {
             issues.add(wholeFile(file, content.state() == SettingsFiles.State.BROKEN ? BROKEN : TOO_LARGE));
@@ -346,6 +358,17 @@ public final class SettingsCheck implements FeatureModule {
             return List.of(tr.t("controlcore.settings_check.failed", "file", file));
         }
         if (issue.wholeFile()) {
+            if (issue.expected().equals(OLD_COPY)) {
+                return List.of(tr.t(
+                        "controlcore.settings_check.old_copy",
+                        "file",
+                        file,
+                        "copy",
+                        permissionStore
+                                .movedAside()
+                                .map(copy -> copy.getFileName().toString())
+                                .orElse("")));
+            }
             return issue.expected().equals(NOT_LOADED)
                     ? List.of(
                             tr.t("controlcore.settings_check.not_loaded" + (rule ? "" : "_values"), "file", file),

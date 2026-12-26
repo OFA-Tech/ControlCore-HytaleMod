@@ -83,6 +83,15 @@ API 2.14.0, additions only.
 
 ### Changed
 
+- **Admins: a server that ControlCore 0.22.2 or older left with `SettingPermissions.json.broken-<number>` and no
+  `SettingPermissions.json` is locked at the first start after this update.** Only admins can see and change settings,
+  as with a damaged file. The copy is not changed, moved or deleted. Health, the settings check (`/cc-settings-check`,
+  `settingsCheck()`) and the log name the newest copy. To end it, repair the copy and rename it to
+  `SettingPermissions.json`, or write `{}` into `SettingPermissions.json` to start with no rules (**`{}` means the old
+  rules are gone**), then restart the server. Deleting the copies also ends it at the next start. A readable
+  `SettingPermissions.json` is used as before, whatever copies lie beside it, and a new server with neither is open. If
+  the folder cannot be listed, the file counts as damaged and Health says so. A snapshot taken while locked leaves the
+  permissions part out.
 - A change handed to a world (spawn, weather, time, player tasks) is not run after ControlCore told the caller it had
   failed because the world was slow, and one that did run is recorded.
 

@@ -10,10 +10,22 @@ public final class FakeSettingPermissionStore implements SettingPermissionStore 
     public final Map<String, SettingPermission> rules = new TreeMap<>();
     public boolean failWrites;
     public boolean unreadable;
+    public java.nio.file.Path movedAside;
+    public boolean folderUnlisted;
 
     @Override
     public boolean unreadable() {
-        return unreadable;
+        return unreadable || movedAside != null || folderUnlisted;
+    }
+
+    @Override
+    public java.util.Optional<java.nio.file.Path> movedAside() {
+        return java.util.Optional.ofNullable(movedAside);
+    }
+
+    @Override
+    public boolean folderUnlisted() {
+        return folderUnlisted;
     }
 
     @Override
@@ -23,7 +35,7 @@ public final class FakeSettingPermissionStore implements SettingPermissionStore 
 
     @Override
     public synchronized boolean put(String target, SettingPermission rule) {
-        if (failWrites || unreadable) {
+        if (failWrites || unreadable()) {
             return false;
         }
         if (rule.isInherit()) {

@@ -41,6 +41,18 @@ of `SettingPermissions.json` cannot be read (damaged, empty or not openable), it
 can see and change settings, until you repair the file and restart the server. Health and the log say so. Saved values
 are kept.
 
+ControlCore 0.22.2 and older moved a damaged `SettingPermissions.json` aside to `SettingPermissions.json.broken-<time>`
+and started with no rules. If there is no `SettingPermissions.json` and at least one such copy beside it, the same lock
+applies: only admins can see and change settings, and Health, the settings check and the log name the newest copy.
+ControlCore never changes, moves or deletes the copies. Three ways out, each followed by a restart:
+
+- Repair the copy and rename it to `SettingPermissions.json`.
+- Write `{}` into `SettingPermissions.json` to start with no rules. **`{}` means the old rules are gone.**
+- Delete the `SettingPermissions.json.broken-<time>` copies.
+
+A readable `SettingPermissions.json` is used whatever copies lie beside it, and a server with neither the file nor a
+copy is open. If the folder cannot be listed to look for copies, the file counts as damaged and Health says so.
+
 If a JSON file of the table changed on disk while the server ran, ControlCore first copies it beside itself
 (`SettingValues.json.edited-<number>`) and then saves over it; your edit is in the copy and is not merged. The same
 edit is copied only once. Only the 10 newest copies of each file are kept: when a new one is written, older ones are deleted, so take out any you want to keep for longer.

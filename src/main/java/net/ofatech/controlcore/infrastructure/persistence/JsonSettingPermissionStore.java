@@ -2,14 +2,23 @@ package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.application.settings.SettingsPermissions;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
@@ -21,12 +30,22 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
     private static final String ADMINS = "ofatech.controlcore." + SettingsPermissions.ADMIN;
 
     private final JsonFile file;
+    private static final Pattern TIME = Pattern.compile("\\d+");
+
     private final Log log;
+    // Set once, while the store is made.
+    private Path movedAside;
+    private boolean folderUnlisted;
     private final Map<String, SettingPermission> rules = new TreeMap<>();
     // The file as read, so entries and fields we don't know are written back unchanged.
     private final Map<String, JsonElement> entries = new TreeMap<>();
 
     public JsonSettingPermissionStore(Path file, Log log) {
+        this(file, log, Files::list);
+    }
+
+    /** @param list lists a folder; a test makes it fail */
+    JsonSettingPermissionStore(Path file, Log log, Lister list) {
         this.file = new JsonFile(
                 file,
                 log,
@@ -34,16 +53,80 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
                 "Until it is repaired and the server restarted, only admins can see and change settings");
         this.log = log;
         load();
+        if (this.file.problem().isEmpty() && Files.notExists(file)) {
+            lookForCopies(list);
+        }
+    }
+
+    /** {@link Files#list} that a test can replace. */
+    @FunctionalInterface
+    interface Lister {
+        Stream<Path> list(Path folder) throws IOException;
     }
 
     @Override
     public Optional<OwnFiles.Problem> problem() {
-        return file.problem();
+        Optional<OwnFiles.Problem> own = file.problem();
+        if (own.isPresent()) {
+            return own;
+        }
+        // Nothing was moved by us now, so there is no "kept as" for Saves to name.
+        return movedAside != null || folderUnlisted
+                ? Optional.of(new OwnFiles.Problem(file.path(), Optional.empty()))
+                : Optional.empty();
     }
 
     @Override
     public boolean unreadable() {
-        return file.problem().isPresent();
+        return problem().isPresent();
+    }
+
+    @Override
+    public Optional<Path> movedAside() {
+        return Optional.ofNullable(movedAside);
+    }
+
+    @Override
+    public boolean folderUnlisted() {
+        return folderUnlisted;
+    }
+
+    /** A version up to 0.22.2 moved a damaged file aside and started with no rules; without the file that is a lock. */
+    private void lookForCopies(Lister list) {
+        String prefix = file.path().getFileName() + ".broken-";
+        try (Stream<Path> names = list.list(file.path().toAbsolutePath().getParent())) {
+            List<Path> copies = names.filter(path -> path.getFileName()
+                                    .toString()
+                                    .startsWith(prefix)
+                            && TIME.matcher(path.getFileName().toString().substring(prefix.length()))
+                                    .matches()
+                            && Files.isRegularFile(path))
+                    .sorted(Comparator.comparing((Path path) ->
+                                    new BigInteger(path.getFileName().toString().substring(prefix.length())))
+                            .thenComparing(path -> path.getFileName().toString()))
+                    .toList();
+            if (!copies.isEmpty()) {
+                movedAside = copies.get(copies.size() - 1);
+                log.warn(file.path() + " is missing, and " + movedAside + " is the newest of " + copies.size()
+                        + " copies left by ControlCore 0.22.2 or older when it moved a damaged file aside. Until"
+                        + " this is ended, only admins can see and change settings. The copy is not changed, moved or"
+                        + " deleted. To end it, either repair the copy and rename it to "
+                        + file.path().getFileName()
+                        + ", or write {} into " + file.path().getFileName()
+                        + " to start with no rules (the old rules are gone), then restart the server. Deleting the"
+                        + " copies also ends it at the next start");
+            }
+        } catch (NoSuchFileException none) {
+            // No folder yet: a new server.
+        } catch (IOException | UncheckedIOException | SecurityException e) {
+            folderUnlisted = true;
+            log.error(
+                    "The folder of " + file.path() + " could not be listed to look for copies of it that an older"
+                            + " version moved aside, so it is counted as damaged. Until this is ended, only admins can"
+                            + " see and change settings. Make the folder readable and restart the server; a readable "
+                            + file.path().getFileName() + " also ends it",
+                    e);
+        }
     }
 
     @Override
@@ -53,6 +136,9 @@ public final class JsonSettingPermissionStore implements SettingPermissionStore,
 
     @Override
     public synchronized boolean put(String target, SettingPermission rule) {
+        if (movedAside != null || folderUnlisted) {
+            return false;
+        }
         if (rule.isInherit() && !rules.containsKey(target) && !unreadable()) {
             return true;
         }

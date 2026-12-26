@@ -455,7 +455,8 @@ class ControlPanelServiceTest {
                         catalog,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
                         log,
-                        java.util.List::of),
+                        java.util.List::of,
+                        new net.ofatech.controlcore.fakes.FakeSettingPermissionStore()),
                 maintenance,
                 acts,
                 modNames);

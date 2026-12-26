@@ -26,7 +26,8 @@ class HytaleSettingsKeysTest {
                 new net.ofatech.controlcore.fakes.FakeModCatalog(),
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
                 log,
-                java.util.List::of);
+                java.util.List::of,
+                new net.ofatech.controlcore.fakes.FakeSettingPermissionStore());
         var wrong = new java.util.LinkedHashMap<String, String>();
 
         for (String value : java.util.List.of("true", "false", "null", "1", "0", "TRUE", "True")) {

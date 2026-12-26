@@ -44,7 +44,8 @@ class SettingsCheckHintTest {
                 new net.ofatech.controlcore.fakes.FakeModCatalog(),
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
                 log,
-                java.util.List::of);
+                java.util.List::of,
+                new net.ofatech.controlcore.fakes.FakeSettingPermissionStore());
 
         var found = check.check();
 
