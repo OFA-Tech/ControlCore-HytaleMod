@@ -1203,7 +1203,7 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
   query needs 2 characters after case and accents are folded away (`Guide.QueryTooShort`) and is cut at 100. It looks
   at the titles of entries and the parts the player has unlocked, and never at a locked title, a locked part or a hint.
   The text is matched in the player's language (the same file, one of the same family such as `pt-PT` to `pt-BR`, or
-  English). It is prepared once per language, away from the world threads, and dropped when a chapter changes; a
+  English). It is prepared once per language, away from the world threads, and built again for the first search after a chapter changes; a
   search that comes while it is built is answered when it is ready, and the caller is never held up. **Which thread:**
   the future can complete on the search's own thread, or at once on the caller's when the text is ready, so a
   continuation that touches the world or a page must go back to the right thread first. At the total

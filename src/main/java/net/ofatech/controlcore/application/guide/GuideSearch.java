@@ -25,8 +25,9 @@ import net.ofatech.controlcore.domain.result.Result;
 
 /**
  * Searches what a player can read. The words of every entry are prepared once per language, lower case and without
- * accents, away from the world threads, and dropped when a chapter changes. A player's locks are applied to the
- * prepared text at search time, part by part, and a hint is not in it at all.
+ * accents, away from the world threads. Every change of a chapter makes a new content snapshot, and the prepared text
+ * belongs to one snapshot, so a search on newer content never uses it; the old text is let go at that search. A
+ * player's locks are applied to the prepared text at search time, part by part, and a hint is not in it at all.
  */
 public final class GuideSearch {
 
@@ -72,11 +73,6 @@ public final class GuideSearch {
         this.texts = texts;
         this.players = players;
         this.log = log;
-        content.onChange(this::drop);
-    }
-
-    private synchronized void drop() {
-        built = null;
     }
 
     /** Lower case, no accents, one space between words. */

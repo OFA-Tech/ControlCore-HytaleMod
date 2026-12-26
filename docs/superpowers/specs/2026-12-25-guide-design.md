@@ -78,7 +78,7 @@ part or a hint.
 
 **Search cost:** a search runs on a click, so it must not translate the content there (500 entries of 40 parts per mod,
 over several mods). ControlCore keeps a prepared, lower-case, accent-free text per language, built away from the world
-threads and dropped when any chapter changes. The player's locks are applied to it at search time, part by part. A search
+threads and built again for the first search after any chapter changes (it belongs to one content snapshot; the old text is let go at that search). The player's locks are applied to it at search time, part by part. A search
 that arrives while the text is being built is answered when it is ready. Measured at the total limit (2,000 entries of 40
 parts) with the prepared text: about 110 ms to build and answer the first search, 1 ms for each later one. Without it
 every click would translate and fold 80,000 parts, so it stays. The language is the player's, then the file of the same
