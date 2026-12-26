@@ -9,9 +9,10 @@ Status: design only, 2026-12-26. Owner's answers needed on the picks marked **[c
 - ControlCore's Mods screen already lists each mod with id and version (`ModsApi`, read from Hytale's plugin manager).
 - Other tools on CurseForge already check and even install mod updates. This design is only about whether ControlCore
   should tell an admin "a newer version exists", not about replacing those tools.
-- Hytale's manifest reader has `Version`, `Description`, `Authors` and `Website` (read from `PluginManifest`, the four
-  keys I looked for; I did not list every key). I did not find a field that says where a mod's updates are published.
-  **Unverified:** that none exists.
+- Hytale's manifest reader has `Group`, `Name`, `Version` and `Website` among its keys (`PluginManifest` codec, 0.8.3
+  source; I did not list every key). I found no field that says where a mod's updates are published.
+  **Unverified:** that none exists. Some third-party update-checker mods read their own extra manifest key with a
+  CurseForge project number; that is their convention, not Hytale's, and ControlCore does not rely on it.
 
 ## 2. What is sent, and to whom (pick)
 

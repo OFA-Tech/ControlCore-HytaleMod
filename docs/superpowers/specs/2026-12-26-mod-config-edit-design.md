@@ -31,9 +31,11 @@ move).
 
 ## 4. Secrets (pick: hide by name, refuse to write)
 
-Mods keep tokens, passwords and webhook addresses in these files. Today `configFiles` shows every value it reads. Who may
-call it was **not checked** here; if it is not admin-only, or if the panel shows it to anyone with the Mods view, that is
-a **risk for the reading too**, found while writing this, and should be fixed first. **Pick:** a value whose last path
+Mods keep tokens, passwords and webhook addresses in these files. Today `configFiles` shows every value it reads, cut at
+120 characters, with no hiding by name (`HytaleModCatalog.flatten`). **Checked in code, 2026-12-26:** the read is
+admin-only: `ModsEditor` returns an empty list unless the caller is still an admin (`stillAdmin`) and can see the mod, and
+`ModsApiService` goes through that view. So the risk today is limited to admins, who can read the files on disk anyway;
+the panel and `/cc-mod-configs` do not widen it. Not checked in game. **Pick:** a value whose last path
 segment contains `password`, `secret`, `token`, `key`, `webhook`, `credential` or `auth` (case-insensitive) is shown as
 `******` and cannot be edited from the panel, and **never goes into History, the log or a snapshot**; the edit row says "hidden
 because it looks like a secret". A name list misses some secrets and hides some harmless values; the admin edits the file by
@@ -77,7 +79,7 @@ test mod's file and restart.
 ## 8. Owner choices
 
 1. Only `*.json` in the mod's own data directory, one plain value at a time. **[call]**
-2. Secrets by name hidden and not editable; fix the reading first. **[call]**
+2. Secrets by name hidden and not editable; hide them in the reading too (the reading is admin-only already). **[call]**
 3. Copy before each write, stop if the file changed, undo from the copy. **[call]**
 4. Off by default (`mod-config-edit`). **[call]**
 5. ControlCore never reloads the other mod. **[call]**
