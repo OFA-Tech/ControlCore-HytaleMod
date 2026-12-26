@@ -125,6 +125,30 @@ class SettingsRegistryTest {
     }
 
     @Test
+    void registeringTheSameDefinitionAgainLikeAReloadSaysNothingToAdmins() {
+        registry.register(maxHomes);
+        registry.register(maxHomes);
+        registry.register(maxHomes);
+
+        assertThat(log.lines).noneMatch(line -> line.startsWith("WARN"));
+    }
+
+    @Test
+    void aDifferentDefinitionUnderTheSameIdWarnsOnceAndTheLaterOneStillWins() {
+        registry.register(maxHomes);
+
+        registry.register(maxHomes.named("Homes limit").withDefault(5));
+        registry.register(maxHomes.named("Another name").withDefault(8));
+
+        assertThat(log.lines.stream().filter(line -> line.startsWith("WARN")).toList())
+                .singleElement()
+                .asString()
+                .contains("homes:max-homes");
+        assertThat(registry.definition(MAX_HOMES).orElseThrow().displayName()).isEqualTo("Another name");
+        assertThat(registry.definition(MAX_HOMES).orElseThrow().defaultValue()).isEqualTo(8);
+    }
+
+    @Test
     void reRegisteringWithAnotherTypeOrScopeConflicts() {
         registry.register(maxHomes);
 

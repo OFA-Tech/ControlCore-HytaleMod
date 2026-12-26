@@ -58,6 +58,7 @@ public final class SettingsRegistry implements SettingsEditor {
     private final Set<String> reportedInvalid = ConcurrentHashMap.newKeySet();
     private final Set<String> reportedDependency = ConcurrentHashMap.newKeySet();
     private final Map<String, SettingPermission> categoryPermissions = new ConcurrentHashMap<>();
+    private final Set<SettingId> warnedReplaced = ConcurrentHashMap.newKeySet();
 
     public SettingsRegistry(
             SettingStore store,
@@ -96,6 +97,12 @@ public final class SettingsRegistry implements SettingsEditor {
             }
             definitions.put(definition.id(), definition);
             log.debug("Setting " + definition.id() + " re-registered");
+            // A reload registers the same definition again; a different one is a second mod, or a changed jar.
+            if (!existing.equals(definition) && warnedReplaced.add(definition.id())) {
+                log.warn("Setting " + definition.id()
+                        + " was registered again with a different definition and replaced the first. If two mods use"
+                        + " this id, the one that registered last wins and the load order decides.");
+            }
         } else {
             log.debug("Setting " + definition.id() + " registered");
         }
