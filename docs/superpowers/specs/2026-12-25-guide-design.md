@@ -1,7 +1,9 @@
 # Guide in the hub, and a reason for a refused teleport
 
-Status: design only. The choices in section 12 are with the owner; nothing is built until his answer. Not part of 0.28.0; it targets the next minor version
-(ControlCore 0.29.0, API 2.13.0, additions only).
+Status: approved with the recommendations of section 12 (search and bookmarks in the first version; locked entries shown as
+"???" with a count; the Guide hidden while no chapter exists; no ControlCore chapter; server owners' chapters later;
+the teleport reason tells about the traveller only). Not part of 0.28.0; it targets ControlCore 0.29.0, additions only:
+the Guide is API 2.16.0 and the teleport reason is API 2.17.0 (0.28.0 is API 2.15.0).
 
 ## 1. What exists today
 
@@ -9,8 +11,10 @@ Status: design only. The choices in section 12 are with the owner; nothing is bu
   with chapters from mods and server owners". No code on the 0.24.0 or 0.28.0 branches mentions a guide, codex or
   bestiary, and HelixCore has no codex either.
 - **The hub already draws what a reader needs.** A page is data made of elements (`HubElement`): headings, paragraphs,
-  card grids that open into details and can say "x / y found", a text field, buttons, an empty state. The looks, Back
-  through opened cards, and error isolation for mod code (`ModCode`) exist.
+  card grids that open into details, a text field, buttons, an empty state. The looks and error isolation for mod code
+  (`ModCode`) exist. A card grid's total counts the cards it draws, so it cannot say "3 of 8 found" for cards it does
+  not draw. A card's details are built for every card on every draw, and Back only knows opened cards, so a reader
+  whose pages are made on demand needs a page class of its own (section 9).
 - **Saving per player** exists with save versions (favourites use it, at most 30).
 - **Translations:** `Text` keys resolve through Hytale's language files, so another mod's keys work. Order: the player's
   language, then en-US, then the English written in the code. ControlCore itself ships en-US, pt-BR and es-ES.
@@ -55,17 +59,19 @@ Not in the model: anything computed per player ("killed 3 times"). A mod that ne
 
 Guide (chapters) → chapter (entries under group headings) → entry.
 
-- The Guide's first page: "Continue reading", bookmarks, the search field, the chapters with "x / y" where a chapter has
-  locked entries.
+- The Guide's first page: "Continue reading", bookmarks, the search field with a Search button, the chapters. A chapter
+  with locked entries shows "x / y" (read, of all) in the corner of its card; the card grid's own total is not used,
+  because it counts the cards drawn.
 - A locked entry shows "???" and its hint. It opens to the hint only.
 - A locked part is left out, with one line "More to find." at the end of the entry.
 - An entry page has Previous and Next (within the chapter), Back, and Bookmark.
 - A chapter page shows at most 40 entries, then pages.
-- Every page opens at the top. **To check in game:** whether Hytale keeps the scroll position when a page is rebuilt,
-  and whether the text field can submit on Enter.
-- **No chapters:** the Guide is not in the side menu; `/cc-guide` answers "No mod has added a guide yet."
+- Every page opens at the top. **To check in game:** whether Hytale keeps the scroll position when a page is rebuilt.
+- **The menu has a Guide tab**, and the Guide can be a player's start tab, like the other tabs. **No chapters:** the tab
+  is not in the side menu and is not offered as a start tab; `/cc-guide` answers "No mod has added a guide yet."
 
-**Search:** on submit, 2 or more characters, in the player's language, ignoring case and accents, at most 30 results.
+**Search:** a text field cannot submit on Enter today, so the search runs from a Search button next to the field. It
+needs 2 or more characters, uses the player's language, ignores case and accents, and gives at most 30 results.
 It looks only at what this player can read now: titles and parts of unlocked entries. Never at a locked title, a locked
 part or a hint.
 
@@ -78,8 +84,8 @@ total limit shows it is not needed.
 **A page that changes while open:** the page keeps ids, not content. If the entry or chapter was registered again, the
 next redraw shows the new content; if it was removed or locked, the page says "This page is no longer here." with Back.
 
-**The two things only the game can show** (top of page, Enter in the search field) do not block the build. Each sits in
-one small place, the search field also has a button, and each gets a row in the in-game checks.
+**The one thing only the game can show** (the scroll position after a rebuild) does not block the build. It sits in one
+small place and gets a row in the in-game checks.
 
 ## 6. Removed mods and changed content
 
@@ -101,16 +107,19 @@ A bookmark of an entry that is locked again is drawn as "???". Only an open entr
 One value per mod means a mod that reaches its limit blocks no other mod. A refused unlock returns a failure and is
 logged once. HelixCore's bestiary keeps its own storage; ControlCore stores only the keys HelixCore tells it.
 
-`unlock` and `lock` may be called from any thread, by any mod, many times a second. The change counts in memory at once,
+`unlock` and `lock` may be called from any thread, by any mod, many times a second, for a player who is online or not
+(player data is kept in memory, written in batches and works for offline players). The change counts in memory at once,
 no ControlCore lock is held while events are told, an event is told only when something really changed, and many unlocks
-become one write (the existing latest-write saver). A failed write is shown on Health and tried again.
+become one write. A failed write is shown on Health and tried again.
 
-The builder checks whether an offline player's data can be written. If not, `unlock` fails for an offline player and the
-mod sends it again at the next join.
+ControlCore keeps each player's unlock keys in memory, per mod, and does not read the saved JSON again on each read.
+The saved value is only read when a player's keys are first needed, and written when they change. If
+`playerData().removeAll(...)` erases the Guide's data, the player simply has no unlocks until the mod sends its keys again.
 
 ## 8. Limits on content
 
-Refused when registering, with a message that names the mod and the limit.
+Refused when registering, with a message that names the mod and the limit. The message goes to the mod's code and to
+Health, which only admins read; it is never shown to a player.
 
 | What | Limit |
 |---|---|
@@ -136,11 +145,27 @@ Text length is only known after translation: a title is cut at 100 characters an
   `lastRead(player)`
 - events: entry unlocked, bookmarks changed
 
-`open` and `search` follow the player's locks. Keys carry the mod's id, and ids are taken on trust, as everywhere else.
-Admins can switch a mod's chapters off (a server setting per mod). Commands, for the parity rule: `/cc-guide [entry]`,
-`/cc-guide-search <words>`, `/cc-guide-bookmarks`, `/cc-guide-bookmark <entry>` (again to remove).
+`open(player, entryId)` stores the entry as the player's last read, then opens the Guide tab. `open` and `search` follow
+the player's locks. Keys carry the mod's id, and ids are taken on trust, as everywhere else. Admins can switch a mod's
+chapters off (a server setting per mod).
 
-The reader is a built-in hub page made of the existing elements. No new layout files are expected.
+**`actingFor`:** `guide().actingFor(player)` limits every call to what that player may do. Reading (`search`,
+`unlocked`, `bookmarks`, `lastRead`, `open`) and bookmarks are for oneself; `register`, `unregister`, `unlock` and
+`lock` are for admins. A call made for another player never shows that player's locks to a non-admin.
+
+**Commands**, for the parity rule: `/cc-guide [entry]`, `/cc-guide-search <words>`, `/cc-guide-bookmarks`,
+`/cc-guide-bookmark <entry>` (again to remove). Every command has a screen and a row in `docs/parity.md`; API methods get
+their row there as they are added.
+
+**Mods hidden from players** (`controlcore:mods-hidden`): a hidden mod's chapters still show, because they are the
+mod's content, but the mod's name and raw id never reach a player: not in search results, bookmarks, the chapter
+list, nor in error texts. Admins have a switch per mod for its chapters. The Guide is added to the mods-hidden line of
+`wiki/Mods-Tab.md` when it is visible to players. Health's limit messages (section 8) name the mod and are for admins only.
+
+**The reader is a built-in hub page class with its own state**, like the People and World pages, and its own Back
+hook. It does not use cards with `details`, because those are built for every card on every draw, and the Guide must
+build a page only when it is opened. It is made of the existing elements and looks: no new look and no new layout
+system.
 
 ## 10. First version and later
 
@@ -160,12 +185,17 @@ mod keeps bookmarks and unlocks; each limit; one mod at its limit does not block
 
 Today `TeleportGuard.mayTravel` returns yes or no. When it says no at accept time, only the player who **accepted** is
 told ("You can't teleport there"), and the request stays open. That may not be the player who wanted to travel.
+`PlayerGuard` already covers ghosts and stranded players, so what is left for a teleport guard is only "no right to this
+place".
 
-**Proposal:** one default method on the guard.
+**Proposal:** one default method on the guard, shaped like `PlayerGuard.reason`.
 
 ```java
-/** Why this traveller may not leave from here. Asked only after this guard said no; told only to the traveller. */
-default Optional<Text> reasonFor(PlayerId traveller, BlockSpot from) {
+/**
+ * Why this traveller may not leave from here. Asked only after this guard said no; told only to the traveller, so
+ * write it in the traveller's language.
+ */
+default Optional<String> reasonFor(PlayerId traveller, BlockSpot from) {
     return Optional.empty();
 }
 ```
@@ -181,11 +211,13 @@ default Optional<Text> reasonFor(PlayerId traveller, BlockSpot from) {
 - Only the first guard that says no is asked. A throw, or nothing, means the general sentence. At most 200 characters.
 - Claims give no reason, as today: a claim is about the destination.
 
-MultiversalTale's refusals fit: a request is always within one world, and its causes (no right to this place, a trip
-under way, a player stranded) are about the traveller and where they stand. MultiversalTale then turns its lambda into a
-class with both methods; that is work in its repository.
+MultiversalTale's refusal fits: a request is always within one world, and the one cause left for a teleport guard, no
+right to this place, is about the traveller and where they stand (ghosts and stranded players are `PlayerGuard`'s). Its
+lambda then becomes a class with both methods; that is work in MultiversalTale's repository.
 
 ## 12. Choices for the owner
+
+Answered: every recommendation below was approved.
 
 | Choice | Recommendation |
 |---|---|
