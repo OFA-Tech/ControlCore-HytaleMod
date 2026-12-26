@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -341,25 +342,65 @@ public final class HytaleWorlds implements Worlds {
 
     @Override
     public void applySaved() {
+        applySaved(Universe.get().getWorlds().values().stream()
+                .<Ticking>map(world -> new Ticking() {
+                    @Override
+                    public String name() {
+                        return world.getName();
+                    }
+
+                    @Override
+                    public int tps() {
+                        return world.getTps();
+                    }
+
+                    @Override
+                    public void setTps(int tps) {
+                        world.setTps(tps);
+                    }
+
+                    @Override
+                    public Executor tasks() {
+                        return world;
+                    }
+                })
+                .toList());
+    }
+
+    /** What the saved rate needs from a world; a seam so the memory of applied worlds can be tested without a game. */
+    interface Ticking {
+        String name();
+
+        /** Where a task for this world goes. */
+        Executor tasks();
+
+        int tps();
+
+        void setTps(int tps);
+    }
+
+    void applySaved(List<? extends Ticking> worlds) {
         // A world that was unloaded gets the saved rate again when it is back, even if its task was dropped.
-        tpsApplied.retainAll(
-                Universe.get().getWorlds().values().stream().map(World::getName).toList());
-        for (World world : Universe.get().getWorlds().values()) {
-            if (!tpsApplied.add(world.getName())) {
+        tpsApplied.retainAll(worlds.stream().map(Ticking::name).toList());
+        for (Ticking world : worlds) {
+            if (!tpsApplied.add(world.name())) {
                 continue;
             }
-            extras.get(extraId(world.getName(), TPS)).ifPresent(text -> {
+            extras.get(extraId(world.name(), TPS)).ifPresent(text -> {
                 try {
                     int tps = Integer.parseInt(text);
                     if (tps >= 1
                             && tps <= MAX_TPS
-                            && world.getTps() != tps
+                            && world.tps() != tps
                             && !WorldTasks.run(
-                                    world, () -> world.setTps(tps), () -> tpsApplied.remove(world.getName()), log)) {
-                        tpsApplied.remove(world.getName());
+                                    world.tasks(),
+                                    () -> world.setTps(tps),
+                                    () -> tpsApplied.remove(world.name()),
+                                    log)) {
+                        tpsApplied.remove(world.name());
                     }
                 } catch (NumberFormatException e) {
-                    log.warn("Ignored the saved TPS of world " + world.getName() + ": it is not a whole number");
+                    log.warn("Ignored the saved TPS of world " + world.name() + ": it is not a whole number");
                 }
             });
         }
