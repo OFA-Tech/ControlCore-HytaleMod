@@ -234,11 +234,12 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         }
         // The one who answers and the one who moves: a stopped traveller must not be carried by a friend's answer.
         Optional<Error> stopped = stops.refusal(player, PlayerAct.TRAVEL);
-        if (stopped.isEmpty() && !request.traveller().equals(player)) {
-            stopped = stops.refusal(request.traveller(), PlayerAct.TRAVEL);
-        }
         if (stopped.isPresent()) {
             return Result.failure(stopped.get());
+        }
+        // The traveller's reason is theirs: the one answering gets a general sentence in their own language.
+        if (!request.traveller().equals(player) && stops.tellIfStopped(request.traveller(), PlayerAct.TRAVEL)) {
+            return notThere();
         }
         Pending checking = request.in(Stage.CHECKING, null, null, clock.now().plus(ANSWER));
         if (!pending.replace(from, request, checking)) {
@@ -581,6 +582,11 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         values[1] = name(about);
         System.arraycopy(more, 0, values, 2, more.length);
         messenger.send(player, texts.forPlayer(Optional.of(player)).t(key, values));
+    }
+
+    private static <T> Result<T> notThere() {
+        return Result.failure(Error.forbidden(
+                "Teleport.NotThere", Text.key("controlcore.teleport.not_there", "You can't teleport there")));
     }
 
     public static <T> Result<T> failure(String code) {

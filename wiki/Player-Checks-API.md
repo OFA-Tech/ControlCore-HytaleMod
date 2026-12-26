@@ -53,6 +53,10 @@ Ask `claims().mayUseWithoutTrust(player, world, x, z)` before you start somethin
 | `TRAVEL` | ControlCore warp go, spawn go, and teleport requests (the stopped player cannot start or accept one) | Admin Teleport/Bring/send by somebody else; Hytale's own teleports except when typed |
 | `MESSAGE` | ControlCore private messages sent by the player, from a command or a screen | Public chat (the mod filters it itself), other mods' message screens |
 
+The reason is for the stopped player only. If somebody else answers a teleport request that would move a stopped
+player, the answerer is told only "You can't teleport there", in their own language, and the stopped player gets the
+reason.
+
 A mod that replaces the chat packet handler after ControlCore gets around the command check. Admins are never stopped
 from commands, travel and messages, and an admin with admin mode on keeps access to land. The console is never stopped.
 

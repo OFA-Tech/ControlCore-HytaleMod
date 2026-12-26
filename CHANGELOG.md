@@ -124,6 +124,9 @@ API 2.15.0, additions only.
 - Snapshots made at the same moment are listed by name, the same on every system.
 - The "Also used by" note after setting a key now also checks a server key against the keys you set for yourself, unless
   you set your own key for that action (then the server's key does not reach you).
+- When a player's guard stops a traveller who is not the one answering a teleport request, the one answering is no
+  longer given the traveller's refusal and reason in the traveller's language. They get "You can't teleport there" in
+  their own language; the traveller is told their own reason.
 
 ## Unreleased: 0.27.0
 

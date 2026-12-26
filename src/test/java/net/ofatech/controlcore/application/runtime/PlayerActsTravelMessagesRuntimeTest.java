@@ -27,6 +27,7 @@ class PlayerActsTravelMessagesRuntimeTest extends RuntimeTestBase {
 
     private static final String MOONS = "acme:moons";
     private static final String STOPPED = "PlayerActs.Stopped";
+    private static final String NOT_THERE = "Teleport.NotThere";
     private static final List<String> NOT_ADMIN = List.of(
             "admin",
             "settings",
@@ -145,8 +146,47 @@ class PlayerActsTravelMessagesRuntimeTest extends RuntimeTestBase {
         assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
         stoppedPlayers.add(ghost.id());
 
-        assertThat(run("cc-tpaccept", bob, Map.of())).isEqualTo("refused: " + STOPPED);
+        assertThat(run("cc-tpaccept", bob, Map.of())).isEqualTo("refused: " + NOT_THERE);
         assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void theAccepterOfAStoppedTravellerGetsOnlyTheGeneralSentence() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        reason = "Ghosts cannot walk.";
+        platform.players.languages.put(ghost.id(), "pt-BR");
+        platform.players.languages.put(bob.id(), "es-ES");
+
+        var refused = platform.commands.run("cc-tpaccept", bob, Map.of());
+
+        assertThat(refused.error().code()).isEqualTo(NOT_THERE);
+        assertThat(refused.error().message().fallbackText()).isEqualTo("No puedes teletransportarte allí");
+        assertThat(platform.messenger.textsTo(bob.id())).noneMatch(text -> text.contains("Ghosts cannot walk"));
+        assertThat(platform.messenger.textsTo(ghost.id()))
+                .singleElement()
+                .asString()
+                .startsWith("Você não pode fazer isso agora.")
+                .contains("Ghosts cannot walk.");
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void theStoppedTravellerIsNotFloodedByAnAccepterWhoKeepsAccepting() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        reason = "Ghosts cannot walk.";
+
+        for (int i = 0; i < 5; i++) {
+            run("cc-tpaccept", bob, Map.of());
+        }
+        assertThat(platform.messenger.textsTo(ghost.id())).hasSize(1);
+
+        tick(4);
+        run("cc-tpaccept", bob, Map.of());
+        assertThat(platform.messenger.textsTo(ghost.id())).hasSize(2);
     }
 
     @Test

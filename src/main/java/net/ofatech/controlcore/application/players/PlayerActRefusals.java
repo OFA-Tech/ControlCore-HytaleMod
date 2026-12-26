@@ -26,4 +26,17 @@ public final class PlayerActRefusals {
         }
         return Optional.of(Error.forbidden("PlayerActs.Stopped", Text.of(notice.text(player, stops))));
     }
+
+    /**
+     * Tells this player why, in their language and no more than every few seconds, when a guard stops them from this
+     * act. For the player's own sake only: nobody else may be given the reason.
+     */
+    public boolean tellIfStopped(PlayerId player, PlayerAct act) {
+        List<PlayerActService.Stop> stops = acts.allStopping(player, act);
+        if (stops.isEmpty()) {
+            return false;
+        }
+        notice.tell(player, stops);
+        return true;
+    }
 }

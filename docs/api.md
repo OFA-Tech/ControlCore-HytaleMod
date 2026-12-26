@@ -960,6 +960,9 @@ Subscription handle = acts.guard("acme:moons", new PlayerGuard() {
   friend's base).
 - The player is told "You can't do that right now.", then your reason as one line, then "You can use: /ghost return"
   when there is a way out, at most once every few seconds. Claims give their usual refusal with the reason added.
+- The reason belongs to the stopped player: nobody else is given it. When the one who would be moved is stopped but
+  somebody else answers the teleport request, the answerer is told only "You can't teleport there" in their own
+  language and the stopped player gets the reason, at most once every few seconds.
 - Refusals are not logged, and no error or log line carries a typed command, as it can hold a private message.
 
 | Act | Covered | Not covered |
