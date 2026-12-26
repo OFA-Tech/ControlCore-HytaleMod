@@ -2322,3 +2322,4 @@ commands.cc-guide.desc = Abrir o Guia que os mods adicionam
 commands.cc-guide-search.desc = Buscar no Guia o que você pode ler
 commands.cc-guide-bookmarks.desc = Listar seus favoritos no Guia
 commands.cc-guide-bookmark.desc = Favoritar uma entrada do Guia, ou tirar o favorito
+errors.saves.own = Uma cópia dos saves do próprio ControlCore só pode ser apagada por um admin no painel.

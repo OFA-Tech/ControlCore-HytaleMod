@@ -154,9 +154,9 @@ class PlayerSaveTest {
 
     /** A save as it is on disk after an upgrade and after a damaged value: the live value, a copy and a damaged one. */
     private void saveWithCopyAndDamagedValue(String mod, String name) {
-        values.put(player, mod, name, "old");
+        data.put(player, PlayerDataService.stored(mod, name), "old");
         saves(data).player(player, mod, name, V2).read();
-        values.put(player, mod, name, "{\"a\":");
+        data.put(player, PlayerDataService.stored(mod, name), "{\"a\":");
         Save damaged = saves(data).player(player, mod, name, V2);
         damaged.read();
         assertThat(damaged.write("{}").isSuccess()).isTrue();

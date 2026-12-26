@@ -2322,3 +2322,4 @@ commands.cc-guide.desc = Open the Guide that mods add
 commands.cc-guide-search.desc = Search the Guide for what you can read
 commands.cc-guide-bookmarks.desc = List your bookmarks in the Guide
 commands.cc-guide-bookmark.desc = Bookmark an entry of the Guide, or take the bookmark off
+errors.saves.own = A copy of ControlCore's own saves can only be deleted by an admin in the panel.

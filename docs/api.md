@@ -458,7 +458,10 @@ For mods that keep state per player and react to quick key presses:
   Guide's unlocks and bookmarks, the favourites, the waiting list) with their copies and damaged values:
   `removeAll("controlcore", player)` does nothing and logs one warning. Store one value per feature (for example a JSON
   document). The mod id keeps mods from overwriting each other by accident, not from reading each other: don't store
-  secrets. ControlCore's own values are out of reach.
+  secrets. ControlCore's own values are out of reach: the id `controlcore` (spaces around it do not matter) is refused
+  with a `DomainException` by `put`, `get`, `keys`, `remove` and by `saves().player(..)` and `saves().file(..)`.
+  A mod's plain `saves().deleteCopy(..)` of a copy of ControlCore's own saves answers `Saves.Own`; an admin can still
+  delete it in the panel or through `actingFor`.
 - `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
 - `KeyAction.repeatCooldown(Duration)`: how long an action's keys are ignored after it ran for a player. The default
   stays 250 ms; give a shorter time (or zero) to actions pressed in quick sequences.

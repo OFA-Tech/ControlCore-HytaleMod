@@ -26,10 +26,12 @@ public interface PlayerDataApi {
      * Reads a value.
      *
      * @param player the player the value belongs to
-     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param modId your mod's id; must not be blank or contain {@code :}, and not be {@code controlcore} (spaces around
+     *     it do not matter), which is ControlCore's own
      * @param key the value's name within your mod; must not be blank
      * @return the stored text, or empty if there is none
-     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}; also for
+     *     the id {@code controlcore}, except in {@link #removeAll(String, PlayerId)}, which then does nothing
      */
     Optional<String> get(PlayerId player, String modId, String key);
 
@@ -37,10 +39,12 @@ public interface PlayerDataApi {
      * Stores a value, replacing the one already there.
      *
      * @param player the player the value belongs to
-     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param modId your mod's id; must not be blank or contain {@code :}, and not be {@code controlcore} (spaces around
+     *     it do not matter), which is ControlCore's own
      * @param key the value's name within your mod; must not be blank
      * @param value the text to store
-     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}; also for
+     *     the id {@code controlcore}, except in {@link #removeAll(String, PlayerId)}, which then does nothing
      */
     void put(PlayerId player, String modId, String key, String value);
 
@@ -49,9 +53,11 @@ public interface PlayerDataApi {
      * every tick.
      *
      * @param player the player the values belong to
-     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param modId your mod's id; must not be blank or contain {@code :}, and not be {@code controlcore} (spaces around
+     *     it do not matter), which is ControlCore's own
      * @return the keys, without the mod's id; empty if there are none
-     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}; also for
+     *     the id {@code controlcore}, except in {@link #removeAll(String, PlayerId)}, which then does nothing
      */
     Set<String> keys(PlayerId player, String modId);
 
@@ -59,9 +65,11 @@ public interface PlayerDataApi {
      * Removes a value; does nothing if there is none.
      *
      * @param player the player the value belongs to
-     * @param modId your mod's id; must not be blank or contain {@code :}
+     * @param modId your mod's id; must not be blank or contain {@code :}, and not be {@code controlcore} (spaces around
+     *     it do not matter), which is ControlCore's own
      * @param key the value's name within your mod; must not be blank
-     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
+     * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}; also for
+     *     the id {@code controlcore}, except in {@link #removeAll(String, PlayerId)}, which then does nothing
      */
     void remove(PlayerId player, String modId, String key);
 

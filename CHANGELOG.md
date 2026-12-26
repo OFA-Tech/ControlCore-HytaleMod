@@ -2,11 +2,22 @@
 
 ## Unreleased: 0.29.0
 
+API 2.16.0, additions only.
+
+### Changed
+
+- A mod can no longer use the id `controlcore` (spaces around it do not matter) for `playerData().put`, `get`, `keys`
+  and `remove`, or for `saves().player(..)` and `saves().file(..)`: they throw a `DomainException` that says it is
+  ControlCore's own. Before, a mod could read and overwrite ControlCore's favourites, waiting list and Guide data, and
+  delete or replace its save copies and damaged values. Nothing moves and nothing needs to be migrated, and no mod
+  that was checked used the id. A mod's plain `saves().deleteCopy(..)` of a copy of ControlCore's own saves now answers
+  `Saves.Own`; admins still delete it in the panel or through `actingFor`.
+
+### Fixed
+
 - `playerData().removeAll(player)` and `removeAll("controlcore", player)` no longer erase ControlCore's own saves for a
   player (the Guide's unlocks and bookmarks, the favourites, the waiting list), nor their copies and damaged values.
   `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.
-
-API 2.16.0, additions only.
 
 ### Added
 

@@ -23,12 +23,12 @@ public interface SavesApi {
     /**
      * Opens a file. The same path always gives the same save.
      *
-     * @param modId your mod's id
+     * @param modId your mod's id, not {@code controlcore} (spaces around it do not matter), which is ControlCore's own
      * @param file the file
      * @param format its current version and upgrade steps
      * @return the save
      * @throws net.ofatech.controlcore.domain.guard.DomainException if an upgrade step is missing, or the file is
-     *     already open with another version
+     *     already open with another version, or the id is {@code controlcore}
      */
     Save file(String modId, Path file, SaveFormat format);
 
@@ -36,12 +36,12 @@ public interface SavesApi {
      * Opens a player's value, the one {@link PlayerDataApi} keeps under the same mod id and key.
      *
      * @param player the player
-     * @param modId your mod's id
+     * @param modId your mod's id, not {@code controlcore} (spaces around it do not matter), which is ControlCore's own
      * @param key the value's key
      * @param format its current version and upgrade steps
      * @return the save
      * @throws net.ofatech.controlcore.domain.guard.DomainException if an upgrade step is missing, or the value is
-     *     already open with another version
+     *     already open with another version, or the id is {@code controlcore}
      */
     Save player(PlayerId player, String modId, String key, SaveFormat format);
 
@@ -70,11 +70,12 @@ public interface SavesApi {
     List<SaveCopy> copies();
 
     /**
-     * Deletes a copy for good, for all its players.
+     * Deletes a copy for good, for all its players. A copy of ControlCore's own saves can only be deleted through
+     * {@link #actingFor} an admin, as a mod's plain call is refused.
      *
      * @param id the copy's {@link SaveCopy#id()}
      * @return a message for the admin, or a failure with the code {@code Saves.UnknownCopy} if no listed copy has that
-     *     id
+     *     id, or {@code Saves.Own} for a copy of ControlCore's own saves through a plain call
      */
     Result<String> deleteCopy(String id);
 }
