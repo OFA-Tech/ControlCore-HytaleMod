@@ -292,7 +292,9 @@ public final class ModsEditor {
                 return List.of();
             }
             try {
-                return catalog.configFiles(modId);
+                return catalog.configFiles(modId).stream()
+                        .map(file -> new ModCatalog.ConfigFile(file.name(), ConfigSecrets.hide(file.lines())))
+                        .toList();
             } catch (RuntimeException e) {
                 log.error("Could not read the config files of " + modId, e);
                 return List.of();

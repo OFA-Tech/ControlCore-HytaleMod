@@ -57,7 +57,8 @@ public interface ModsApi {
     Result<List<Mod>> setEnabled(String modId, boolean enabled);
 
     /**
-     * Lists a mod's config files, as the Mods tab shows them.
+     * Lists a mod's config files, as the Mods tab shows them. The value of a password, key, token or webhook is
+     * shown as {@code ******}, decided by the name of the value only.
      *
      * @param modId the mod's id, {@code Group:Name}
      * @return the files with their lines; empty if there are none, the mod is unknown or hidden, or the actor is

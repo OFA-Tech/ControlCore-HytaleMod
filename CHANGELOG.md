@@ -35,6 +35,14 @@ API 2.18.0, additions only.
 
 ### Added
 
+- Passwords, keys and tokens in other mods' config files are hidden wherever an admin can read them: the Mods tab's
+  **Config files** page, `/cc-mod-configs`, and `mods().configFiles(..)`. A value is shown as `******` when its name
+  (or the name of an object around it) contains `password`, `passwd`, `secret`, `token`, `webhook` or `credential`, or
+  when it is called `auth`, `authorization`, `pass`, `pwd` or ends in `key` or `keys` (`apiKey`, `licenseKey`). The
+  match is by name only, so a harmless value called `maxTokens` is hidden too and a secret kept under a plain name such
+  as `value` is not: admins read those on disk. Nothing else changed: the files are still read-only and admin-only, and
+  they never went into History, snapshots or the log.
+
 - A **?** button in the footer of the control panel shows what the tab is for, in English, Portuguese and Spanish. It reuses the introduction lines the tabs already had (History shows those of Snapshots and Profiles too) and has a line of its own for Home, Mod Hub, Land, People, World and Guide. It stays open while you change tabs; pressing it again hides it.
 
 - Settings that depend on each other (API 2.18.0). A mod can make a setting depend on an on/off setting with

@@ -344,7 +344,7 @@ say "Not saved yet".
 | `/cc-mod-info <mod>` | anyone (mods hidden from players stay hidden) | the panel's **Details**: requires, can use, needed by and the Hytale version |
 | `/cc-mod-on <mod> <check\|all>` | admins | turn a mod on from the next start; `check` changes nothing and says what `all` would do, including mods it needs that are off; `all` turns it and those mods on |
 | `/cc-mod-off <mod> <check\|all>` | admins | turn a mod off from the next start; `check` changes nothing and says what `all` would do, including mods that need it; `all` turns it and those mods off |
-| `/cc-mod-configs <mod>` | admins | show the mod's config files (read-only) |
+| `/cc-mod-configs <mod>` | admins | show the mod's config files (read-only; passwords, keys and tokens show as `******`) |
 
 `<mod>` is the mod's id (`Group:Name`), name or settings namespace. A mod that is already on (or off) after the next restart says so for both `check` and `all`, and nothing is changed or recorded.
 

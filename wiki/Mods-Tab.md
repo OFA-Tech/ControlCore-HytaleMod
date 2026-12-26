@@ -43,7 +43,7 @@ Search by name, id, author or description. The filter has:
 - **Dependencies are followed:** turning off a mod that others require shows a box at the top of the list ("Turning
   off X also turns off A, B. Turn them all off?") with **Turn all off** and **Cancel**. Turning a mod on offers to
   turn on the mods it requires. Snapshots, profiles and rollbacks follow the same rule.
-- **Config files**: opens a page with the mod's JSON files from its data folder, read-only, with **< Back**.
+- **Config files**: opens a page with the mod's JSON files from its data folder, read-only, with **< Back**. Values whose name looks like a password, key, token or webhook show as `******`; the match is by name only, so read other secrets on disk.
 - **Mods hidden from players** (`controlcore:mods-hidden`, in Mod Settings): mods players don't see in the tab, nor in History. Their names still show in a few other places, such as the Mod Hub. In the Guide a hidden mod's chapters still show, but never the mod's name or id: not in the chapters, in search results, in bookmarks or in error texts.
 
 ```
