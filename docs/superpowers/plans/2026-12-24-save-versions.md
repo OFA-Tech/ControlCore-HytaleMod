@@ -1,5 +1,10 @@
 # Save Versions, Publish and Clash Tables Implementation Plan
 
+> **Status (checked against the code, 2026-12-26): built.** `SaveFormat`, `SavesService`, the `SaveFiles` port,
+> `ClashesService` and the `SavesApi` and `ClashesApi` exist, with `SavesRuntimeTest` and `ClashesRuntimeTest`.
+> ControlCore's own value and permission files carry a save version too (CC-253). The boxes below were not ticked one
+> by one, so an unticked box is not work left to do.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give all four mods one safe way to save and upgrade data, a public `publish`, and one rule for addon clashes.

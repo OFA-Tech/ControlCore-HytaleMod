@@ -1,5 +1,12 @@
 # Detect key and every-key lists Implementation Plan
 
+> **Status (checked against the code, 2026-12-26): built.** `KeyDetector`, `KeyDetectSettings`, the `KeyCapture` port,
+> `SdlKeys` and the panel's Detect key buttons exist, with `KeyDetectorTest`, `KeyDetectRuntimeTest`,
+> `PanelKeyDetectRightsTest` and `KeyDetectLangTest`. The boxes below were not ticked one by one: the test names in the
+> steps are the plan's drafts and several differ from the code, so an unticked box here is not work left to do. The
+> in-game steps (Detect from the game and from the capture screen) are rows of `docs/in-game-checks.md` and are not
+> proven by any unit test.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A "Detect key" button on every key row and in the bind form, working from the game (default) or from a capture screen, plus an optional "every key" list in the Hold/Key dropdowns.

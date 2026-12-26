@@ -1,4 +1,4 @@
-# Mods record History: design (approved with changes, no code yet)
+# Mods record History: design (approved with changes; built)
 
 `api.history().record(modId, player, target, what, before, after, adminOnly)`. `player` is optional, `what` is a `Text`.
 

@@ -1,5 +1,14 @@
 # Death Rules, Player Details and Inventory View Implementation Plan
 
+> **Status (checked against the code, 2026-12-26): built.** `DeathRule`, `DeathRules`, `DeathRuleCommand`,
+> `PlayerDeathRules`, the death system in `HytaleDeathGate`, `PlayerDetailsPage` and the look-only
+> `InventoryWindows` exist, with `DeathRuleTest`, `DeathRulesTest`, `DeathRuleConfigurationTest`,
+> `PlayerDeathRulesRuntimeTest`, `OpenInventoryRuntimeTest` and `InventoryWindowsTest`. The death rules shipped in
+> 0.22.0. The boxes below were not ticked one by one (the tests carry other names than the plan's drafts), so an
+> unticked box is not work left to do. What no unit test shows (the gear wear, the pictures, the inventory window in
+> the game) is in `docs/in-game-checks.md`. The last steps (owner's in-game run, the review) are the owner's and the
+> lead's, not code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let admins decide what dying costs per server, world or player, and see a player's character and items at a glance.

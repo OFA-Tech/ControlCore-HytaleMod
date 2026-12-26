@@ -2,7 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved on 2026-12-24 by the lead session, for the owner.
+**Status:** approved on 2026-12-24 by the lead session, for the owner. Built (checked against the code, 2026-12-26):
+`LookFiles`, `HubMenu`, `HubPages`, `HubSession`, `HubExtensions`, `HomePage`, `WaitingService`, `ShortcutService`,
+`FavouriteService` and `ThemeService` exist, with `LookFilesTest`, `KitTest`, `HubMenuTest`, `HubRuntimeTest`,
+`HubPagesRuntimeTest`, `HubSessionRuntimeTest`, `HubExtensionsRuntimeTest`, `HubFailureRuntimeTest`,
+`HubHomeRuntimeTest`, `HubWaitingRuntimeTest`, `HubShortcutsRuntimeTest`, `HubFavouritesRuntimeTest` and
+`ThemesRuntimeTest`. The boxes below were not ticked one by one (the plan's test names differ from the code's), so an
+unticked box is not work left to do. The in-game list at the end is `docs/in-game-checks.md`.
 
 **Goal:** Turn the control panel into one hub that every mod can add pages, cards and looks to.
 
