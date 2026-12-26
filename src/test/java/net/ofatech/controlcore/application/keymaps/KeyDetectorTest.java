@@ -47,8 +47,8 @@ class KeyDetectorTest {
                 (player, node) -> !denied.contains(node),
                 new RecordingLog(),
                 ChangeRecorder.NONE);
-        private final KeyDispatcher dispatcher =
-                new KeyDispatcher(keymaps, runner, players, new FakeClock(), new RecordingLog());
+        private final KeyDispatcher dispatcher = new KeyDispatcher(
+                keymaps, runner, players, (who, command) -> true, new FakeClock(), new RecordingLog());
         private final KeyDetector detector = new KeyDetector(dispatcher, scheduler);
         private final List<Optional<KeyDetector.Detected>> results = new ArrayList<>();
         private PlayerId caio;
@@ -192,8 +192,8 @@ class KeyDetectorTest {
                 (player, node) -> true,
                 new RecordingLog(),
                 ChangeRecorder.NONE);
-        private final KeyDispatcher dispatcher =
-                new KeyDispatcher(keymaps, runner, players, new FakeClock(), new RecordingLog());
+        private final KeyDispatcher dispatcher = new KeyDispatcher(
+                keymaps, runner, players, (who, command) -> true, new FakeClock(), new RecordingLog());
         private final KeyDetector detector = new KeyDetector(dispatcher, scheduler);
         private final List<Optional<KeyDetector.Detected>> results = new ArrayList<>();
         private PlayerId caio;
@@ -405,8 +405,13 @@ class KeyDetectorTest {
                 (player, node) -> true,
                 new RecordingLog(),
                 ChangeRecorder.NONE);
-        private final KeyDispatcher dispatcher =
-                new KeyDispatcher(keymaps, new RecordingCommandRunner(), players, new FakeClock(), new RecordingLog());
+        private final KeyDispatcher dispatcher = new KeyDispatcher(
+                keymaps,
+                new RecordingCommandRunner(),
+                players,
+                (who, command) -> true,
+                new FakeClock(),
+                new RecordingLog());
         private final KeyDetector detector = new KeyDetector(dispatcher, scheduler);
         private final List<Optional<KeyDetector.Detected>> results = new ArrayList<>();
         private PlayerId caio;
@@ -505,8 +510,13 @@ class KeyDetectorTest {
                 (player, node) -> true,
                 new RecordingLog(),
                 ChangeRecorder.NONE);
-        private final KeyDispatcher dispatcher =
-                new KeyDispatcher(keymaps, new RecordingCommandRunner(), players, new FakeClock(), new RecordingLog());
+        private final KeyDispatcher dispatcher = new KeyDispatcher(
+                keymaps,
+                new RecordingCommandRunner(),
+                players,
+                (who, command) -> true,
+                new FakeClock(),
+                new RecordingLog());
         private final KeyDetector detector = new KeyDetector(dispatcher, scheduler);
         private PlayerId caio;
 
@@ -627,8 +637,13 @@ class KeyDetectorTest {
                 (player, node) -> true,
                 new RecordingLog(),
                 ChangeRecorder.NONE);
-        private final KeyDispatcher dispatcher =
-                new KeyDispatcher(keymaps, new RecordingCommandRunner(), players, new FakeClock(), new RecordingLog());
+        private final KeyDispatcher dispatcher = new KeyDispatcher(
+                keymaps,
+                new RecordingCommandRunner(),
+                players,
+                (who, command) -> true,
+                new FakeClock(),
+                new RecordingLog());
         private final KeyDetector detector = new KeyDetector(dispatcher, scheduler);
         private final List<Optional<KeyDetector.Detected>> results = new ArrayList<>();
         private PlayerId caio;

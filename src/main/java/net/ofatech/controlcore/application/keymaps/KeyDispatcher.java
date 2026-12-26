@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.ofatech.controlcore.application.players.CommandChecks;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
 import net.ofatech.controlcore.domain.model.keys.KeyCombo;
@@ -23,16 +24,19 @@ public final class KeyDispatcher implements PlayerInput.Listener {
     private final KeymapRegistry keymaps;
     private final CommandRunner runner;
     private final Players players;
+    private final CommandChecks checks;
     private final Clock clock;
     private final Log log;
     private final Map<PlayerId, Set<KeySignal>> held = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastFired = new ConcurrentHashMap<>();
     private volatile boolean keepGameActions;
 
-    public KeyDispatcher(KeymapRegistry keymaps, CommandRunner runner, Players players, Clock clock, Log log) {
+    public KeyDispatcher(
+            KeymapRegistry keymaps, CommandRunner runner, Players players, CommandChecks checks, Clock clock, Log log) {
         this.keymaps = keymaps;
         this.runner = runner;
         this.players = players;
+        this.checks = checks;
         this.clock = clock;
         this.log = log;
     }
@@ -121,7 +125,7 @@ public final class KeyDispatcher implements PlayerInput.Listener {
             if (action.runsAsServer()) {
                 log.info(name + " ran a command as the server with key action " + action.id());
                 runner.runAsServer(command);
-            } else {
+            } else if (checks.mayRun(player, command)) {
                 runner.runAs(player, command);
             }
         });

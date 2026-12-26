@@ -116,6 +116,8 @@ public final class FakePlatform implements Platform {
     public final FakeChatGate chat = new FakeChatGate();
     public final FakeDeathGate deaths = new FakeDeathGate();
     public final FakeLandGate land = new FakeLandGate();
+    public final FakeCommandGate commandGate = new FakeCommandGate();
+    public final FakeCommandPaths commandPaths = new FakeCommandPaths();
     public final FakeWorldBlocks blocks = new FakeWorldBlocks();
     public final FakeJoinGate joins = new FakeJoinGate();
     public final FakeMaintenanceStore maintenance = new FakeMaintenanceStore();
@@ -297,6 +299,8 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.game.ChatGate.class, chat);
         binder.bind(net.ofatech.controlcore.domain.ports.game.DeathGate.class, deaths);
         binder.bind(net.ofatech.controlcore.domain.ports.game.LandGate.class, land);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.CommandGate.class, commandGate);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.CommandPaths.class, commandPaths);
         binder.bind(net.ofatech.controlcore.domain.ports.game.WorldBlocks.class, blocks);
         binder.bind(net.ofatech.controlcore.domain.ports.game.JoinGate.class, joins);
         binder.bind(net.ofatech.controlcore.domain.ports.config.MaintenanceStore.class, maintenance);

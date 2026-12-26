@@ -62,6 +62,18 @@ public final class InboundPacketHooks {
         if (!filters.contains(filter)) {
             filters.add(filter);
         }
+        hook();
+    }
+
+    /** Asked before the others: a chat message it drops must not reach them (a dropped command is no key press). */
+    synchronized void addFirst(PlayerPacketFilter filter) {
+        if (!filters.contains(filter)) {
+            filters.addFirst(filter);
+        }
+        hook();
+    }
+
+    private void hook() {
         if (!subHandlerRegistered) {
             subHandlerRegistered = true;
             ServerManager.get().registerSubPacketHandlers(this::hooksFor);
@@ -134,6 +146,9 @@ public final class InboundPacketHooks {
         for (PlayerPacketFilter filter : filters) {
             blocked |= quietly(
                     () -> filter.test(player, packet), "Could not read the input of ", player::getUsername, log);
+            if (blocked && packet instanceof ChatMessage) {
+                break;
+            }
         }
         return blocked;
     }

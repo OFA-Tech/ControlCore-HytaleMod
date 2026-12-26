@@ -172,6 +172,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 |---|---|---|---|
 | Let a mod stop a player from using land through trust, running commands, travelling or sending messages | - | - (mods do this) | `playerActs().guard` |
 | Ask whether ControlCore lets a player act now | - | - (mods do this) | `playerActs().may` |
+| Choose the commands a stopped player may still run | Mod Settings: Player checks | `/cc-set controlcore:stopped-player-commands <commands>` | `settings().write` |
 | Switch one mod's player checks off | Mod Settings: Player checks | `/cc-set controlcore:player-checks-ignored-mods <mods>` | `settings().write` |
 
 ## Slowdown protection

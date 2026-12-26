@@ -49,7 +49,8 @@ class KeyDispatcherTest {
             new RecordingLog(),
             ChangeRecorder.NONE);
     private PlayerId caio;
-    private final KeyDispatcher dispatcher = new KeyDispatcher(keymaps, runner, players, clock, new RecordingLog());
+    private final KeyDispatcher dispatcher =
+            new KeyDispatcher(keymaps, runner, players, (who, command) -> true, clock, new RecordingLog());
 
     @BeforeEach
     void setUp() {

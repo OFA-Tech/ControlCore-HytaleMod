@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.api.PlayerGuard;
 import net.ofatech.controlcore.application.hub.ModCode;
@@ -23,8 +24,8 @@ import net.ofatech.controlcore.domain.ports.system.Log;
  */
 public final class PlayerActService {
 
-    /** Which mod stopped the player, and the one line it gave as the reason. */
-    public record Stop(String modId, Optional<String> reason) {}
+    /** Which mod stopped the player, the one line it gave as the reason, and the commands it leaves open. */
+    public record Stop(String modId, Optional<String> reason, Set<String> wayOut) {}
 
     private record Asked(String modId, PlayerGuard guard, Set<String> wayOut, ModCode code) {}
 
@@ -59,15 +60,23 @@ public final class PlayerActService {
      * {@link PlayerAct#CLAIM_TRUST}, which the claims decide themselves, as admin mode is theirs.
      */
     public Optional<Stop> stopping(PlayerId player, PlayerAct act) {
+        return stops(player, act).findFirst();
+    }
+
+    /** Every guard that stops this player from doing this, in the order they were registered. */
+    public List<Stop> allStopping(PlayerId player, PlayerAct act) {
+        return stops(player, act).toList();
+    }
+
+    private Stream<Stop> stops(PlayerId player, PlayerAct act) {
         Guard.notNull(player, "player");
         Guard.notNull(act, "act");
         if (act != PlayerAct.CLAIM_TRUST && policy.isAdmin(player)) {
-            return Optional.empty();
+            return Stream.empty();
         }
         return guards.stream()
                 .filter(asked -> stops(asked, player, act))
-                .findFirst()
-                .map(asked -> new Stop(asked.modId(), reason(asked, player, act)));
+                .map(asked -> new Stop(asked.modId(), reason(asked, player, act), asked.wayOut()));
     }
 
     private boolean stops(Asked asked, PlayerId player, PlayerAct act) {
