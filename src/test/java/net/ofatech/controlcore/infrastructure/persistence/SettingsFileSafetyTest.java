@@ -171,6 +171,23 @@ class SettingsFileSafetyTest {
     }
 
     @Test
+    void aPermissionsFileThatNeverExistedLocksNothingAndARepairedOneOpensAgain() throws IOException {
+        Path missing = directory.resolve("Fresh.json");
+        assertThat(new JsonSettingPermissionStore(missing, log).unreadable()).isFalse();
+
+        for (String damage : List.of("{ broken", "", "null", "[]")) {
+            Path file = write("Repaired.json", damage);
+            assertThat(new JsonSettingPermissionStore(file, log).unreadable())
+                    .as(damage)
+                    .isTrue();
+            write("Repaired.json", "{}");
+            assertThat(new JsonSettingPermissionStore(file, log).unreadable())
+                    .as(damage)
+                    .isFalse();
+        }
+    }
+
+    @Test
     void aDamagedPermissionsFileIsKeptAndReportedAndALockedOneIsLeftAlone() throws IOException {
         Path damaged = write("Damaged.json", "{ broken");
         JsonSettingPermissionStore store = new JsonSettingPermissionStore(damaged, log);

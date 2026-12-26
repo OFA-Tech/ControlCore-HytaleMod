@@ -29,7 +29,7 @@ handle.close();                                   // removes the guard
   closes another mod's exit.
 - The guard runs on any thread, with no lock held. A slow guard stalls that thread.
 - If your guard throws or answers `null`: for `CLAIM_TRUST` the player counts as stopped (land stays protected), for the
-  other acts as not stopped (a broken mod must not lock everybody out). It is logged once, never with a typed command,
+  other acts as not stopped (a broken mod must not lock everybody out). It is logged once for each failing method until it works again, never with a typed command,
   and Health names your mod.
 
 ## Commands

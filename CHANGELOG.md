@@ -12,7 +12,7 @@ API 2.14.0, additions only.
   private messages (`MESSAGE`). A stopped player runs only the commands the guard names as a way out and the new admin
   setting `stopped-player-commands` (default `help`). Admins are never stopped from commands, travel and messages; an
   admin with admin mode on keeps access to land. A guard that fails counts as stopped for land and as allowed for the
-  rest, is logged once without any typed text, and Health names the mod. The admin setting
+  rest, is logged once for each failing method until it works again, without any typed text, and Health names the mod. The admin setting
   `player-checks-ignored-mods` switches one mod's guard off. Both settings are on the Settings page, under **Player
   checks**, in English, Portuguese and Spanish. `claims().mayUseWithoutTrust(player, world, x, z)` tells what `mayUse`
   would say if the player's trust were stopped, so a mod can check before a stop begins. `playerActs().may(player, act)`

@@ -82,6 +82,7 @@ class LockedSettingsRuntimeTest extends RuntimeTestBase {
     @Test
     void healthNamesTheFile() {
         assertThat(ControlCoreApi.get().health().sections().toString())
-                .contains("SettingPermissions.json can't be read");
+                .contains("SettingPermissions.json can't be read")
+                .contains("restart the server");
     }
 }

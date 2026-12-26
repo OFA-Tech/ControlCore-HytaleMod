@@ -905,7 +905,7 @@ Subscription handle = acts.guard("acme:moons", new PlayerGuard() {
   `actingFor(player)` limits `may` to that player and refuses `guard`.
 - The guard runs on any thread, several at once (the network thread for commands, world threads for blocks), with no
   lock held. Answer from memory: a slow guard stalls that thread. ControlCore does not cache the answer.
-- **Error or `null`:** logged once per mod until it works again (never with the typed text), and named in Health. For
+- **Error or `null`:** logged once for each failing method (`mayAct`, `reason`) until that method works again, not once for each action (never with the typed text), and named in Health. For
   `CLAIM_TRUST` it counts as stopped, which protects land: owners keep their claims and unclaimed land stays free. For
   `COMMAND`, `TRAVEL` and `MESSAGE` it counts as not stopped, so a broken mod never locks everybody out.
 - The admin setting `player-checks-ignored-mods` switches one mod's guard off: it is not asked and not named in Health.
