@@ -50,7 +50,16 @@ class CommandPermissionsRuntimeTest {
     private static final Pattern SPLIT = Pattern.compile("(?<!\\\\)\\|");
 
     /** Nodes a command may accept besides the one its wiki line names; documented in the same line. */
-    private static final Map<String, Set<String>> ALSO_ACCEPTED = Map.of("cc-players", Set.of("bans"));
+    private static final Map<String, Set<String>> ALSO_ACCEPTED = Map.of(
+            "cc-players",
+            Set.of(
+                    "bans",
+                    "players.kick",
+                    "players.gamemode",
+                    "players.teleport",
+                    "players.whitelist",
+                    "players.mute",
+                    "players.freeze"));
 
     private enum Kind {
         ANYONE,
@@ -173,6 +182,53 @@ class CommandPermissionsRuntimeTest {
         System.out.println("NOT CHECKED (" + notChecked.size() + "):");
         notChecked.forEach((name, why) -> System.out.println("  " + name + ": " + why));
         assertThat(problems).as("commands that do not match the wiki").isEmpty();
+    }
+
+    /**
+     * wiki/Permissions.md: {@code .admin} is the same as {@code .settings} and has every node below except debug. So a
+     * player with only {@code .admin} runs every command that is not for debug, also those with a node of their own;
+     * and no other single node opens a command whose own node it is not.
+     */
+    @Test
+    void adminAloneRunsEveryCommandExceptDebugAndNoOtherNodeGetsMore() throws IOException {
+        Map<String, Expectation> wiki = wikiExpectations();
+        Set<String> documented = documentedNodes();
+        List<String> problems = new ArrayList<>();
+        int ran = 0;
+
+        for (String name : new TreeMap<>(registeredSpecs()).keySet()) {
+            Expectation expected = wiki.get(name);
+            if (expected == null || expected.kind() == Kind.ANYONE || expected.kind() == Kind.OTHER) {
+                continue;
+            }
+            Outcome none = run(name, Set.of());
+            Outcome admin = run(name, Set.of("admin"));
+            ran++;
+            if (admin.threw() != null) {
+                problems.add(name + ": with only admin " + admin.describe());
+            }
+            if (expected.nodes().contains("debug")) {
+                if (!admin.forbidden() && none.forbidden()) {
+                    problems.add(name + ": debug only, but admin alone is let in");
+                }
+            } else if (admin.forbidden()) {
+                problems.add(name + ": admin alone is refused (" + admin.describe() + ")");
+            }
+            if (!none.forbidden()) {
+                continue;
+            }
+            Set<String> accepted = new LinkedHashSet<>(expected.nodes());
+            accepted.addAll(ALSO_ACCEPTED.getOrDefault(name, Set.of()));
+            accepted.addAll(List.of("settings", "admin"));
+            for (String node : documented) {
+                if (!accepted.contains(node) && !run(name, Set.of(node)).forbidden()) {
+                    problems.add(name + ": " + node + " alone is let in, but the guide names " + accepted);
+                }
+            }
+        }
+
+        assertThat(ran).as("commands checked").isGreaterThan(100);
+        assertThat(problems).as("admin alone or other nodes").isEmpty();
     }
 
     /** Hytale gives a command that says nothing a node of its own; SpecCommand must open it explicitly. */

@@ -7,7 +7,7 @@ All nodes start with **`ofatech.controlcore`**. Operators have every node.
 | Node | Gives |
 |---|---|
 | `ofatech.controlcore.settings` | ControlCore admin: sees and changes every setting, the server's keys and admins' key binds |
-| `ofatech.controlcore.admin` | the same as `.settings` |
+| `ofatech.controlcore.admin` | the same as `.settings`, and nothing else is needed to be a ControlCore admin: it runs every ControlCore command in [Commands](Commands), also those that name a node of their own below (for example `.players.teleport` or `.backups`), except the two debug commands, which need `.debug`. It does not give `.keys.server` |
 | `ofatech.controlcore.keys.server` | may use key binds that run as the server (when the bind sets no permission of its own) |
 | `ofatech.controlcore.debug` | the debug commands `/cc-input-probe` and `/cc-key-probe` |
 | `ofatech.controlcore.history` | see the change history (History tab, `/cc-history`) |
