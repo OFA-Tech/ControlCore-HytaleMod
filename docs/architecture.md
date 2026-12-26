@@ -35,61 +35,48 @@ infrastructure  implementations of ports
 ```
 net/ofatech/controlcore/
 ├── Main.java                          plugin entry point (manifest "Main"), delegates to ModRuntime
-├── api/                               ControlCoreApi, ControlCoreApiProvider, ControlCoreEvents, ControlPanelApi,
-│                                      SettingsApi, Setting, KeymapsApi, HudApi
+├── api/                               ControlCoreApi, ControlCoreApiProvider, ControlCoreEvents and one interface per
+│                                      area (SettingsApi, KeymapsApi, HudApi, SavesApi, HubApi, ClaimsApi, ...: see
+│                                      docs/api.md for the full list)
 ├── domain/
 │   ├── result/                        Result, Error, ErrorType
 │   ├── guard/                         Guard, DomainException
-│   ├── event/                         DomainEvent, Subscription, PlayerJoined, PlayerLeft, SettingChanged,
-│   │                                  ServerConfigChanged
-│   ├── model/                         PlayerId, PlayerInfo, ModSettings, ServerSettings, ControlPanelRequest,
-│   │   │                              ControlPanelTab, ControlPanelContent
-│   │   ├── settings/                  SettingId, SettingType, SettingScope, SettingDefinition, SettingSnapshot,
-│   │   │                              SettingPermission, SettingSearch, SettingsEditor, ...
-│   │   ├── serverconfig/              ConfigEntry, ConfigValueKind
-│   │   ├── keys/                      KeyAction, Key, GameAction, KeyCombo, KeySignal, CustomKeyBind, ...
-│   │   ├── hud/                       HudElement, HudPart
-│   │   ├── mods/                      ModInfo, ModsView
-│   │   └── text/                      Text, Translator
+│   ├── event/                         DomainEvent, Subscription and the events: PlayerJoined, PlayerLeft,
+│   │                                  SettingChanged, ServerConfigChanged, ServerStarted, ClaimChanged, BlockChanged,
+│   │                                  ChangeRecorded, the hub, guide, slowdown and teleport events, ...
+│   ├── model/                         PlayerId, PlayerInfo, ControlPanelTab, ControlPanelContent and one folder per
+│   │                                  area: settings, serverconfig, keys, hud, mods, text, players, claim, block,
+│   │                                  frequency, history, hub, guide, automation, diagnostics, snapshot, server
 │   └── ports/
 │       ├── platform/                  Platform, PortBinder, ModPlatform, CapabilityBinder, Capabilities
-│       ├── game/                      Players, Messenger, Permissions, Scheduler, PlayerData, ServerConfiguration,
-│       │                              CommandRunner, PlayerInput, InputProbe, EmptyHandInput, HudDisplay
-│       ├── command/                   CommandSpec, ArgSpec, ArgType, CommandContext, CommandSender,
-│       │                              CommandHandler, CommandRegistrar, Reply
+│       ├── game/                      what the game gives us: Players, Messenger, Permissions, Scheduler, PlayerData,
+│       │                              ServerConfiguration, CommandRunner, PlayerInput, HudDisplay, OverlayDisplay, ...
+│       ├── command/                   CommandSpec, ArgSpec, ArgType, CommandContext, CommandHandler,
+│       │                              CommandRegistrar, Reply
 │       ├── event/                     EventPublisher
 │       ├── mods/                      ModLookup, ModCatalog
 │       ├── capability/                ControlPanelView
-│       ├── config/                    SettingsProvider, SettingStore, KeyBindStore, CustomKeyBindStore,
-│       │                              SettingPermissionStore
-│       └── system/                    Clock, Log, Translations
+│       ├── config/                    the stores: SettingsProvider, SettingStore, KeyBindStore, SaveFiles, ...
+│       └── system/                    Clock, Log, Translations, ServerHealth
 ├── application/
 │   ├── component/                     ModCommand, ModEventHandler, FeatureModule, ModTask, TaskSchedule,
 │   │                                  ModuleContext
 │   ├── runtime/                       ModRuntime, ComponentIndex, Injector, CapabilityRegistry,
 │   │                                  ControlCoreApiService
-│   ├── event/                         DomainEventBus
-│   ├── text/                          Texts, CommandTexts
-│   ├── settings/                      SettingsRegistry (SettingsApi), SettingPermissionPolicy, ModNames,
-│   │                                  /cc-settings, /cc-get, /cc-set, /cc-perm, ... commands
-│   ├── serverconfig/                  ServerConfigEditor, RestartReminderHandler
-│   ├── keymaps/                       KeymapRegistry (KeymapsApi), KeyDispatcher, EmptyHandKeys, /cc-bind, ...
-│   ├── controlpanel/                  ControlPanelService, ControlPanelSettings, ControlPanelModule,
-│   │                                  /open-admin-config, /prefs, /cc-config
-│   ├── hud/                           HudService (HudApi), HudModule, join and leave handlers
-│   ├── mods/                          ModsEditor, /cc-mods
-│   ├── maintenance/                   MaintenanceService, /cc-maintenance, auto-off task
-│   ├── backups/                       BackupService (backups, restore at the next start), /cc-backup*
-│   ├── restart/                       RestartService (countdown, scheduled restarts), /cc-restart*
-│   ├── welcome/                       WelcomeSettings, WelcomeMessageHandler
-│   └── persistence/                   PlayerDataFlushTask
+│   ├── event/, text/                  DomainEventBus; Texts, CommandTexts
+│   └── <feature>/                     one folder per feature, each with its service, its commands and its API class:
+│                                      settings, serverconfig, keymaps, controlpanel, hud, mods, maintenance,
+│                                      backups, restart, welcome, players, bans, hub, guide, history, automation,
+│                                      claims, blocks, frequencies, saves, links, clashes, slowdown, snapshot,
+│                                      diagnostics, files, worlds, world, persistence
 └── infrastructure/
     ├── system/                        SystemClock
     ├── i18n/                          BundledTranslations
     ├── persistence/                   JsonFile and the Json*Store classes
     └── platforms/
-        └── hytale/                    HytalePlatform + command/ config/ event/ i18n/ input/ log/ mapping/
-                                       mods/ player/ server/ ui/ world/
+        ├── hytale/                    HytalePlatform + blocks/ command/ config/ event/ i18n/ input/ log/ mapping/
+        │                              mods/ pages/ player/ server/ ui/ world/
+        └── custominventory/           the optional CustomInventory button
 ```
 
 Tests mirror this under `src/test/java/...`, plus `architecture/` (ArchUnit) and `fakes/` (in-memory
@@ -123,7 +110,8 @@ green and run CI on every pull request.
 **Allowed exception.** Code that must run every tick on the world thread (ECS systems, packet
 handlers) may live in `platforms/hytale/` and call our services. List each one here:
 
-- *(none yet)*
+- `HytaleDeathGate` (death rules), `HytaleLandGate` (land claims), `GameModeChangeSystem`, `HeldItemKeySystem`
+  (key detection) and `CombatSystem` (combat times): ECS systems that call our services.
 
 ## Lifecycle
 

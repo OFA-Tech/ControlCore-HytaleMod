@@ -76,8 +76,11 @@ public final class SayBye implements ModEventHandler<PlayerLeft> {
 }
 ```
 
-Events available today: `PlayerJoined`, `PlayerLeft` (from Hytale) and `SettingChanged` (from the
-settings registry). To get a new Hytale event, translate it in
+The events are the classes in `domain/event/`: from Hytale `PlayerJoined`, `PlayerLeft`, `PlayerEnteredWorld`,
+`PlayerGameModeChanged` and `ServerStarted`; from ControlCore's own features `SettingChanged`, `ServerConfigChanged`,
+`ClaimChanged`, `BlockChanged`, `ChangeRecorded`, `FavouritesChanged`, `ShortcutsChanged`, `ThemeChosen`,
+`SlowdownChanged`, `FrequencyChanged`, the hub, guide, waiting and teleport-request events. Other mods subscribe
+through `ControlCoreEvents` (see [api.md](api.md)). To get a new Hytale event, translate it in
 `platforms/hytale/event/HytaleGameEvents` (see [platforms.md](platforms.md)).
 
 `PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it

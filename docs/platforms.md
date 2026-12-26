@@ -7,8 +7,8 @@ platforms/
 └── hytale/           required host: Hytale → our ports
 ```
 
-Other mods get their own folder next to it when ControlCore integrates with them (see below); there are none
-at the moment.
+Other mods get their own folder next to it when ControlCore integrates with them (see below); today there is one,
+`custominventory/`.
 
 A platform contains translations only, never feature logic.
 
@@ -32,6 +32,10 @@ A platform contains translations only, never feature logic.
 | `DeathGate` | `event/HytaleDeathGate` | `DeathSystems.OnDeathSystem`, `DeathComponent` |
 | `HudDisplay` | `player/HytaleHudDisplay` | `HudManager` |
 | `EmptyHandInput` | `input/HytaleEmptyHandInput` | `UnarmedInteractions` asset store, `Interactions` component |
+| `ServerHealth`, bans, backups, worlds, server control | `server/` (`HytaleServerHealth`, `HytaleBans`, `HytaleServerBackups`, `HytaleWorlds`, `HytaleServerControl`) | `HytaleServer`, `Universe`, `World`, `AccessControlModule`, `ShutdownEvent` |
+| warps, spawns, world time and weather, player admin, access lists, look-only inventory | `player/` (`HytaleWarps`, `HytaleSpawns`, `HytaleWorldTimes`, `HytaleWorldWeathers`, `HytalePlayerAdmin`, `HytaleAccessLists`, `InventoryWindows`) | `TeleportPlugin`, `WeatherPlugin`, `WorldTimeResource`, `MountPlugin`, `AccessControlModule`, `PermissionsModule` |
+| join, chat, command and land gates | `event/` (`HytaleJoinGate`, `HytaleChatGate`, `HytaleLandGate`), `input/HytaleCommandGate` | `PlayerSetupConnectEvent`, `PlayerChatEvent`, farming interactions, a packet filter |
+| world blocks, mod pages | `blocks/HytaleWorldBlocks`, `pages/HytalePages` | block and farming components, `CustomUIPage` |
 | `PlayerData`, `SettingStore`, key bind and permission stores | `infrastructure/persistence/Json*Store` | none; JSON files in the plugin data folder |
 | `Clock` | `infrastructure/system/SystemClock` | none |
 

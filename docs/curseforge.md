@@ -16,6 +16,10 @@ Text to paste when creating the CurseForge project and uploading a file. Upload 
 
 Paste into the project's Description (Markdown). The images are the project's own CurseForge screenshots.
 
+Not for pasting: the panel now has 16 tabs (`ControlPanelTab`), and this text still describes only the six that were
+used in the game (Server Configs, Mod Settings, Player Prefs, Keymaps, Mods, Permissions). Add the others, and the
+features of 0.23 to 0.29, only after the owner has seen each work in the game: a public page may only say what works.
+
 **ControlCore** is an in-game control panel for Hytale servers. Edit `config.json`, mod settings, player preferences, permissions and key binds without leaving the game, and give other mods one shared place for their settings.
 
 > **Beta.** Requires a Hytale server **0.8.0 or newer 0.8.x** (tested on 0.8.3; for 0.7 use ControlCore 0.21.0). Back up `mods/OFATech_ControlCore/` before updating.
@@ -32,7 +36,7 @@ Paste into the project's Description (Markdown). The images are the project's ow
 
 ## The panel
 
-Open it with **`/open-admin-config`**. Six tabs:
+Open it with **`/open-admin-config`**. Among its tabs:
 
 | Tab | What you can do |
 |---|---|
@@ -79,7 +83,7 @@ Bind keys to any command, without writing a mod. Run it as the player or as the 
 
 ## For players
 
-- **`/prefs`** opens your own preferences: your key binds, your HUD (hide the compass, health, chat and 20 more parts) and more.
+- **`/prefs`** opens your own preferences: your key binds, your HUD (hide the compass, health, chat and more of its parts) and more.
 - **Hide or show the HUD** with one key you choose, for clean screenshots.
 
 ## Works with CustomInventory
