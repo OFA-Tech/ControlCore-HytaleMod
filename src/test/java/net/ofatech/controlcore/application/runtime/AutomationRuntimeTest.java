@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.model.automation.AutomationView;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.command.Reply;
+import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -111,6 +112,25 @@ class AutomationRuntimeTest extends RuntimeTestBase {
 
         assertThat(platform.messenger.broadcasts).containsExactly("Vote for us!");
         assertThat(platform.messenger.titles).containsExactly("all: Vote | now");
+    }
+
+    @Test
+    void aTpsRuleFiresOnceEachTimeAWorldFallsBelowAndAgainWhenAWorldThatWentIsBackBelow() {
+        save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", ""));
+        var dungeon = new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false);
+        platform.health.worlds.add(dungeon);
+
+        platform.scheduler.runAll();
+        platform.scheduler.runAll();
+        assertThat(platform.messenger.broadcasts).containsExactly("Lag 10");
+
+        platform.health.worlds.clear();
+        platform.scheduler.runAll();
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(6));
+        platform.health.worlds.add(dungeon);
+        platform.scheduler.runAll();
+
+        assertThat(platform.messenger.broadcasts).containsExactly("Lag 10", "Lag 10");
     }
 
     @Test

@@ -151,7 +151,10 @@ public final class AutomationService {
     private final Map<String, Instant> timerStart = new ConcurrentHashMap<>();
     private final Map<String, LocalDate> dailyDone = new ConcurrentHashMap<>();
     private final Map<String, LocalDateTime> cronDone = new ConcurrentHashMap<>();
-    private final Set<String> below = ConcurrentHashMap.newKeySet();
+    private final Set<Below> below = ConcurrentHashMap.newKeySet();
+
+    private record Below(String rule, String world) {}
+
     private int previousOnline = -1;
 
     public AutomationService(
@@ -378,6 +381,8 @@ public final class AutomationService {
         LocalDateTime local = LocalDateTime.ofInstant(now, ZoneId.systemDefault());
         int online = players.online().size();
         List<ServerHealth.WorldHealth> worlds = health.worlds();
+        // A world that is gone has crossed back: when it returns below the limit, that is a new fall.
+        below.removeIf(key -> worlds.stream().noneMatch(world -> world.name().equals(key.world())));
         for (Rule rule : store.all()) {
             if (!rule.enabled()) {
                 continue;
@@ -414,7 +419,7 @@ public final class AutomationService {
                     number(rule.triggerValue(), 1, 60).ifPresent(limit -> {
                         for (ServerHealth.WorldHealth world : worlds) {
                             long tps = Math.round(effectiveTps(world));
-                            String key = rule.id() + "@" + world.name();
+                            Below key = new Below(rule.id(), world.name());
                             if (world.ticking() && !world.paused() && tps < limit) {
                                 if (below.add(key)) {
                                     due.add(new Due(
