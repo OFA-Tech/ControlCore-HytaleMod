@@ -134,7 +134,11 @@ public final class ModerationService implements ModerationApi {
             return Result.failure(forbidden());
         }
         synchronized (shared) {
-            return Result.success(current().notes().stream()
+            ModerationData found = current();
+            if (!store.readable()) {
+                return Result.failure(notRead());
+            }
+            return Result.success(found.notes().stream()
                     .filter(note -> note.player().equals(player))
                     .map(ModerationService::shown)
                     .toList());
@@ -149,11 +153,16 @@ public final class ModerationService implements ModerationApi {
         }
         int removed;
         synchronized (shared) {
-            ModerationData current = current();
-            List<StaffNote> kept = current.notes().stream()
+            // What is on disk, not what has been trimmed in memory: a record of this player that could not be
+            // removed from the file must not be reported as forgotten.
+            ModerationData stored = stored();
+            if (!store.usable()) {
+                return Result.failure(notSaved());
+            }
+            List<StaffNote> kept = stored.notes().stream()
                     .filter(note -> !note.player().equals(player))
                     .toList();
-            removed = current.notes().size() - kept.size();
+            removed = stored.notes().size() - kept.size();
             if (removed > 0 && !save(new ModerationData(kept))) {
                 return Result.failure(notSaved());
             }
@@ -201,9 +210,7 @@ public final class ModerationService implements ModerationApi {
 
     /** The loaded file, without what has been kept too long. Called inside {@code synchronized (shared)}. */
     private ModerationData current() {
-        if (shared.loaded == null) {
-            shared.loaded = store.load();
-        }
+        stored();
         Instant now = clock.now();
         List<StaffNote> alive = shared.loaded.notes().stream()
                 .filter(note -> !expired(note, now))
@@ -220,12 +227,22 @@ public final class ModerationService implements ModerationApi {
         return shared.loaded;
     }
 
+    /** The file as loaded, with nothing trimmed. Called inside {@code synchronized (shared)}. */
+    private ModerationData stored() {
+        if (shared.loaded == null) {
+            shared.loaded = store.load();
+        }
+        return shared.loaded;
+    }
+
+    /** A year after the later of the player's last join and the note itself: a new note is never deleted at once. */
     private boolean expired(StaffNote note, Instant now) {
         if (directory.online(note.player())) {
             return false;
         }
         Instant lastJoin = instant(note.player(), SessionService.LAST_SEEN).orElse(note.at());
-        return lastJoin.plus(KEPT_AFTER_LAST_JOIN).isBefore(now);
+        Instant from = lastJoin.isAfter(note.at()) ? lastJoin : note.at();
+        return from.plus(KEPT_AFTER_LAST_JOIN).isBefore(now);
     }
 
     private Optional<Instant> instant(PlayerId id, String key) {
@@ -252,6 +269,14 @@ public final class ModerationService implements ModerationApi {
         return Error.forbidden(
                 "Moderation.Forbidden",
                 Text.key("controlcore.errors.moderation.forbidden", "You are not allowed to do that."));
+    }
+
+    private static Error notRead() {
+        return Error.failure(
+                "Moderation.NotRead",
+                Text.key(
+                        "controlcore.errors.moderation.not_read",
+                        "The moderation file could not be read, so the notes can't be shown. It is left as it is. The server log has the details."));
     }
 
     private static Error notSaved() {

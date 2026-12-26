@@ -277,12 +277,18 @@ final class PlayersViewer implements PlayersView {
     /** The staff notes come last. {@code noteLines} refuses who may not read them, and then nothing is added. */
     private Details withNotes(Details details, PlayerId player) {
         Result<List<String>> found = notes.noteLines(player, tr);
-        if (found.isFailure() || found.value().isEmpty()) {
+        boolean unreadable = found.isFailure() && found.error().code().equals("Moderation.NotRead");
+        if ((found.isFailure() && !unreadable)
+                || (found.isSuccess() && found.value().isEmpty())) {
             return details;
         }
         List<Line> lines = new java.util.ArrayList<>(details.lines());
         lines.add(new Line(tr.t("controlcore.moderation.notes_heading"), true));
-        found.value().forEach(text -> lines.add(new Line(text, false)));
+        if (unreadable) {
+            lines.add(new Line(tr.t("controlcore.moderation.notes_unreadable"), false));
+        } else {
+            found.value().forEach(text -> lines.add(new Line(text, false)));
+        }
         return new Details(details.title(), lines);
     }
 

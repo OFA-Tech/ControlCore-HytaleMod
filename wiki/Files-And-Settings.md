@@ -16,7 +16,7 @@ ControlCore keeps its data in `mods/OFATech_ControlCore/`. Back up this folder b
 | `SettingPermissions.json` | admins' `/cc-perm` rules |
 | `snapshots/<name>.json` | snapshots; copy one to another server's folder to restore it there |
 | `AutomationRules.json` | automation rules |
-| `Moderation.json` | the staff notes about players (and, in later versions, reports and warnings). Notes of a player who has not joined for 365 days are deleted the next time the file is saved; **Forget player** deletes a player's records at once. Read by admins and staff with the notes right only. A damaged file is moved aside like the other saves |
+| `Moderation.json` | the staff notes about players (and, in later versions, reports and warnings). A note is deleted the next time the file is saved once a year has passed since the later of the player's last join and the note itself (a new note is never deleted at once); **Forget player** deletes a player's records at once, and is refused while the file is damaged, from a newer version or can't be written. Read by admins and staff with the notes right only. A damaged file is **left where it is** (not moved aside, because a copy would keep the notes): notes then say they could not be read until you repair or delete the file and restart |
 | `Slowdown.json` | the server's own values while slowdown protection has them lowered, so they come back after a crash |
 | `PendingRestore.json` | the backup to restore at the next start; deleted when the restore runs or is cancelled |
 | `ActiveProfile.json` | which profile was applied last |

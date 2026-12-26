@@ -22,7 +22,12 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
     private boolean readable = true;
 
     public JsonModerationStore(Path file, Log log) {
-        this.file = new JsonFile(file, log, "staff notes and other moderation records");
+        // A damaged file is left where it is, not moved aside: a copy would keep a player's notes after "forget".
+        this.file = new JsonFile(
+                file,
+                log,
+                "staff notes and other moderation records",
+                "Until it is repaired, no notes are shown or written, and Forget player is refused");
         this.log = log;
     }
 
@@ -33,6 +38,11 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
 
     @Override
     public boolean usable() {
+        return readable && file.writable();
+    }
+
+    @Override
+    public boolean readable() {
         return readable && file.writable();
     }
 

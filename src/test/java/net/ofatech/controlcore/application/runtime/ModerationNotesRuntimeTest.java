@@ -227,6 +227,114 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void forgetFailsAndWritesNoHistoryLineWhileTheFileCannotBeUsed() {
+        start();
+        platform.moderation.usable = false;
+        int before = platform.changeLog.records.size();
+
+        var forgotten = ControlCoreApi.get().moderation().forget(ana.id());
+
+        assertThat(forgotten.isFailure()).isTrue();
+        assertThat(forgotten.error().code()).isEqualTo("Moderation.NotSaved");
+        assertThat(run(admin, "cc-forget", Map.of("player", ana.id().value().toString())))
+                .isEqualTo("refused: Moderation.NotSaved");
+        assertThat(platform.changeLog.records).hasSize(before);
+    }
+
+    @Test
+    void forgetFailsWhenAnExpiredNoteOfThePlayerCannotBeRemovedFromTheFile() {
+        PlayerId gone = PlayerId.of(java.util.UUID.randomUUID());
+        platform.moderation.data = new ModerationData(List.of(new StaffNote(
+                "n-expired",
+                platform.clock.now.minus(Duration.ofDays(500)),
+                gone,
+                java.util.Optional.empty(),
+                "still on disk")));
+        start();
+        platform.playerData.put(
+                gone,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(400)).toString());
+        platform.moderation.writable = false;
+        int before = platform.changeLog.records.size();
+
+        var forgotten = ControlCoreApi.get().moderation().forget(gone);
+
+        assertThat(forgotten.isFailure()).isTrue();
+        assertThat(forgotten.error().code()).isEqualTo("Moderation.NotSaved");
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+        assertThat(platform.changeLog.records).hasSize(before);
+
+        platform.moderation.writable = true;
+        assertThat(ControlCoreApi.get().moderation().forget(gone).value()).isEqualTo(1);
+        assertThat(platform.moderation.data.notes()).isEmpty();
+    }
+
+    @Test
+    void aFileThatCouldNotBeReadSaysSoInsteadOfNoNotes() {
+        start();
+        note(admin, "Ana", "kept in a file that later cannot be read");
+        platform.moderation.readable = false;
+
+        var read = ControlCoreApi.get().moderation().notes(ana.id());
+
+        assertThat(read.isFailure()).isTrue();
+        assertThat(read.error().code()).isEqualTo("Moderation.NotRead");
+        assertThat(run(admin, "cc-notes", Map.of("player", "Ana"))).isEqualTo("refused: Moderation.NotRead");
+        assertThat(details(admin))
+                .as("the details say the notes could not be read, they do not look empty")
+                .contains("could not be read");
+    }
+
+    @Test
+    void aNoteOnAPlayerLastSeenOverAYearAgoIsKeptForAYearFromTheNote() {
+        start();
+        PlayerId away = PlayerId.of(java.util.UUID.randomUUID());
+        platform.playerData.put(
+                away,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(400)).toString());
+
+        assertThat(ControlCoreApi.get().moderation().note(away, "written today").isSuccess())
+                .isTrue();
+        note(admin, "Mia", "another save");
+
+        assertThat(ControlCoreApi.get().moderation().notes(away).value())
+                .extracting(ModerationApi.Note::text)
+                .containsExactly("written today");
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofDays(364));
+        note(admin, "Mia", "save after 364 days");
+        assertThat(ControlCoreApi.get().moderation().notes(away).value()).hasSize(1);
+
+        platform.clock.now = platform.clock.now.plus(Duration.ofDays(2));
+        note(admin, "Mia", "save after 366 days");
+        assertThat(ControlCoreApi.get().moderation().notes(away).value()).isEmpty();
+    }
+
+    @Test
+    void anOldNoteOnAPlayerWhoJoinedRecentlyIsKeptBecauseTheYearCountsFromTheLaterOfTheTwo() {
+        PlayerId back = PlayerId.of(java.util.UUID.randomUUID());
+        platform.moderation.data = new ModerationData(List.of(new StaffNote(
+                "n-old-note",
+                platform.clock.now.minus(Duration.ofDays(500)),
+                back,
+                java.util.Optional.empty(),
+                "written long ago")));
+        start();
+        platform.playerData.put(
+                back,
+                "session.last-seen",
+                platform.clock.now.minus(Duration.ofDays(10)).toString());
+
+        note(admin, "Ana", "trigger a save");
+
+        assertThat(platform.moderation.data.notes())
+                .extracting(StaffNote::text)
+                .containsExactlyInAnyOrder("written long ago", "trigger a save");
+    }
+
+    @Test
     void notesOfAPlayerWhoIsOnlineAreKeptEvenIfTheirLastSeenIsOld() {
         start();
         platform.moderation.data = new ModerationData(List.of(new StaffNote(

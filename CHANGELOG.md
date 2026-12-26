@@ -39,8 +39,12 @@ API 2.18.0, additions only.
   `ofatech.controlcore.players.notes`: write and read a note of 1 to 500 characters with **Write a staff note** on the
   Players screen, `/cc-note` and `/cc-notes`; the player is never told, and the notes show under **Staff notes** in the
   player's Details. **Forget player** (`/cc-forget`, admins only) deletes everything moderation keeps about a player;
-  it can't be undone. Notes are kept in the new file `Moderation.json` and deleted for a player who has not joined for
-  365 days. The History line of a note or an erasing holds no text and has no undo.
+  it can't be undone, and it is refused (nothing is written to History) while `Moderation.json` is damaged, from a newer
+  version or can't be written, because then a record of that player might still be on disk. Notes are kept in the new
+  file `Moderation.json` and are deleted a year after the later of the player's last join and the note itself, so a
+  new note is never deleted at once. A damaged `Moderation.json` is left where it is, not moved aside (a copy would keep
+  the notes), and the notes then say they could not be read instead of looking empty. The History line of a note or an
+  erasing holds no text and has no undo.
 - A player can switch off teleport requests to themselves: the player setting `controlcore:accept-teleport-requests`
   (on by default, in the player's own settings or `/cc-pref`). While it is off, someone who asks (`/cc-tpa`,
   `/cc-tpahere`, the People tab, the API) is not refused and not told anything, the player sees nothing, and the request

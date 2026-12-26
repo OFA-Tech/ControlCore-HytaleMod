@@ -8,6 +8,12 @@ public final class FakeModerationStore implements ModerationStore {
     public volatile ModerationData data = ModerationData.EMPTY;
     public boolean writable = true;
     public boolean usable = true;
+    public boolean readable = true;
+
+    @Override
+    public boolean readable() {
+        return readable;
+    }
 
     @Override
     public ModerationData load() {
