@@ -34,6 +34,27 @@ class ModFoundationsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void whatAModStoredStaysForAnyTimeWhenThatModIsNotInstalledAndComesBackWithIt() {
+        runtime.setup();
+        runtime.start();
+        PlayerInfo ana = platform.players.join("Ana");
+        PlayerDataApi data = ControlCoreApi.get().playerData();
+        data.put(ana.id(), "moons", "phase", "full");
+        data.put(ana.id(), "moons", "bonds", "{\"a\":");
+
+        platform.clock.now = platform.clock.now.plus(java.time.Duration.ofDays(400));
+        platform.scheduler.runAll();
+        platform.connectedPublisher.publish(new net.ofatech.controlcore.domain.event.PlayerLeft(ana));
+        platform.players.leave(ana);
+        PlayerInfo back = platform.players.join("Ana");
+        platform.connectedPublisher.publish(new net.ofatech.controlcore.domain.event.PlayerJoined(back));
+        data.removeAll("othermod", ana.id());
+
+        assertThat(data.get(back.id(), "moons", "phase")).contains("full");
+        assertThat(data.get(back.id(), "moons", "bonds")).contains("{\"a\":");
+    }
+
+    @Test
     @SuppressWarnings("deprecation")
     void oneCallErasesWhatEveryModStoredAboutAPlayer() {
         runtime.setup();
