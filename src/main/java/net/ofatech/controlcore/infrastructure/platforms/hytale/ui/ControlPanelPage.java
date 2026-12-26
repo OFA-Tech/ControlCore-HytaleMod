@@ -90,6 +90,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final OnceLater playersRefresh = new OnceLater();
     private final HistoryModes modes;
     private final PanelMenu menu;
+    private final PanelHelp help;
     private PanelTab selected;
     private boolean replied;
     private boolean playersStale;
@@ -173,6 +174,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         this.tabs =
                 HubMenu.tabs(shownSections, content).stream().map(PanelTab::of).toList();
         this.menu = new PanelMenu(look, tr, hub, tabs);
+        this.help = new PanelHelp(tr, snapshotsTab.isPresent(), profilesTab.isPresent(), backupsTab.isPresent());
         PanelTab start = PanelTab.of(startTab);
         this.selected = tabs.contains(start) ? start : tabs.getFirst();
         Optional<PlayerId> viewer = Optional.of(PlayerId.of(player.getUuid()));
@@ -234,6 +236,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 CustomUIEventBindingType.Activating, "#CloseButton", EventData.of(PanelAction.KEY, CLOSE));
         events.addEventBinding(
                 CustomUIEventBindingType.Activating, "#HubExtras", EventData.of(PanelAction.KEY, EXTRAS));
+        help.bind(events);
         search.bindLegend(events);
         if (subscriptions.isEmpty()) {
             sections.forEach((key, section) ->
@@ -344,6 +347,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
         if (CLOSE.equals(name)) {
             close();
+        } else if (help.handle(name)) {
+            UICommandBuilder update = new UICommandBuilder();
+            help.show(update, selected);
+            sendUpdate(update, false);
         } else if (EXTRAS.equals(name)) {
             // A late second click arrives when the additions are already open.
             if (selected != PanelTab.MOD_HUB) {
@@ -464,6 +471,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.set(tab.group + ".Visible", on);
         }
         menu.light(commands, selected);
+        help.show(commands, selected);
         commands.set("#HubExtras.Visible", hub.hasExtras(HubMenu.id(selected.tab)));
         search.showLegend(commands);
         listener.shown(selected.tab);

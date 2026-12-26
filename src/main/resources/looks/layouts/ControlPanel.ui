@@ -2314,6 +2314,19 @@ $C.@PageOverlay {
       }
       }
 
+      Group #Help {
+        Visible: false;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $K.@ScrollStyle;
+        Anchor: (Height: 120);
+        Background: $K.@Banner;
+        Padding: (Full: 10);
+
+        Label #HelpText {
+          Style: $K.@BannerStyle;
+        }
+      }
+
       Group {
         Anchor: (Height: 1);
         Background: $K.@Edge;
@@ -2327,6 +2340,12 @@ $C.@PageOverlay {
         Label #FooterStatus {
           Style: $K.@FooterStyle;
           FlexWeight: 1;
+        }
+
+        $C.@SmallSecondaryTextButton #HelpButton {
+          @Text = %controlcore.ui.help.button;
+          Style: $K.@SecondaryButton;
+          Anchor: (Width: 48, Height: 32, Top: 9, Right: 12);
         }
 
         $C.@SmallSecondaryTextButton #HubExtras {

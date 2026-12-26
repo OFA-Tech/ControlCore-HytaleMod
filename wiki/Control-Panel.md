@@ -27,6 +27,8 @@ under the name ends with the default value.
 - **Undo** appears after you change a row and puts back the value it had before.
 - A blue banner at the top of every tab lists changes that wait for a restart.
 - Save messages appear in the footer, next to **Close**.
+- The **?** button in the footer shows what the tab you are on is for, in your language; press it again to hide it.
+  It stays open while you move between tabs and shows the text of each.
 
 ## Tabs
 

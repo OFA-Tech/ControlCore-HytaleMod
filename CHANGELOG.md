@@ -21,6 +21,8 @@ API 2.18.0, additions only.
 
 ### Added
 
+- A **?** button in the footer of the control panel shows what the tab is for, in English, Portuguese and Spanish. It reuses the introduction lines the tabs already had (History shows those of Snapshots and Profiles too) and has a line of its own for Home, Mod Hub, Land, People, World and Guide. It stays open while you change tabs; pressing it again hides it.
+
 - Settings that depend on each other (API 2.18.0). A mod can make a setting depend on an on/off setting with
   `SettingDefinition.enabledWhen("mod:id")`: while the other one is off, the panel shows the row read-only with
   "Off while <name> is off" (English, Portuguese and Spanish), and the panel, `/cc-set`, `/cc-reset`, the API and
