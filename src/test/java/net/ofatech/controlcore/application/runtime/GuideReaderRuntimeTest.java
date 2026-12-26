@@ -698,8 +698,12 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
      * Presses a button while another thread is inside the page's lock, as a late search answer is while it decides.
      * Returns how many moves the page counted before that thread let go.
      */
-    @SuppressWarnings("unchecked")
     long movesWhileTheLockIsHeld(HubView hub, String elementId) throws Exception {
+        return movesWhileTheLockIsHeld(hub, elementId, Optional.empty());
+    }
+
+    @SuppressWarnings("unchecked")
+    long movesWhileTheLockIsHeld(HubView hub, String elementId, Optional<String> value) throws Exception {
         Object page = pageOf(hub);
         // The action is taken from what the page drew and run after the page let go, as a click is.
         var read = page.getClass().getDeclaredMethod("read");
@@ -724,7 +728,7 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
         assertThat(holding.await(10, TimeUnit.SECONDS)).isTrue();
         long before = movesOf(page);
         CompletableFuture<HubReply> clicked =
-                CompletableFuture.supplyAsync(() -> action.apply(HubClick.of(ana.id(), PAGE, elementId)));
+                CompletableFuture.supplyAsync(() -> action.apply(new HubClick(ana.id(), PAGE, elementId, value)));
         Thread.sleep(300);
         long during = movesOf(page);
         release.countDown();
@@ -764,6 +768,80 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
         assertThat(movesWhileTheLockIsHeld(hub, idOfCard(hub.current(), "Full moon")))
                 .as("opening an entry")
                 .isZero();
+        hub.back();
+        hub.back();
+        assertThat(movesWhileTheLockIsHeld(hub, "search", Optional.of("moon")))
+                .as("starting a search")
+                .isZero();
+    }
+
+    /** The last place the page is at, as its own text. */
+    static String whereThePlayerIs(Object page) throws Exception {
+        var field = page.getClass().getDeclaredField("stack");
+        field.setAccessible(true);
+        var stack = (List<?>) field.get(page);
+        return stack.get(stack.size() - 1).toString();
+    }
+
+    @Test
+    void aSearchAnswerThatComesWhileThePageLockIsHeldWaitsForIt() throws Exception {
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch go = new CountDownLatch(1);
+        platform.onTranslationLookup = key -> {
+            if (key.endsWith(GuideSearchRuntimeTest.KEY)) {
+                inside.countDown();
+                try {
+                    go.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+        register(
+                MOONS,
+                "Night sky",
+                new GuideEntry(
+                        "acme:full",
+                        GuideSearchRuntimeTest.KEYED,
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        List.of()));
+        HubView hub = open(ana);
+        Object page = pageOf(hub);
+        click(hub, "search", "guide");
+        assertThat(inside.await(10, TimeUnit.SECONDS)).isTrue();
+        assertThat(whereThePlayerIs(page)).contains("WAITING");
+
+        CountDownLatch holding = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Thread holder = new Thread(() -> {
+            synchronized (page) {
+                holding.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        holder.start();
+        assertThat(holding.await(10, TimeUnit.SECONDS)).isTrue();
+        go.countDown();
+        Thread.sleep(400);
+        String whileHeld = whereThePlayerIs(page);
+        release.countDown();
+        holder.join(10_000);
+        for (int i = 0; i < 100 && whereThePlayerIs(page).contains("WAITING"); i++) {
+            Thread.sleep(25);
+        }
+
+        assertThat(whileHeld)
+                .as("the answer did not change the page while another thread was in it")
+                .contains("WAITING");
+        assertThat(whereThePlayerIs(page))
+                .as("and it does once the page lets go")
+                .contains("DONE");
     }
 
     @Test
