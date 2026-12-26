@@ -36,7 +36,7 @@ public final class ForgetCommand implements ModCommand {
     @Override
     public Result<Reply> execute(CommandContext context) {
         PlayerInfo sender = context.sender().player().orElse(null);
-        if (sender == null || !policy.isAdmin(sender.id())) {
+        if (sender != null && !policy.isAdmin(sender.id())) {
             return commands.onPlayer(context, (view, id) -> view.forget(id));
         }
         if (!"confirm"

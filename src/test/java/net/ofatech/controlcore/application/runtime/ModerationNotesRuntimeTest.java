@@ -66,6 +66,29 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         assertThat(platform.moderation.data.notes()).hasSize(1);
     }
 
+    @Test
+    void theConsoleMustTypeConfirmToo() {
+        start();
+        note(admin, "Ana", "text");
+        String id = ana.id().value().toString();
+
+        String shown = platform.commands
+                .runAsConsole("cc-forget", Map.of("player", id))
+                .fold(
+                        reply -> "",
+                        error -> net.ofatech.controlcore.fakes.TestTexts.english()
+                                .translate(error.message()));
+
+        assertThat(shown).contains("--confirm=confirm", "may still hold");
+        assertThat(platform.moderation.data.notes()).hasSize(1);
+
+        assertThat(platform.commands
+                        .runAsConsole("cc-forget", Map.of("player", id, "confirm", "confirm"))
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.moderation.data.notes()).isEmpty();
+    }
+
     private String note(PlayerInfo who, String player, String text) {
         return run(who, "cc-note", Map.of("player", player, "text", text));
     }
@@ -470,9 +493,8 @@ class ModerationNotesRuntimeTest extends RuntimeTestBase {
         long noteLine = platform.changeLog.records.getLast().id();
         assertThat(run(admin, "cc-forget", Map.of("player", mia.id().value().toString())))
                 .isEqualTo("refused: Moderation.Confirm");
-        long forgetLine = platform.changeLog.records.getLast().id();
         confirmedForget(admin, mia.id().value().toString());
-        forgetLine = platform.changeLog.records.getLast().id();
+        long forgetLine = platform.changeLog.records.getLast().id();
 
         for (long id : new long[] {noteLine, forgetLine}) {
             var undone = ControlCoreApi.get().history().rollback(id);
