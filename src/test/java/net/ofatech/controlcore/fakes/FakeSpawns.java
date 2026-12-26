@@ -42,13 +42,31 @@ public final class FakeSpawns implements Spawns {
     }
 
     @Override
-    public CompletableFuture<Boolean> go(PlayerId player, String world) {
+    public CompletableFuture<Boolean> go(PlayerId player, String world, java.util.function.BooleanSupplier claim) {
         if (goFails || !spawns.containsKey(world)) {
             return CompletableFuture.completedFuture(false);
         }
-        moved.add(player + "->" + world);
-        return CompletableFuture.completedFuture(true);
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        Runnable move = () -> {
+            if (!claim.getAsBoolean()) {
+                done.complete(false);
+                return;
+            }
+            moved.add(player + "->" + world);
+            done.complete(true);
+        };
+        if (holdMoves) {
+            late.add(move);
+        } else {
+            move.run();
+        }
+        return done;
     }
+
+    /** The world takes the move and runs it only when the test runs {@link #late}. */
+    public volatile boolean holdMoves;
+
+    public final List<Runnable> late = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @Override
     public CompletableFuture<Optional<Changed>> setAt(PlayerId player) {

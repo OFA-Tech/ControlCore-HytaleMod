@@ -8,8 +8,8 @@ import com.hypixel.hytale.math.vector.Transform;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.Universe;
-import com.hypixel.hytale.server.core.universe.world.SpawnUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldConfig;
 import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.Spawns;
@@ -80,7 +79,7 @@ public final class HytaleSpawns implements Spawns {
     }
 
     @Override
-    public CompletableFuture<Boolean> go(PlayerId player, String worldName) {
+    public CompletableFuture<Boolean> go(PlayerId player, String worldName, java.util.function.BooleanSupplier claim) {
         CompletableFuture<Boolean> done = new CompletableFuture<>();
         admin.onWorldThread(player, "send to the spawn", done, false, (ref, store) -> {
             World target = Universe.get().getWorld(worldName);
@@ -96,25 +95,37 @@ public final class HytaleSpawns implements Spawns {
             World playerWorld = store.getExternalData().getWorld();
             Vector3d left = new Vector3d(transform.getPosition());
             Rotation3f leftFacing = new Rotation3f(head.getRotation());
-            AtomicBoolean moved = new AtomicBoolean();
-            // As /spawn does: the same call, and /back finds the place the player left.
-            SpawnUtil.teleportWhenResolved(
-                            provider.getSpawnPointAsync(target, uuid.getUuid()), ref, target, playerWorld, spawn -> {
-                                store.ensureAndGetComponent(ref, TeleportHistory.getComponentType())
-                                        .append(
-                                                playerWorld,
-                                                left,
-                                                leftFacing,
-                                                "World " + target.getName() + "'s spawn");
-                                moved.set(true);
-                            })
-                    .whenComplete((ignored, failure) -> {
-                        if (failure != null) {
-                            log.warn("Could not send " + player + " to the spawn of " + worldName + ": "
-                                    + Failures.withoutText(failure));
+            // As /spawn does (SpawnUtil.teleportWhenResolved), and /back finds the place the player left. The claim
+            // is asked last, on the player's world thread: the player may have been stopped since the service looked.
+            provider.getSpawnPointAsync(target, uuid.getUuid()).whenComplete((spawn, failure) -> {
+                if (failure != null) {
+                    log.warn("Could not send " + player + " to the spawn of " + worldName + ": "
+                            + Failures.withoutText(failure));
+                    done.complete(false);
+                    return;
+                }
+                Runnable move = () -> {
+                    try {
+                        if (!ref.isValid() || !claim.getAsBoolean()) {
+                            done.complete(false);
+                            return;
                         }
-                        done.complete(failure == null && moved.get());
-                    });
+                        store.ensureAndGetComponent(ref, TeleportHistory.getComponentType())
+                                .append(playerWorld, left, leftFacing, "World " + target.getName() + "'s spawn");
+                        ref.getStore()
+                                .addComponent(
+                                        ref, Teleport.getComponentType(), Teleport.createForPlayer(target, spawn));
+                        done.complete(true);
+                    } catch (RuntimeException e) {
+                        log.warn("Could not send " + player + " to the spawn of " + worldName + ": "
+                                + Failures.withoutText(e));
+                        done.complete(false);
+                    }
+                };
+                if (!WorldTasks.run(playerWorld, move, () -> done.complete(false), log)) {
+                    done.complete(false);
+                }
+            });
         });
         return done;
     }

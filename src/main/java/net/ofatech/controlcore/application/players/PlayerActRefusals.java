@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.players;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -25,6 +26,16 @@ public final class PlayerActRefusals {
             return Optional.empty();
         }
         return Optional.of(Error.forbidden("PlayerActs.Stopped", Text.of(notice.text(player, stops))));
+    }
+
+    /**
+     * For a move that is asked again right before it happens: true while no guard stops this player. When one does,
+     * its refusal is left in {@code why}, for the caller to give to this same player.
+     */
+    public boolean stillMay(PlayerId player, PlayerAct act, AtomicReference<Error> why) {
+        Optional<Error> stopped = refusal(player, act);
+        stopped.ifPresent(why::set);
+        return stopped.isEmpty();
     }
 
     /**

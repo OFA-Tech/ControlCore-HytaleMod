@@ -214,7 +214,7 @@ public final class HytaleWarps implements Warps {
     }
 
     @Override
-    public CompletableFuture<Boolean> go(PlayerId player, String id) {
+    public CompletableFuture<Boolean> go(PlayerId player, String id, java.util.function.BooleanSupplier claim) {
         CompletableFuture<Boolean> done = new CompletableFuture<>();
         Optional<com.hypixel.hytale.builtin.teleport.Warp> warp = find(id);
         if (warp.isEmpty() || Universe.get().getWorld(warp.get().getWorld()) == null) {
@@ -225,7 +225,8 @@ public final class HytaleWarps implements Warps {
             Teleport teleport = warp.get().toTeleport();
             TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
             HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
-            if (teleport == null || transform == null || head == null) {
+            // Asked last, on this thread: the player may have been stopped since the service looked.
+            if (teleport == null || transform == null || head == null || !claim.getAsBoolean()) {
                 done.complete(false);
                 return;
             }

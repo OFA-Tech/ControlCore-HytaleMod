@@ -185,6 +185,9 @@ public interface Warps {
      */
     Restored restore(Optional<Warp> expectedNow, Optional<Warp> old);
 
-    /** Moves the player on the world's thread. */
-    CompletableFuture<Boolean> go(PlayerId player, String id);
+    /**
+     * Moves the player on the world's thread. {@code claim} is asked there, right before the move and after everything
+     * else that can refuse it; when it answers false nothing moves and the answer is false.
+     */
+    CompletableFuture<Boolean> go(PlayerId player, String id, java.util.function.BooleanSupplier claim);
 }

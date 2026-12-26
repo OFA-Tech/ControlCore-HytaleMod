@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
@@ -232,14 +233,22 @@ public final class WarpService {
             return failed(teleport.get());
         }
         String id = warp.get().id();
-        return warps.go(mover, id).handle((moved, failure) -> {
-            if (failure != null) {
-                log.warn("Could not move " + mover + " to the warp " + id + ": " + Failures.withoutText(failure));
-            }
-            return failure == null && Boolean.TRUE.equals(moved)
-                    ? Result.<String>success(id)
-                    : Result.<String>failure(failedToMove());
-        });
+        // Asked again on the world's thread right before the move: a guard may have stopped the player since.
+        boolean themselves = who.filter(mover::equals).isPresent();
+        AtomicReference<Error> stoppedSince = new AtomicReference<>();
+        return warps.go(mover, id, () -> !themselves || stops.stillMay(mover, PlayerAct.TRAVEL, stoppedSince))
+                .handle((moved, failure) -> {
+                    if (failure != null) {
+                        log.warn("Could not move " + mover + " to the warp " + id + ": "
+                                + Failures.withoutText(failure));
+                    }
+                    if (failure == null && !Boolean.TRUE.equals(moved) && stoppedSince.get() != null) {
+                        return Result.<String>failure(stoppedSince.get());
+                    }
+                    return failure == null && Boolean.TRUE.equals(moved)
+                            ? Result.<String>success(id)
+                            : Result.<String>failure(failedToMove());
+                });
     }
 
     /** Sets a warp where {@code at} stands. {@code replace} overwrites one of that name, after the other mods agree. */

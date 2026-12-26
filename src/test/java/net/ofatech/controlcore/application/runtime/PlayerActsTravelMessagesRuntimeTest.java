@@ -305,6 +305,45 @@ class PlayerActsTravelMessagesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerStoppedWhileTheWorldTakesTheWarpOrSpawnMoveIsNotMoved() {
+        stoppedPlayers.clear();
+        var world = ControlCoreApi.get().world().actingFor(ghost.id());
+        platform.warps.holdMoves = true;
+        platform.spawns.holdMoves = true;
+        var warp = world.warps().go(ghost.id(), "spawn");
+        var spawn = world.spawn().go(ghost.id(), "");
+        reason = "Ghosts cannot walk.";
+        stoppedPlayers.add(ghost.id());
+
+        platform.warps.late.forEach(Runnable::run);
+        platform.spawns.late.forEach(Runnable::run);
+
+        assertThat(platform.warps.moved).isEmpty();
+        assertThat(platform.spawns.moved).isEmpty();
+        assertThat(code(warp.join())).isEqualTo(STOPPED);
+        assertThat(code(spawn.join())).isEqualTo(STOPPED);
+        assertThat(warp.join().error().message().fallbackText()).contains("Ghosts cannot walk.");
+    }
+
+    @Test
+    void aPlayerNobodyStoppedIsMovedWhenTheWorldTakesTheWarpOrSpawnMoveLate() {
+        stoppedPlayers.clear();
+        var world = ControlCoreApi.get().world().actingFor(ghost.id());
+        platform.warps.holdMoves = true;
+        platform.spawns.holdMoves = true;
+        var warp = world.warps().go(ghost.id(), "spawn");
+        var spawn = world.spawn().go(ghost.id(), "");
+
+        platform.warps.late.forEach(Runnable::run);
+        platform.spawns.late.forEach(Runnable::run);
+
+        assertThat(code(warp.join())).isEqualTo("ok");
+        assertThat(code(spawn.join())).isEqualTo("ok");
+        assertThat(platform.warps.moved).hasSize(1);
+        assertThat(platform.spawns.moved).hasSize(1);
+    }
+
+    @Test
     void whoMovesAStoppedPlayerIsNotCovered() {
         assertThat(code(ControlCoreApi.get()
                         .world()

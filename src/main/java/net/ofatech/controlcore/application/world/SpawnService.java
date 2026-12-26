@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.world;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
@@ -243,15 +244,22 @@ public final class SpawnService {
         if (teleport.isPresent()) {
             return failed(teleport.get());
         }
-        return spawns.go(mover, name.get()).handle((moved, failure) -> {
-            if (failure != null) {
-                log.warn("Could not move " + mover + " to the spawn of " + name.get() + ": "
-                        + Failures.withoutText(failure));
-            }
-            return failure == null && Boolean.TRUE.equals(moved)
-                    ? Result.<String>success(name.get())
-                    : Result.<String>failure(failedToMove());
-        });
+        // Asked again on the world's thread right before the move: a guard may have stopped the player since.
+        boolean themselves = who.filter(mover::equals).isPresent();
+        AtomicReference<Error> stoppedSince = new AtomicReference<>();
+        return spawns.go(mover, name.get(), () -> !themselves || stops.stillMay(mover, PlayerAct.TRAVEL, stoppedSince))
+                .handle((moved, failure) -> {
+                    if (failure != null) {
+                        log.warn("Could not move " + mover + " to the spawn of " + name.get() + ": "
+                                + Failures.withoutText(failure));
+                    }
+                    if (failure == null && !Boolean.TRUE.equals(moved) && stoppedSince.get() != null) {
+                        return Result.<String>failure(stoppedSince.get());
+                    }
+                    return failure == null && Boolean.TRUE.equals(moved)
+                            ? Result.<String>success(name.get())
+                            : Result.<String>failure(failedToMove());
+                });
     }
 
     /** Makes where {@code at} stands the spawn of the world {@code at} is in, replacing whatever it had. */

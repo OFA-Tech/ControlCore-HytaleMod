@@ -145,11 +145,29 @@ public final class FakeWarps implements Warps {
     }
 
     @Override
-    public CompletableFuture<Boolean> go(PlayerId player, String id) {
+    public CompletableFuture<Boolean> go(PlayerId player, String id, java.util.function.BooleanSupplier claim) {
         if (goFails || !warps.containsKey(id.toLowerCase(Locale.ROOT))) {
             return CompletableFuture.completedFuture(false);
         }
-        moved.add(player + "->" + id.toLowerCase(Locale.ROOT));
-        return CompletableFuture.completedFuture(true);
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        Runnable move = () -> {
+            if (!claim.getAsBoolean()) {
+                done.complete(false);
+                return;
+            }
+            moved.add(player + "->" + id.toLowerCase(Locale.ROOT));
+            done.complete(true);
+        };
+        if (holdMoves) {
+            late.add(move);
+        } else {
+            move.run();
+        }
+        return done;
     }
+
+    /** The world takes the move and runs it only when the test runs {@link #late}. */
+    public volatile boolean holdMoves;
+
+    public final List<Runnable> late = new java.util.concurrent.CopyOnWriteArrayList<>();
 }

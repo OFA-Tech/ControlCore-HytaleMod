@@ -129,7 +129,9 @@ API 2.15.0, additions only.
   their own language; the traveller is told their own reason.
 - A teleport request now checks `TRAVEL` again at the moment of the move. A traveller a guard stopped during the wait
   (or while the world took the move) is no longer moved; they are told their own reason, and the other player is told
-  nothing about why.
+  nothing about why. Going to a warp or the spawn has no wait, but the world takes the move a moment later, so `TRAVEL`
+  is asked again on the world's thread right before that move too (a player stopped in that moment stays where they
+  are and is told why).
 
 ## Unreleased: 0.27.0
 

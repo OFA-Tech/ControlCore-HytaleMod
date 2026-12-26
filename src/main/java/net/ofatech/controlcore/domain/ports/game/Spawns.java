@@ -122,9 +122,11 @@ public interface Spawns {
      * Moves the player to the spawn of {@code world}, as Hytale's {@code /spawn} does, on the player's world thread,
      * and keeps the place the player left for {@code /back}.
      *
-     * @return false if the player is gone, the world is gone or the spawn cannot be worked out
+     * @param claim asked on that thread right before the move and after everything else that can refuse it; when it
+     *     answers false nothing moves
+     * @return false if the player is gone, the world is gone, the spawn cannot be worked out or {@code claim} said no
      */
-    CompletableFuture<Boolean> go(PlayerId player, String world);
+    CompletableFuture<Boolean> go(PlayerId player, String world, java.util.function.BooleanSupplier claim);
 
     /**
      * Makes the place where the player stands, with the player's facing, the spawn of the player's world, on that
