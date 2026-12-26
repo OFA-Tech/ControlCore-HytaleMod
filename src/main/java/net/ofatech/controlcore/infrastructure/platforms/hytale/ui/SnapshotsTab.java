@@ -107,7 +107,11 @@ final class SnapshotsTab {
                 CustomUIEventBindingType.Activating, "#SnapshotsDeleteAll", EventData.of(PanelAction.KEY, DELETE_ALL));
         armedDeleteAll = false;
         List<SnapshotsView.Entry> entries = view.list();
-        commands.set("#SnapshotsEmpty.Visible", entries.isEmpty());
+        List<String> refused = view.refused();
+        commands.set("#SnapshotsEmpty.Visible", entries.isEmpty() || !refused.isEmpty());
+        commands.set(
+                "#SnapshotsEmpty.Text",
+                refused.isEmpty() ? tr.t("controlcore.ui.snapshots.empty") : String.join("\n", refused));
         for (int index = 0; index < entries.size(); index++) {
             SnapshotsView.Entry entry = entries.get(index);
             String row = LIST + "[" + index + "]";

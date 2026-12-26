@@ -2,6 +2,8 @@ package net.ofatech.controlcore.infrastructure.persistence;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +15,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
+import net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
@@ -35,6 +39,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
 
     private final Path folder;
     private final Log log;
+    private final Set<String> warned = new HashSet<>();
 
     public JsonSnapshotStore(Path folder, Log log) {
         this.folder = folder;
@@ -65,8 +70,35 @@ public final class JsonSnapshotStore implements SnapshotStore {
     }
 
     @Override
+    public synchronized List<RefusedSnapshot> refused() {
+        List<RefusedSnapshot> refused = new ArrayList<>();
+        if (!Files.isDirectory(folder)) {
+            return refused;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*" + SUFFIX)) {
+            for (Path file : stream) {
+                refusal(file).ifPresent(refused::add);
+            }
+        } catch (IOException e) {
+            log.error("Could not list snapshots in " + folder, e);
+        }
+        refused.sort(Comparator.comparing(RefusedSnapshot::name));
+        return refused;
+    }
+
+    @Override
+    public synchronized Optional<RefusedSnapshot> refused(String name) {
+        Path file = folder.resolve(name + SUFFIX);
+        return Snapshot.validName(name).isSuccess() && Files.isRegularFile(file) ? refusal(file) : Optional.empty();
+    }
+
+    @Override
     public synchronized Result<Snapshot> save(Snapshot snapshot) {
         Path file = folder.resolve(snapshot.name() + SUFFIX);
+        if (refused(snapshot.name()).isPresent()) {
+            return Result.failure(Error.failure(
+                    "Snapshots.WriteFailed", "Did not replace " + file.getFileName() + ": it is not loaded"));
+        }
         if (new JsonFile(file, log, "snapshot").replace(FileForm.of(snapshot), FileForm.class)) {
             return Result.success(snapshot);
         }
@@ -75,6 +107,9 @@ public final class JsonSnapshotStore implements SnapshotStore {
 
     @Override
     public synchronized boolean delete(String name) {
+        if (refused(name).isPresent()) {
+            return false;
+        }
         try {
             return Files.deleteIfExists(folder.resolve(name + SUFFIX));
         } catch (IOException e) {
@@ -88,6 +123,9 @@ public final class JsonSnapshotStore implements SnapshotStore {
         String name = fileName.substring(0, fileName.length() - SUFFIX.length());
         if (Snapshot.validName(name).isFailure()) {
             log.warn("Skipped snapshot file " + fileName + ": the name must be 1 to 40 letters, digits, - or _");
+            return Optional.empty();
+        }
+        if (refusal(file).isPresent()) {
             return Optional.empty();
         }
         try {
@@ -105,13 +143,72 @@ public final class JsonSnapshotStore implements SnapshotStore {
         }
     }
 
+    /** Looks at the file's own words only; nothing in it is used. A file that cannot be read is not refused here. */
+    private Optional<RefusedSnapshot> refusal(Path file) {
+        String fileName = file.getFileName().toString();
+        String name = fileName.substring(0, fileName.length() - SUFFIX.length());
+        if (Snapshot.validName(name).isFailure()) {
+            return Optional.empty();
+        }
+        JsonObject object;
+        try {
+            object = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), JsonObject.class);
+        } catch (IOException | JsonParseException e) {
+            return Optional.empty();
+        }
+        if (object == null) {
+            return Optional.empty();
+        }
+        Optional<RefusedSnapshot> refused = newerFormat(name, object).or(() -> unknownParts(name, object));
+        refused.ifPresent(found -> {
+            if (warned.add(found.name() + " " + found.why() + " " + found.detail())) {
+                log.warn("Snapshot " + fileName + " is not loaded and was left as it is: "
+                        + (found.why() == RefusedSnapshot.Why.NEWER_FORMAT
+                                ? "file format " + found.detail() + " is newer than " + Snapshot.FORMAT
+                                : "unknown part(s) " + found.detail()));
+            }
+        });
+        return refused;
+    }
+
+    private static Optional<RefusedSnapshot> newerFormat(String name, JsonObject object) {
+        JsonElement format = object.get("format");
+        if (format != null
+                && format.isJsonPrimitive()
+                && format.getAsJsonPrimitive().isNumber()) {
+            int number = format.getAsInt();
+            if (number > Snapshot.FORMAT) {
+                return Optional.of(
+                        new RefusedSnapshot(name, RefusedSnapshot.Why.NEWER_FORMAT, Integer.toString(number)));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<RefusedSnapshot> unknownParts(String name, JsonObject object) {
+        JsonElement parts = object.get("parts");
+        if (parts == null || !parts.isJsonArray()) {
+            return Optional.empty();
+        }
+        List<String> unknown = new ArrayList<>();
+        for (JsonElement part : parts.getAsJsonArray()) {
+            String text = part.isJsonPrimitive() ? part.getAsString() : part.toString();
+            if (Snapshot.Part.of(text).isEmpty()) {
+                unknown.add(text);
+            }
+        }
+        return unknown.isEmpty()
+                ? Optional.empty()
+                : Optional.of(new RefusedSnapshot(name, RefusedSnapshot.Why.UNKNOWN_PART, String.join(", ", unknown)));
+    }
+
     private static final class Rule {
         private String view;
         private String edit;
     }
 
     private static final class FileForm {
-        private int format = 1;
+        private int format = Snapshot.FORMAT;
         private String createdAt;
         private String createdBy;
         private List<String> parts;

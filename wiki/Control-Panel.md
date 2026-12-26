@@ -270,6 +270,10 @@ world keys they have no view right on.
 - Restoring mod settings only touches the mods the snapshot holds; players' preferences only when it holds them.
 - **Delete** asks for a second click.
 - Snapshots are files in `mods/OFATech_ControlCore/snapshots/`; copy one to another server to restore it there.
+- A file that a **newer** ControlCore saved (a higher file format), or that holds a part this version does not know, is
+  **not loaded and never changed**: the list (panel and `/cc-snapshots`) names it and says why, and restoring,
+  previewing, deleting or saving over it is refused with the same sentence. Update ControlCore, or move the file out of
+  the folder. The log has one warning for it.
 - **Use as profile** turns a snapshot into a profile (see below); snapshots used as profiles can't be deleted until
   you remove them from the profiles.
 - **Delete all snapshots** (press twice) deletes every snapshot that is not a profile.

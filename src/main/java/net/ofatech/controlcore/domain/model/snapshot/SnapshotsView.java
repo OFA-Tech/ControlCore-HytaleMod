@@ -42,6 +42,9 @@ public interface SnapshotsView {
 
     List<Entry> list();
 
+    /** One line for each snapshot file that is there but not loaded (saved by a newer ControlCore, or odd parts). */
+    List<String> refused();
+
     boolean admin();
 
     int keptForAdmins();

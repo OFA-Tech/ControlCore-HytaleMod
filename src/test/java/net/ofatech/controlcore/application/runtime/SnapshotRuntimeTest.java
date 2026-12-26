@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.ofatech.controlcore.api.AnnouncementsApi;
@@ -247,6 +248,74 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aSnapshotFileFromANewerFormatIsNamedEverywhereAndNeverChanged() {
+        platform.snapshots.refusedFiles.put(
+                "future",
+                new net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot(
+                        "future", net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot.Why.NEWER_FORMAT, "3"));
+        run("cc-set", Map.of("id", WELCOME, "value", "Live"));
+
+        String restore =
+                run("cc-snapshot-restore", Map.of("name", "future")).error().code();
+        String safe = run("cc-snapshot-restore-safe", Map.of("name", "future"))
+                .error()
+                .code();
+        String diff = run("cc-snapshot-diff", Map.of("name", "future")).error().code();
+        String delete =
+                run("cc-snapshot-delete", Map.of("name", "future")).error().code();
+        String overwrite =
+                run("cc-snapshot-save", Map.of("name", "future")).error().code();
+
+        assertThat(List.of(restore, safe, diff, delete, overwrite)).containsOnly("Snapshots.NewerFormat");
+        assertThat(run("cc-snapshot-restore", Map.of("name", "future")).error().description())
+                .contains("future", "newer ControlCore", "format 3");
+        assertThat(value(WELCOME)).isEqualTo("Live");
+        assertThat(platform.snapshots.refusedFiles).containsKey("future");
+        assertThat(reply("cc-snapshots", Map.of())).contains("future").contains("newer ControlCore");
+        var view = openedSnapshots();
+        assertThat(view.refused()).singleElement().asString().contains("future").contains("format 3");
+        assertThat(view.restore("future", false).error().code()).isEqualTo("Snapshots.NewerFormat");
+        assertThat(view.delete("future").error().code()).isEqualTo("Snapshots.NewerFormat");
+        assertThat(ControlCoreApi.get().snapshots().list())
+                .extracting(s -> s.name())
+                .doesNotContain("future");
+        assertThat(ControlCoreApi.get().snapshots().restore("future").error().code())
+                .isEqualTo("Snapshots.NewerFormat");
+        assertThat(ControlCoreApi.get().snapshots().preview("future").error().code())
+                .isEqualTo("Snapshots.NewerFormat");
+    }
+
+    @Test
+    void aSnapshotFileWithAnUnknownPartNamesThePartAndIsNotLoaded() {
+        platform.snapshots.refusedFiles.put(
+                "odd",
+                new net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot(
+                        "odd",
+                        net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot.Why.UNKNOWN_PART,
+                        "weather, teleports"));
+
+        var error = run("cc-snapshot-restore", Map.of("name", "odd")).error();
+
+        assertThat(error.code()).isEqualTo("Snapshots.FilePartUnknown");
+        assertThat(error.description()).contains("odd", "weather, teleports", "does not know");
+        assertThat(reply("cc-snapshots", Map.of())).contains("odd").contains("weather, teleports");
+    }
+
+    @Test
+    void aProfileMarkOfARefusedFileAndTheListWithNoOtherSnapshotsStillSayWhy() {
+        platform.snapshots.refusedFiles.put(
+                "future",
+                new net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot(
+                        "future", net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot.Why.NEWER_FORMAT, "3"));
+
+        assertThat(reply("cc-snapshots", Map.of()))
+                .doesNotContain("No snapshots")
+                .contains("future");
+        assertThat(run("cc-profile-mark", Map.of("snapshot", "future")).error().code())
+                .isEqualTo("Snapshots.NewerFormat");
+    }
+
+    @Test
     void onlyAdminsMayUseSnapshots() {
         platform.deniedNodes.add("settings");
         platform.deniedNodes.add("admin");
@@ -254,6 +323,11 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
 
         assertThat(run("cc-snapshot-save", Map.of("name", "x")).error().code()).isEqualTo("Snapshots.Forbidden");
         assertThat(run("cc-snapshots", Map.of()).error().code()).isEqualTo("Snapshots.Forbidden");
+    }
+
+    private net.ofatech.controlcore.domain.model.snapshot.SnapshotsView openedSnapshots() {
+        run("open-admin-config", Map.of());
+        return platform.controlPanel.lastContent.snapshots().orElseThrow();
     }
 
     private net.ofatech.controlcore.domain.result.Result<net.ofatech.controlcore.domain.ports.command.Reply> run(

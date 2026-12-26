@@ -38,12 +38,17 @@ public final class ListSnapshotsCommand implements ModCommand {
         }
         Translator tr = texts.forSender(context.sender());
         List<Snapshot> all = snapshots.all();
-        if (all.isEmpty()) {
+        List<String> refused = snapshots.refusedTexts(tr);
+        if (all.isEmpty() && refused.isEmpty()) {
             return Result.success(Reply.of(tr.t("controlcore.snapshots.none")));
         }
-        StringBuilder text = new StringBuilder(tr.t("controlcore.snapshots.list.header", "count", all.size()));
+        StringBuilder text =
+                new StringBuilder(all.isEmpty() ? "" : tr.t("controlcore.snapshots.list.header", "count", all.size()));
+        for (String line : refused) {
+            text.append(text.isEmpty() ? "" : "\n").append(line);
+        }
         for (Snapshot snapshot : all) {
-            text.append('\n')
+            text.append(text.isEmpty() ? "" : "\n")
                     .append(tr.t(
                             "controlcore.snapshots.list.line",
                             "name",

@@ -15,6 +15,10 @@ API 2.18.0, additions only.
 
 ### Fixed
 
+- A snapshot file saved by a newer ControlCore (a higher `format`) is no longer read as if it were an older one with the
+  rest dropped, and a file with a part this version does not know is no longer loaded without it. Both are left exactly as
+  they are, named in the list and in the log, and refused by preview, restore, delete and save-over with one sentence
+  (`Snapshots.NewerFormat`, `Snapshots.FilePartUnknown`).
 - `playerData().removeAll(player)` and `removeAll("controlcore", player)` no longer erase ControlCore's own saves for a
   player (the Guide's unlocks and bookmarks, the favourites, the waiting list), nor their copies and damaged values.
   `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.

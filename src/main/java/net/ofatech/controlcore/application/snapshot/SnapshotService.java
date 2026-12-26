@@ -238,6 +238,11 @@ public final class SnapshotService {
             }
 
             @Override
+            public List<String> refused() {
+                return refusedTexts(tr);
+            }
+
+            @Override
             public boolean admin() {
                 return isAdmin(who);
             }
@@ -356,6 +361,10 @@ public final class SnapshotService {
                             "Leave out Keys, Permissions and Mods: only admins can save them in a snapshot.")));
         }
         return Snapshot.validName(rawName).flatMap(name -> {
+            Optional<Error> refused = refusal(name);
+            if (refused.isPresent()) {
+                return Result.failure(refused.get());
+            }
             Optional<Snapshot> existing = store.find(name);
             if (existing.isPresent()) {
                 Result<Boolean> mayReplace = mayChangeProfile(existing.get(), who);
@@ -546,14 +555,27 @@ public final class SnapshotService {
                 .toList();
     }
 
+    /** The files that are there but not loaded, one text each in the reader's language. */
+    public List<String> refusedTexts(Translator tr) {
+        return store.refused().stream()
+                .map(refused -> tr.translate(refused.text()))
+                .toList();
+    }
+
+    private Optional<Error> refusal(String name) {
+        return store.refused(name).map(refused -> Error.conflict(refused.code(), refused.text()));
+    }
+
     private Result<Snapshot> find(String rawName) {
         return Snapshot.validName(rawName)
                 .flatMap(name -> store.find(name)
                         .<Result<Snapshot>>map(Result::success)
-                        .orElseGet(() -> Result.failure(Error.notFound(
-                                UNKNOWN,
-                                Text.key("controlcore.errors.snapshots.unknown", "There is no snapshot {name}.")
-                                        .with("name", name)))));
+                        .orElseGet(() -> refusal(name)
+                                .<Result<Snapshot>>map(Result::failure)
+                                .orElseGet(() -> Result.failure(Error.notFound(
+                                        UNKNOWN,
+                                        Text.key("controlcore.errors.snapshots.unknown", "There is no snapshot {name}.")
+                                                .with("name", name))))));
     }
 
     public Plan defaultsPlan(Snapshot label, Translator tr) {

@@ -60,6 +60,9 @@ public record Snapshot(
         }
     }
 
+    /** The file format number this ControlCore reads and writes. A file with a higher number is never loaded. */
+    public static final int FORMAT = 1;
+
     private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9_-]{0,39}");
 
     public Snapshot {
