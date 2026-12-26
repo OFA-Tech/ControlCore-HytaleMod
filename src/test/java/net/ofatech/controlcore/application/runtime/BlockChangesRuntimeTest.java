@@ -110,6 +110,20 @@ class BlockChangesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aMachineWithNoKnownOwnerHasNoRightsOnLandNobodyOwnsEither() {
+        BlockActor orphan = BlockActor.machine("mymod", Optional.empty(), IN);
+        BlockSpot free = new BlockSpot("default", 6, 60, 5);
+        set("machines-of-absent-players", "everywhere");
+
+        for (BlockSpot where : List.of(IN, OUT)) {
+            assertThat(refusal(orphan, where)).isEqualTo("Blocks.NoOwner");
+            assertThat(code(blocks.ask(orphan, where, BlockChange.Kind.BREAK))).isEqualTo("Blocks.NoOwner");
+        }
+        assertThat(code(blocks.place(orphan, free, STONE, 0))).isEqualTo("Blocks.NoOwner");
+        assertThat(platform.blocks.blocks).containsKeys(IN, OUT).doesNotContainKey(free);
+    }
+
+    @Test
     void claimsCountForEveryCellOfALargeBlock() {
         assertThat(refusal(machine(stranger), IN)).isEqualTo("Blocks.Claimed");
         assertThat(refusal(machine(stranger), OUT)).isEmpty();
