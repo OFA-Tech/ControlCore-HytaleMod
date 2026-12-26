@@ -284,14 +284,11 @@ the API acts with full rights or a player's through `actingFor`.
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | List players (filter, search) | Players: filter dropdown and search | `/cc-players [--filter=<filter>] [--search=<text>]` | `players().list` |
-| List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
 | Details: status, groups, whitelist, ban, mute, freeze, chat | Players row: Details | `/cc-player <player>` | `players().details` |
 | Inventory as text | Players row: Details, the Inventory part | `/cc-inventory <player>` | `players().inventory` |
 | Open an inventory in the game's window (look only) | Players -> Details: Open inventory | `/cc-inventory-open <player>` | `players().openInventory` |
 | Recent chat | Players: Recent chat | `/cc-chat` | `players().recentChat` |
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
-| Ban | Players row: Ban; + Player action (length list or typed length) | `/cc-ban <player> <length> <reason>` | `players().ban` |
-| Unban | Players row: Unban; + Player action | `/cc-unban <player>` | `players().unban` |
 | Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |
@@ -300,13 +297,33 @@ the API acts with full rights or a player's through `actingFor`.
 | Switch Adventure and Creative | Players row: Game mode | `/cc-gamemode <player>` | `players().toggleGameMode` |
 | Teleport to a player | Players row: Teleport to | `/cc-tp <player>` | `players().teleportTo` |
 | Bring a player | Players row: Bring | `/cc-bring <player>` | `players().bring` |
-| Add to or remove from the whitelist | + Player action | `/cc-whitelist-add <player>`, `/cc-whitelist-remove <player>` | `players().whitelist` |
-| List the whitelist | Players: Whitelisted filter | `/cc-whitelist` | `players().list` (`WHITELISTED`) |
-| Require the whitelist to join | Players, Whitelisted filter: Require whitelist / Stop requiring | `/cc-whitelist-require <on or off>` | `players().whitelistRequired`, `players().requireWhitelist` |
 | Maintenance mode status | Players, Whitelisted filter: maintenance bar; Health tab for who holds only the maintenance right | `/cc-maintenance status` | `server().maintenance` |
 | Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after (any 30m, 2h, 1d, 1w), Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
 | Turn maintenance mode off | Players, Whitelisted filter: Maintenance off | `/cc-maintenance off` | `server().setMaintenance` (`false`) |
 | Make or remove an operator | + Player action: Make / Remove operator | `/cc-op <player>`, `/cc-deop <player>` | `players().operator` |
+
+## Bans
+
+Banning and unbanning also appear in **Players & moderation** as buttons on the player row. The API methods are on `players()`.
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| List the bans | Players: Banned filter | `/cc-bans` | `players().list` (`BANNED`) |
+| Ban | Players row: Ban; + Player action (length list or typed length) | `/cc-ban <player> <length> <reason>` | `players().ban` |
+| Unban | Players row: Unban; + Player action | `/cc-unban <player>` | `players().unban` |
+
+## Whitelist
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| Add to or remove from the whitelist | + Player action | `/cc-whitelist-add <player>`, `/cc-whitelist-remove <player>` | `players().whitelist` |
+| List the whitelist | Players: Whitelisted filter | `/cc-whitelist` | `players().list` (`WHITELISTED`) |
+| Require the whitelist to join | Players, Whitelisted filter: Require whitelist / Stop requiring | `/cc-whitelist-require <on or off>` | `players().whitelistRequired`, `players().requireWhitelist` |
+
+## Groups
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
 | List groups and their permissions | + Player action: group dropdown | `/cc-groups` | `players().groups`, `players().groupPermissions` |
 | Add to or remove from a group | + Player action | `/cc-group <add or remove> <player> <group>` | `players().group` |
 | Set as only group | + Player action: Set as only group | `/cc-group set <player> <group>` | `players().setOnlyGroup` |
