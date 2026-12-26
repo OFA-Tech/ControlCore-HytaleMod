@@ -129,6 +129,15 @@ class GuideRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aChapterIdOfAnotherModIsRefusedWhateverItsEntriesAre() {
+        assertThat(code(guide.register("acme", chapter("other:moons", entry("acme:a")))))
+                .isEqualTo("Guide.WrongMod");
+        assertThat(code(guide.register("acme", chapter("other:empty")))).isEqualTo("Guide.WrongMod");
+        assertThat(code(guide.unregister("acme", "other:moons"))).isEqualTo("Guide.WrongMod");
+        assertThat(guide.chapters()).isEmpty();
+    }
+
+    @Test
     void anIdOfMoreThan64CharactersIsRefusedWhenMade() {
         String longId = "acme:" + "k".repeat(60);
 

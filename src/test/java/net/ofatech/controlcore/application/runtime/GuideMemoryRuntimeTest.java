@@ -131,6 +131,35 @@ class GuideMemoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theCapOnSavedBookmarksDropsHiddenOnesAndNeverAListedOne() {
+        guide.register("acme", chapter("acme:z", "acme:z-", 1));
+        assertThat(guide.bookmark(ana.id(), "acme:z-0").isSuccess())
+                .as("the oldest, and listed")
+                .isTrue();
+        for (String name : List.of("a", "b", "c")) {
+            guide.register("acme", chapter("acme:" + name, "acme:" + name + "-", 40));
+            for (int n = 0; n < 31; n++) {
+                assertThat(guide.bookmark(ana.id(), "acme:" + name + "-" + n).isSuccess())
+                        .isTrue();
+            }
+            guide.unregister("acme", "acme:" + name);
+        }
+        guide.register("acme", chapter("acme:e", "acme:e-", 40));
+        for (int n = 0; n < 5; n++) {
+            assertThat(guide.bookmark(ana.id(), "acme:e-" + n).isSuccess()).isTrue();
+        }
+
+        assertThat(guide.bookmarks(ana.id()))
+                .as("99 were asked for, 96 kept: three hidden went, the listed oldest stayed")
+                .contains("acme:z-0", "acme:e-0", "acme:e-4")
+                .hasSize(6);
+        guide.register("acme", chapter("acme:a", "acme:a-", 40));
+        assertThat(guide.bookmarks(ana.id()))
+                .doesNotContain("acme:a-0", "acme:a-1", "acme:a-2")
+                .contains("acme:a-3", "acme:a-30");
+    }
+
+    @Test
     void hiddenBookmarksAreKeptUpToACapAndTheOldestOnesGoFirst() {
         for (String name : List.of("a", "b", "c")) {
             guide.register("acme", chapter("acme:" + name, "acme:" + name + "-", 40));
