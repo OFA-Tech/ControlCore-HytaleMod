@@ -35,6 +35,11 @@ API 2.18.0, additions only.
 
 ### Added
 
+- A player can switch off teleport requests to themselves: the player setting `controlcore:accept-teleport-requests`
+  (on by default, in the player's own settings or `/cc-pref`). While it is off, someone who asks (`/cc-tpa`,
+  `/cc-tpahere`, the People tab, the API) is not refused and not told anything, the player sees nothing, and the request
+  ends by itself after its time, exactly as if the player ignored them. It only covers requests to that player: their own
+  requests are not changed, and a request asked before the switch stays answerable.
 - Speed and jump have one writer: only ControlCore. A mod adds a named factor on top of the admin's value with
   `playerMovement().set(modId, name, player, stat, factor)` (API 2.19.0), `refresh(player)` after it reset the game's
   own settings, and a freeze always wins. Factor 0 to 5, result at most 500 percent of the default, 16 per player and

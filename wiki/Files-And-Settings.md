@@ -108,6 +108,7 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:teleport-requests` | `true` | players can ask to teleport to each other inside one world |
 | `controlcore:teleport-closed-worlds` | empty | worlds without teleport requests |
 | `controlcore:teleport-wait` | `3` | seconds between accepting a request and the move (0 to 30) |
+| `controlcore:accept-teleport-requests` | `true` | **player setting** (each player, `/cc-pref`): whether others can ask to teleport to you or ask you to come to them. When off, the asker is not refused and not told, and you see nothing (the same as ignoring them) |
 | `controlcore:private-messages` | `true` | players can send each other private messages |
 | `controlcore:ignore-hides-chat` | `true` | players also stop seeing the public chat of players they ignore |
 | `controlcore:stopped-player-commands` | `help` | commands a player may still run while a mod has stopped them from running commands (names separated by commas; a name allows its subcommands) |

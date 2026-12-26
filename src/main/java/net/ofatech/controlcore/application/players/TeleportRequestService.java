@@ -199,7 +199,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                 from,
                 to,
                 here,
-                messages.ignored(to).contains(from),
+                messages.ignored(to).contains(from) || !settings.accepts(to),
                 world,
                 clock.now().plus(LASTS),
                 Stage.OPEN,

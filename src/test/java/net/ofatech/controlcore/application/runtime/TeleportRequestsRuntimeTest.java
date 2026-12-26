@@ -163,6 +163,71 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
         assertThat(events).isEmpty();
     }
 
+    private void acceptRequests(PlayerInfo player, boolean on) {
+        run("cc-pref", player, Map.of("id", "controlcore:accept-teleport-requests", "value", String.valueOf(on)));
+    }
+
+    @Test
+    void requestsToAPlayerAreOnByDefault() {
+        assertThat(ask(alice, "Bob")).doesNotStartWith("refused");
+
+        assertThat(told(bob)).anyMatch(text -> text.contains("Alice"));
+        assertThat(api().open(bob.id())).hasSize(1);
+    }
+
+    @Test
+    void aPlayerWhoSwitchedRequestsOffIsAskedInSilenceAndTheAskerSeesNoRefusal() {
+        acceptRequests(bob, false);
+        platform.messenger.sent.clear();
+
+        String answer = ask(alice, "Bob");
+
+        assertThat(answer).doesNotStartWith("refused");
+        assertThat(told(bob)).isEmpty();
+        assertThat(events).isEmpty();
+        assertThat(api().open(bob.id())).isEmpty();
+        assertThat(api().open(alice.id())).hasSize(1);
+        assertThat(run("cc-tpaccept", bob, Map.of("player", "Alice"))).isEqualTo("refused: Teleport.NoRequest");
+        tick(61);
+        assertThat(api().open(alice.id())).isEmpty();
+        assertThat(told(bob)).isEmpty();
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void theSwitchIsOnlyAboutRequestsToThePlayerWhoSetItAndCanBeSwitchedBackOn() {
+        acceptRequests(bob, false);
+
+        assertThat(ask(bob, "Alice")).doesNotStartWith("refused");
+        assertThat(told(alice)).anyMatch(text -> text.contains("Bob"));
+        run("cc-tpcancel", bob, Map.of());
+        tick(31);
+
+        acceptRequests(bob, true);
+        platform.messenger.sent.clear();
+        assertThat(ask(alice, "Bob")).doesNotStartWith("refused");
+        assertThat(told(bob)).anyMatch(text -> text.contains("Alice"));
+        assertThat(api().open(bob.id())).hasSize(1);
+    }
+
+    @Test
+    void theSwitchOfTheAskerChangesNothingForTheRequestsSheSends() {
+        acceptRequests(alice, false);
+
+        assertThat(ask(alice, "Bob")).doesNotStartWith("refused");
+        assertThat(told(bob)).anyMatch(text -> text.contains("Alice"));
+    }
+
+    @Test
+    void aRequestAskedBeforeTheSwitchIsStillAnswerableAndSwitchingOffDoesNotHideIt() {
+        ask(alice, "Bob");
+
+        acceptRequests(bob, false);
+
+        assertThat(api().open(bob.id())).hasSize(1);
+        assertThat(run("cc-tpdeny", bob, Map.of("player", "Alice"))).doesNotStartWith("refused");
+    }
+
     @Test
     void anAdminsRequestCanBeIgnoredAndTheIgnorerCannotAsk() {
         run("cc-ignore", bob, Map.of("player", "Admin"));

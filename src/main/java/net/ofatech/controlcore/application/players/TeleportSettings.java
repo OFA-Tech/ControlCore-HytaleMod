@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -15,6 +16,7 @@ public final class TeleportSettings {
     private final Setting<Boolean> on;
     private final Setting<List<String>> closedWorlds;
     private final Setting<Integer> wait;
+    private final Setting<Boolean> accept;
 
     public TeleportSettings(SettingsRegistry settings) {
         this.on = settings.register(
@@ -45,10 +47,25 @@ public final class TeleportSettings {
                                 "Seconds between accepting a request and the move. Moving or fighting cancels it."))
                         .inCategory(CATEGORY))
                 .value();
+        this.accept = settings.register(SettingDefinition.player(
+                                "controlcore", "accept-teleport-requests", SettingType.bool(), true)
+                        .named(Text.key(
+                                "controlcore.settings.accept_teleport_requests.name", "Accept teleport requests"))
+                        .describedAs(Text.key(
+                                "controlcore.settings.accept_teleport_requests.desc",
+                                "Whether other players can ask to teleport to you or ask you to come to them. When off,"
+                                        + " they are not told, and you see nothing."))
+                        .inCategory(CATEGORY))
+                .value();
     }
 
     boolean on() {
         return on.get();
+    }
+
+    /** Whether this player wants requests to themselves; theirs to switch, on until they say otherwise. */
+    boolean accepts(PlayerId player) {
+        return accept.get(player);
     }
 
     boolean closed(String world) {
