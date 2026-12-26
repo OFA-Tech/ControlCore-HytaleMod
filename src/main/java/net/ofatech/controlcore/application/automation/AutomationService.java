@@ -19,6 +19,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.ActionContext;
 import net.ofatech.controlcore.api.AutomationAction;
 import net.ofatech.controlcore.application.backups.BackupService;
@@ -736,12 +738,18 @@ public final class AutomationService {
         return values;
     }
 
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
+
+    /** One pass: what is put in is never read again, so a value that holds {@code {online}} stays as written. */
     static String fill(String text, Map<String, String> values) {
-        String result = text;
-        for (Map.Entry<String, String> entry : values.entrySet()) {
-            result = result.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());
+        Matcher found = PLACEHOLDER.matcher(text);
+        StringBuilder result = new StringBuilder();
+        while (found.find()) {
+            String name = found.group(1);
+            String value = values.containsKey(name) ? values.get(name) : found.group();
+            found.appendReplacement(result, Matcher.quoteReplacement(value == null ? "" : value));
         }
-        return result;
+        return found.appendTail(result).toString();
     }
 
     static double effectiveTps(ServerHealth.WorldHealth world) {

@@ -63,6 +63,16 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerNameThatLooksLikeAPlaceholderIsShownAsItIs() {
+        save(form("Hello", "join", "", "none", "", "message-player", "Hi {player}, {online} online", "none", "", ""));
+        PlayerInfo odd = platform.players.join("{online}");
+
+        platform.connectedPublisher.publish(new PlayerJoined(odd));
+
+        assertThat(platform.messenger.textsTo(odd.id())).contains("Hi {online}, 2 online");
+    }
+
+    @Test
     void aRuleThatCouldNotBeSavedIsReportedAndNotKept() {
         save(form("Hello", "join", "", "none", "", "message-player", "Hi", "none", "", ""));
         platform.automationRules.failWrites = true;
