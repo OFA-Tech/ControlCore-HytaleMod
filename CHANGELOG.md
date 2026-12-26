@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.16.0, additions only.
+API 2.17.0, additions only.
 
 ### Changed
 
@@ -21,6 +21,11 @@ API 2.16.0, additions only.
 
 ### Added
 
+- A reason for a refused teleport (API 2.17.0): a mod's `TeleportGuard` can override `reasonFor(traveller, from)` to say
+  why the traveller may not leave from where they stand. Only the traveller is told, once per request, in their own
+  language, as one line of at most 200 characters; the other player still reads only "You can't teleport there". The
+  guard is given neither the other player nor the destination, is asked only right after it said no, and a reason that
+  throws counts as none. Guards written before this keep working and give no reason.
 - Searching the Guide: `guide().search(player, query)` finds entries by title and by the parts a player has unlocked,
   never by a locked title, a locked part or a hint. It ignores case and accents, uses the player's language (English
   when there is no file for it), needs 2 characters and gives at most 30 hits. The words are prepared once per

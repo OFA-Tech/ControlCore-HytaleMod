@@ -221,6 +221,13 @@ MultiversalTale's refusal fits: a request is always within one world, and the on
 right to this place, is about the traveller and where they stand (ghosts and stranded players are `PlayerGuard`'s). Its
 lambda then becomes a class with both methods; that is work in MultiversalTale's repository.
 
+**As built (API 2.17.0).** The default method is `Optional<String> reasonFor(PlayerId traveller, BlockSpot from)`. A
+guard whose `mayTravel` threw is not asked for a reason (it said nothing on purpose), and the guards after the one that
+said no are not asked at all. "Once per request" is one flag shared by every stage of the request, so a second accept,
+and the move after an accept that was refused with a reason, do not tell the reason again; the general sentence is still
+told each time. The reason is told as plain text through the same messenger as the other teleport texts; no new text key
+was needed.
+
 ## 12. Choices for the owner
 
 Answered: every recommendation below was approved.

@@ -6,12 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.TeleportGuard;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.event.TeleportRequestAccepted;
 import net.ofatech.controlcore.domain.event.TeleportRequestEnded;
 import net.ofatech.controlcore.domain.event.TeleportRequestMade;
+import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.block.BlockSpot;
 import net.ofatech.controlcore.domain.model.claim.ChunkSpot;
@@ -577,6 +581,247 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
         set("controlcore:teleport-closed-worlds", "DEFAULT");
 
         assertThat(ask(alice, "Bob")).isEqualTo("refused: Teleport.ClosedWorld");
+    }
+
+    /** A guard with a reason, and a record of what it was asked. */
+    private static class Jail implements TeleportGuard {
+        final boolean may;
+        final Supplier<Optional<String>> reason;
+        final List<String> asked = new ArrayList<>();
+        final List<Object[]> reasonCalls = new ArrayList<>();
+
+        Jail(boolean may, Supplier<Optional<String>> reason) {
+            this.may = may;
+            this.reason = reason;
+        }
+
+        @Override
+        public boolean mayTravel(PlayerId traveller, PlayerId other, BlockSpot from, BlockSpot to) {
+            asked.add("mayTravel");
+            return may;
+        }
+
+        @Override
+        public Optional<String> reasonFor(PlayerId traveller, BlockSpot from) {
+            reasonCalls.add(new Object[] {traveller, from});
+            return reason.get();
+        }
+    }
+
+    private static Jail jail(String reason) {
+        return new Jail(false, () -> Optional.of(reason));
+    }
+
+    private static long times(List<String> texts, String part) {
+        return texts.stream().filter(text -> text.contains(part)).count();
+    }
+
+    @Test
+    void theTravellerWhoAskedIsToldTheReasonOnceAndTheOneWhoAnsweredOnlyTheGeneralSentence() {
+        set("controlcore:teleport-wait", "0");
+        Jail jail = jail("The jail door is shut.");
+        api().guard("jail", jail);
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+        accept(bob);
+
+        assertThat(told(alice)).containsExactly("The jail door is shut.");
+        assertThat(told(bob)).doesNotContain("The jail door is shut.").contains("You can't teleport there");
+        assertThat(told(bob)).hasSize(2);
+        assertThat(platform.admin.moved).isEmpty();
+    }
+
+    @Test
+    void whenTheTravellerIsTheOneAnsweringTheReasonTakesThePlaceOfTheGeneralSentence() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("jail", jail("The jail door is shut."));
+        run("cc-tpahere", alice, Map.of("player", "Bob"));
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(bob)).containsExactly("The jail door is shut.");
+        assertThat(told(alice)).isEmpty();
+    }
+
+    @Test
+    void theGuardIsAskedOnlyAboutTheTravellerAndWhereTheyStand() {
+        set("controlcore:teleport-wait", "0");
+        Jail jail = jail("No.");
+        api().guard("jail", jail);
+        ask(alice, "Bob");
+
+        accept(bob);
+
+        assertThat(jail.reasonCalls).hasSize(1);
+        assertThat(jail.reasonCalls.get(0)).containsExactly(alice.id(), new BlockSpot("default", 0, 64, 0));
+    }
+
+    @Test
+    void aReasonIsOneLineOfAtMost200Characters() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("jail", new Jail(false, () -> Optional.of("Line one\nline two " + "x".repeat(400))));
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(alice)).hasSize(1);
+        assertThat(told(alice).get(0))
+                .hasSizeLessThanOrEqualTo(200)
+                .doesNotContain("\n")
+                .startsWith("Line one line two");
+    }
+
+    @Test
+    void onlyTheGuardThatSaidNoIsAsked() {
+        set("controlcore:teleport-wait", "0");
+        Jail first = new Jail(true, () -> Optional.of("never"));
+        Jail refusing = jail("The refusing guard.");
+        Jail last = jail("Never asked.");
+        api().guard("first", first);
+        api().guard("refusing", refusing);
+        api().guard("last", last);
+        ask(alice, "Bob");
+
+        accept(bob);
+
+        assertThat(told(alice)).contains("The refusing guard.").doesNotContain("Never asked.");
+        assertThat(first.reasonCalls).isEmpty();
+        assertThat(last.asked).as("the guards after it are not asked at all").isEmpty();
+        assertThat(last.reasonCalls).isEmpty();
+    }
+
+    @Test
+    void aGuardWithNoReasonAndAnOldStyleLambdaLeaveTheGeneralSentenceOnly() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("empty", new Jail(false, Optional::empty));
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(alice)).isEmpty();
+        assertThat(told(bob)).containsExactly("You can't teleport there");
+    }
+
+    @Test
+    void aBlankReasonIsNoReason() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("blank", new Jail(false, () -> Optional.of("  \n\t ")));
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(alice)).isEmpty();
+        assertThat(told(bob)).containsExactly("You can't teleport there");
+    }
+
+    @Test
+    void aReasonThatThrowsIsContainedAndCountsAsNoReason() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("broken", new Jail(false, () -> {
+            throw new IllegalStateException("boom");
+        }));
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+        accept(bob);
+
+        assertThat(told(alice)).isEmpty();
+        assertThat(told(bob)).containsExactly("You can't teleport there", "You can't teleport there");
+        assertThat(api().open(alice.id())).hasSize(1);
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.contains("failed in reasonFor"))
+                .as("said once while it keeps failing")
+                .hasSize(1);
+    }
+
+    @Test
+    void aGuardThatThrowsFromMayTravelIsNotAskedForAReason() {
+        set("controlcore:teleport-wait", "0");
+        List<Object> asked = new ArrayList<>();
+        api().guard("broken", new TeleportGuard() {
+            @Override
+            public boolean mayTravel(PlayerId traveller, PlayerId other, BlockSpot from, BlockSpot to) {
+                throw new IllegalStateException("boom");
+            }
+
+            @Override
+            public Optional<String> reasonFor(PlayerId traveller, BlockSpot from) {
+                asked.add(traveller);
+                return Optional.of("A reason from a broken guard.");
+            }
+        });
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(asked).isEmpty();
+        assertThat(told(alice)).isEmpty();
+    }
+
+    @Test
+    void aRefusalAtTheMoveFollowsTheGeneralSentenceWithTheReasonOnlyOncePerRequest() {
+        int[] checks = {0};
+        Jail late = new Jail(false, () -> Optional.of("The door shut while you waited.")) {
+            @Override
+            public boolean mayTravel(PlayerId traveller, PlayerId other, BlockSpot from, BlockSpot to) {
+                return ++checks[0] == 1;
+            }
+        };
+        api().guard("late", late);
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+
+        accept(bob);
+        tick(4);
+
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(told(alice))
+                .containsSubsequence("You can't teleport there", "The door shut while you waited.")
+                .hasSize(3);
+        assertThat(times(told(alice), "The door shut while you waited.")).isEqualTo(1);
+    }
+
+    @Test
+    void aRequestToldAtAnswerTimeIsNotToldAgainAtTheMove() {
+        int[] checks = {0};
+        Jail jail = new Jail(false, () -> Optional.of("The door is shut.")) {
+            @Override
+            public boolean mayTravel(PlayerId traveller, PlayerId other, BlockSpot from, BlockSpot to) {
+                return ++checks[0] > 1;
+            }
+        };
+        api().guard("jail", jail);
+        ask(alice, "Bob");
+        platform.messenger.sent.clear();
+        accept(bob);
+        assertThat(times(told(alice), "The door is shut.")).isEqualTo(1);
+
+        accept(bob);
+        tick(4);
+
+        assertThat(times(told(alice), "The door is shut.")).isEqualTo(1);
+    }
+
+    @Test
+    void theReasonIsNotToldWhenAnotherCauseStopsTheMove() {
+        set("controlcore:teleport-wait", "0");
+        api().guard("open", new Jail(true, () -> Optional.of("Should not be told.")));
+        ask(alice, "Bob");
+        platform.admin.dead.add(bob.id());
+        platform.messenger.sent.clear();
+
+        accept(bob);
+
+        assertThat(told(alice)).isEmpty();
+        assertThat(told(bob)).containsExactly("You can't teleport there");
     }
 
     private void answerLate() {

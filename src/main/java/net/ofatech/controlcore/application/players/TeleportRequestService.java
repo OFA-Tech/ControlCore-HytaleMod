@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.api.TeleportGuard;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
@@ -19,6 +20,7 @@ import net.ofatech.controlcore.application.component.ModEventHandler;
 import net.ofatech.controlcore.application.component.ModuleContext;
 import net.ofatech.controlcore.application.hub.ModCode;
 import net.ofatech.controlcore.application.settings.ModNames;
+import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.event.Subscription;
@@ -72,7 +74,10 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             Instant ends,
             Stage stage,
             PlayerAdmin.Spot start,
-            Instant moveAt) {
+            Instant moveAt,
+            // Shared by every stage of one request: the traveller is given a guard's reason once, however often the
+            // answer is tried.
+            AtomicBoolean reasoned) {
 
         PlayerId traveller() {
             return here ? to : from;
@@ -88,7 +93,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
 
         /** Every stage has its last moment, {@code ends}, so a world that never answers holds nothing for ever. */
         Pending in(Stage next, PlayerAdmin.Spot where, Instant when, Instant last) {
-            return new Pending(from, to, here, hidden, world, last, next, where, when);
+            return new Pending(from, to, here, hidden, world, last, next, where, when, reasoned);
         }
     }
 
@@ -199,7 +204,8 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                 clock.now().plus(LASTS),
                 Stage.OPEN,
                 null,
-                null);
+                null,
+                new AtomicBoolean());
         Optional<String> no = blocked(request);
         if (no.isPresent()) {
             return failure(no.get());
@@ -245,9 +251,10 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         if (!pending.replace(from, request, checking)) {
             return failure("NoRequest");
         }
-        arrival(checking)
-                .thenCompose(there ->
-                        admin.spot(checking.traveller()).thenAccept(here -> accepted(request, checking, there, here)))
+        AtomicReference<String> why = new AtomicReference<>();
+        arrival(checking, why)
+                .thenCompose(there -> admin.spot(checking.traveller())
+                        .thenAccept(here -> accepted(request, checking, there, here, why.get())))
                 .whenComplete((done, failed) -> {
                     if (failed != null) {
                         log.error("Could not check a teleport request", failed);
@@ -344,7 +351,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
      * Where the traveller would arrive now, or empty when they may not. The traveller is looked at last, right before
      * the move.
      */
-    private CompletableFuture<Optional<PlayerAdmin.Spot>> arrival(Pending request) {
+    private CompletableFuture<Optional<PlayerAdmin.Spot>> arrival(Pending request, AtomicReference<String> why) {
         // Inside the chain, so a world that throws instead of answering fails the future.
         return CompletableFuture.completedFuture(request)
                 .thenCompose(asked -> admin.stance(asked.other()))
@@ -353,11 +360,13 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                             .map(PlayerAdmin.Stance::spot);
                     return other.filter(stance -> !stance.dead() && stance.firmGround())
                             .map(PlayerAdmin.Stance::spot)
-                            .filter(spot -> start.isPresent() && mayArrive(request, start.get(), spot));
+                            .filter(spot -> start.isPresent() && mayArrive(request, start.get(), spot, why));
                 }));
     }
 
-    private boolean mayArrive(Pending request, PlayerAdmin.Spot start, PlayerAdmin.Spot spot) {
+    /** {@code why} is given the reason of the first guard that says no, when it has one. */
+    private boolean mayArrive(
+            Pending request, PlayerAdmin.Spot start, PlayerAdmin.Spot spot, AtomicReference<String> why) {
         BlockSpot from = block(start);
         BlockSpot to = block(spot);
         PlayerId traveller = request.traveller();
@@ -369,11 +378,46 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                 .filter(claim ->
                         claim.owner().isPresent() && !claim.owner().get().equals(request.other()))
                 .isPresent();
-        return !claimed
-                && guards.stream()
-                        .allMatch(asked -> asked.code()
-                                .ask("mayTravel", () -> asked.guard().mayTravel(traveller, request.other(), from, to))
-                                .orElse(false));
+        if (claimed) {
+            return false;
+        }
+        for (Asked asked : guards) {
+            Optional<Boolean> answer =
+                    asked.code().ask("mayTravel", () -> asked.guard().mayTravel(traveller, request.other(), from, to));
+            if (answer.orElse(false)) {
+                continue;
+            }
+            // A guard that threw said nothing on purpose, so it is not asked why; the ones after it are not asked.
+            if (answer.isPresent()) {
+                reasonFor(asked, traveller, from).ifPresent(reason -> why.compareAndSet(null, reason));
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** A guard's reason, as one line of at most 200 characters; neither the other player nor the place is given. */
+    private static Optional<String> reasonFor(Asked asked, PlayerId traveller, BlockSpot from) {
+        return asked.code()
+                .ask("reasonFor", () -> asked.guard().reasonFor(traveller, from))
+                .flatMap(reason -> reason)
+                .map(text -> PlainText.oneLine(text, PlainText.MAX_REASON))
+                .filter(text -> !text.isEmpty());
+    }
+
+    /**
+     * A guard said no. The traveller alone may be given its reason, once per request: when they are the one answering
+     * it takes the place of the general sentence, otherwise the one answering reads only the general sentence.
+     */
+    private void refused(Pending request, String reason) {
+        PlayerId traveller = request.traveller();
+        boolean told = reason != null && request.reasoned().compareAndSet(false, true);
+        if (!(told && traveller.equals(request.to()))) {
+            tell(request.to(), "controlcore.teleport.not_there", request.from());
+        }
+        if (told) {
+            messenger.send(traveller, reason);
+        }
     }
 
     private static BlockSpot block(PlayerAdmin.Spot spot) {
@@ -382,10 +426,14 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
     }
 
     private void accepted(
-            Pending open, Pending checking, Optional<PlayerAdmin.Spot> there, Optional<PlayerAdmin.Spot> start) {
+            Pending open,
+            Pending checking,
+            Optional<PlayerAdmin.Spot> there,
+            Optional<PlayerAdmin.Spot> start,
+            String why) {
         if (there.isEmpty() || start.isEmpty()) {
             if (pending.replace(checking.from(), checking, open)) {
-                tell(checking.to(), "controlcore.teleport.not_there", checking.from());
+                refused(checking, why);
             }
             return;
         }
@@ -490,7 +538,8 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         if (!clock.now().isBefore(request.ends()) || !pending.replace(request.from(), request, moving)) {
             return;
         }
-        arrival(moving)
+        AtomicReference<String> why = new AtomicReference<>();
+        arrival(moving, why)
                 .whenComplete((there, failed) -> logged(() -> {
                     boolean may = failed == null
                             && there.isPresent()
@@ -499,7 +548,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                         log.error("Could not teleport for a request", failed);
                     }
                     if (clock.now().isBefore(moving.ends()) && pending.remove(moving.from(), moving)) {
-                        finish(moving, may ? there : Optional.empty());
+                        finish(moving, may ? there : Optional.empty(), why.get());
                     }
                 }));
     }
@@ -514,7 +563,7 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
         }
     }
 
-    private void finish(Pending request, Optional<PlayerAdmin.Spot> there) {
+    private void finish(Pending request, Optional<PlayerAdmin.Spot> there, String why) {
         CompletableFuture.completedFuture(there)
                 .thenCompose(to -> to.map(spot -> moveTo(request.traveller(), spot))
                         .orElseGet(() -> CompletableFuture.completedFuture(false)))
@@ -528,6 +577,10 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
                     }
                     if (failed != null || !done) {
                         tell(request.traveller(), "controlcore.teleport.not_there", request.other());
+                        // After the general sentence, once per request; a failure is not a guard's no.
+                        if (failed == null && why != null && request.reasoned().compareAndSet(false, true)) {
+                            messenger.send(request.traveller(), why);
+                        }
                     }
                 }));
     }

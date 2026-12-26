@@ -910,6 +910,15 @@ player ids only. A request the receiver ignores sends no event and is not in the
 - **A mod with its own travel rules (an arena, a jail, a quest area, a place behind a permission) must register a
   `guard`.** It is told where the traveller is and where they would arrive, at accept and again before the move. An
   exception or an `Error` counts as no. It cannot be registered through `actingFor`.
+- **A guard can say why (API 2.17.0).** Override `reasonFor(traveller, from)`; it returns an `Optional<String>`, empty by
+  default, so old guards and lambdas keep working. It is asked only right after that guard said no (not when it threw),
+  and the guards after it are not asked at all. It is given only the traveller and where they stand: never the other
+  player and never the destination, so a reason cannot say where somebody else is, and a refusal about the destination
+  (an arena nobody may enter) gives no reason. The traveller alone is told, once per request, so write it in the
+  traveller's language: when they are the one answering it takes the place of "You can't teleport there", otherwise the
+  one answering reads only that sentence, and at the move the reason follows it. It is cut to one line of at most 200
+  characters, and one that throws counts as no reason. Ghosts and stranded players are a `PlayerGuard`'s
+  (`PlayerGuard.reason`); this is for "no right to this place".
 - Guards and listeners of the three events run on a world's thread or the shared timer. A slow one holds everything
   else up, so answer at once and never wait.
 - Nobody moves between worlds. A player's claim lets in only its owner's guests and those who may use it. A claim
