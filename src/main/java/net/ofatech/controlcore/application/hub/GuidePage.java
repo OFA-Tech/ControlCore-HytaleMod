@@ -356,7 +356,7 @@ final class GuidePage {
     }
 
     /** Asks for the search and shows it when it is ready. The answer may come from any thread. */
-    private synchronized HubReply startSearch(String query) {
+    private HubReply startSearch(String query) {
         CompletableFuture<Result<List<GuideHit>>> asked = guide.search(player, query);
         boolean refused = asked.isDone()
                 && !asked.isCompletedExceptionally()
@@ -364,12 +364,15 @@ final class GuidePage {
         if (refused) {
             return HubReply.of(Text.of(tr.error(asked.join().error())));
         }
-        long mine = ++moves;
-        Search now = new Search(query, List.of(), Status.WAITING);
-        if (stack.getLast() instanceof Search) {
-            stack.set(stack.size() - 1, now);
-        } else {
-            stack.add(now);
+        long mine;
+        synchronized (this) {
+            mine = ++moves;
+            Search now = new Search(query, List.of(), Status.WAITING);
+            if (stack.getLast() instanceof Search) {
+                stack.set(stack.size() - 1, now);
+            } else {
+                stack.add(now);
+            }
         }
         if (asked.isDone()) {
             answered(mine, query, asked.isCompletedExceptionally() ? null : asked.join());
@@ -397,13 +400,15 @@ final class GuidePage {
 
     // ---- Moves
 
-    private HubReply push(Frame frame) {
+    // A click runs after read() let go of the lock, and a search answer comes from another thread, so every change of
+    // where the player is takes the lock; the service calls around it do not.
+    private synchronized HubReply push(Frame frame) {
         stack.add(frame);
         moves++;
         return HubReply.none();
     }
 
-    private HubReply turn(Chapter at, int page) {
+    private synchronized HubReply turn(Chapter at, int page) {
         stack.set(stack.size() - 1, new Chapter(at.id(), page));
         moves++;
         return HubReply.none();
@@ -421,8 +426,10 @@ final class GuidePage {
         guide.entry(entryId)
                 .filter(entry -> guide.opens(player, entry))
                 .ifPresent(entry -> guide.remember(player, entry.id()));
-        stack.set(stack.size() - 1, new Entry(entryId));
-        moves++;
+        synchronized (this) {
+            stack.set(stack.size() - 1, new Entry(entryId));
+            moves++;
+        }
         return HubReply.none();
     }
 

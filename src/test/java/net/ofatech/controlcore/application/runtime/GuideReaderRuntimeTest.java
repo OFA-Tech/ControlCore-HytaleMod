@@ -19,7 +19,9 @@ import net.ofatech.controlcore.domain.model.guide.GuideChapter;
 import net.ofatech.controlcore.domain.model.guide.GuideEntry;
 import net.ofatech.controlcore.domain.model.guide.GuidePart;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.hub.HubView.View;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -657,6 +659,111 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
                         .isFailure())
                 .isTrue();
         assertThat(guide.bookmarks(ben.id())).isEmpty();
+    }
+
+    /** The page object of a session, and how many moves it counted. A move is any change of where the player is. */
+    static Object pageOf(HubView hub) throws Exception {
+        var field = hub.getClass().getDeclaredField("guide");
+        field.setAccessible(true);
+        return field.get(hub);
+    }
+
+    static long movesOf(Object page) throws Exception {
+        var field = page.getClass().getDeclaredField("moves");
+        field.setAccessible(true);
+        return field.getLong(page);
+    }
+
+    static String idOfButton(View view, String label) {
+        return buttons(view).stream()
+                .filter(button -> button.label().fallbackText().equals(label))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no button " + label + " in " + labels(view)))
+                .id();
+    }
+
+    static String idOfCard(View view, String title) {
+        return all(view).stream()
+                .filter(HubElement.Card.class::isInstance)
+                .map(HubElement.Card.class::cast)
+                .filter(card -> card.title().fallbackText().equals(title))
+                .findFirst()
+                .orElseThrow()
+                .button()
+                .orElseThrow()
+                .id();
+    }
+
+    /**
+     * Presses a button while another thread is inside the page's lock, as a late search answer is while it decides.
+     * Returns how many moves the page counted before that thread let go.
+     */
+    @SuppressWarnings("unchecked")
+    long movesWhileTheLockIsHeld(HubView hub, String elementId) throws Exception {
+        Object page = pageOf(hub);
+        // The action is taken from what the page drew and run after the page let go, as a click is.
+        var read = page.getClass().getDeclaredMethod("read");
+        read.setAccessible(true);
+        Object shown = read.invoke(page);
+        var onClick = shown.getClass().getDeclaredMethod("onClick");
+        onClick.setAccessible(true);
+        var action = (java.util.function.Function<HubClick, HubReply>) onClick.invoke(shown);
+        CountDownLatch holding = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Thread holder = new Thread(() -> {
+            synchronized (page) {
+                holding.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        holder.start();
+        assertThat(holding.await(10, TimeUnit.SECONDS)).isTrue();
+        long before = movesOf(page);
+        CompletableFuture<HubReply> clicked =
+                CompletableFuture.supplyAsync(() -> action.apply(HubClick.of(ana.id(), PAGE, elementId)));
+        Thread.sleep(300);
+        long during = movesOf(page);
+        release.countDown();
+        clicked.get(10, TimeUnit.SECONDS);
+        holder.join(10_000);
+        assertThat(before).isLessThanOrEqualTo(during);
+        return during - before;
+    }
+
+    @Test
+    void aClickThatMovesThePlayerWaitsForThePageLockSoALateSearchAnswerCannotOverwriteIt() throws Exception {
+        GuideEntry[] many = IntStream.range(0, 45)
+                .mapToObj(i -> GuideEntry.of("acme:e" + i, Text.of("E" + String.format("%02d", i)), List.of()))
+                .toArray(GuideEntry[]::new);
+        register(STARS, "Many", many);
+        content();
+        HubView hub = open(ana);
+
+        assertThat(movesWhileTheLockIsHeld(hub, idOfCard(hub.current(), "Night sky")))
+                .as("opening a chapter")
+                .isZero();
+        assertThat(hub.current().canGoBack()).isTrue();
+        hub.back();
+
+        open(hub, "Many");
+        assertThat(movesWhileTheLockIsHeld(hub, idOfButton(hub.current(), "Next page")))
+                .as("turning a page of a chapter")
+                .isZero();
+        hub.back();
+
+        open(hub, "Night sky");
+        open(hub, "Full moon");
+        assertThat(movesWhileTheLockIsHeld(hub, idOfButton(hub.current(), "Next")))
+                .as("Previous and Next")
+                .isZero();
+        hub.back();
+        assertThat(movesWhileTheLockIsHeld(hub, idOfCard(hub.current(), "Full moon")))
+                .as("opening an entry")
+                .isZero();
     }
 
     @Test
