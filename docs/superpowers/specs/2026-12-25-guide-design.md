@@ -118,8 +118,9 @@ become one write. A failed write is shown on Health and tried again.
 ControlCore keeps the unlock keys of a player who is online in memory, per mod, and does not read the saved JSON again on
 each read. A player who leaves, and a player who is not online, is not kept: the keys are read from the saved value
 when needed, and written when they change. `unlocked` also lists the keys of a mod without a chapter, found from the
-player's saved keys. If
-`playerData().removeAll(...)` erases the Guide's data, the player simply has no unlocks until the mod sends its keys again.
+player's saved keys. `playerData().removeAll(player)` and `removeAll("controlcore", player)` leave the Guide's data alone
+(with its copies and damaged values); if the saved value is gone some other way, the player simply has no unlocks until
+the mod sends its keys again, with no error and no stale keys left in memory.
 
 ## 8. Limits on content
 

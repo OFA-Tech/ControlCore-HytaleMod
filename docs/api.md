@@ -454,7 +454,9 @@ For mods that keep state per player and react to quick key presses:
 - `api.playerData()`: a text store per player and mod, kept in `players.json` with ControlCore's own data and saved
   every few minutes and at shutdown. `put(player, modId, key, value)`, `get`, `keys`, `remove`, and
   `removeAll(modId, player)` (2.14.0), which erases that mod's values, save copies and damaged values for a player.
-  `removeAll(player)` is deprecated because it erases **every** mod's. Store one value per feature (for example a JSON
+  `removeAll(player)` is deprecated because it erases **every** mod's. Neither touches ControlCore's own saves (the
+  Guide's unlocks and bookmarks, the favourites, the waiting list) with their copies and damaged values:
+  `removeAll("controlcore", player)` does nothing and logs one warning. Store one value per feature (for example a JSON
   document). The mod id keeps mods from overwriting each other by accident, not from reading each other: don't store
   secrets. ControlCore's own values are out of reach.
 - `api.permissions().has(player, node)`: whether the player has a permission node, as the server answers it.
@@ -1190,9 +1192,10 @@ guide.unlock(player, "acme:seen-wolf");   // from any thread, also for a player 
 - **`unlock` and `lock`** change memory at once, many calls become one write, no ControlCore lock is held while
   `GuideUnlocked` is told, and the event is told only for a real change (`GuideUnlocked(player, key, entries)`). A mod
   sends its keys again after a join or a restart; sending a key the player has changes nothing. Keys are saved per mod
-  and player (`controlcore`, `guide-unlocks:<modId>`, save version 1); `playerData().removeAll(player)` or
-  `removeAll("controlcore", player)` erases them, and the player simply has no unlocks until the mod sends them again.
-  A newer or damaged save is never written over (`Saves.Protected`).
+  and player (`controlcore`, `guide-unlocks:<modId>`, save version 1). `playerData().removeAll(player)` and
+  `removeAll("controlcore", player)` leave them alone, with their copies and damaged values. If the saved value is
+  removed some other way (a file edit), the player simply has no unlocks until the mod sends its keys again. A newer or
+  damaged save is never written over (`Saves.Protected`).
 - **Limits**, refused with a failure and logged once per mod and limit (Health shows it, only to admins; the text names the
   mod): 20 chapters, 500 entries and 1,000 unlock keys per mod; 40 parts per entry; 100 chapters and 2,000 entries for all
   mods; 32 bookmarks per player. Codes: `Guide.TooManyChapters`, `Guide.TooManyEntries`, `Guide.TooManyParts`,

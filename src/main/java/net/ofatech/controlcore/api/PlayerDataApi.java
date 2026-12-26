@@ -70,6 +70,10 @@ public interface PlayerDataApi {
      * Other mods' values and ControlCore's own stay. A mod that still holds the player's data in memory can write it
      * again, so do this while the player is offline.
      *
+     * <p>With the id {@code controlcore} (spaces around it do not matter) nothing is erased and one warning goes to the
+     * log: those values are ControlCore's own (the Guide's unlocks and bookmarks, the favourites, the waiting list) and
+     * no mod may erase them.
+     *
      * @param modId your mod's id; must not be blank or contain {@code :}
      * @param player the player whose values to erase
      * @throws DomainException if an argument is {@code null}, blank or {@code modId} contains {@code :}
@@ -79,8 +83,9 @@ public interface PlayerDataApi {
 
     /**
      * Erases everything all mods stored here for a player, for example when the player asks for it, and saves at once.
-     * ControlCore's own values (mutes, playtime, death rule, ignore list) stay. A mod that still holds the player's data in memory
-     * can write it again, so do this while the player is offline.
+     * ControlCore's own values (mutes, playtime, death rule, ignore list) stay, and so do its own saves with their
+     * copies and damaged values: the Guide's unlocks and bookmarks, the favourites and the waiting list. A mod that
+     * still holds the player's data in memory can write it again, so do this while the player is offline.
      *
      * @param player the player whose values to erase
      * @throws DomainException if {@code player} is {@code null}

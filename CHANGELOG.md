@@ -2,6 +2,10 @@
 
 ## Unreleased: 0.29.0
 
+- `playerData().removeAll(player)` and `removeAll("controlcore", player)` no longer erase ControlCore's own saves for a
+  player (the Guide's unlocks and bookmarks, the favourites, the waiting list), nor their copies and damaged values.
+  `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.
+
 API 2.16.0, additions only.
 
 ### Added
@@ -17,7 +21,7 @@ API 2.16.0, additions only.
   thread and also for a player who is not online; ControlCore never calls mod code while a page is drawn. A change
   counts at once, many become one write, no lock is held while `GuideUnlocked` is told, and the event is told only for a
   real change. Keys are saved per player and mod with a save version number; a newer or damaged save is never written
-  over, and `playerData().removeAll(..)` leaves the player with no unlocks until the mod sends its keys again. Limits per
+  over, and `playerData().removeAll(..)` leaves them alone. Limits per
   mod: 20 chapters, 500 entries, 1,000 unlock keys; 40 parts per entry; 100 chapters and 2,000 entries for all mods; 32
   bookmarks per player (`bookmark`, `unbookmark`, `bookmarks`, `lastRead`; only bookmarks of entries that are listed
   count, the others stay saved, up to 96 in all). A player's keys are kept in memory only while they are online. A refused change names the mod and the limit

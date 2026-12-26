@@ -94,12 +94,23 @@ class GuideMemoryRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void wipingAfterALeaveStillLeavesNoKeysOfAModWithoutAChapter() {
+    void aModWithoutAChapterStillKeepsItsKeysThroughALeaveAndAnErasedControlCoreId() {
         guide.unlock(ana.id(), "beta:other");
         leaves(ana);
         joins(ana);
 
         ControlCoreApi.get().playerData().removeAll("controlcore", ana.id());
+
+        assertThat(guide.unlocked(ana.id())).containsExactly("beta:other");
+    }
+
+    @Test
+    void aValueRemovedFromOutsideAfterALeaveLeavesNoKeysOfAModWithoutAChapter() {
+        guide.unlock(ana.id(), "beta:other");
+        leaves(ana);
+        joins(ana);
+
+        platform.playerData.remove(ana.id(), "mod:controlcore:guide-unlocks:beta");
 
         assertThat(guide.unlocked(ana.id())).isEmpty();
     }

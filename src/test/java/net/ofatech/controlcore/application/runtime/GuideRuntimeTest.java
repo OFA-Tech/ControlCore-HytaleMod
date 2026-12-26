@@ -350,14 +350,44 @@ class GuideRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void wipingAPlayersDataLeavesNoUnlocksAndNoErrorAndNoStaleKeys() {
+    @SuppressWarnings("deprecation")
+    void wipingAPlayersDataByAModLeavesTheGuideAlone() {
+        wolf();
+        guide.unlock(ana.id(), SEEN);
+        guide.unlock(ana.id(), "acme:second");
+        guide.bookmark(ana.id(), "acme:wolf");
+        ControlCoreApi.get().playerData().put(ana.id(), "acme", "homes", "kept?");
+
+        ControlCoreApi.get().playerData().removeAll(ana.id());
+
+        assertThat(ControlCoreApi.get().playerData().get(ana.id(), "acme", "homes"))
+                .isEmpty();
+        assertThat(guide.unlocked(ana.id())).containsExactlyInAnyOrder(SEEN, "acme:second");
+        assertThat(platform.playerData.get(ana.id(), UNLOCKS).orElseThrow()).contains(SEEN);
+    }
+
+    @Test
+    void erasingControlCoresOwnIdLeavesTheGuideAloneAndIsToldOnceInTheLog() {
+        wolf();
+        guide.unlock(ana.id(), SEEN);
+
+        ControlCoreApi.get().playerData().removeAll("controlcore", ana.id());
+
+        assertThat(guide.unlocked(ana.id())).containsExactly(SEEN);
+        assertThat(platform.log.lines)
+                .filteredOn(line -> line.startsWith("WARN") && line.contains("removeAll"))
+                .hasSize(1);
+    }
+
+    @Test
+    void aValueRemovedFromOutsideLeavesNoUnlocksAndNoErrorAndNoStaleKeys() {
         wolf();
         guide.unlock(ana.id(), SEEN);
         guide.unlock(ana.id(), "acme:second");
         guide.unlock(bob.id(), SEEN);
         assertThat(guide.unlocked(ana.id())).hasSize(2);
 
-        ControlCoreApi.get().playerData().removeAll(ana.id());
+        platform.playerData.remove(ana.id(), UNLOCKS);
 
         assertThat(guide.unlocked(ana.id())).isEmpty();
         assertThat(guide.unlocked(bob.id())).containsExactly(SEEN);
@@ -373,18 +403,19 @@ class GuideRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void wipingOneModsDataForOnePlayerDoesTheSame() {
+    void aKeySentAgainAfterTheValueWasRemovedFromOutsideIsARealChange() {
         wolf();
         guide.unlock(ana.id(), SEEN);
         guide.unlock(ana.id(), "beta:other");
 
-        ControlCoreApi.get().playerData().removeAll("controlcore", ana.id());
+        platform.playerData.remove(ana.id(), UNLOCKS);
+        platform.playerData.remove(ana.id(), "mod:controlcore:guide-unlocks:beta");
 
         assertThat(guide.unlocked(ana.id())).isEmpty();
         assertThat(guide.unlock(ana.id(), SEEN).isSuccess()).isTrue();
         assertThat(guide.unlocked(ana.id())).containsExactly(SEEN);
         assertThat(unlocked)
-                .as("a key sent again after a wipe is a real change")
+                .as("a key sent again after the value is gone is a real change")
                 .hasSize(3);
     }
 

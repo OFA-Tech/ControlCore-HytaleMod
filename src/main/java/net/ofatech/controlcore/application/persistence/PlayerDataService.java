@@ -11,6 +11,7 @@ import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.system.Log;
 
 @AutoService(PlayerDataApi.class)
 public final class PlayerDataService implements PlayerDataApi {
@@ -21,11 +22,15 @@ public final class PlayerDataService implements PlayerDataApi {
     public static final String DAMAGED = "save-damaged:";
 
     private static final String MODS = "mod:";
+    /** Where ControlCore keeps its own player saves: the Guide, the favourites, the waiting list. */
+    private static final String OWN = MODS + "controlcore:";
 
     private final PlayerData data;
+    private final Log log;
 
-    public PlayerDataService(PlayerData data) {
+    public PlayerDataService(PlayerData data, Log log) {
         this.data = data;
+        this.log = log;
     }
 
     @Override
@@ -46,13 +51,23 @@ public final class PlayerDataService implements PlayerDataApi {
     @Override
     public void removeAll(String modId, PlayerId player) {
         String prefix = prefix(modId);
+        Guard.notNull(player, "player");
+        if (prefix.equals(OWN)) {
+            // The id is compared the way the keys are made, after the spaces around it are cut off.
+            log.warn("playerData().removeAll(\"controlcore\", ...) was ignored: those values are ControlCore's own"
+                    + " (the Guide, favourites and waiting list) and no mod may erase them.");
+            return;
+        }
         erase(player, key -> original(key).startsWith(prefix));
     }
 
     @Override
     @Deprecated
     public void removeAll(PlayerId player) {
-        erase(player, key -> key.startsWith(MODS) || key.startsWith(COPIES) || key.startsWith(DAMAGED));
+        erase(
+                player,
+                key -> !original(key).startsWith(OWN)
+                        && (key.startsWith(MODS) || key.startsWith(COPIES) || key.startsWith(DAMAGED)));
     }
 
     private void erase(PlayerId player, Predicate<String> which) {

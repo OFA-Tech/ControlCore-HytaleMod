@@ -25,8 +25,9 @@ import net.ofatech.controlcore.domain.result.Result;
 
 /**
  * The unlock keys of each player, one saved value per mod. The keys of a player and mod are kept in memory and are read
- * from the saved text again only when that text is not the one ControlCore last read or wrote, which is what a wipe by
- * {@code playerData().removeAll} or an outside edit looks like. A key is a list of at most {@value #LIMIT}.
+ * from the saved text again only when that text is not the one ControlCore last read or wrote, which is what an outside
+ * edit or removal looks like ({@code playerData().removeAll} leaves these values alone). A key is a list of at most
+ * {@value #LIMIT}.
  */
 public final class GuideLocks {
 

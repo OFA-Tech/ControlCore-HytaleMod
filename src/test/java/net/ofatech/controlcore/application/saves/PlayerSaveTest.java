@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -34,7 +36,7 @@ class PlayerSaveTest {
 
     private final RecordingLog log = new RecordingLog();
     private final PlayerData data = new FakePlayerData();
-    private final PlayerDataService values = new PlayerDataService(data);
+    private final PlayerDataService values = new PlayerDataService(data, log);
     private final PlayerId player = PlayerId.of(UUID.randomUUID());
 
     @Test
@@ -144,6 +146,77 @@ class PlayerSaveTest {
         values.removeAll(player);
 
         assertThat(data.all().get(player)).containsOnlyKeys("own");
+    }
+
+    /** The saves ControlCore keeps for a player under its own id: the Guide's, the favourites and the waiting list. */
+    private static final List<String> OWN_SAVES =
+            List.of("guide-unlocks:acme", "guide-bookmarks", "guide-last", "favourites", "waiting");
+
+    /** A save as it is on disk after an upgrade and after a damaged value: the live value, a copy and a damaged one. */
+    private void saveWithCopyAndDamagedValue(String mod, String name) {
+        values.put(player, mod, name, "old");
+        saves(data).player(player, mod, name, V2).read();
+        values.put(player, mod, name, "{\"a\":");
+        Save damaged = saves(data).player(player, mod, name, V2);
+        damaged.read();
+        assertThat(damaged.write("{}").isSuccess()).isTrue();
+    }
+
+    private Map<String, String> controlCoresOwnValues() {
+        OWN_SAVES.forEach(name -> saveWithCopyAndDamagedValue("controlcore", name));
+        assertThat(data.all().get(player).keySet())
+                .anyMatch(key -> key.startsWith("save-copy:") && key.contains("mod:controlcore:favourites"))
+                .anyMatch(key -> key.startsWith("save-damaged:") && key.contains("mod:controlcore:waiting"));
+        log.lines.clear();
+        return Map.copyOf(data.all().get(player));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void removingAPlayerLeavesControlCoresOwnSavesWithTheirCopiesAndDamagedValues() {
+        Map<String, String> own = controlCoresOwnValues();
+        saveWithCopyAndDamagedValue("helixcore", "traits");
+        data.put(player, "own", "kept");
+
+        values.removeAll(player);
+
+        Map<String, String> expected = new HashMap<>(own);
+        expected.put("own", "kept");
+        assertThat(data.all().get(player)).containsExactlyInAnyOrderEntriesOf(expected);
+    }
+
+    @Test
+    void removingControlCoresOwnIdDoesNothing() {
+        Map<String, String> own = controlCoresOwnValues();
+
+        values.removeAll("controlcore", player);
+
+        assertThat(data.all().get(player)).containsExactlyInAnyOrderEntriesOf(own);
+        assertThat(log.lines)
+                .filteredOn(line -> line.startsWith("WARN"))
+                .singleElement()
+                .asString()
+                .contains("removeAll", "ControlCore's own");
+    }
+
+    @Test
+    void aControlCoreIdWithSpacesIsTheSameIdAndDoesNothingEither() {
+        Map<String, String> own = controlCoresOwnValues();
+
+        values.removeAll("  controlcore ", player);
+
+        assertThat(data.all().get(player)).containsExactlyInAnyOrderEntriesOf(own);
+        assertThat(log.lines).filteredOn(line -> line.startsWith("WARN")).hasSize(1);
+    }
+
+    @Test
+    void anIdThatOnlyDiffersInCaseIsAnotherModAndTouchesNothingOfControlCores() {
+        Map<String, String> own = controlCoresOwnValues();
+        saveWithCopyAndDamagedValue("ControlCore", "favourites");
+
+        values.removeAll("ControlCore", player);
+
+        assertThat(data.all().get(player)).containsExactlyInAnyOrderEntriesOf(own);
     }
 
     @Test
