@@ -35,11 +35,9 @@ import net.ofatech.controlcore.domain.model.ControlPanelRequest;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.HubView;
-import net.ofatech.controlcore.domain.model.hub.MenuEntry;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
-import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
@@ -54,63 +52,16 @@ import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     static final String LAYOUT = "ControlPanel.ui";
-    static final String MENU_ENTRY = "MenuEntry.ui";
 
     private static final String CLOSE = "Close";
     private static final String EXTRAS = "HubExtras";
-    private static final String TAB_PREFIX = "Tab:";
-    private static final String HISTORY_MODE_CHANGES = "HistoryModeChanges";
-    private static final String HISTORY_MODE_SNAPSHOTS = "HistoryModeSnapshots";
-    private static final String HISTORY_MODE_PROFILES = "HistoryModeProfiles";
     private static final long PLAYERS_REFRESH_DELAY_MILLIS = 750;
-
-    private enum Tab {
-        HOME(ControlPanelTab.HOME, "#HubPage"),
-        SERVER(ControlPanelTab.SERVER_CONFIGS, "#ServerTab"),
-        PLAYERS(ControlPanelTab.PLAYERS, "#PlayersPanel"),
-        SETTINGS(ControlPanelTab.MOD_SETTINGS, "#SettingsTab"),
-        PLAYER(ControlPanelTab.PLAYER_PREFS, "#PlayerTab"),
-        KEYMAP(ControlPanelTab.KEYMAPS, "#KeymapTab"),
-        MODS(ControlPanelTab.MODS, "#ModsTab"),
-        PERMISSIONS(ControlPanelTab.PERMISSIONS, "#PermissionsTab"),
-        HISTORY(ControlPanelTab.HISTORY, "#HistoryTab"),
-        HEALTH(ControlPanelTab.HEALTH, "#HealthTab"),
-        AUTOMATION(ControlPanelTab.AUTOMATION, "#AutomationTab"),
-        MOD_HUB(ControlPanelTab.MOD_HUB, "#HubPage"),
-        LAND(ControlPanelTab.LAND, "#HubPage"),
-        PEOPLE(ControlPanelTab.PEOPLE, "#HubPage"),
-        WORLD(ControlPanelTab.WORLD, "#HubPage"),
-        GUIDE(ControlPanelTab.GUIDE, "#HubPage");
-
-        private final ControlPanelTab tab;
-        private final String group;
-
-        Tab(ControlPanelTab tab, String group) {
-            this.tab = tab;
-            this.group = group;
-        }
-
-        static Tab of(ControlPanelTab tab) {
-            for (Tab candidate : values()) {
-                if (candidate.tab == tab) {
-                    return candidate;
-                }
-            }
-            return SERVER;
-        }
-    }
-
-    private enum HistoryMode {
-        CHANGES,
-        SNAPSHOTS,
-        PROFILES
-    }
 
     private final Look look;
     private final ControlPanelView.Listener listener;
     private final Log log;
     private final Translator tr;
-    private final List<Tab> tabs;
+    private final List<PanelTab> tabs;
     private final Map<PanelSection, SettingsSection> sections = new EnumMap<>(PanelSection.class);
     private final Map<PanelSection, SectionState> states = new EnumMap<>(PanelSection.class);
     private final List<Subscription> subscriptions = new CopyOnWriteArrayList<>();
@@ -137,9 +88,9 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private final String viewerName;
     private final BooleanSupplier stillAdmin;
     private final OnceLater playersRefresh = new OnceLater();
-    private HistoryMode historyMode;
-    private Tab selected;
-    private List<MenuEntry> menu = List.of();
+    private final HistoryModes modes;
+    private final PanelMenu menu;
+    private PanelTab selected;
     private boolean replied;
     private boolean playersStale;
 
@@ -183,7 +134,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                         ? Optional.of(new AutomationTab(look, content.automation(), content.announcements(), tr, hooks))
                         : Optional.empty())
                 : Optional.empty();
-        this.historyMode = historyTab.isPresent() ? HistoryMode.CHANGES : HistoryMode.SNAPSHOTS;
+        this.modes = new HistoryModes(look, historyTab, snapshotsTab, profilesTab);
         this.playersTab = shownSections.includeServerSettings()
                 ? content.players()
                         .map(view -> new PlayersTab(look, view, content.hub(), content.maintenance(), tr, hooks, log))
@@ -219,60 +170,13 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 tr,
                 hooks);
         this.scope = new ServerScope(look, sections, content.worlds(), backupsTab.isPresent(), hooks);
-        this.tabs = HubMenu.tabs(shownSections, content).stream().map(Tab::of).toList();
-        Tab start = Tab.of(startTab);
+        this.tabs =
+                HubMenu.tabs(shownSections, content).stream().map(PanelTab::of).toList();
+        this.menu = new PanelMenu(look, tr, hub, tabs);
+        PanelTab start = PanelTab.of(startTab);
         this.selected = tabs.contains(start) ? start : tabs.getFirst();
         Optional<PlayerId> viewer = Optional.of(PlayerId.of(player.getUuid()));
-        if (shownSections.includeServerSettings()) {
-            sections.put(
-                    PanelSection.SERVER_CONFIG,
-                    new SettingsSection(
-                            content.serverConfig(),
-                            SettingScope.SERVER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.server_config"),
-                            tr));
-            sections.put(
-                    PanelSection.SETTINGS,
-                    new SettingsSection(
-                            content.settings(),
-                            SettingScope.SERVER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.settings"),
-                            tr));
-        }
-        if (shownSections.includePlayerPreferences()) {
-            sections.put(
-                    PanelSection.PREFS,
-                    new SettingsSection(
-                            content.settings(),
-                            SettingScope.PLAYER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.prefs"),
-                            tr));
-        }
-        if (shownSections.includeRegisteredActions()) {
-            sections.put(
-                    PanelSection.KEYMAPS,
-                    SettingsSection.keymaps(
-                            content.keymaps(),
-                            SettingScope.PLAYER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.keymaps"),
-                            tr,
-                            content.keyDetection()::allKeys));
-        }
-        if (manageKeys) {
-            sections.put(
-                    PanelSection.SERVER_KEYMAPS,
-                    SettingsSection.keymaps(
-                            content.keymaps(),
-                            SettingScope.SERVER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.server_keymaps"),
-                            tr,
-                            content.keyDetection()::allKeys));
-        }
+        PanelSections.fill(sections, content, shownSections, manageKeys, viewer, tr);
         content.focus().ifPresent(search::focusMod);
     }
 
@@ -291,7 +195,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             search.apply(key, section, commands, false);
         });
         modsTab.build(
-                commands, events, tabs.contains(Tab.SETTINGS), tabs.contains(Tab.PLAYER), tabs.contains(Tab.KEYMAP));
+                commands,
+                events,
+                tabs.contains(PanelTab.SETTINGS),
+                tabs.contains(PanelTab.PLAYER),
+                tabs.contains(PanelTab.KEYMAP));
         permissionsTab.ifPresent(tab -> {
             tab.build(commands, events, search.of(PermissionsTab.SECTION));
             search.build(PermissionsTab.SECTION, commands, events);
@@ -304,7 +212,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         playersTab.ifPresent(tab -> tab.build(commands, events));
         backupsTab.ifPresent(tab -> tab.build(commands, events));
         hubTab.build(commands, events);
-        boolean health = tabs.contains(Tab.HEALTH);
+        boolean health = tabs.contains(PanelTab.HEALTH);
         restart.build(commands, events, health);
         maintenance.build(commands, events, health, restart.present());
         if (healthTab.isEmpty()) {
@@ -313,22 +221,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             }
         }
         rows.disarmDefaults();
-        events.addEventBinding(
-                CustomUIEventBindingType.Activating,
-                "#HistoryModeProfiles",
-                EventData.of(PanelAction.KEY, HISTORY_MODE_PROFILES));
-        events.addEventBinding(
-                CustomUIEventBindingType.Activating,
-                "#HistoryModeChanges",
-                EventData.of(PanelAction.KEY, HISTORY_MODE_CHANGES));
-        events.addEventBinding(
-                CustomUIEventBindingType.Activating,
-                "#HistoryModeSnapshots",
-                EventData.of(PanelAction.KEY, HISTORY_MODE_SNAPSHOTS));
-        showHistoryMode(commands);
+        modes.bind(events);
+        modes.show(commands);
         scope.build(commands, events);
         keys.buildDebugTools(commands, events);
-        buildMenu(commands, events);
+        menu.build(commands, events);
         keys.buildModeSwitch(commands, events);
         showTab(commands);
         keys.showKeymapMode(commands);
@@ -347,78 +244,19 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
     }
 
-    private void buildMenu(UICommandBuilder commands, UIEventBuilder events) {
-        menu = HubMenu.entries(
-                tabs.stream()
-                        .map(tab -> HubMenu.entry(tab.tab, tab == Tab.HOME ? hub.waiting() : 0))
-                        .toList(),
-                hub.pinned());
-        commands.set("#Menu.Visible", menu.size() > 1);
-        for (int index = 0; index < menu.size(); index++) {
-            MenuEntry entry = menu.get(index);
-            String row = menuRow(index);
-            commands.append("#Menu", look.layout(MENU_ENTRY));
-            HubMenu.heading(menu, index).ifPresent(heading -> {
-                commands.set(row + " #Heading.Visible", true);
-                commands.set(row + " #HeadingText.Text", tr.translate(heading));
-            });
-            if (!entry.icon().isBlank()) {
-                commands.set(row + " #Icon.Background", entry.icon());
-            }
-            commands.set(row + " #Name.Text", tr.translate(entry.name()));
-            commands.set(row + " #Badge.Visible", !entry.badge().isEmpty());
-            commands.set(row + " #Badge.Text", entry.badge());
-            events.addEventBinding(
-                    CustomUIEventBindingType.Activating,
-                    row + " #Open",
-                    HubMenu.tab(entry.id())
-                            .map(tab -> EventData.of(
-                                    PanelAction.KEY, TAB_PREFIX + Tab.of(tab).name()))
-                            .orElseGet(() -> new EventData()
-                                    .append(PanelAction.KEY, HubPageTab.OPEN)
-                                    .append(PanelAction.ID, entry.id())));
-        }
-    }
-
-    private static String menuRow(int index) {
-        return "#Menu[" + index + "]";
-    }
-
-    private void showHistoryMode(UICommandBuilder commands) {
-        int modes = (historyTab.isPresent() ? 1 : 0)
-                + (snapshotsTab.isPresent() ? 1 : 0)
-                + (profilesTab.isPresent() ? 1 : 0);
-        boolean several = modes > 1;
-        commands.set("#HistoryModeButtons.Visible", several);
-        commands.set("#HistoryModeChanges.Visible", historyTab.isPresent());
-        commands.set("#HistoryModeSnapshots.Visible", snapshotsTab.isPresent());
-        commands.set("#HistoryModeProfiles.Visible", profilesTab.isPresent());
-        commands.set("#HistoryChanges.Visible", historyMode == HistoryMode.CHANGES);
-        commands.set("#SnapshotsPanel.Visible", historyMode == HistoryMode.SNAPSHOTS);
-        commands.set("#ProfilesPanel.Visible", historyMode == HistoryMode.PROFILES);
-        commands.set("#HistoryModeChanges.Style", segment(historyMode == HistoryMode.CHANGES));
-        commands.set("#HistoryModeSnapshots.Style", segment(historyMode == HistoryMode.SNAPSHOTS));
-        commands.set("#HistoryModeProfiles.Style", segment(historyMode == HistoryMode.PROFILES));
-        commands.setObject("#HistoryList.Anchor", height(several ? 538 : 580));
-    }
-
-    private Value<String> segment(boolean on) {
-        return Value.ref(look.kit(), on ? "SegmentOnStyle" : "SegmentStyle");
-    }
-
     private void showHistoryOf(String target) {
-        if (historyTab.isEmpty() || !tabs.contains(Tab.HISTORY) || target == null) {
+        if (historyTab.isEmpty() || !tabs.contains(PanelTab.HISTORY) || target == null) {
             return;
         }
         HistoryTab tab = historyTab.get();
-        selected = Tab.HISTORY;
-        historyMode = HistoryMode.CHANGES;
+        selected = PanelTab.HISTORY;
+        modes.showChanges();
         if (tab.stale()) {
             rebuild();
         }
         UICommandBuilder update = new UICommandBuilder();
         tab.focus(target, update);
-        showHistoryMode(update);
+        modes.show(update);
         showTab(update);
         sendUpdate(update, false);
     }
@@ -508,28 +346,20 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             close();
         } else if (EXTRAS.equals(name)) {
             // A late second click arrives when the additions are already open.
-            if (selected != Tab.MOD_HUB) {
+            if (selected != PanelTab.MOD_HUB) {
                 hubTab.open(HubMenu.id(selected.tab));
             }
         } else if (SettingRowEditor.RESTORE_DEFAULTS.equals(name)) {
             rows.restoreDefaults(action.section);
-        } else if (HISTORY_MODE_CHANGES.equals(name)
-                || HISTORY_MODE_SNAPSHOTS.equals(name)
-                || HISTORY_MODE_PROFILES.equals(name)) {
-            if (HISTORY_MODE_PROFILES.equals(name) && profilesTab.isPresent()) {
-                historyMode = HistoryMode.PROFILES;
-            } else if (HISTORY_MODE_SNAPSHOTS.equals(name) && snapshotsTab.isPresent()) {
-                historyMode = HistoryMode.SNAPSHOTS;
-            } else if (historyTab.isPresent()) {
-                historyMode = HistoryMode.CHANGES;
-            }
+        } else if (HistoryModes.isSwitch(name)) {
+            modes.choose(name);
             UICommandBuilder update = new UICommandBuilder();
-            showHistoryMode(update);
+            modes.show(update);
             sendUpdate(update, false);
         } else if (SettingRowEditor.HISTORY_LINK.equals(name)) {
             showHistoryOf(action.id);
-        } else if (name.startsWith(TAB_PREFIX)) {
-            selectTab(name.substring(TAB_PREFIX.length()));
+        } else if (name.startsWith(PanelMenu.TAB_PREFIX)) {
+            selectTab(name.substring(PanelMenu.TAB_PREFIX.length()));
         } else if (!scope.handle(action) && !keys.handle(action) && !search.handle(action)) {
             search.sectionOf(action.section).ifPresent(key -> {
                 if (!keys.handleRow(key, sections.get(key), name, action)) {
@@ -552,7 +382,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                         try {
                             if (!isOpen(ref, store)) {
                                 stopListening();
-                            } else if (selected != Tab.PLAYERS) {
+                            } else if (selected != PanelTab.PLAYERS) {
                                 playersStale = true;
                             } else if (playersTab.map(PlayersTab::refreshNow).orElse(false)) {
                                 rebuild();
@@ -590,30 +420,30 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     void showTimesLeft() {
-        if (selected == Tab.HOME) {
+        if (selected == PanelTab.HOME) {
             hubTab.showTimesLeft();
         }
     }
 
     private void selectTab(String tabName) {
-        if (Tab.MOD_HUB.name().equals(tabName)) {
+        if (PanelTab.MOD_HUB.name().equals(tabName)) {
             hubTab.openModHub();
             return;
         }
-        if (Tab.HOME.name().equals(tabName)
-                || Tab.LAND.name().equals(tabName)
-                || Tab.PEOPLE.name().equals(tabName)
-                || Tab.WORLD.name().equals(tabName)
-                || Tab.GUIDE.name().equals(tabName)) {
-            hubTab.open(HubMenu.id(Tab.valueOf(tabName).tab));
+        if (PanelTab.HOME.name().equals(tabName)
+                || PanelTab.LAND.name().equals(tabName)
+                || PanelTab.PEOPLE.name().equals(tabName)
+                || PanelTab.WORLD.name().equals(tabName)
+                || PanelTab.GUIDE.name().equals(tabName)) {
+            hubTab.open(HubMenu.id(PanelTab.valueOf(tabName).tab));
             return;
         }
-        for (Tab tab : tabs) {
+        for (PanelTab tab : tabs) {
             if (tab.name().equals(tabName) && tab != selected) {
                 selected = tab;
-                boolean stale = tab == Tab.HISTORY
+                boolean stale = tab == PanelTab.HISTORY
                                 && historyTab.map(HistoryTab::stale).orElse(false)
-                        || tab == Tab.PLAYERS
+                        || tab == PanelTab.PLAYERS
                                 && playersStale
                                 && playersTab.map(PlayersTab::refreshNow).orElse(false);
                 if (stale) {
@@ -629,21 +459,11 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     }
 
     private void showTab(UICommandBuilder commands) {
-        for (Tab tab : Tab.values()) {
+        for (PanelTab tab : PanelTab.values()) {
             boolean on = tab.group.equals(selected.group);
             commands.set(tab.group + ".Visible", on);
         }
-        String current = selected == Tab.MOD_HUB
-                        && menu.stream().anyMatch(entry -> entry.id().equals(hub.pageId()))
-                ? hub.pageId()
-                : HubMenu.id(selected.tab);
-        for (int index = 0; index < menu.size(); index++) {
-            boolean on = menu.get(index).id().equals(current);
-            String row = menuRow(index);
-            commands.set(row + " #Edge.Visible", on);
-            commands.set(row + " #Open.Style", Value.ref(look.kit(), on ? "MenuOnStyle" : "MenuStyle"));
-            commands.set(row + " #Name.Style", Value.ref(look.kit(), on ? "MenuLabelOn" : "MenuLabel"));
-        }
+        menu.light(commands, selected);
         commands.set("#HubExtras.Visible", hub.hasExtras(HubMenu.id(selected.tab)));
         search.showLegend(commands);
         listener.shown(selected.tab);
@@ -683,20 +503,23 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         @Override
         public void showHub(UICommandBuilder commands, UIEventBuilder events) {
             selected = HubMenu.tab(hub.pageId())
-                    .map(Tab::of)
-                    .filter(tab -> tab == Tab.HOME
-                            || (tab == Tab.LAND || tab == Tab.PEOPLE || tab == Tab.WORLD || tab == Tab.GUIDE)
+                    .map(PanelTab::of)
+                    .filter(tab -> tab == PanelTab.HOME
+                            || (tab == PanelTab.LAND
+                                            || tab == PanelTab.PEOPLE
+                                            || tab == PanelTab.WORLD
+                                            || tab == PanelTab.GUIDE)
                                     && tabs.contains(tab))
-                    .orElse(Tab.MOD_HUB);
+                    .orElse(PanelTab.MOD_HUB);
             commands.clear("#Menu");
-            buildMenu(commands, events);
+            menu.build(commands, events);
             showTab(commands);
             sendUpdate(commands, events, false);
         }
 
         @Override
         public boolean showBuiltIn(ControlPanelTab wanted, String notice) {
-            Tab tab = Tab.of(wanted);
+            PanelTab tab = PanelTab.of(wanted);
             if (!tabs.contains(tab)) {
                 return false;
             }
@@ -916,12 +739,12 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         @Override
         public boolean hasTab(ControlPanelTab tab) {
-            return tabs.contains(Tab.of(tab));
+            return tabs.contains(PanelTab.of(tab));
         }
 
         @Override
         public void select(ControlPanelTab tab) {
-            selected = Tab.of(tab);
+            selected = PanelTab.of(tab);
         }
 
         @Override
