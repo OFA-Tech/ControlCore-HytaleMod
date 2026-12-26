@@ -99,6 +99,49 @@ class TeleportRequestsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void anOpenRequestLastsSixtySecondsNotOneLessAndNotOneMore() {
+        ask(alice, "Bob");
+
+        tick(59);
+        assertThat(api().open(bob.id())).hasSize(1);
+        assertThat(run("cc-tpa", alice, Map.of("player", "Bob"))).isEqualTo("refused: Teleport.HasOpen");
+
+        tick(1);
+        assertThat(api().open(bob.id())).isEmpty();
+        assertThat(run("cc-tpaccept", bob, Map.of())).isEqualTo("refused: Teleport.NoRequest");
+    }
+
+    @Test
+    void aSecondRequestIsRefusedOutLoudInEveryDirectionAndTheFirstStaysAsItWas() {
+        ask(alice, "Bob");
+
+        assertThat(ask(alice, "Admin")).isEqualTo("refused: Teleport.HasOpen");
+        assertThat(run("cc-tpahere", alice, Map.of("player", "Admin"))).isEqualTo("refused: Teleport.HasOpen");
+        assertThat(run("cc-tpahere", bob, Map.of("player", "Alice"))).isEqualTo("refused: Teleport.HasOpen");
+
+        assertThat(api().open(alice.id()))
+                .containsExactly(new TeleportRequestsApi.Request(alice.id(), bob.id(), false, false));
+        assertThat(api().open(admin.id())).isEmpty();
+        assertThat(events).containsExactly(new TeleportRequestMade(alice.id(), bob.id()));
+    }
+
+    @Test
+    void whoeverLeavesEndsTheRequestAndTheOneWhoStaysIsToldWhy() {
+        for (PlayerInfo leaves : List.of(alice, bob)) {
+            PlayerInfo stays = leaves == alice ? bob : alice;
+            ask(alice, "Bob");
+            platform.messenger.sent.clear();
+
+            platform.connectedPublisher.publish(new PlayerLeft(leaves));
+
+            assertThat(api().open(stays.id())).isEmpty();
+            assertThat(told(stays)).as("%s stays", stays.name()).hasSize(1);
+            assertThat(events).last().isEqualTo(new TeleportRequestEnded(alice.id(), bob.id()));
+            tick(31);
+        }
+    }
+
+    @Test
     void anIgnoredSenderCannotTellAndTheOtherSeesNothing() {
         run("cc-ignore", bob, Map.of("player", "Alice"));
         platform.messenger.sent.clear();
