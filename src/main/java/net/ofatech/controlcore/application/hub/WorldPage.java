@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.ofatech.controlcore.application.world.SpawnService;
+import net.ofatech.controlcore.application.world.TimeService;
 import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -25,6 +26,7 @@ import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.Messenger;
 import net.ofatech.controlcore.domain.ports.game.Spawns;
 import net.ofatech.controlcore.domain.ports.game.Warps;
+import net.ofatech.controlcore.domain.ports.game.WorldTimes;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -37,10 +39,12 @@ final class WorldPage {
     private static final int NAME_LENGTH = WarpService.MAX_NAME;
     private static final int SEARCH_LENGTH = 40;
     private static final int MOST = 30;
+    private static final int HOUR_LENGTH = 12;
 
     private final PlayerId player;
     private final WarpService warps;
     private final SpawnService spawn;
+    private final TimeService time;
     private final Messenger messenger;
     private final Log log;
     private final Translator tr;
@@ -48,21 +52,32 @@ final class WorldPage {
     private String warpName = "";
     private String spawnWorld = "";
     private String spawnPlayer = "";
+    private String timeWorld = "";
+    private String timeHour = "";
     /** What the last press of Set spawn here asked about; the same press again does it. */
     private String asked = "";
 
-    WorldPage(PlayerId player, WarpService warps, SpawnService spawn, Messenger messenger, Log log, Translator tr) {
+    WorldPage(
+            PlayerId player,
+            WarpService warps,
+            SpawnService spawn,
+            TimeService time,
+            Messenger messenger,
+            Log log,
+            Translator tr) {
         this.player = player;
         this.warps = warps;
         this.spawn = spawn;
+        this.time = time;
         this.messenger = messenger;
         this.log = log;
         this.tr = tr;
     }
 
-    /** Whether Hytale lets this player use at least one of its warp or spawn commands. Asked every time. */
+    /** Whether Hytale lets this player use at least one of its warp, spawn or time commands. Asked every time. */
     boolean mayOpen() {
-        return warps.mayOpen(Optional.of(player)) || spawn.mayOpen(Optional.of(player));
+        Optional<PlayerId> who = Optional.of(player);
+        return warps.mayOpen(who) || spawn.mayOpen(who) || time.mayOpen(who);
     }
 
     HomePage.Shown read() {
@@ -74,6 +89,9 @@ final class WorldPage {
         }
         if (spawn.mayOpen(who)) {
             spawn(elements, actions, who);
+        }
+        if (time.mayOpen(who)) {
+            time(elements, actions, who);
         }
         return new HomePage.Shown(
                 List.copyOf(elements),
@@ -214,6 +232,113 @@ final class WorldPage {
         if (!buttons.isEmpty()) {
             elements.add(HubElement.Buttons.of("spawn-buttons", buttons.toArray(HubButton[]::new)));
         }
+    }
+
+    private void time(
+            List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions, Optional<PlayerId> who) {
+        elements.add(HubElement.Heading.of("time", Text.key("controlcore.world.time", "Time")));
+        List<WorldTimes.Clock> worlds = time.list(who);
+        Optional<String> own = spawn.worldOf(player);
+        Map<String, Text> options = new LinkedHashMap<>();
+        own.flatMap(name -> worlds.stream().filter(w -> w.world().equals(name)).findFirst())
+                .ifPresent(w -> options.put(w.world(), Text.of(w.world())));
+        worlds.forEach(w -> options.putIfAbsent(w.world(), Text.of(w.world())));
+        String chosen = options.containsKey(timeWorld)
+                ? timeWorld
+                : options.keySet().stream().findFirst().orElse("");
+        if (!options.isEmpty()) {
+            elements.add(HubElement.Dropdown.of(
+                    "time-world", Text.key("controlcore.world.time_world", "World"), chosen, options));
+            actions.put("time-world", click -> {
+                timeWorld = click.value().orElse("");
+                return HubReply.none();
+            });
+        }
+        Optional<WorldTimes.Clock> clock =
+                worlds.stream().filter(w -> w.world().equals(chosen)).findFirst();
+        clock.ifPresent(w -> elements.add(HubElement.Fact.of(
+                "time-now",
+                Text.key("controlcore.world.time_now", "Time now"),
+                Text.of(tr.t(
+                        w.paused() ? "controlcore.history.value.time_paused" : "controlcore.history.value.time",
+                        "time",
+                        w.at(),
+                        "day",
+                        String.valueOf(w.day()))))));
+        List<String> keepers = time.keepers(chosen);
+        Optional<Text> kept = keepers.isEmpty()
+                ? Optional.empty()
+                : Optional.of(Text.of(
+                        tr.t("controlcore.world.time_kept", "mod", String.join(", ", keepers), "world", chosen)));
+        kept.ifPresent(text -> elements.add(HubElement.Paragraph.of("time-kept", text)));
+        List<HubButton> buttons = new ArrayList<>();
+        if (time.mayHour(who)) {
+            elements.add(HubElement.Field.of(
+                    "time-hour", Text.key("controlcore.world.time_hour", "Hour (0 to 24)"), timeHour, HOUR_LENGTH));
+            actions.put("time-hour", click -> {
+                timeHour = click.value().orElse("").strip();
+                return HubReply.none();
+            });
+            buttons.add(grey(HubButton.of("time-set", Text.key("controlcore.world.time_set", "Set time")), kept));
+            actions.put(
+                    "time-set",
+                    click -> laterTime(time.setHour(who, chosen, hour(timeHour)), "controlcore.world.time_was_set"));
+        }
+        for (WorldTimes.Period period : WorldTimes.Period.values()) {
+            if (time.mayPeriod(who, period)) {
+                String id = "time-" + period.name().toLowerCase(Locale.ROOT);
+                Text label = switch (period) {
+                    case DAWN -> Text.key("controlcore.world.time_dawn", "Dawn");
+                    case MIDDAY -> Text.key("controlcore.world.time_midday", "Midday");
+                    case DUSK -> Text.key("controlcore.world.time_dusk", "Dusk");
+                    case MIDNIGHT -> Text.key("controlcore.world.time_midnight", "Midnight");
+                };
+                buttons.add(grey(HubButton.of(id, label), kept));
+                actions.put(
+                        id, click -> laterTime(time.setPeriod(who, chosen, period), "controlcore.world.time_was_set"));
+            }
+        }
+        if (time.mayPause(who)) {
+            boolean paused = clock.map(WorldTimes.Clock::paused).orElse(false);
+            buttons.add(grey(
+                    HubButton.of(
+                            "time-pause",
+                            paused
+                                    ? Text.key("controlcore.world.time_resume", "Resume")
+                                    : Text.key("controlcore.world.time_pause", "Pause")),
+                    kept));
+            actions.put(
+                    "time-pause",
+                    click -> laterTime(
+                            time.setPaused(who, chosen, !paused),
+                            paused ? "controlcore.world.time_was_resumed" : "controlcore.world.time_was_paused"));
+        }
+        if (!buttons.isEmpty()) {
+            elements.add(HubElement.Buttons.of("time-buttons", buttons.toArray(HubButton[]::new)));
+        }
+    }
+
+    private static HubButton grey(HubButton button, Optional<Text> kept) {
+        return kept.map(button::unavailable).orElse(button);
+    }
+
+    /** A number with a point or a comma; anything else is not one, and the service refuses it as a bad hour. */
+    private static double hour(String text) {
+        return text.matches("\\d{1,3}([.,]\\d{0,6})?") ? Double.parseDouble(text.replace(',', '.')) : Double.NaN;
+    }
+
+    private HubReply laterTime(CompletableFuture<Result<String>> started, String done) {
+        CompletableFuture<Result<String>> work = started.exceptionally(failure -> {
+            log.error("A time action failed", Failures.withoutText(failure));
+            return Result.failure(net.ofatech.controlcore.domain.result.Error.failure(
+                    "Time.Failed",
+                    Text.key("controlcore.errors.time.failed", "That didn't work. The server log has the details.")));
+        });
+        if (work.isDone()) {
+            return HubReply.of(Text.of(work.join().fold(world -> tr.t(done, "world", world), tr::error)));
+        }
+        work.thenAccept(result -> messenger.send(player, result.fold(world -> tr.t(done, "world", world), tr::error)));
+        return HubReply.none();
     }
 
     /** As {@link #later}, for the spawn texts, which name a world rather than a warp. */

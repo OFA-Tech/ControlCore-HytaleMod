@@ -31,6 +31,7 @@ import net.ofatech.controlcore.application.snapshot.ProfileService;
 import net.ofatech.controlcore.application.snapshot.SnapshotService;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.application.world.SpawnService;
+import net.ofatech.controlcore.application.world.TimeService;
 import net.ofatech.controlcore.application.world.WarpService;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelRequest;
@@ -81,6 +82,7 @@ public final class ControlPanelService implements ControlPanelApi {
     private final RestartService restart;
     private final WarpService warps;
     private final SpawnService spawn;
+    private final TimeService time;
     private final HubSessions sessions;
 
     private final ActingPlayers acting;
@@ -114,8 +116,10 @@ public final class ControlPanelService implements ControlPanelApi {
             RestartService restart,
             WarpService warps,
             SpawnService spawn,
+            TimeService time,
             HubSessions sessions,
             ActingPlayers acting) {
+        this.time = time;
         this.warps = warps;
         this.spawn = spawn;
         this.acting = acting;
@@ -352,7 +356,9 @@ public final class ControlPanelService implements ControlPanelApi {
                         : Optional.empty(),
                 backups.mayManage(Optional.of(player)) ? Optional.of(backups.viewedBy(player)) : Optional.empty(),
                 restart.mayManage(Optional.of(player)) ? Optional.of(restart.viewedBy(player)) : Optional.empty(),
-                warps.mayOpen(Optional.of(player)) || spawn.mayOpen(Optional.of(player)),
+                warps.mayOpen(Optional.of(player))
+                        || spawn.mayOpen(Optional.of(player))
+                        || time.mayOpen(Optional.of(player)),
                 sessions.start(
                         player,
                         tab -> maySee(player, tab),
