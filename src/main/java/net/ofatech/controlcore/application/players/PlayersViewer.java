@@ -226,6 +226,7 @@ final class PlayersViewer implements PlayersView {
                 PlayerDirectory.completed(
                         groupPermission(input.group(), input.node(), action == PlayerAction.NODE_ADD));
             case NOTE_ADD -> note(input.player(), input.reason());
+            case WARN -> warn(input.player(), input.reason());
             case FORGET -> forget(input.player());
         };
     }
@@ -236,6 +237,11 @@ final class PlayersViewer implements PlayersView {
             return PlayerDirectory.completed(Result.failure(moderationForbidden()));
         }
         return notes.noteNamed(player, text, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> warn(String player, String reason) {
+        return notes.warnNamed(player, reason, tr);
     }
 
     @Override
@@ -271,7 +277,7 @@ final class PlayersViewer implements PlayersView {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         return listing.details(found.get(), guard.mayInspectInventoryOf(who, found.get()), tr)
-                .thenApply(result -> result.map(details -> withNotes(details, found.get())));
+                .thenApply(result -> result.map(details -> withWarnings(withNotes(details, found.get()), found.get())));
     }
 
     /** The staff notes come last. {@code noteLines} refuses who may not read them, and then nothing is added. */
@@ -288,6 +294,24 @@ final class PlayersViewer implements PlayersView {
             lines.add(new Line(tr.t("controlcore.moderation.notes_unreadable"), false));
         } else {
             found.value().forEach(text -> lines.add(new Line(text, false)));
+        }
+        return new Details(details.title(), lines);
+    }
+
+    private Details withWarnings(Details details, PlayerId player) {
+        if (!notes.mayWarn()) {
+            return details;
+        }
+        var found = notes.warnings(player);
+        if (found.isSuccess() && found.value().isEmpty()) {
+            return details;
+        }
+        List<Line> lines = new java.util.ArrayList<>(details.lines());
+        lines.add(new Line(tr.t("controlcore.moderation.warnings"), true));
+        if (found.isFailure()) {
+            lines.add(new Line(tr.t("controlcore.moderation.warnings_unreadable"), false));
+        } else {
+            found.value().forEach(warning -> lines.add(new Line(notes.warningLine(warning, tr), false)));
         }
         return new Details(details.title(), lines);
     }

@@ -92,6 +92,7 @@ class PlayerCommandsRuntimeTest extends RuntimeTestBase {
                         "players.whitelist",
                         "players.mute",
                         "players.freeze",
+                        "players.warn",
                         "players.inventory"));
 
         assertThat(code(platform.commands.run("cc-kick", moderator, Map.of("player", "Builder", "reason", "-"))))

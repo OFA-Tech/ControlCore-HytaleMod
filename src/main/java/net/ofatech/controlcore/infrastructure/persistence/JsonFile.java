@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -214,12 +215,21 @@ final class JsonFile {
         return write(GSON, value, type, true);
     }
 
+    boolean write(Object value, Type type, Predicate<byte[]> acceptHandEdit) {
+        return write(GSON, value, type, true, acceptHandEdit);
+    }
+
     /** For a file an admin's own action replaces whole: there is no hand edit to keep. */
     boolean replace(Object value, Type type) {
         return write(GSON, value, type, false);
     }
 
     private synchronized boolean write(Gson gson, Object value, Type type, boolean keep) {
+        return write(gson, value, type, keep, ignored -> true);
+    }
+
+    private synchronized boolean write(
+            Gson gson, Object value, Type type, boolean keep, Predicate<byte[]> acceptHandEdit) {
         if (readOnly) {
             if (!toldReadOnly) {
                 toldReadOnly = true;
@@ -229,7 +239,7 @@ final class JsonFile {
         }
         try {
             String json = escapeLoneSurrogates(gson.toJson(value, type));
-            if (keep && !keepHandEdit()) {
+            if (keep && !keepHandEdit(acceptHandEdit)) {
                 return false;
             }
             SafeFile.write(file, writer -> writer.write(json));
@@ -244,7 +254,7 @@ final class JsonFile {
     }
 
     /** A file changed since we last saw it is copied beside itself first; without the copy it is not saved over. */
-    private boolean keepHandEdit() {
+    private boolean keepHandEdit(Predicate<byte[]> acceptHandEdit) {
         try {
             if (!Files.exists(file)) {
                 return true;
@@ -252,6 +262,12 @@ final class JsonFile {
             byte[] now = Files.readAllBytes(file);
             if (Arrays.equals(now, known)) {
                 return true;
+            }
+            if (!acceptHandEdit.test(now)) {
+                readOnly = true;
+                refusal = "the replacement file could not be read by this version";
+                log.warn(file.getFileName() + " changed while the server ran; it is left untouched because " + refusal);
+                return false;
             }
             String prefix = file.getFileName() + ".edited-";
             Optional<Path> same = copyOf(now, prefix);

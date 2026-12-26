@@ -12,6 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
+import net.ofatech.controlcore.domain.model.moderation.ModerationData.StepUse;
+import net.ofatech.controlcore.domain.model.moderation.PlayerWarning;
+import net.ofatech.controlcore.domain.model.moderation.PlayerWarning.StepStatus;
 import net.ofatech.controlcore.domain.model.moderation.StaffNote;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,87 @@ class JsonModerationStoreTest {
 
     private JsonModerationStore store() {
         return new JsonModerationStore(folder.resolve("Moderation.json"), new RecordingLog());
+    }
+
+    @Test
+    void upgradingANotesOnlyFileKeepsEveryNoteAndBlocksOlderReaders() throws IOException {
+        Path file = folder.resolve("Moderation.json");
+        Files.writeString(file, """
+                {"version":1,"notes":[
+                  {"id":"n-1","at":"2026-12-26T10:00:00Z","player":"%s","text":"first"},
+                  {"id":"n-2","at":"2026-12-26T11:00:00Z","player":"%s","staff":"%s","text":"second"}
+                ]}
+                """.formatted(ana.value(), ana.value(), ana.value()));
+        JsonModerationStore store = store();
+        ModerationData loaded = store.load();
+        assertThat(loaded.notes())
+                .containsExactly(
+                        new StaffNote("n-1", Instant.parse("2026-12-26T10:00:00Z"), ana, Optional.empty(), "first"),
+                        new StaffNote("n-2", Instant.parse("2026-12-26T11:00:00Z"), ana, Optional.of(ana), "second"));
+        assertThat(store.save(loaded)).isTrue();
+        assertThat(JsonFile.GSON
+                        .fromJson(Files.readString(file), com.google.gson.JsonObject.class)
+                        .get("version")
+                        .getAsInt())
+                .isGreaterThan(1);
+        assertThat(store().load()).isEqualTo(loaded);
+    }
+
+    @Test
+    void anExternalNewerReplacementIsNeitherOverwrittenNorCopied() throws IOException {
+        Path file = folder.resolve("Moderation.json");
+        JsonModerationStore store = store();
+        store.load();
+        Files.writeString(file, "{\"version\":99,\"notes\":[]}");
+        assertThat(store.save(ModerationData.EMPTY)).isFalse();
+        assertThat(Files.readString(file)).isEqualTo("{\"version\":99,\"notes\":[]}");
+        try (var files = Files.list(folder)) {
+            assertThat(files.count()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void aValidExternalEditCanBeCopiedAndCopiesNamingTheWarnedPlayerCanBeErased() throws IOException {
+        Path file = folder.resolve("Moderation.json");
+        JsonModerationStore store = store();
+        Instant now = Instant.parse("2026-12-26T10:00:00Z");
+        var data = new ModerationData(
+                List.of(),
+                List.of(new PlayerWarning("w-1", now, ana, Optional.empty(), "first reason", "", StepStatus.NONE)),
+                List.of());
+        assertThat(store.save(data)).isTrue();
+        Files.writeString(file, Files.readString(file).replace("first reason", "edited reason"));
+        assertThat(store.save(ModerationData.EMPTY)).isTrue();
+        try (var files = Files.list(folder)) {
+            assertThat(files.map(path -> path.getFileName().toString()))
+                    .anyMatch(name -> name.startsWith("Moderation.json.edited-"));
+        }
+        assertThat(store.deleteCopies(java.util.Set.of(ana))).isTrue();
+        try (var files = Files.list(folder)) {
+            assertThat(files.toList()).containsExactly(file);
+        }
+    }
+
+    @Test
+    void largeWarningFileRoundTripsWithoutTruncatingRecordsOrDroppingNotes() throws IOException {
+        Instant now = Instant.parse("2026-12-26T10:00:00Z");
+        List<PlayerWarning> warnings = java.util.stream.IntStream.range(0, 6000)
+                .mapToObj(i -> new PlayerWarning(
+                        "w-" + i,
+                        now,
+                        ana,
+                        Optional.of(ana),
+                        "x".repeat(200),
+                        i == 2 ? "mute 10m" : "",
+                        i == 2 ? StepStatus.RAN : StepStatus.NONE))
+                .toList();
+        var data = new ModerationData(
+                List.of(new StaffNote("n-1", now, ana, Optional.empty(), "kept with warnings")),
+                warnings,
+                List.of(new StepUse(ana, 3, now)));
+        assertThat(store().save(data)).isTrue();
+        assertThat(Files.size(folder.resolve("Moderation.json"))).isGreaterThan(1_000_000);
+        assertThat(store().load()).isEqualTo(data);
     }
 
     @Test

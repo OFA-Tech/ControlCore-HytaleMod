@@ -102,10 +102,11 @@ The console counts as an admin; `/cc-tp`, `/cc-bring` and `/cc-inventory-open` n
 | `/cc-group set <player> <group>` | admins | make that group the player's only group (one History line per group changed) |
 | `/cc-groups` | admins | list the permission groups and their own permissions |
 | `/cc-group-perm <give\|take> <group> <node>` | admins | give a group a permission node or take it away |
-| `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players`, bans, or one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute`, `.freeze` | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
+| `/cc-players [--filter=filter] [--search=text]` | `ofatech.controlcore.players`, bans, or one of `players.kick`, `.gamemode`, `.teleport`, `.whitelist`, `.mute`, `.freeze`, `.warn` | the Players list: name, short UUID, badges and world or last seen, 20 at most; filters `everyone`, `online`, `offline`, `banned`, `whitelisted`, `operators`, `muted`, `frozen` |
 | `/cc-player <player>` | `ofatech.controlcore.players` | status, groups, whitelist, first join, ban, mute, freeze and recent messages |
 | `/cc-note <player> <text>` | `ofatech.controlcore.players.notes` | write a staff note (1 to 500 characters) about a player; the player is not told and never sees it. Kept until deleted or until the player has not joined for 365 days |
 | `/cc-notes <player>` | `ofatech.controlcore.players.notes` | the staff notes about a player |
+| `/cc-strike <player> <reason...>` | `ofatech.controlcore.players.warn` | record a moderation warning with a reason of 1–200 characters; a step may run automatically. Also available in People and Players |
 | `/cc-forget <player>` | admins only | delete everything moderation keeps about a player (today the staff notes), with one History line that holds no content. It can't be undone |
 | `/cc-movement <player>` | `ofatech.controlcore.players` | an online player's speed and jump: the admin's percent, each factor a mod added (mod and name) and the result; "frozen, 0%" while frozen. Read only |
 | `/cc-inventory <player>` | `ofatech.controlcore.players.inventory` and `ofatech.controlcore.players` | what an online player carries; recorded in History |

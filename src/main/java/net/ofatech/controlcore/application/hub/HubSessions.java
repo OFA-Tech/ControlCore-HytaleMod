@@ -10,6 +10,7 @@ import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.guide.GuideService;
 import net.ofatech.controlcore.application.players.MessageService;
+import net.ofatech.controlcore.application.players.ModerationService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.TimeService;
@@ -44,6 +45,7 @@ public final class HubSessions {
     private final ClaimDesk desk;
     private final FrequencyService frequencies;
     private final MessageService messages;
+    private final ModerationService moderation;
     private final TeleportRequestService teleports;
     private final Players players;
     private final WarpService warps;
@@ -64,6 +66,7 @@ public final class HubSessions {
             ClaimDesk desk,
             FrequencyService frequencies,
             MessageService messages,
+            ModerationService moderation,
             TeleportRequestService teleports,
             Players players,
             WarpService warps,
@@ -81,6 +84,7 @@ public final class HubSessions {
         this.messenger = messenger;
         this.log = log;
         this.messages = messages;
+        this.moderation = moderation;
         this.teleports = teleports;
         this.players = players;
         this.desk = desk;
@@ -121,7 +125,7 @@ public final class HubSessions {
                 home,
                 profiles,
                 new LandPage(player, desk, frequencies, tr),
-                new PeoplePage(player, messages, teleports, players, tr),
+                new PeoplePage(player, messages, moderation.actingFor(player), teleports, players, tr),
                 new WorldPage(player, warps, spawn, time, weather, messenger, log, tr),
                 reader,
                 mayOpen,

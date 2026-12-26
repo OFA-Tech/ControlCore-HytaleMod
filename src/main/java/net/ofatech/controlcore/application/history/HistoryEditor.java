@@ -594,6 +594,8 @@ public final class HistoryEditor {
             boolean mayRollBack,
             Map<String, String> modNames,
             Map<String, String> recorders) {
+        Optional<Error> playerRefusal =
+                record.kind() == Kind.PLAYER ? players.undoRefusal(record.target()) : Optional.empty();
         return new HistoryView.Entry(
                 record.id(),
                 record.kind(),
@@ -611,8 +613,12 @@ public final class HistoryEditor {
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack && holdsEnough(record),
-                !rolledBack && !holdsEnough(record) ? tr.t("controlcore.history.no_undo_why") : "");
+                !rolledBack && mayRollBack && playerRefusal.isEmpty() && holdsEnough(record),
+                rolledBack
+                        ? ""
+                        : playerRefusal
+                                .map(tr::error)
+                                .orElseGet(() -> holdsEnough(record) ? "" : tr.t("controlcore.history.no_undo_why")));
     }
 
     /** Whether the entry holds the whole old state its undo puts back; false for an older or damaged one. */

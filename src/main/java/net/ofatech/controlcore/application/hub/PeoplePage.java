@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.application.players.MessageService;
+import net.ofatech.controlcore.application.players.ModerationService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -36,6 +37,7 @@ final class PeoplePage {
 
     private final PlayerId player;
     private final MessageService messages;
+    private final ModerationService moderation;
     private final Players players;
     private final TeleportRequestService teleports;
     private final Translator tr;
@@ -44,11 +46,13 @@ final class PeoplePage {
     PeoplePage(
             PlayerId player,
             MessageService messages,
+            ModerationService moderation,
             TeleportRequestService teleports,
             Players players,
             Translator tr) {
         this.player = player;
         this.messages = messages;
+        this.moderation = moderation;
         this.players = players;
         this.teleports = teleports;
         this.tr = tr;
@@ -60,6 +64,7 @@ final class PeoplePage {
         List<PlayerId> ignored = messages.ignored(player);
         elements.add(HubElement.Paragraph.of(
                 "admins", Text.key("controlcore.people.admins", "Messages and chat from admins always arrive.")));
+        warnings(player, elements, actions);
         requests(elements, actions);
         messages.lastWriter(player).ifPresent(writer -> {
             elements.add(HubElement.Field.of(
@@ -146,6 +151,9 @@ final class PeoplePage {
                     ignoring ? Text.key("controlcore.people.ignoring", "You ignore them") : Text.of("")));
             List<HubElement> about = new ArrayList<>();
             about.add(HubElement.Heading.of("name:" + id, Text.of(other.name())));
+            if (moderation.mayWarn()) {
+                warnings(other.id(), about, actions);
+            }
             about.add(HubElement.Field.of(
                     "message:" + id, Text.key("controlcore.people.message", "Message"), "", TEXT_LENGTH));
             actions.put("message:" + id, click -> send(other, click.value().orElse("")));
@@ -172,6 +180,64 @@ final class PeoplePage {
             details.put(id, about);
         }
         return CardGrid.of("people", cards).withDetails(details);
+    }
+
+    private void warnings(
+            PlayerId target, List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {
+        boolean own = target.equals(player);
+        var warnings = moderation.warnings(target);
+        if (warnings.isFailure() && !warnings.error().code().equals("Moderation.NotRead")) {
+            return;
+        }
+        String prefix = "warnings:" + target;
+        elements.add(HubElement.Heading.of(
+                prefix,
+                Text.key(own ? "controlcore.moderation.own_warnings" : "controlcore.moderation.warnings", "Warnings")));
+        if (!own) {
+            String warn = prefix + ":add";
+            elements.add(HubElement.Field.of(
+                    warn,
+                    Text.key("controlcore.moderation.warning_hint", "Warning reason, up to 200 characters"),
+                    "",
+                    200));
+            actions.put(
+                    warn,
+                    click -> HubReply.of(Text.of(moderation
+                            .warnShown(target, click.value().orElse(""), tr)
+                            .fold(text -> text, tr::error))));
+            var notes = moderation.notes(target);
+            if (notes.isSuccess()) {
+                elements.add(HubElement.Paragraph.of(
+                        prefix + ":notes",
+                        Text.key("controlcore.moderation.notes_count", "Staff notes: {count}")
+                                .with("count", notes.value().size())));
+            }
+        }
+        if (warnings.isFailure()) {
+            elements.add(HubElement.Paragraph.of(
+                    prefix + ":unreadable",
+                    Text.key("controlcore.moderation.warnings_unreadable", "The warnings could not be read.")));
+            return;
+        }
+        if (warnings.value().isEmpty()) {
+            elements.add(HubElement.Paragraph.of(
+                    prefix + ":empty", Text.key("controlcore.moderation.no_warnings", "No warnings.")));
+        }
+        for (var warning : warnings.value()) {
+            String id = prefix + ":" + warning.id();
+            elements.add(HubElement.Paragraph.of(id, Text.of(moderation.warningLine(warning, tr))));
+            if (!own) {
+                String delete = id + ":delete";
+                elements.add(HubElement.Buttons.of(
+                        id + ":actions",
+                        HubButton.of(delete, Text.key("controlcore.moderation.delete_warning", "Delete warning"))));
+                actions.put(
+                        delete,
+                        click -> HubReply.of(Text.of(moderation
+                                .deleteWarning(target, warning.id())
+                                .fold(done -> tr.t("controlcore.moderation.warning_deleted"), tr::error))));
+            }
+        }
     }
 
     private void requests(List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {

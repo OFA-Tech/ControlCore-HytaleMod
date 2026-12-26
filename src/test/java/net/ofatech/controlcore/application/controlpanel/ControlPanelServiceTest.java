@@ -214,6 +214,20 @@ class ControlPanelServiceTest {
                 worldsService);
         var deathRules = new net.ofatech.controlcore.application.players.PlayerDeathRules(
                 directory, guard, playerData, serverConfig, changes, playersChanges, log);
+        var moderationRecords = new net.ofatech.controlcore.application.players.ModerationService(
+                new net.ofatech.controlcore.fakes.FakeModerationStore(),
+                guard,
+                directory,
+                playerData,
+                changes,
+                new FakeClock(),
+                new net.ofatech.controlcore.application.players.WarningSteps(
+                        registry, new net.ofatech.controlcore.fakes.FakeSettingStore()),
+                moderation,
+                bans,
+                new net.ofatech.controlcore.application.event.DomainEventBus(log),
+                log,
+                texts);
         var playerAdmin = new net.ofatech.controlcore.application.players.PlayersService(
                 playersChanges,
                 guard,
@@ -223,13 +237,7 @@ class ControlPanelServiceTest {
                 control,
                 deathRules,
                 bans,
-                new net.ofatech.controlcore.application.players.ModerationService(
-                        new net.ofatech.controlcore.fakes.FakeModerationStore(),
-                        guard,
-                        directory,
-                        playerData,
-                        changes,
-                        new FakeClock()),
+                moderationRecords,
                 texts,
                 net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
                 net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
@@ -611,6 +619,7 @@ class ControlPanelServiceTest {
                         null,
                         null,
                         null,
+                        moderationRecords,
                         null,
                         null,
                         null,

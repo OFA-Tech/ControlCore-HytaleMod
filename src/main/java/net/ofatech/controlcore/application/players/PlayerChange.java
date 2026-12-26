@@ -15,6 +15,8 @@ enum PlayerChange {
     DEATH_RULE("deathrule", "controlcore.history.what.player_death_rule"),
     INVENTORY("inventory", "controlcore.history.what.player_inventory"),
     NOTE("note", "controlcore.history.what.player_note"),
+    WARNING("warning", "controlcore.history.what.player_warning"),
+    WARNING_DELETED("warning-deleted", "controlcore.history.what.player_warning_deleted"),
     FORGET("forget", "controlcore.history.what.player_forget");
 
     static final String TARGET = "player:";

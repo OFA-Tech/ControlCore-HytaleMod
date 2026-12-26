@@ -59,7 +59,8 @@ class CommandPermissionsRuntimeTest {
                     "players.teleport",
                     "players.whitelist",
                     "players.mute",
-                    "players.freeze"));
+                    "players.freeze",
+                    "players.warn"));
 
     private enum Kind {
         ANYONE,

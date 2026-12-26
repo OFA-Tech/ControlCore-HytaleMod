@@ -245,7 +245,7 @@ public final class BansService {
                 }));
     }
 
-    private Result<String> commitBan(
+    public Result<String> commitBan(
             Optional<PlayerId> who, PlayerId target, Optional<Duration> length, String reason, Translator tr) {
         Result<Ban> planned = planBan(who, target, length, reason);
         if (planned.isFailure()) {

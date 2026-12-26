@@ -106,7 +106,7 @@ public final class PlayerDirectory {
                 .findFirst();
     }
 
-    private boolean known(PlayerId id) {
+    boolean known(PlayerId id) {
         return online(id)
                 || !data.all().getOrDefault(id, Map.of()).isEmpty()
                 || access.whitelisted().contains(id)

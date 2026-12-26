@@ -4,6 +4,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 public final class PlayerHistory {
@@ -35,8 +36,9 @@ public final class PlayerHistory {
         PlayerChange.Parts parts = change.get().parts(target);
         boolean wanted = Boolean.parseBoolean(old);
         Translator tr = texts.forPlayer(who);
-        if (change.get() == PlayerChange.KICK) {
-            return Result.failure(PlayerErrors.kickUndo());
+        Optional<Error> cannotUndo = undoRefusal(target);
+        if (cannotUndo.isPresent()) {
+            return Result.failure(cannotUndo.get());
         }
         if (change.get() == PlayerChange.INVENTORY) {
             return Result.failure(PlayerErrors.inventoryUndo());
@@ -58,8 +60,23 @@ public final class PlayerHistory {
             case GROUP -> access.group(who, id, parts.extra(), wanted, tr);
             case GAME_MODE -> control.restoreGameMode(who, id, old, current);
             case DEATH_RULE -> deathRules.restore(who, id, old, tr);
-            case KICK, INVENTORY, GROUP_NODE, NOTE, FORGET -> Result.failure(PlayerErrors.failed());
+            case KICK, INVENTORY, GROUP_NODE, NOTE, FORGET, WARNING, WARNING_DELETED ->
+                Result.failure(PlayerErrors.failed());
         };
+    }
+
+    public Optional<Error> undoRefusal(String target) {
+        return PlayerChange.of(target).flatMap(change -> switch (change) {
+            case KICK -> Optional.of(PlayerErrors.kickUndo());
+            case WARNING, WARNING_DELETED ->
+                Optional.of(
+                        Error.validation(
+                                "Moderation.WarningUndo",
+                                net.ofatech.controlcore.domain.model.text.Text.key(
+                                        "controlcore.errors.moderation.warning_undo",
+                                        "A warning or its deletion cannot be undone. Any mute or ban has its own History entry.")));
+            default -> Optional.empty();
+        });
     }
 
     public String what(String target, Translator tr) {
@@ -90,7 +107,7 @@ public final class PlayerHistory {
                                 ? "controlcore.history.value.empty"
                                 : "controlcore.history.value.inventory_opened");
             case KICK -> value.isEmpty() ? tr.t("controlcore.history.value.empty") : value;
-            case NOTE, FORGET ->
+            case NOTE, FORGET, WARNING, WARNING_DELETED ->
                 value.isEmpty()
                         ? tr.t("controlcore.history.value.empty")
                         : value.equals(ModerationService.ERASED)

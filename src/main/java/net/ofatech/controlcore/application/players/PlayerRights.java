@@ -20,6 +20,7 @@ public final class PlayerRights {
     public static final String FREEZE = "players.freeze";
     public static final String INVENTORY = "players.inventory";
     public static final String NOTES = "players.notes";
+    public static final String WARN = "players.warn";
 
     private final SettingPermissionPolicy policy;
     private final Permissions permissions;
@@ -32,7 +33,7 @@ public final class PlayerRights {
     }
 
     // players.inventory is left out: the inventory view also needs the players node, so it alone gives nothing to do.
-    private static final List<String> ACTION_NODES = List.of(KICK, GAME_MODE, TELEPORT, WHITELIST, MUTE, FREEZE);
+    private static final List<String> ACTION_NODES = List.of(KICK, GAME_MODE, TELEPORT, WHITELIST, MUTE, FREEZE, WARN);
 
     public boolean maySee(Optional<PlayerId> who) {
         return may(who, NODE) || bans.mayManage(who) || ACTION_NODES.stream().anyMatch(node -> may(who, node));
@@ -94,7 +95,8 @@ public final class PlayerRights {
                 may(who, INVENTORY),
                 mayInspect(who),
                 mayNote(who),
-                mayForget(who));
+                mayForget(who),
+                may(who, WARN));
     }
 
     private boolean isAdmin(Optional<PlayerId> who) {

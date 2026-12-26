@@ -161,7 +161,8 @@ public final class FakePlatform implements Platform {
             "players.teleport",
             "players.whitelist",
             "players.mute",
-            "players.freeze");
+            "players.freeze",
+            "players.warn");
 
     public static List<String> andActionNodes(List<String> nodes) {
         List<String> all = new java.util.ArrayList<>(nodes);

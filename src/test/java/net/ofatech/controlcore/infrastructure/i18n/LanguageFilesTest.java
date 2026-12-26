@@ -68,7 +68,8 @@ class LanguageFilesTest {
                 || key.equals("controlcore.death.choice")
                 || key.equals("controlcore.notifications.corners")
                 || key.equals("controlcore.keys.detect_modes")
-                || key.equals("controlcore.notifications.places"));
+                || key.equals("controlcore.notifications.places")
+                || key.equals("controlcore.moderation.step_"));
         assertThat(used).isNotEmpty();
         assertThat(english).containsAll(used);
     }

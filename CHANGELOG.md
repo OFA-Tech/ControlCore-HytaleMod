@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.18.0, additions only.
+API 2.21.0, additions only.
 
 ### Changed
 
@@ -34,6 +34,11 @@ API 2.18.0, additions only.
   `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.
 
 ### Added
+
+- Moderation warnings and automatic steps (CC-152). Warn from **People** or **Players**, or use `/cc-strike`.
+  **Warn** is its own right. Players can see their own reasons, dates and steps in **People** without the staff
+  member's name. By default, 3 warnings in 30 days mute for 10 minutes, 5 kick and 7 ban for one day. Warnings
+  expire after 180 days, and **Forget player** erases them. Warning History entries and events never hold reasons.
 
 - Staff notes about players, and **Forget player** (API 2.20.0, `moderation()`). New right
   `ofatech.controlcore.players.notes`: write and read a note of 1 to 500 characters with **Write a staff note** on the

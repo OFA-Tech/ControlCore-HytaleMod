@@ -27,6 +27,7 @@ public enum PlayerAction {
     NODE_ADD(Rights::groups, Field.GROUP, Field.NODE),
     NODE_REMOVE(Rights::groups, Field.GROUP, Field.NODE),
     NOTE_ADD(Rights::notes, Field.PLAYER, Field.REASON),
+    WARN(Rights::warn, Field.PLAYER, Field.REASON),
     FORGET(Rights::forget, Field.PLAYER);
 
     public enum Field {

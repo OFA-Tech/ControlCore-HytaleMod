@@ -146,6 +146,7 @@ final class PlayerActionForm {
                         switch (action) {
                             case KICK -> "controlcore.players.kick_reason_hint";
                             case NOTE_ADD -> "controlcore.moderation.note_hint";
+                            case WARN -> "controlcore.moderation.warning_hint";
                             default -> "controlcore.panel.players.reason_hint";
                         }));
         commands.set("#PlayerActionGroup.Visible", action.needs(Field.GROUP));

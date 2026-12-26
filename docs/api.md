@@ -1041,6 +1041,26 @@ movement.refresh(player);
 - `list(player)` and `effective(player, stat)` read what is in force. `actingFor(player)` reads about that player (an admin's
   view reads about anyone) and refuses `set`, `remove`, `removeAll` and `refresh`.
 
+## Warnings with steps (API 2.21.0)
+
+Use `moderation().actingFor(viewer)`:
+
+| Method | Result |
+|---|---|
+| `warn(PlayerId player, String reason)` | `Result<ModerationApi.WarningReceipt>` with the saved warning and count within the last 30 days. Requires Warn. An action that fails or is refused leaves the warning saved with the `FAILED` step status. |
+| `warnings(PlayerId player)` | `Result<List<ModerationApi.Warning>>`, oldest first. Requires Warn to see other players' warnings. Your own warnings omit the staff ID. |
+| `deleteWarning(PlayerId player, String id)` | `Result<Boolean>` after deleting that warning. Requires Warn; refused on your own warnings, and on an admin's unless you are one. Leaves any step and its History entry alone. |
+
+Reasons are 1–200 characters. Warning counts use the saved warnings, including after restart. Once a step is reserved
+at a count, it is not tried again at that count within 30 days, even if a warning is deleted or the punishment
+undone. A step interrupted by a shutdown or a failure saving the outcome can appear as `PENDING` (outcome unknown);
+ControlCore never retries that step automatically. Warnings are kept for 180 days. `forget(player)` also erases
+warnings and their step reservations.
+
+Subscribe to `PlayerWarned` from `events()`. The event has the warning ID, player ID, active count, and optional action
+that ran. It has no reason or staff ID and runs synchronously on the thread completing the call. `/cc-strike` and
+the warning controls in **People** and **Players** use the same service.
+
 ## Staff notes and erasing a player (API 2.20.0)
 
 `moderation()`: staff notes about a player, and "Forget player".

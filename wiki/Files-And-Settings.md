@@ -16,12 +16,17 @@ ControlCore keeps its data in `mods/OFATech_ControlCore/`. Back up this folder b
 | `SettingPermissions.json` | admins' `/cc-perm` rules |
 | `snapshots/<name>.json` | snapshots; copy one to another server's folder to restore it there |
 | `AutomationRules.json` | automation rules |
-| `Moderation.json` | the staff notes about players (and, in later versions, reports and warnings). A note is deleted the next time the file is saved once a year has passed since the later of the player's last join and the note itself (a new note is never deleted at once); **Forget player** deletes a player's records at once, and is refused while the file is damaged, from a newer version or can't be written. If the file was edited by hand while the server ran, the edited version is kept beside it as `Moderation.json.edited-<number>`: Forget player and the year limit delete every such copy that names the player (the whole copy), and any copy made over a year ago is deleted the next time the file is read or saved. Backups made by ControlCore or by you are not changed. Read by admins and staff with the notes right only. A damaged file is **left where it is** (not moved aside, because a copy would keep the notes): notes then say they could not be read until you repair or delete the file and restart |
+| `Moderation.json` | the staff notes and warnings about players (and, in later versions, reports). A note is deleted the next time the file is saved once a year has passed since the later of the player's last join and the note itself (a new note is never deleted at once); **Forget player** deletes a player's records at once, and is refused while the file is damaged, from a newer version or can't be written. If the file was edited by hand while the server ran, the edited version is kept beside it as `Moderation.json.edited-<number>`: Forget player and the year limit delete every such copy that names the player (the whole copy), and any copy made over a year ago is deleted the next time the file is read or saved. Backups made by ControlCore or by you are not changed. Warnings count for 30 days and are kept for 180. Notes are read by admins and staff with the notes right only. Version 2 of the file reads version 1; earlier builds refuse version 2 rather than drop warnings. A damaged file is **left where it is** (not moved aside, because a copy would keep the notes): notes then say they could not be read until you repair or delete the file and restart |
 | `Slowdown.json` | the server's own values while slowdown protection has them lowered, so they come back after a crash |
 | `PendingRestore.json` | the backup to restore at the next start; deleted when the restore runs or is cancelled |
 | `ActiveProfile.json` | which profile was applied last |
 | `diagnostics/report-<date>-<time>.txt` | reports written by the Health tab or `/cc-diagnostics` |
 | `history/<year>-<month>.jsonl` | the change history, one change per line; months older than `controlcore:history-days` are deleted |
+
+**Warning steps** (`controlcore:warning-steps`, Settings → Bans) takes comma-separated rules: `3 mute 10m`, `5 kick`,
+`7 ban 1d` by default. Use a unique positive count and `kick`, `mute <duration>` or `ban <duration>`. Lengths use
+`m`, `h`, `d` or `w`. An empty list or invalid rule disables automatic steps. Warnings are still saved. Deleting a
+warning does not undo a punishment, and undoing a mute or ban does not delete the warning. A kick cannot be undone.
 
 The Server Configs tab writes to Hytale's own `config.json` in the server folder, and its Worlds view to each
 world's `universe/worlds/<world>/config.json`. A world's TPS and speed/jump overrides are kept in

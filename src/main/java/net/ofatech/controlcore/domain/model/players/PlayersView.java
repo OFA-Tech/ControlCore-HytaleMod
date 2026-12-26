@@ -87,7 +87,26 @@ public interface PlayersView {
             boolean inventory,
             boolean inspect,
             boolean notes,
-            boolean forget) {}
+            boolean forget,
+            boolean warn) {
+        public Rights(
+                boolean kick,
+                boolean gameMode,
+                boolean teleport,
+                boolean ban,
+                boolean whitelist,
+                boolean groups,
+                boolean mute,
+                boolean freeze,
+                boolean inventory,
+                boolean inspect,
+                boolean notes,
+                boolean forget) {
+            this(
+                    kick, gameMode, teleport, ban, whitelist, groups, mute, freeze, inventory, inspect, notes, forget,
+                    false);
+        }
+    }
 
     record Line(String text, boolean heading) {}
 
@@ -195,6 +214,11 @@ public interface PlayersView {
 
     /** A staff note about a player (the player is not told). Needs the notes right. */
     CompletableFuture<Result<String>> note(String player, String text);
+
+    default CompletableFuture<Result<String>> warn(String player, String reason) {
+        return CompletableFuture.completedFuture(Result.failure(net.ofatech.controlcore.domain.result.Error.failure(
+                "Moderation.Unavailable", "Warnings are not available.")));
+    }
 
     /** The notes about a player, one line each, for who has the notes right. */
     CompletableFuture<Result<List<String>>> notes(String player);

@@ -25,6 +25,7 @@ class PlayersSubNodeRuntimeTest extends RuntimeTestBase {
         ACTIONS.put("players.whitelist", Rights::whitelist);
         ACTIONS.put("players.mute", Rights::mute);
         ACTIONS.put("players.freeze", Rights::freeze);
+        ACTIONS.put("players.warn", Rights::warn);
     }
 
     @BeforeEach

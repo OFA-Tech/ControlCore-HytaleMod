@@ -298,6 +298,9 @@ the API acts with full rights or a player's through `actingFor`.
 | Kick | Players row: Kick; + Player action | `/cc-kick <player> <reason>` | `players().kick` |
 | Write a staff note about a player (the player is not told) | + Player action: Write a staff note | `/cc-note <player> <text>` | `moderation().note` |
 | Read the staff notes of a player | Players -> Details (last lines, "Staff notes") | `/cc-notes <player>` | `moderation().notes` |
+| Warn a player with a reason | Players -> + Player action: Warn a player; People -> player card -> Warning reason | `/cc-strike <player> <reason...>` | `moderation().warn` |
+| Read a player's warnings | People -> player card; Players -> Details | `moderation().warnings(player)` | `moderation().warnings` |
+| Delete one warning (the step it triggered stays) | People -> player card -> Delete warning | `moderation().deleteWarning(player, id)` | `moderation().deleteWarning` |
 | Forget a player: delete what moderation keeps about them (admins only) | + Player action: Forget player | `/cc-forget <player>` | `moderation().forget` |
 | Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
