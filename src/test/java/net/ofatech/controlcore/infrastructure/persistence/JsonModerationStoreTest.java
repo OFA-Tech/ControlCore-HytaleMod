@@ -13,8 +13,11 @@ import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData.StepUse;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport.ReportLine;
 import net.ofatech.controlcore.domain.model.moderation.PlayerWarning;
 import net.ofatech.controlcore.domain.model.moderation.PlayerWarning.StepStatus;
+import net.ofatech.controlcore.domain.model.moderation.ReportStatus;
 import net.ofatech.controlcore.domain.model.moderation.StaffNote;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
@@ -57,6 +60,79 @@ class JsonModerationStoreTest {
     }
 
     @Test
+    void reportsRoundTripAndANewerFileIsNeverOverwritten() throws IOException {
+        Path file = folder.resolve("Moderation.json");
+        JsonModerationStore store = store();
+        Instant now = Instant.parse("2026-12-26T10:00:00Z");
+        PlayerId reporter = PlayerId.of(UUID.randomUUID());
+        PlayerId reported = PlayerId.of(UUID.randomUUID());
+        ModerationData saved = new ModerationData(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(new PlayerReport(
+                        "r-1",
+                        now,
+                        reporter,
+                        reported,
+                        "spam",
+                        "being mean",
+                        ReportStatus.OPEN,
+                        Optional.empty(),
+                        Optional.empty(),
+                        List.of(new ReportLine(reported, "Mia", "hello", now)))));
+        assertThat(store.save(saved)).isTrue();
+        assertThat(store.load()).isEqualTo(saved);
+
+        // A file from a newer ControlCore is left as it is and never overwritten.
+        Files.writeString(file, "{\"version\":99,\"notes\":[],\"warnings\":[],\"steps\":[],\"reports\":[]}");
+        assertThat(store.save(ModerationData.EMPTY)).isFalse();
+        assertThat(Files.readString(file)).contains("\"version\":99");
+        assertThat(store.usable()).isFalse();
+    }
+
+    @Test
+    void forgettingAPlayerDeletesEditedCopiesNamingThemAsReporterOrReported() throws IOException {
+        JsonModerationStore store = store();
+        PlayerId other = PlayerId.of(UUID.randomUUID());
+        PlayerId unrelated = PlayerId.of(UUID.randomUUID());
+        Path file = folder.resolve("Moderation.json");
+        PlayerReport byAna = openReport("r-by", ana, other);
+        PlayerReport aboutAna = openReport("r-about", other, ana);
+        PlayerReport untouched = openReport("r-untouched", other, unrelated);
+        Path byCopy = reportCopy(store, file, byAna, "1");
+        Path aboutCopy = reportCopy(store, file, aboutAna, "2");
+        Path untouchedCopy = reportCopy(store, file, untouched, "3");
+
+        assertThat(store.deleteCopies(Set.of(ana))).isTrue();
+
+        assertThat(byCopy).doesNotExist();
+        assertThat(aboutCopy).doesNotExist();
+        assertThat(untouchedCopy).exists();
+    }
+
+    private Path reportCopy(JsonModerationStore store, Path file, PlayerReport report, String suffix)
+            throws IOException {
+        assertThat(store.save(new ModerationData(List.of(), List.of(), List.of(), List.of(report))))
+                .isTrue();
+        return Files.copy(file, folder.resolve("Moderation.json.edited-9999999999999-" + suffix));
+    }
+
+    private static PlayerReport openReport(String id, PlayerId reporter, PlayerId reported) {
+        return new PlayerReport(
+                id,
+                Instant.parse("2026-12-26T10:00:00Z"),
+                reporter,
+                reported,
+                "spam",
+                "",
+                ReportStatus.OPEN,
+                Optional.empty(),
+                Optional.empty(),
+                List.of());
+    }
+
+    @Test
     void anExternalNewerReplacementIsNeitherOverwrittenNorCopied() throws IOException {
         Path file = folder.resolve("Moderation.json");
         JsonModerationStore store = store();
@@ -77,6 +153,7 @@ class JsonModerationStoreTest {
         var data = new ModerationData(
                 List.of(),
                 List.of(new PlayerWarning("w-1", now, ana, Optional.empty(), "first reason", "", StepStatus.NONE)),
+                List.of(),
                 List.of());
         assertThat(store.save(data)).isTrue();
         Files.writeString(file, Files.readString(file).replace("first reason", "edited reason"));
@@ -107,7 +184,8 @@ class JsonModerationStoreTest {
         var data = new ModerationData(
                 List.of(new StaffNote("n-1", now, ana, Optional.empty(), "kept with warnings")),
                 warnings,
-                List.of(new StepUse(ana, 3, now)));
+                List.of(new StepUse(ana, 3, now)),
+                List.of());
         assertThat(store().save(data)).isTrue();
         assertThat(Files.size(folder.resolve("Moderation.json"))).isGreaterThan(1_000_000);
         assertThat(store().load()).isEqualTo(data);

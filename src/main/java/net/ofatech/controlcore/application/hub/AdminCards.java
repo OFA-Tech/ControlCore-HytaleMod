@@ -9,6 +9,7 @@ import net.ofatech.controlcore.application.controlpanel.ControlPanelSettings;
 import net.ofatech.controlcore.application.diagnostics.DiagnosticsService;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.players.ModerationService;
 import net.ofatech.controlcore.application.players.PlayersService;
 import net.ofatech.controlcore.application.restart.RestartService;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
@@ -19,6 +20,7 @@ import net.ofatech.controlcore.domain.model.hub.HomeCard;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.moderation.ReportStatus;
 import net.ofatech.controlcore.domain.model.server.BackupFile;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
@@ -38,6 +40,7 @@ public final class AdminCards {
     private final ModsEditor mods;
     private final ServerHealth health;
     private final Texts texts;
+    private final ModerationService moderation;
     private final Recent<Optional<BackupFile>> newestBackup;
     private final Recent<Long> warnings;
 
@@ -52,7 +55,8 @@ public final class AdminCards {
             ModsEditor mods,
             ServerHealth health,
             Texts texts,
-            Clock clock) {
+            Clock clock,
+            ModerationService moderation) {
         this.newestBackup = new Recent<>(clock, () -> backups.list().stream().findFirst());
         this.warnings = new Recent<>(clock, this::countWarnings);
         this.panel = panel;
@@ -65,6 +69,7 @@ public final class AdminCards {
         this.mods = mods;
         this.health = health;
         this.texts = texts;
+        this.moderation = moderation;
     }
 
     List<HomeCard> all() {
@@ -116,7 +121,32 @@ public final class AdminCards {
                         who -> maintenance.mayManage(Optional.of(who)),
                         tr -> maintenance.status(Optional.empty(), tr), // Seen by managers only.
                         ControlPanelTab.PLAYERS,
-                        seesPlayers));
+                        seesPlayers),
+                reportsCard());
+    }
+
+    private HomeCard reportsCard() {
+        return HomeCard.of("controlcore:reports-waiting", who -> {
+                    Card card = Card.of(
+                            "reports-waiting",
+                            Text.key("controlcore.home.reports", "Open reports"),
+                            Text.of(texts.forPlayer(Optional.of(who))
+                                    .t("controlcore.home.reports_count", "count", openReports(who))));
+                    return card.withButton(HubButton.of("open", Text.key("controlcore.ui.hub.open", "Open")));
+                })
+                .withOrder(0)
+                .onlyFor(who -> panel.panelEnabled() && openReports(who) > 0)
+                .onClick(click -> HubReply.none().opening("controlcore:reports"));
+    }
+
+    private int openReports(PlayerId viewer) {
+        var found = moderation.actingFor(viewer).staffReports();
+        if (!found.isSuccess()) {
+            return 0;
+        }
+        return (int) found.value().stream()
+                .filter(report -> report.status() == ReportStatus.OPEN)
+                .count();
     }
 
     /** @param mayOpen who gets the button to the page, for a card whose page needs another right than the card */

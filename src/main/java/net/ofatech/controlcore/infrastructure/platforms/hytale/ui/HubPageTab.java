@@ -113,7 +113,14 @@ final class HubPageTab {
         switch (action.name()) {
             case CLICK ->
                 hub.click(text(action.section), text(action.item), text(action.id), value(action))
-                        .ifPresent(this::show);
+                        .ifPresent(next -> {
+                            // The dropdown already shows its new value; a redraw would discard the unsent report text.
+                            if (!text(action.id).startsWith("report-reason:")
+                                    || !next.pageId().equals("controlcore:people")
+                                    || !next.notice().isEmpty()) {
+                                show(next);
+                            }
+                        });
             case BACK -> show(hub.back());
             case OPEN -> open(text(action.id));
             default -> {
@@ -327,6 +334,7 @@ final class HubPageTab {
             case HubElement.Field field -> {
                 commands.set(row + " #Label.Text", tr.translate(field.label()));
                 commands.set(row + " #Input.Value", field.value());
+                field.submitLabel().ifPresent(label -> commands.set(row + " #Save.Text", tr.translate(label)));
                 events.addEventBinding(
                         CustomUIEventBindingType.Activating,
                         row + " #Save",

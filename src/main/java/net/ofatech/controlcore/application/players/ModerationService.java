@@ -13,23 +13,30 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.api.ModerationApi;
+import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.application.automation.SessionService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.PlayerWarned;
+import net.ofatech.controlcore.domain.event.ReportFiled;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
+import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData.StepUse;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
 import net.ofatech.controlcore.domain.model.moderation.PlayerWarning;
+import net.ofatech.controlcore.domain.model.moderation.PlayerWarning.StepStatus;
+import net.ofatech.controlcore.domain.model.moderation.ReportStatus;
 import net.ofatech.controlcore.domain.model.moderation.StaffNote;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.ModerationStore;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -52,18 +59,29 @@ public final class ModerationService implements ModerationApi {
     static final String ADDED = "added";
     static final String ERASED = "erased";
 
+    static final int REPORT_TEXT_LENGTH = 200;
+    static final int REPORT_CHAT_LINES = 5;
+    private static final Duration REPORT_PER_HOUR = Duration.ofHours(1);
+    static final int REPORTS_PER_HOUR = 3;
+    static final int OPEN_REPORTS_CAP = 200;
+    /** A closed report is deleted this long after it was closed. */
+    static final Duration REPORT_RETENTION = Duration.ofDays(90);
+
     private final ModerationStore store;
     private final PlayerRights rights;
     private final PlayerDirectory directory;
     private final PlayerData data;
     private final ChangeHistory history;
     private final Clock clock;
+    private final RecentChat chat;
     private final WarningSteps steps;
     private final PlayerModeration actions;
     private final BansService bans;
     private final EventPublisher events;
     private final Log log;
     private final Texts texts;
+    private final Players players;
+    private final NotificationsApi notifications;
     private final Optional<PlayerId> who;
     private final boolean console;
     private final Shared shared;
@@ -82,12 +100,15 @@ public final class ModerationService implements ModerationApi {
             PlayerData data,
             ChangeHistory history,
             Clock clock,
+            RecentChat chat,
             WarningSteps steps,
             PlayerModeration actions,
             BansService bans,
             EventPublisher events,
             Log log,
-            Texts texts) {
+            Texts texts,
+            Players players,
+            NotificationsApi notifications) {
         this(
                 store,
                 rights,
@@ -95,12 +116,15 @@ public final class ModerationService implements ModerationApi {
                 data,
                 history,
                 clock,
+                chat,
                 steps,
                 actions,
                 bans,
                 events,
                 log,
                 texts,
+                players,
+                notifications,
                 Optional.empty(),
                 false,
                 new Shared());
@@ -113,12 +137,15 @@ public final class ModerationService implements ModerationApi {
             PlayerData data,
             ChangeHistory history,
             Clock clock,
+            RecentChat chat,
             WarningSteps steps,
             PlayerModeration actions,
             BansService bans,
             EventPublisher events,
             Log log,
             Texts texts,
+            Players players,
+            NotificationsApi notifications,
             Optional<PlayerId> who,
             boolean console,
             Shared shared) {
@@ -128,12 +155,15 @@ public final class ModerationService implements ModerationApi {
         this.data = data;
         this.history = history;
         this.clock = clock;
+        this.chat = chat;
         this.steps = steps;
         this.actions = actions;
         this.bans = bans;
         this.events = events;
         this.log = log;
         this.texts = texts;
+        this.players = players;
+        this.notifications = notifications;
         this.who = who;
         this.console = console;
         this.shared = shared;
@@ -153,12 +183,15 @@ public final class ModerationService implements ModerationApi {
                 data,
                 history,
                 clock,
+                chat,
                 steps,
                 actions,
                 bans,
                 events,
                 log,
                 texts,
+                players,
+                notifications,
                 viewer,
                 viewer.isEmpty(),
                 shared);
@@ -182,7 +215,7 @@ public final class ModerationService implements ModerationApi {
             note = new StaffNote("n-" + UUID.randomUUID().toString().substring(0, 8), clock.now(), player, who, clean);
             List<StaffNote> next = new ArrayList<>(current.notes());
             next.add(note);
-            if (!save(new ModerationData(next, current.warnings(), current.steps()))) {
+            if (!save(new ModerationData(next, current.warnings(), current.steps(), current.reports()))) {
                 return Result.failure(notSaved());
             }
         }
@@ -232,9 +265,18 @@ public final class ModerationService implements ModerationApi {
             List<StepUse> stepUses = stored.steps().stream()
                     .filter(step -> !step.player().equals(player))
                     .toList();
-            removed = stored.notes().size() - kept.size() + stored.warnings().size() - warnings.size();
+            List<PlayerReport> reports = stored.reports().stream()
+                    .filter(report -> !report.reporter().equals(player)
+                            && !report.reported().equals(player))
+                    .toList();
+            removed = stored.notes().size()
+                    - kept.size()
+                    + stored.warnings().size()
+                    - warnings.size()
+                    + stored.reports().size()
+                    - reports.size();
             // Save even when the player is absent from memory: a hand edit may hold their records.
-            if (!save(new ModerationData(kept, warnings, stepUses))) {
+            if (!save(new ModerationData(kept, warnings, stepUses, reports))) {
                 return Result.failure(notSaved());
             }
             if (!store.deleteCopies(Set.of(player))) {
@@ -302,7 +344,7 @@ public final class ModerationService implements ModerationApi {
             if (step.isPresent()) {
                 used.add(new StepUse(player, count, now));
             }
-            if (!save(new ModerationData(data.notes(), next, used))) {
+            if (!save(new ModerationData(data.notes(), next, used, data.reports()))) {
                 return Result.failure(notSaved());
             }
         }
@@ -348,7 +390,7 @@ public final class ModerationService implements ModerationApi {
                 List<PlayerWarning> next = data.warnings().stream()
                         .map(found -> found.equals(warning) ? finished : found)
                         .toList();
-                save(new ModerationData(data.notes(), next, data.steps()));
+                save(new ModerationData(data.notes(), next, data.steps(), data.reports()));
             }
         }
         return finished;
@@ -397,11 +439,240 @@ public final class ModerationService implements ModerationApi {
                         "Moderation.WarningNotFound",
                         Text.key("controlcore.errors.moderation.warning_not_found", "That warning was not found.")));
             }
-            if (!save(new ModerationData(data.notes(), kept, data.steps()))) {
+            if (!save(new ModerationData(data.notes(), kept, data.steps(), data.reports()))) {
                 return Result.failure(notSaved());
             }
         }
         history.record(Kind.PLAYER, PlayerChange.WARNING_DELETED.target(player, name), "", ERASED, false);
+        return Result.success(true);
+    }
+
+    /**
+     * File a report about a player. The reporter is the player who acts ({@code who}); the reported player is never
+     * told. Refuses self-reports, reports about admins, a repeat report while one is open, more than
+     * {@link #REPORTS_PER_HOUR} from the same reporter in an hour, and a report when {@link #OPEN_REPORTS_CAP} are
+     * already open. Copies up to {@link #REPORT_CHAT_LINES} public chat lines of the reported player at report time.
+     * Never writes the reason, the text or the chat lines to History, events or the log.
+     */
+    public Result<PlayerReport> report(PlayerId reporter, PlayerId reported, String reason, String text) {
+        Objects.requireNonNull(reporter, "reporter");
+        Objects.requireNonNull(reported, "reported");
+        // A report is filed by the player who acts.
+        if (!who.filter(reporter::equals).isPresent()) {
+            return Result.failure(forbidden());
+        }
+        if (reporter.equals(reported)) {
+            return Result.failure(Error.validation(
+                    "Moderation.ReportSelf",
+                    Text.key("controlcore.errors.moderation.report_self", "You can't report yourself.")));
+        }
+        String name = directory.nameOf(reported);
+        if (rights.isAdmin(reported)) {
+            return Result.failure(PlayerErrors.protectedAdmin(name));
+        }
+        String cleanReason = reason == null ? "" : reason.strip();
+        if (!PlayerReport.REASONS.contains(cleanReason)) {
+            return Result.failure(Error.validation(
+                    "Moderation.BadReportReason",
+                    Text.key(
+                            "controlcore.errors.moderation.bad_report_reason",
+                            "Pick a reason: spam, abuse, cheating, griefing or other.")));
+        }
+        String cleanText = text == null ? "" : text.strip();
+        if (cleanText.length() > REPORT_TEXT_LENGTH || cleanText.chars().anyMatch(Character::isISOControl)) {
+            return Result.failure(Error.validation(
+                    "Moderation.BadReportText",
+                    Text.key(
+                            "controlcore.errors.moderation.bad_report_text",
+                            "The report text is up to 200 characters.")));
+        }
+        PlayerReport report;
+        synchronized (shared) {
+            Instant now = clock.now();
+            ModerationData data = current();
+            long recent = data.reports().stream()
+                    .filter(found ->
+                            found.reporter().equals(reporter) && found.at().isAfter(now.minus(REPORT_PER_HOUR)))
+                    .count();
+            if (recent >= REPORTS_PER_HOUR) {
+                return Result.failure(Error.validation(
+                        "Moderation.ReportRateLimited",
+                        Text.key(
+                                "controlcore.errors.moderation.report_rate_limited",
+                                "You have already filed 3 reports in the last hour. Wait before filing another.")));
+            }
+            boolean duplicate = data.reports().stream()
+                    .anyMatch(found -> found.reporter().equals(reporter)
+                            && found.reported().equals(reported)
+                            && found.status() == ReportStatus.OPEN);
+            if (duplicate) {
+                return Result.failure(Error.validation(
+                        "Moderation.ReportOpen",
+                        Text.key(
+                                        "controlcore.errors.moderation.report_open",
+                                        "You already have an open report about {player}.")
+                                .with("player", name)));
+            }
+            long open = data.reports().stream()
+                    .filter(found -> found.status() == ReportStatus.OPEN)
+                    .count();
+            if (open >= OPEN_REPORTS_CAP) {
+                tellStaffInboxFull(reported);
+                return Result.failure(Error.failure(
+                        "Moderation.InboxFull",
+                        Text.key(
+                                "controlcore.errors.moderation.inbox_full",
+                                "The reports inbox is full: 200 reports are open. Close some before filing another.")));
+            }
+            List<PlayerReport.ReportLine> lines = chat.of(reported, REPORT_CHAT_LINES).stream()
+                    .map(line -> new PlayerReport.ReportLine(line.player(), line.name(), line.text(), line.at()))
+                    .toList();
+            report = new PlayerReport(
+                    "r-" + UUID.randomUUID().toString().substring(0, 8),
+                    now,
+                    reporter,
+                    reported,
+                    cleanReason,
+                    cleanText,
+                    ReportStatus.OPEN,
+                    Optional.empty(),
+                    Optional.empty(),
+                    lines);
+            List<PlayerReport> next = new ArrayList<>(data.reports());
+            next.add(report);
+            if (!save(new ModerationData(data.notes(), data.warnings(), data.steps(), next))) {
+                return Result.failure(notSaved());
+            }
+        }
+        // Outside the lock: listeners of events are other mods' code. No text of the report leaves here.
+        events.publish(new ReportFiled(report.id(), reported));
+        return Result.success(reportReceipt(report));
+    }
+
+    Result<String> reportShown(Optional<PlayerId> reporter, PlayerId id, String reason, String text, Translator tr) {
+        if (reporter.isEmpty()) {
+            return Result.failure(PlayerErrors.playersOnly());
+        }
+        return report(reporter.get(), id, reason, text)
+                .map(found -> tr.t("controlcore.moderation.report_filed", "player", directory.nameOf(id)));
+    }
+
+    CompletableFuture<Result<String>> reportNamed(String player, String reason, String text, Translator tr) {
+        return directory.withPlayer(player, id -> PlayerDirectory.completed(reportShown(who, id, reason, text, tr)));
+    }
+
+    /**
+     * Staff see all reports except those about themselves, open first. Other players see only their own receipts.
+     */
+    public Result<List<PlayerReport>> reports() {
+        return readReports(rights.mayReport(who));
+    }
+
+    /** The staff inbox only. Never substitutes the viewer's receipts if their right is revoked. */
+    public Result<List<PlayerReport>> staffReports() {
+        return rights.mayReport(who) ? readReports(true) : Result.failure(forbidden());
+    }
+
+    private Result<List<PlayerReport>> readReports(boolean staff) {
+        synchronized (shared) {
+            ModerationData data = current();
+            if (!store.readable()) {
+                return Result.failure(notRead());
+            }
+            List<PlayerReport> all = new ArrayList<>(data.reports());
+            who.ifPresent(viewer -> all.removeIf(report -> report.reported().equals(viewer)));
+            if (staff) {
+                all.sort((first, second) -> {
+                    int order =
+                            Boolean.compare(second.status() == ReportStatus.OPEN, first.status() == ReportStatus.OPEN);
+                    if (order != 0) {
+                        return order;
+                    }
+                    return second.at().compareTo(first.at());
+                });
+                return Result.success(all);
+            }
+            PlayerId me = who.orElseThrow();
+            return Result.success(all.stream()
+                    .filter(found -> found.reporter().equals(me))
+                    .map(ModerationService::reportReceipt)
+                    .toList());
+        }
+    }
+
+    private static PlayerReport reportReceipt(PlayerReport report) {
+        return new PlayerReport(
+                report.id(),
+                null,
+                null,
+                null,
+                "",
+                "",
+                report.status() == ReportStatus.OPEN ? ReportStatus.OPEN : ReportStatus.CLOSED,
+                Optional.empty(),
+                Optional.empty(),
+                List.of());
+    }
+
+    /** Whether the People form may be shown. Filing checks the same target rules again on press. */
+    public boolean mayReportPlayer(PlayerId target) {
+        return who.isPresent() && !who.get().equals(target) && !rights.isAdmin(target);
+    }
+
+    /**
+     * Close an open report. Staff with the Reports right (or an admin) may close a report about another player, but
+     * never one about themselves, and never one about an admin unless they are an admin. Rights are checked again at
+     * the moment of the action.
+     */
+    public Result<Boolean> close(String reportId, boolean asNotNeeded) {
+        Objects.requireNonNull(reportId, "reportId");
+        if (who.isEmpty() || !rights.mayReport(who)) {
+            return Result.failure(forbidden());
+        }
+        synchronized (shared) {
+            ModerationData data = stored();
+            if (!store.usable()) {
+                return Result.failure(notSaved());
+            }
+            PlayerReport found = data.reports().stream()
+                    .filter(report -> report.id().equals(reportId))
+                    .findFirst()
+                    .orElse(null);
+            if (found == null || who.filter(found.reported()::equals).isPresent()) {
+                return Result.failure(Error.notFound(
+                        "Moderation.ReportNotFound",
+                        Text.key("controlcore.errors.moderation.report_not_found", "That report was not found.")));
+            }
+            if (found.status() != ReportStatus.OPEN) {
+                return Result.failure(Error.validation(
+                        "Moderation.ReportAlreadyClosed",
+                        Text.key(
+                                "controlcore.errors.moderation.report_already_closed",
+                                "That report is already closed.")));
+            }
+            String targetName = directory.nameOf(found.reported());
+            Optional<Error> protectedAdmin = rights.protects(who, found.reported(), targetName);
+            if (protectedAdmin.isPresent()) {
+                return Result.failure(protectedAdmin.get());
+            }
+            PlayerReport finished = new PlayerReport(
+                    found.id(),
+                    found.at(),
+                    found.reporter(),
+                    found.reported(),
+                    found.reason(),
+                    found.text(),
+                    asNotNeeded ? ReportStatus.NOT_NEEDED : ReportStatus.CLOSED,
+                    who,
+                    Optional.of(clock.now()),
+                    found.lines());
+            List<PlayerReport> next = data.reports().stream()
+                    .map(report -> report.id().equals(reportId) ? finished : report)
+                    .toList();
+            if (!save(new ModerationData(data.notes(), data.warnings(), data.steps(), next))) {
+                return Result.failure(notSaved());
+            }
+        }
         return Result.success(true);
     }
 
@@ -513,16 +784,34 @@ public final class ModerationService implements ModerationApi {
         List<StepUse> recentSteps = shared.loaded.steps().stream()
                 .filter(step -> step.at().isAfter(now.minus(WARNING_WINDOW)))
                 .toList();
+        List<PlayerReport> aliveReports = shared.loaded.reports().stream()
+                .filter(report -> {
+                    if (report.status() == ReportStatus.OPEN) {
+                        return true;
+                    }
+                    return report.closedAt()
+                            .filter(closed -> closed.isAfter(now.minus(REPORT_RETENTION)))
+                            .isPresent();
+                })
+                .toList();
         if (alive.size() != shared.loaded.notes().size()
                 || warnings.size() != shared.loaded.warnings().size()
-                || recentSteps.size() != shared.loaded.steps().size()) {
+                || recentSteps.size() != shared.loaded.steps().size()
+                || aliveReports.size() != shared.loaded.reports().size()) {
             shared.loaded.notes().stream()
                     .filter(note -> expired(note, now))
                     .forEach(note -> shared.uncleared.add(note.player()));
             shared.loaded.warnings().stream()
                     .filter(warning -> !warning.at().isAfter(now.minus(WARNING_RETENTION)))
                     .forEach(warning -> shared.uncleared.add(warning.player()));
-            ModerationData trimmed = new ModerationData(alive, warnings, recentSteps);
+            shared.loaded.reports().stream()
+                    .filter(report -> report.status() != ReportStatus.OPEN
+                            && report.closedAt()
+                                    .filter(closed -> !closed.isAfter(now.minus(REPORT_RETENTION)))
+                                    .isPresent())
+                    .flatMap(report -> List.of(report.reporter(), report.reported()).stream())
+                    .forEach(shared.uncleared::add);
+            ModerationData trimmed = new ModerationData(alive, warnings, recentSteps, aliveReports);
             // Written when it can be; kept for later when the file cannot be written right now.
             if (store.usable() && store.save(trimmed)) {
                 shared.loaded = trimmed;
@@ -568,6 +857,21 @@ public final class ModerationService implements ModerationApi {
         }
         shared.loaded = next;
         return true;
+    }
+
+    private void tellStaffInboxFull(PlayerId reported) {
+        players.online().stream()
+                .filter(info -> !info.id().equals(reported))
+                .filter(info -> rights.mayReport(Optional.of(info.id())))
+                .forEach(info -> {
+                    Translator tr = texts.forPlayer(Optional.of(info.id()));
+                    notifications.toast(
+                            info.id(),
+                            tr.t("controlcore.moderation.reports"),
+                            tr.t("controlcore.errors.moderation.inbox_full"),
+                            ToastLevel.WARNING,
+                            10);
+                });
     }
 
     private static Note shown(StaffNote note) {

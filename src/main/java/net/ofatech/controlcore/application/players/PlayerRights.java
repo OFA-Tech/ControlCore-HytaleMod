@@ -21,6 +21,7 @@ public final class PlayerRights {
     public static final String INVENTORY = "players.inventory";
     public static final String NOTES = "players.notes";
     public static final String WARN = "players.warn";
+    public static final String REPORTS = "players.reports";
 
     private final SettingPermissionPolicy policy;
     private final Permissions permissions;
@@ -33,7 +34,8 @@ public final class PlayerRights {
     }
 
     // players.inventory is left out: the inventory view also needs the players node, so it alone gives nothing to do.
-    private static final List<String> ACTION_NODES = List.of(KICK, GAME_MODE, TELEPORT, WHITELIST, MUTE, FREEZE, WARN);
+    private static final List<String> ACTION_NODES =
+            List.of(KICK, GAME_MODE, TELEPORT, WHITELIST, MUTE, FREEZE, WARN, REPORTS);
 
     public boolean maySee(Optional<PlayerId> who) {
         return may(who, NODE) || bans.mayManage(who) || ACTION_NODES.stream().anyMatch(node -> may(who, node));
@@ -54,6 +56,11 @@ public final class PlayerRights {
 
     boolean mayForget(Optional<PlayerId> who) {
         return isAdmin(who);
+    }
+
+    /** Staff reports: see the inbox and close reports. Like the notes right, it also needs the players one to be reached on screen. */
+    public boolean mayReport(Optional<PlayerId> who) {
+        return may(who, REPORTS);
     }
 
     boolean mayChangeGroups(Optional<PlayerId> who) {
@@ -78,6 +85,10 @@ public final class PlayerRights {
                 : Optional.empty();
     }
 
+    boolean isAdmin(PlayerId target) {
+        return policy.isAdmin(target);
+    }
+
     static Optional<Error> self(Optional<PlayerId> who, PlayerId target) {
         return who.filter(target::equals).map(same -> PlayerErrors.self());
     }
@@ -96,7 +107,8 @@ public final class PlayerRights {
                 mayInspect(who),
                 mayNote(who),
                 mayForget(who),
-                may(who, WARN));
+                may(who, WARN),
+                mayReport(who));
     }
 
     private boolean isAdmin(Optional<PlayerId> who) {

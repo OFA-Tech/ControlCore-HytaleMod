@@ -1,4 +1,4 @@
-# ControlCore - Português (Brasil). As chaves são lidas como controlcore.<chave>.
+﻿# ControlCore - Português (Brasil). As chaves são lidas como controlcore.<chave>.
 # Os marcadores entre {chaves} são preenchidos pelo ControlCore; mantenha-os como estão.
 
 # ---- Control panel layout ----
@@ -2406,3 +2406,42 @@ history.what.player_note = Nota da equipe · {player}
 history.what.player_forget = Dados de moderação apagados · {player}
 history.value.moderation_added = nota escrita
 history.value.moderation_erased = apagado
+commands.cc-report.desc = Denunciar um jogador à equipe (o denunciado não é informado)
+commands.cc-reports.desc = Mostrar a caixa de entrada de relatórios da equipe, abertos primeiro
+errors.moderation.report_self = Você não pode se denunciar.
+errors.moderation.bad_report_reason = Escolha um motivo: spam, abuso, trapaça, destruição ou outro.
+errors.moderation.bad_report_text = O texto da denúncia tem no máximo 200 caracteres.
+errors.moderation.report_rate_limited = Você já registrou 3 denúncias na última hora. Espere antes de registrar outra.
+errors.moderation.report_open = Você já tem uma denúncia aberta sobre {player}.
+errors.moderation.inbox_full = A caixa de entrada de relatórios está cheia: 200 denúncias estão abertas. Feche algumas antes de registrar outra.
+errors.moderation.report_not_found = Essa denúncia não foi encontrada.
+errors.moderation.report_already_closed = Essa denúncia já está fechada.
+moderation.inbox_empty = A caixa de entrada de denúncias está vazia.
+moderation.report_filed = {player} foi denunciado à equipe. O denunciado não é informado.
+people.report_reason = Razão
+people.report_text = Texto opcional, de até 200 caracteres
+people.report = Denunciar
+moderation.reports = Relatórios
+moderation.reports_unreadable = Os relatórios não puderam ser lidos.
+moderation.report_reporter = Denunciante
+moderation.report_reported = Denunciado
+moderation.report_title = Denúncia {id}
+moderation.report_summary = {player} — {reason}
+moderation.report_line = {reporter} denunciou {reported}: {reason}
+moderation.reason_spam = Spam
+moderation.reason_abuse = Abuso
+moderation.reason_cheating = Trapaça
+moderation.reason_griefing = Destruição
+moderation.reason_other = Outro
+moderation.report_reason_field = Motivo
+moderation.report_open_player = Abrir jogador
+moderation.report_select_player = Selecione {player} em Jogadores.
+moderation.report_warn = Advertir
+moderation.report_warn_hint = Motivo da advertência (se ficar em branco, usa o motivo da denúncia)
+moderation.report_text_field = Texto
+moderation.report_closed = Relatório fechado.
+moderation.close = Fechar
+moderation.close_not_needed = Fechar como não necessário
+moderation.new_report = Um novo relatório aguarda na caixa de entrada da equipe.
+home.reports = Relatórios abertos
+home.reports_count = {count} relatórios abertos

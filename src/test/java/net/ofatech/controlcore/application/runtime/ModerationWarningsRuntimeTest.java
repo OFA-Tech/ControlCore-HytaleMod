@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ModerationApi;
+import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.application.automation.SessionService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeHistory;
@@ -240,12 +241,15 @@ class ModerationWarningsRuntimeTest extends RuntimeTestBase {
                         platform.playerData,
                         service(ChangeHistory.class),
                         platform.clock,
+                        new net.ofatech.controlcore.application.players.RecentChat(platform.chat, platform.clock),
                         service(WarningSteps.class),
                         service(PlayerModeration.class),
                         service(BansService.class),
                         service(EventPublisher.class),
                         service(Log.class),
-                        service(Texts.class))
+                        service(Texts.class),
+                        platform.players,
+                        service(NotificationsApi.class))
                 .actingFor(admin.id());
         var receipt = restarted.warn(target.id(), "three").value();
         assertThat(receipt.count()).isEqualTo(3);

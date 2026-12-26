@@ -43,6 +43,7 @@ class HubFailureRuntimeTest extends RuntimeTestBase {
         runtime.start();
         pages = (HubPages) ControlCoreApi.get().hub().pages();
         player = platform.players.join("Guest");
+        platform.deniedNodesFor.put(player.id(), List.of("admin", "settings", "players.reports"));
         session = new HubSession(
                 player.id(),
                 pages,

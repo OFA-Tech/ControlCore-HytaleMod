@@ -100,6 +100,37 @@ class HubPageDrawTest {
                 .satisfies(data -> assertThat(data).contains("That is no longer available."));
     }
 
+    @Test
+    void changingTheReportReasonDoesNotRedrawTheTypedFieldBeforeSubmission() {
+        PlayerInfo bob = platform.players.join("Bob");
+        platform.deniedNodesFor.put(bob.id(), List.of("admin", "settings"));
+        HubPageTab tab = tab("controlcore:people");
+        PanelAction player = click(bob.id().toString(), "");
+        player.section = "controlcore:people";
+        tab.handle(player);
+        assertThat(lastSent()).anySatisfy((selector, data) -> {
+            assertThat(selector).endsWith(" #Save.Text");
+            assertThat(data).contains("Report");
+        });
+        sent.clear();
+
+        PanelAction reason = click("report-reason:" + bob.id(), bob.id().toString());
+        reason.section = player.section;
+        reason.value = "griefing";
+        tab.handle(reason);
+        assertThat(sent).isEmpty();
+
+        PanelAction report = click("report-text:" + bob.id(), bob.id().toString());
+        report.section = player.section;
+        report.value = "broke the house";
+        tab.handle(report);
+
+        assertThat(platform.moderation.data.reports()).singleElement().satisfies(filed -> {
+            assertThat(filed.reason()).isEqualTo("griefing");
+            assertThat(filed.text()).isEqualTo("broke the house");
+        });
+    }
+
     private void post(Duration left) {
         ControlCoreApi.get()
                 .hub()

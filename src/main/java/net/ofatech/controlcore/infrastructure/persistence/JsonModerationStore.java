@@ -15,8 +15,10 @@ import java.util.UUID;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData.StepUse;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
 import net.ofatech.controlcore.domain.model.moderation.PlayerWarning;
 import net.ofatech.controlcore.domain.model.moderation.PlayerWarning.StepStatus;
+import net.ofatech.controlcore.domain.model.moderation.ReportStatus;
 import net.ofatech.controlcore.domain.model.moderation.StaffNote;
 import net.ofatech.controlcore.domain.ports.config.ModerationStore;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
@@ -24,7 +26,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class JsonModerationStore implements ModerationStore, OwnFile {
 
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     private static final Duration COPIES_KEPT_FOR = Duration.ofDays(365);
 
@@ -85,8 +87,10 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
                 || saved.version < 1
                 || saved.version > VERSION
                 || saved.notes == null
-                || (saved.version == VERSION && (saved.warnings == null || saved.steps == null))
-                || (saved.version == 1 && (saved.warnings != null || saved.steps != null))) {
+                || (saved.version >= VERSION
+                        && (saved.warnings == null || saved.steps == null || saved.reports == null))
+                || (saved.version == 2 && (saved.warnings == null || saved.steps == null))
+                || (saved.version == 1 && (saved.warnings != null || saved.steps != null || saved.reports != null))) {
             throw new IllegalArgumentException("Invalid moderation file");
         }
         List<StaffNote> notes = new ArrayList<>();
@@ -119,7 +123,30 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
                     return new StepUse(PlayerId.of(UUID.fromString(step.player)), step.count, Instant.parse(step.at));
                 })
                 .toList();
-        return new ModerationData(notes, warnings, steps);
+        List<PlayerReport> reports = saved.version == 1 || saved.reports == null
+                ? List.of()
+                : saved.reports.stream()
+                        .map(report -> new PlayerReport(
+                                Objects.requireNonNull(report.id),
+                                Instant.parse(report.at),
+                                PlayerId.of(UUID.fromString(report.reporter)),
+                                PlayerId.of(UUID.fromString(report.reported)),
+                                Objects.requireNonNull(report.reason),
+                                Objects.requireNonNull(report.text),
+                                ReportStatus.valueOf(report.status),
+                                Optional.ofNullable(report.closedBy).map(found -> PlayerId.of(UUID.fromString(found))),
+                                Optional.ofNullable(report.closedAt).map(Instant::parse),
+                                report.lines == null
+                                        ? List.of()
+                                        : report.lines.stream()
+                                                .map(line -> new PlayerReport.ReportLine(
+                                                        PlayerId.of(UUID.fromString(line.player)),
+                                                        Objects.requireNonNull(line.name),
+                                                        Objects.requireNonNull(line.text),
+                                                        Instant.parse(line.at)))
+                                                .toList()))
+                        .toList();
+        return new ModerationData(notes, warnings, steps, reports);
     }
 
     private static boolean readableEdit(byte[] bytes) {
@@ -165,6 +192,33 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
                     return out;
                 })
                 .toList();
+        form.reports = data.reports().stream()
+                .map(report -> {
+                    ReportForm out = new ReportForm();
+                    out.id = report.id();
+                    out.at = report.at().toString();
+                    out.reporter = report.reporter().value().toString();
+                    out.reported = report.reported().value().toString();
+                    out.reason = report.reason();
+                    out.text = report.text();
+                    out.status = report.status().name();
+                    out.closedBy =
+                            report.closedBy().map(id -> id.value().toString()).orElse(null);
+                    out.closedAt =
+                            report.closedAt().map(instant -> instant.toString()).orElse(null);
+                    out.lines = report.lines().stream()
+                            .map(line -> {
+                                LineForm lf = new LineForm();
+                                lf.player = line.player().value().toString();
+                                lf.name = line.name();
+                                lf.text = line.text();
+                                lf.at = line.at().toString();
+                                return lf;
+                            })
+                            .toList();
+                    return out;
+                })
+                .toList();
         form.steps = data.steps().stream()
                 .map(step -> new StepForm(
                         step.player().value().toString(),
@@ -186,6 +240,7 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
         private List<NoteForm> notes;
         private List<WarningForm> warnings;
         private List<StepForm> steps;
+        private List<ReportForm> reports;
     }
 
     private static final class NoteForm {
@@ -207,4 +262,24 @@ public final class JsonModerationStore implements ModerationStore, OwnFile {
     }
 
     private record StepForm(String player, int count, String at) {}
+
+    private static final class ReportForm {
+        private String id;
+        private String at;
+        private String reporter;
+        private String reported;
+        private String reason;
+        private String text;
+        private String status;
+        private String closedBy;
+        private String closedAt;
+        private List<LineForm> lines;
+    }
+
+    private static final class LineForm {
+        private String player;
+        private String name;
+        private String text;
+        private String at;
+    }
 }

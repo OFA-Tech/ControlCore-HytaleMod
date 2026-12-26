@@ -1,4 +1,4 @@
-# ControlCore - Español (España). Las claves se leen como controlcore.<clave>.
+﻿# ControlCore - Español (España). Las claves se leen como controlcore.<clave>.
 # Los marcadores entre {llaves} los rellena ControlCore; déjalos como están.
 
 # ---- Control panel layout ----
@@ -2406,3 +2406,42 @@ history.what.player_note = Nota del equipo · {player}
 history.what.player_forget = Datos de moderación borrados · {player}
 history.value.moderation_added = nota escrita
 history.value.moderation_erased = borrado
+commands.cc-report.desc = Denuncie a un jugador al personal (el denunciado no se entera)
+commands.cc-reports.desc = Muestre la bandeja de informes del personal, abiertos primero
+errors.moderation.report_self = No te puedes denunciar a ti mismo.
+errors.moderation.bad_report_reason = Elige un motivo: spam, abuso, trampa, destrozos u otro.
+errors.moderation.bad_report_text = El texto de la denuncia tiene como máximo 200 caracteres.
+errors.moderation.report_rate_limited = Ya has presentado 3 denuncias en la última hora. Espera antes de presentar otra.
+errors.moderation.report_open = Ya tienes una denuncia abierta sobre {player}.
+errors.moderation.inbox_full = La bandeja de informes está llena: 200 denuncias están abiertas. Cierra algunas antes de presentar otra.
+errors.moderation.report_not_found = Esa denuncia no se encontró.
+errors.moderation.report_already_closed = Esa denuncia ya está cerrada.
+moderation.inbox_empty = La bandeja de informes está vacía.
+moderation.report_filed = {player} ha sido denunciado al personal. El denunciado no se entera.
+people.report_reason = Razón
+people.report_text = Texto opcional, de hasta 200 caracteres
+people.report = Denunciar
+moderation.reports = Informes
+moderation.reports_unreadable = Los informes no pudieron leerse.
+moderation.report_reporter = Denunciante
+moderation.report_reported = Denunciado
+moderation.report_title = Denuncia {id}
+moderation.report_summary = {player} — {reason}
+moderation.report_line = {reporter} denunció a {reported}: {reason}
+moderation.reason_spam = Spam
+moderation.reason_abuse = Abuso
+moderation.reason_cheating = Trampas
+moderation.reason_griefing = Destrucción
+moderation.reason_other = Otro
+moderation.report_reason_field = Motivo
+moderation.report_open_player = Abrir jugador
+moderation.report_select_player = Selecciona a {player} en Jugadores.
+moderation.report_warn = Advertir
+moderation.report_warn_hint = Motivo de la advertencia (si se deja en blanco, se usa el motivo de la denuncia)
+moderation.report_text_field = Texto
+moderation.report_closed = Informe cerrado.
+moderation.close = Cerrar
+moderation.close_not_needed = Cerrar como no necesario
+moderation.new_report = Un nuevo informe aguarda en la bandeja de entrada del equipo.
+home.reports = Informes abiertos
+home.reports_count = {count} informes abiertos

@@ -218,6 +218,36 @@ class PeopleRuntimeTest extends RuntimeTestBase {
         assertThat(cards(hub)).contains("Bob");
     }
 
+    @Test
+    void theReportActionIsHiddenForYourselfAndAdmins() {
+        PlayerInfo admin = platform.players.join("Admin");
+        HubView hub = open(alice);
+        var grid = hub.current().elements().stream()
+                .filter(CardGrid.class::isInstance)
+                .map(CardGrid.class::cast)
+                .findFirst()
+                .orElseThrow();
+        for (PlayerInfo target : List.of(alice, admin)) {
+            assertThat(grid.details().getOrDefault(target.id().toString(), List.of()))
+                    .noneMatch(row -> row.id().startsWith("report"));
+        }
+    }
+
+    @Test
+    void selectingAReasonThenPressingReportSubmitsTheTypedText() {
+        HubView hub = open(alice);
+        click(alice, hub, bob.id().toString(), null);
+        click(alice, hub, "report-reason:" + bob.id(), "cheating");
+        var view = click(alice, hub, "report-text:" + bob.id(), "used an aimbot");
+        assertThat(view.notice()).contains("Bob");
+        assertThat(platform.moderation.data.reports()).singleElement().satisfies(report -> {
+            assertThat(report.reporter()).isEqualTo(alice.id());
+            assertThat(report.reported()).isEqualTo(bob.id());
+            assertThat(report.reason()).isEqualTo("cheating");
+            assertThat(report.text()).isEqualTo("used an aimbot");
+        });
+    }
+
     private PlayerInfo normal(String name) {
         PlayerInfo player = platform.players.join(name);
         platform.deniedNodesFor.put(

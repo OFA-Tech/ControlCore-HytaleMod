@@ -302,6 +302,9 @@ the API acts with full rights or a player's through `actingFor`.
 | Read a player's warnings | People -> player card; Players -> Details | `moderation().warnings(player)` | `moderation().warnings` |
 | Delete one warning (the step it triggered stays) | People -> player card -> Delete warning | `moderation().deleteWarning(player, id)` | `moderation().deleteWarning` |
 | Forget a player: delete what moderation keeps about them (admins only) | + Player action: Forget player | `/cc-forget <player>` | `moderation().forget` |
+| Report a player (spam, abuse, cheating, griefing, other, optional text) | People -> player card: Report | `/cc-report <player> <reason...>` | `moderation().report(reporter, reported, reason, text)` |
+| Staff reports inbox, open reports first | Reports page | `/cc-reports` | `moderation().reports()` |
+| Close a report, or close it as not needed | Reports page: Close / Close as not needed | | `moderation().close(id, asNotNeeded)` |
 | Mute | + Player action: Mute (length list or typed length) | `/cc-mute <player> <length>` | `players().mute` |
 | Unmute | + Player action: Unmute | `/cc-unmute <player>` | `players().unmute` |
 | Freeze | + Player action: Freeze | `/cc-freeze <player>` | `players().freeze` |

@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.ofatech.controlcore.api.NotificationsApi;
 import net.ofatech.controlcore.application.automation.ActionRegistry;
 import net.ofatech.controlcore.application.automation.AutomationService;
 import net.ofatech.controlcore.application.automation.AutomationSettings;
@@ -34,6 +35,7 @@ import net.ofatech.controlcore.domain.model.ModSettings;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.ServerSettings;
+import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.model.settings.PermissionsView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
@@ -76,6 +78,42 @@ class ControlPanelServiceTest {
     private final FakePlayers players = new FakePlayers();
     private final RecordingControlPanelView builtIn = new RecordingControlPanelView();
     private final PlayerInfo admin = players.join("Admin");
+
+    private static final NotificationsApi NO_NOTIFICATIONS = new NotificationsApi() {
+        public NotificationsApi actingFor(PlayerId player) {
+            return this;
+        }
+
+        public void message(PlayerId player, String text) {}
+
+        public void message(PlayerId player, String text, String color) {}
+
+        public void broadcast(String text) {}
+
+        public void toAdmins(String text) {}
+
+        public void title(PlayerId player, String title, String subtitle) {}
+
+        public void titleAll(String title, String subtitle) {}
+
+        public void toast(PlayerId player, String title, String text, ToastLevel level, int seconds) {}
+
+        public void toastAll(String title, String text, ToastLevel level, int seconds) {}
+
+        public void warning(PlayerId player, String id, String text, ToastLevel level, int seconds) {}
+
+        public void warningAll(String id, String text, ToastLevel level, int seconds) {}
+
+        public void clearWarning(PlayerId player, String id) {}
+
+        public void clearWarningAll(String id) {}
+
+        public void toastAdmins(String title, String text, ToastLevel level, int seconds) {}
+
+        public void warningAdmins(String id, String text, ToastLevel level, int seconds) {}
+
+        public void clearWarningAdmins(String id) {}
+    };
     private SettingsRegistry registry;
     private boolean debugAllowed = true;
     private boolean stillAdmin = true;
@@ -221,13 +259,16 @@ class ControlPanelServiceTest {
                 playerData,
                 changes,
                 new FakeClock(),
+                chat,
                 new net.ofatech.controlcore.application.players.WarningSteps(
                         registry, new net.ofatech.controlcore.fakes.FakeSettingStore()),
                 moderation,
                 bans,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
                 log,
-                texts);
+                texts,
+                players,
+                NO_NOTIFICATIONS);
         var playerAdmin = new net.ofatech.controlcore.application.players.PlayersService(
                 playersChanges,
                 guard,
@@ -521,7 +562,8 @@ class ControlPanelServiceTest {
                         mods,
                         new FakeServerHealth(),
                         texts,
-                        new FakeClock()),
+                        new FakeClock(),
+                        moderationRecords),
                 new net.ofatech.controlcore.application.hub.TrackingService(
                         new net.ofatech.controlcore.application.hub.UpcomingService(
                                 restart, maintenance, new FakeClock(), null),

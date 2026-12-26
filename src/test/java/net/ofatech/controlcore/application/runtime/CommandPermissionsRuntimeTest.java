@@ -60,7 +60,8 @@ class CommandPermissionsRuntimeTest {
                     "players.whitelist",
                     "players.mute",
                     "players.freeze",
-                    "players.warn"));
+                    "players.warn",
+                    "players.reports"));
 
     private enum Kind {
         ANYONE,

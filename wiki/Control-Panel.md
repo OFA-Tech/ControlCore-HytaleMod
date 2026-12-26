@@ -169,6 +169,17 @@ once and is saved right after, so a crash in that moment can lose it. While it i
 be set, the bar and the Health tab say so. All of these changes are in
 History and can be rolled back. Moderators can't use these actions on an admin; only admins can. A freeze stays until it is lifted, even if the player leaves and joins again; an offline player can be frozen and is held in place when they join. Nobody can lift their own mute or freeze or take themselves off the whitelist; another admin or the console has to. Mute only blocks normal chat messages; commands from other mods that send messages are not covered.
 
+#### Player reports
+
+In **People**, open another non-admin player's card, choose a reason, enter optional text, and press **Report**.
+Staff with **Reports** can open the inbox from the Home card or with `/cc-hub --page=controlcore:reports`. Open reports
+come first. A report shows the reported player's name, the reason, and up to five copied public chat lines.
+If you can see the **Players** tab, **Open the player** opens it and names the player to select. If you have
+**Warn**, enter a warning reason and press **Warn** on the report. Leave the reason blank to use the report's
+fixed reason. This uses the same warning count and automatic steps as warning from **People** or **Players**.
+Use **Close** or **Close as not needed** on an open report. You do not get a toast for a report about you, and
+reports about you never appear in your inbox or count.
+
 #### Death rules
 
 What a player loses on death can be set for the server (Server Configs), for one world (Worlds) and for one player

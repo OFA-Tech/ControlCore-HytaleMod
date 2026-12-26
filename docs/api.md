@@ -1041,6 +1041,22 @@ movement.refresh(player);
 - `list(player)` and `effective(player, stat)` read what is in force. `actingFor(player)` reads about that player (an admin's
   view reads about anyone) and refuses `set`, `remove`, `removeAll` and `refresh`.
 
+## Player reports (API 2.22.0)
+
+Use `moderation().actingFor(viewer)` for player-facing calls:
+
+| Method | Result |
+|---|---|
+| `report(PlayerId reporter, PlayerId reported, String reason, String text)` | `Result<PlayerReport>` receipt with just the ID and `OPEN`. The acting player must be the reporter. Reasons are `spam`, `abuse`, `cheating`, `griefing`, and `other`; optional text is limited to 200 characters. You cannot report yourself, an admin, or the same player while your previous report about them is open. |
+| `reports()` | `Result<List<PlayerReport>>`. Staff with Reports and admins see the inbox, open reports first, with reports about themselves omitted. Other players see only their own receipts: ID and `OPEN` or `CLOSED`, with `at`, `reporter`, and `reported` null and other details empty. An unscoped call is a trusted server read. |
+| `close(String reportId, boolean asNotNeeded)` | `Result<Boolean>`. Requires an acting player with Reports or admin rights, checked again on use. A report about the acting player is treated as not found. `true` for `asNotNeeded` records `NOT_NEEDED` for staff; an ordinary reporter sees `CLOSED` either way. |
+
+The inbox accepts up to 200 open reports and at most three new reports from one player per hour. Staff can see up to
+five public chat lines copied at filing, never private messages. `ReportFiled` carries the report ID and reported
+player ID, without the reason, text or chat lines. These contents are also absent from History. Closed reports expire
+after 90 days. `forget(player)` removes reports naming the player as reporter or reported, including from kept
+`Moderation.json.edited-` copies. It does not erase backups.
+
 ## Warnings with steps (API 2.21.0)
 
 Use `moderation().actingFor(viewer)`:

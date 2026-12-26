@@ -313,6 +313,7 @@ class PlayersRuntimeTest {
                     "players.mute",
                     "players.freeze",
                     "players.warn",
+                    "players.reports",
                     "players.inventory"));
             PlayersView view = viewFor(helper);
             String id = builder.id().value().toString();

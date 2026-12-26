@@ -29,7 +29,7 @@ class LostWorldTaskTest {
                 PlayersView.class.getClassLoader(), new Class<?>[] {PlayersView.class}, (proxy, method, args) -> {
                     if (method.getReturnType() == PlayersView.Rights.class) {
                         return new PlayersView.Rights(
-                                true, true, true, true, true, true, true, true, true, true, true, true);
+                                true, true, true, true, true, true, true, true, true, true, true, true, true, true);
                     }
                     if (method.getName().equals("toggleGameMode")) {
                         toggles.incrementAndGet();

@@ -43,6 +43,7 @@ class ServerApiRuntimeTest extends RuntimeTestBase {
             "players.mute",
             "players.freeze",
             "players.warn",
+            "players.reports",
             "players.inventory",
             "bans",
             "keys.server");

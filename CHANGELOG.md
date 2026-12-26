@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.21.0, additions only.
+API 2.22.0, additions only.
 
 ### Changed
 
@@ -34,6 +34,14 @@ API 2.21.0, additions only.
   `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.
 
 ### Added
+
+- Player reports and staff inbox (CC-150/151). Report a player from **People** or `/cc-report`, with an optional
+  explanation and up to five copied public chat lines. Staff with **Reports** get a toast and a Home card and can
+  review and close reports in **Reports**. **Open the player** opens the Players tab and names whom to select.
+  Staff with **Warn** can issue a warning from the report, using their own reason or the report's reason.
+  `/cc-reports` lists the inbox in chat. Staff do not see reports about
+  themselves; ordinary reporters see only their own report IDs and open/closed status through the API. Closed
+  reports are retained for 90 days. **Forget player** also removes reports naming the player and edited copies.
 
 - Moderation warnings and automatic steps (CC-152). Warn from **People** or **Players**, or use `/cc-strike`.
   **Warn** is its own right. Players can see their own reasons, dates and steps in **People** without the staff

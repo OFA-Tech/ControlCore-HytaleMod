@@ -55,7 +55,8 @@ class ModHubRuntimeTest extends RuntimeTestBase {
                         "maintenance",
                         "history",
                         "history.rollback",
-                        "snapshots"));
+                        "snapshots",
+                        "players.reports"));
         pages = ControlCoreApi.get().hub().pages();
     }
 

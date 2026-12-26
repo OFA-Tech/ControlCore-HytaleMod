@@ -286,6 +286,9 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:slowdown-view-minimum",
                         "controlcore:player-checks-ignored-mods",
                         "controlcore:stopped-player-commands",
+                        "controlcore:hub-page.controlcore.reports.enabled",
+                        "controlcore:hub-page.controlcore.reports.order",
+                        "controlcore:hub-page.controlcore.reports.pinned",
                         "controlcore:restart-backup-first",
                         "controlcore:restart-countdown",
                         "controlcore:restart-schedule");

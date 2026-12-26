@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
 public interface PlayersView {
@@ -88,7 +89,8 @@ public interface PlayersView {
             boolean inspect,
             boolean notes,
             boolean forget,
-            boolean warn) {
+            boolean warn,
+            boolean reports) {
         public Rights(
                 boolean kick,
                 boolean gameMode,
@@ -104,7 +106,7 @@ public interface PlayersView {
                 boolean forget) {
             this(
                     kick, gameMode, teleport, ban, whitelist, groups, mute, freeze, inventory, inspect, notes, forget,
-                    false);
+                    false, false);
         }
     }
 
@@ -225,6 +227,18 @@ public interface PlayersView {
 
     /** Deletes what moderation keeps about the player. Admins only. */
     CompletableFuture<Result<String>> forget(String player);
+
+    /** File a report about a player. The reporter is the player who acts; the reported player is not told. */
+    default CompletableFuture<Result<String>> report(String player, String reason, String text) {
+        return CompletableFuture.completedFuture(
+                Result.failure(Error.failure("Moderation.Unavailable", "Reports are not available.")));
+    }
+
+    /** The staff reports inbox, open ones first. Needs the Reports right. */
+    default CompletableFuture<Result<String>> reports() {
+        return CompletableFuture.completedFuture(
+                Result.failure(Error.failure("Moderation.Unavailable", "Reports are not available.")));
+    }
 
     Details chat();
 

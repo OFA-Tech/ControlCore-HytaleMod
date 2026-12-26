@@ -13,6 +13,7 @@ import net.ofatech.controlcore.api.TeleportRequestsApi;
 import net.ofatech.controlcore.application.players.MessageService;
 import net.ofatech.controlcore.application.players.ModerationService;
 import net.ofatech.controlcore.application.players.TeleportRequestService;
+import net.ofatech.controlcore.application.text.ReportTexts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
@@ -21,6 +22,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.Players;
@@ -42,6 +44,8 @@ final class PeoplePage {
     private final TeleportRequestService teleports;
     private final Translator tr;
     private String search = "";
+    /** The report reason chosen for each player the viewer is reporting, keyed by the target's id. */
+    private final Map<PlayerId, String> reportReason = new HashMap<>();
 
     PeoplePage(
             PlayerId player,
@@ -154,6 +158,9 @@ final class PeoplePage {
             if (moderation.mayWarn()) {
                 warnings(other.id(), about, actions);
             }
+            if (moderation.mayReportPlayer(other.id())) {
+                report(other.id(), about, actions);
+            }
             about.add(HubElement.Field.of(
                     "message:" + id, Text.key("controlcore.people.message", "Message"), "", TEXT_LENGTH));
             actions.put("message:" + id, click -> send(other, click.value().orElse("")));
@@ -238,6 +245,35 @@ final class PeoplePage {
                                 .fold(done -> tr.t("controlcore.moderation.warning_deleted"), tr::error))));
             }
         }
+    }
+
+    private void report(PlayerId target, List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {
+        String id = target.toString();
+        Map<String, Text> reasons = new LinkedHashMap<>();
+        for (String reason : PlayerReport.REASONS) {
+            reasons.put(reason, ReportTexts.reason(reason));
+        }
+        String chosen = reportReason.getOrDefault(target, PlayerReport.REASONS.get(0));
+        elements.add(HubElement.Dropdown.of(
+                "report-reason:" + id, Text.key("controlcore.people.report_reason", "Reason"), chosen, reasons));
+        actions.put("report-reason:" + id, click -> {
+            reportReason.put(target, click.value().orElse(PlayerReport.REASONS.get(0)));
+            return HubReply.none();
+        });
+        elements.add(new HubElement.Field(
+                "report-text:" + id,
+                Text.key("controlcore.people.report_text", "Optional text, up to 200 characters"),
+                "",
+                200,
+                Optional.of(Text.key("controlcore.people.report", "Report"))));
+        actions.put("report-text:" + id, click -> {
+            String reason = reportReason.getOrDefault(target, PlayerReport.REASONS.get(0));
+            Result<PlayerReport> filed =
+                    moderation.report(player, target, reason, click.value().orElse(""));
+            return HubReply.of(Text.of(filed.fold(
+                    done -> tr.t("controlcore.moderation.report_filed", "player", messages.name(target)),
+                    error -> tr.error(filed.error()))));
+        });
     }
 
     private void requests(List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions) {

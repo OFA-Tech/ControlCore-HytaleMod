@@ -34,6 +34,7 @@ class HubPagesRuntimeTest extends RuntimeTestBase {
         runtime.start();
         pages = ControlCoreApi.get().hub().pages();
         player = platform.players.join("Guest");
+        platform.deniedNodesFor.put(player.id(), List.of("admin", "settings", "players.reports"));
     }
 
     @Test
@@ -42,7 +43,8 @@ class HubPagesRuntimeTest extends RuntimeTestBase {
         pages.register("vampires", 0, page(CLAN, "new"));
         old.close();
 
-        assertThat(pages.all()).hasSize(1);
+        assertThat(pages.all()).hasSize(2);
+        assertThat(pages.all()).extracting(p -> p.id()).containsExactlyInAnyOrder(CLAN, "controlcore:reports");
         assertThat(shown(CLAN)).containsExactly("new");
         assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
     }
@@ -62,7 +64,7 @@ class HubPagesRuntimeTest extends RuntimeTestBase {
         assertThat(shown(CLAN)).containsExactly("vampires");
 
         pages.unregister("vampires", CLAN);
-        assertThat(pages.all()).isEmpty();
+        assertThat(pages.all()).extracting(p -> p.id()).containsExactly("controlcore:reports");
     }
 
     @Test
@@ -77,7 +79,7 @@ class HubPagesRuntimeTest extends RuntimeTestBase {
         assertThat(pages.visibleTo(player.id())).isEmpty();
         assertThat(errorOf(CLAN)).isEqualTo("Hub.UnknownPage");
         assertThat(errorOf("vampires:nothing")).isEqualTo("Hub.UnknownPage");
-        assertThat(pages.all()).hasSize(1);
+        assertThat(pages.all()).hasSize(2);
     }
 
     @Test

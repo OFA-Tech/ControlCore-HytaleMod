@@ -6,11 +6,14 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.ofatech.controlcore.application.bans.BansService;
+import net.ofatech.controlcore.application.text.ReportTexts;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -258,6 +261,50 @@ final class PlayersViewer implements PlayersView {
             return PlayerDirectory.completed(Result.failure(moderationForbidden()));
         }
         return notes.forgetNamed(player, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> report(String player, String reason, String text) {
+        return notes.reportNamed(player, reason, text, tr);
+    }
+
+    @Override
+    public CompletableFuture<Result<String>> reports() {
+        return PlayerDirectory.completed(notes.staffReports().map(this::reportLines));
+    }
+
+    /** One line per report, open ones first, with the copied chat lines shown beneath. */
+    private String reportLines(List<PlayerReport> reports) {
+        if (reports.isEmpty()) {
+            return tr.t("controlcore.moderation.inbox_empty");
+        }
+        StringBuilder out = new StringBuilder();
+        for (PlayerReport report : reports) {
+            out.append(report.at().toString().substring(0, 16)).append(' ');
+            out.append(tr.translate(
+                    Text.key("controlcore.moderation.report_line", "{reporter} reported {reported}: {reason}")
+                            .with(
+                                    "reporter",
+                                    listing.nameOf(report.reporter()),
+                                    "reported",
+                                    listing.nameOf(report.reported()),
+                                    "reason",
+                                    tr.translate(ReportTexts.reason(report.reason())))));
+            if (!report.text().isBlank()) {
+                out.append(" — ").append(report.text());
+            }
+            out.append('\n');
+            for (PlayerReport.ReportLine line : report.lines()) {
+                out.append("    ")
+                        .append(line.at().toString().substring(0, 16))
+                        .append(' ')
+                        .append(listing.nameOf(line.player()))
+                        .append(": ")
+                        .append(line.text())
+                        .append('\n');
+            }
+        }
+        return out.toString();
     }
 
     private static Error moderationForbidden() {

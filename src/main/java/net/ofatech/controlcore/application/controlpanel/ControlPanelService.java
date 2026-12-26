@@ -338,7 +338,7 @@ public final class ControlPanelService implements ControlPanelApi {
         return opened;
     }
 
-    private boolean maySee(PlayerId player, ControlPanelTab tab) {
+    public boolean maySee(PlayerId player, ControlPanelTab tab) {
         return HubMenu.tabs(bestRequest(player), content(player, Optional.empty(), Optional.empty()))
                 .contains(tab);
     }

@@ -539,17 +539,23 @@ public sealed interface HubElement {
      * @param label what it sets
      * @param value the text in it
      * @param maxLength the most characters it takes, 1 or more
+     * @param submitLabel the label for the field's submit button; empty uses the standard Save label
      */
-    record Field(String id, Text label, String value, int maxLength) implements HubElement {
+    record Field(String id, Text label, String value, int maxLength, Optional<Text> submitLabel) implements HubElement {
 
         /** Checks the values. */
         public Field {
             Guard.notBlank(id, "id");
             Guard.notNull(label, "label");
             Guard.notNull(value, "value");
+            Guard.notNull(submitLabel, "submitLabel");
             if (maxLength < 1) {
                 throw new DomainException("Field " + id + " needs a length of 1 or more");
             }
+        }
+
+        public Field(String id, Text label, String value, int maxLength) {
+            this(id, label, value, maxLength, Optional.empty());
         }
 
         /**
