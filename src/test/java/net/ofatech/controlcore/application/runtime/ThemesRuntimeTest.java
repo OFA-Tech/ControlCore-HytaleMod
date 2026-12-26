@@ -167,6 +167,23 @@ class ThemesRuntimeTest extends RuntimeTestBase {
                 .singleElement()
                 .extracting(look -> look.name().fallback())
                 .isEqualTo("Wolf crypt");
+        assertThat(platform.looks.added.getLast().name().fallback()).isEqualTo("Wolf crypt");
+        assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
+    }
+
+    @Test
+    void afterTheServerHasStartedTheWinningLookGoesAndTheOtherModsLookIsNotSentToPlayersUntilTheNextStart() {
+        themes.register("wolves", named("Wolf crypt"));
+        themes.register(MOD, named("Vampire crypt"));
+        themes.choose(ana.id(), "crypt");
+        platform.connectedPublisher.publish(new ServerStarted());
+        int sent = platform.looks.added.size();
+
+        themes.unregister("crypt");
+
+        assertThat(themes.all()).extracting(Theme::id).doesNotContain("crypt");
+        assertThat(themes.of(ana.id()).id()).isEqualTo("slate");
+        assertThat(platform.looks.added).hasSize(sent);
         assertThat(ControlCoreApi.get().clashes().list()).isEmpty();
     }
 

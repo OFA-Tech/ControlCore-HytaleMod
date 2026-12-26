@@ -16,7 +16,9 @@ API 2.18.0, additions only.
 ### Fixed
 
 - Two mods adding a look with the same id no longer depend on load order: the mod id that comes first in the alphabet
-  shows, whichever loads first, the other stays registered and takes over if the first look is removed, and the clash is
+  shows, whichever loads first, the other stays registered and takes over if the first look is removed while mods are
+  being set up (after the server has started it shows after the next start: Hytale would resend the files to online
+  players and tell them all "asset reloaded"), and the clash is
   listed in `/cc-clashes` and on the Health tab under "Looks". Before, the second mod's look was refused with
   `Themes.Taken`, so which mod got its look depended on which loaded first. `Themes.Taken` is now only for ControlCore's own
   four looks. A mod adding its own look again still replaces it.

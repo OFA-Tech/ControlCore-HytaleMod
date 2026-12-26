@@ -40,7 +40,9 @@ public interface ThemesApi {
 
     /**
      * Takes a mod's look off the list. Players who chose it get the server's default, and get it back if it returns.
-     * ControlCore's own looks stay.
+     * ControlCore's own looks stay. If another mod has a look with the same id, it takes over while mods are being set up;
+     * once the server has started it shows only after the next start, because Hytale would resend the files to players who
+     * are online.
      *
      * @param id the look's id
      */

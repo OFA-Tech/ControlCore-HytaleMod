@@ -907,7 +907,10 @@ api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.o
   when they join.
 - Two mods with the same look id (dashes do not count) follow the clash rule: the mod id that comes first in the alphabet
   shows, whichever loads first, and admins see the clash in `/cc-clashes` and on the Health tab. The same mod adding its
-  look again replaces its own. `unregister(id)` removes the look that shows and the other mod's look takes over.
+  look again replaces its own. `unregister(id)` removes the look that shows. While mods are being set up the other mod's look takes
+  over at once. After the server has started it does **not**: Hytale would send the changed files to players who are online
+  and tell them all "asset reloaded", so players on the look fall back to the server's default and the other mod's look shows
+  after the next start.
   `Themes.Taken` is now only for ControlCore's own four looks.
 - `kit` is the text of a `Kit.ui`. Start from `looks/Slate/Kit.ui` in ControlCore's jar and keep every name; a missing one
   is refused with `Themes.IncompleteKit`, which says which. A kit has colours, styles and pictures only: the pages stay the

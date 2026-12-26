@@ -139,6 +139,10 @@ public final class ThemeService implements ThemesApi {
     private void show(String folder) {
         themes.keySet()
                 .removeIf(id -> !builtIn.contains(id) && id.replace("-", "").equals(folder));
+        if (started) {
+            // Hytale would resend the files to online players and tell all "asset reloaded"; wait for the next start.
+            return;
+        }
         contenders.find(folder).ifPresent(winner -> {
             looks.add(winner);
             themes.put(winner.id(), winner);
