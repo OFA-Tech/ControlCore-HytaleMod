@@ -389,6 +389,35 @@ class GuideSearchRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aSearchStartedFromTheAnswerOfAFailedOneBuildsTheTextAgain() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        CountDownLatch attached = new CountDownLatch(1);
+        platform.onTranslationLookup = key -> {
+            if (key.endsWith(KEY) && calls.incrementAndGet() == 1) {
+                try {
+                    attached.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new IllegalStateException("translations are down");
+            }
+        };
+        register(chapter(
+                "acme:moons",
+                new GuideEntry("acme:moon", KEYED, Optional.empty(), Optional.empty(), Optional.empty(), List.of())));
+
+        CompletableFuture<Result<List<GuideHit>>> again =
+                guide.search(ana.id(), "guide").thenCompose(failed -> guide.search(ana.id(), "guide"));
+        attached.countDown();
+
+        Result<List<GuideHit>> answer = again.get(10, TimeUnit.SECONDS);
+        assertThat(answer.isSuccess())
+                .as("the failed build was dropped before the first search was answered: %s", answer)
+                .isTrue();
+        assertThat(answer.value()).hasSize(1);
+    }
+
+    @Test
     void aModThatAnAdminSwitchedOffIsNotSearched() {
         register(
                 chapter("acme:moons", entry("acme:moon", "Moon")),
