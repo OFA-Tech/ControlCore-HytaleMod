@@ -14,6 +14,7 @@ import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.hub.Tracked;
+import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hud.HudElement;
 import net.ofatech.controlcore.domain.model.hud.TrackedBox;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -29,8 +30,12 @@ public final class TrackingService implements HubTrackingApi {
     private static final SettingId ELEMENT = new SettingId("controlcore", "tracked");
 
     private final Map<PlayerId, Tracked> tracked = new ConcurrentHashMap<>();
+    // The box the Track button of "Coming up" made, by the very object kept in `tracked`. Any track or update by a mod
+    // puts another object there, so the box is the mod's from then on and is never followed.
+    private final Map<PlayerId, Tracked> fromEntry = new ConcurrentHashMap<>();
     // Connections that have a box on screen; touched only by draw().
     private final Map<Object, PlayerId> showing = new WeakHashMap<>();
+    private final UpcomingService upcoming;
     private final HudService huds;
     private final OverlayDisplay display;
     private final Players players;
@@ -40,8 +45,15 @@ public final class TrackingService implements HubTrackingApi {
     private final ActingPlayers acting;
 
     public TrackingService(
-            HudService huds, OverlayDisplay display, Players players, Texts texts, Clock clock, ActingPlayers acting) {
+            UpcomingService upcoming,
+            HudService huds,
+            OverlayDisplay display,
+            Players players,
+            Texts texts,
+            Clock clock,
+            ActingPlayers acting) {
         this.acting = acting;
+        this.upcoming = upcoming;
         this.huds = huds;
         this.display = display;
         this.players = players;
@@ -94,7 +106,45 @@ public final class TrackingService implements HubTrackingApi {
         return tracked.remove(player) != null;
     }
 
+    /** The Track button of "Coming up": a box that follows the entry until it ends, as {@link #follow} says. */
+    void trackEntry(PlayerId player, Upcoming entry) {
+        Tracked made = boxFor(entry);
+        tracked.put(Guard.notNull(player, "player"), made);
+        fromEntry.put(player, made);
+    }
+
+    private static Tracked boxFor(Upcoming entry) {
+        return Tracked.of(entry.id(), entry.title(), Text.key("controlcore.hub.upcoming.track_line", "Coming up"))
+                .until(entry.at());
+    }
+
+    /**
+     * Makes each box the Track button made agree with what its player sees in "Coming up" now: it ends when the entry is
+     * gone or its time has passed, and takes a new time or title. Reads only what is in memory, so no mod code runs.
+     */
+    private void follow() {
+        fromEntry.forEach((player, made) -> {
+            Optional<Upcoming> entry = upcoming.of(player).stream()
+                    .filter(each -> each.id().equals(made.id()))
+                    .findFirst();
+            Tracked[] now = new Tracked[1];
+            tracked.computeIfPresent(player, (key, kept) -> {
+                if (kept != made) {
+                    return kept;
+                }
+                now[0] = entry.map(found -> {
+                            Tracked fresh = boxFor(found);
+                            return fresh.equals(made) ? made : fresh;
+                        })
+                        .orElse(null);
+                return now[0];
+            });
+            fromEntry.computeIfPresent(player, (key, marked) -> marked == made ? now[0] : marked);
+        });
+    }
+
     void draw() {
+        follow();
         players.online()
                 .forEach(player -> players.connection(player.id()).ifPresent(connection -> {
                     PlayerId id = player.id();

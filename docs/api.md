@@ -772,9 +772,16 @@ List<Upcoming> list = api.hub().upcoming().of(player);   // what that player see
 - Players see no card when nothing is coming up.
 - Each row of the list has a **Track** button. It puts that entry in the player's tracking box (see Track on HUD above)
   with the entry's id, its title, the line "Coming up" and a countdown to its time, and takes the place of whatever the
-  player tracked, as any `track` does. The button is greyed while that entry is the tracked one. The box ends by itself
-  only when its mod or the player ends it, so `withdraw` does not end a box already made; `hub().tracking().end(player,
-  id)` does. The entry's id is the box's id, so a mod can `update` or `end` it with `hub().tracking()`.
+  player tracked, as any `track` does. The button is greyed while that entry is the tracked one.
+- A box the button made follows its entry, as that player sees it (about once a second, from memory; no mod code
+  runs): it ends when the entry is withdrawn, when ControlCore's own restart is cancelled or maintenance mode is
+  switched off early, and when the entry's time passes; it takes the new time or title when the entry is posted again,
+  and the title is read in the player's own language. A player's own entry wins over one for everyone with the same id,
+  so posting or withdrawing either moves the box to what that player sees now, and ends it when the player sees none.
+  The player can also stop it on Home or with `/cc-untrack`. It stays when the player leaves and comes back.
+- A box a mod made with `hub().tracking().track` is never followed or ended by this, even with the same id as an entry.
+  The entry's id is also the box's id, and a mod that calls `track` or `update` after the button takes the box over: it
+  is the mod's from then on, ends only when the mod or the player ends it, and is no longer followed.
 
 ### Asking a player something (waiting items)
 

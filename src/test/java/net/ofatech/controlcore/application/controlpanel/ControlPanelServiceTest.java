@@ -495,6 +495,8 @@ class ControlPanelServiceTest {
                         texts,
                         new FakeClock()),
                 new net.ofatech.controlcore.application.hub.TrackingService(
+                        new net.ofatech.controlcore.application.hub.UpcomingService(
+                                restart, maintenance, new FakeClock(), null),
                         hud,
                         new net.ofatech.controlcore.fakes.FakeOverlayDisplay(),
                         players,

@@ -10,9 +10,11 @@ import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubUpcomingApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
+import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
+import net.ofatech.controlcore.domain.model.hub.Tracked;
 import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hud.TrackedBox;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -196,6 +198,243 @@ class HubUpcomingRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aBoxMadeByTheButtonEndsWhenItsEntryIsWithdrawn() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+        tick();
+        assertThat(box(ana)).isPresent();
+
+        upcoming.withdraw(MOON);
+        tick();
+
+        assertThat(box(ana)).isEmpty();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
+    }
+
+    @Test
+    void aBoxMadeByTheButtonEndsWhenTheRestartIsCancelled() {
+        platform.commands.runAsConsole("cc-restart", Map.of("in", "10m"));
+        track(ana, "Restart");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("10:00");
+
+        platform.commands.runAsConsole("cc-restart-cancel", Map.of());
+        tick();
+
+        assertThat(box(ana)).isEmpty();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
+    }
+
+    @Test
+    void aBoxMadeByTheButtonEndsWhenMaintenanceIsSwitchedOffEarly() {
+        platform.commands.runAsConsole("cc-maintenance", Map.of("state", "on", "for", "30m"));
+        track(ana, "Maintenance mode ends");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("30:00");
+
+        platform.commands.runAsConsole("cc-maintenance", Map.of("state", "off"));
+        tick();
+
+        assertThat(box(ana)).isEmpty();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
+    }
+
+    @Test
+    void aBoxMadeByTheButtonEndsWhenItsTimePasses() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(90).minusSeconds(1));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("0:01");
+
+        platform.clock.now = platform.clock.now.plusSeconds(1);
+        tick();
+
+        assertThat(box(ana)).isEmpty();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
+    }
+
+    @Test
+    void aBoxMadeByTheButtonFollowsAnEntryPostedAgainWithANewTimeOrTitle() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("1:30:00");
+
+        upcoming.post(entry(MOON, "Full moon", Duration.ofMinutes(45)));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Full moon");
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("45:00");
+
+        upcoming.post(entry(MOON, "Blood moon", Duration.ofMinutes(45)));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Blood moon");
+        assertThat(box(ana)).map(TrackedBox::line).contains("Coming up");
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).contains(MOON);
+    }
+
+    @Test
+    void aBoxMadeByTheButtonShowsItsTitleInThePlayersOwnLanguage() {
+        platform.commands.runAsConsole("cc-restart", Map.of("in", "10m"));
+        track(ana, "Restart");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Restart");
+
+        platform.players.languages.put(ana.id(), "pt-BR");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Reinício");
+        assertThat(box(ana)).map(TrackedBox::line).contains("Em breve");
+
+        platform.players.languages.put(ana.id(), "es-ES");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Reinicio");
+    }
+
+    @Test
+    void aBoxAModMadeItselfIsNeverTouchedEvenWithTheSameIdAsAnEntry() {
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .track(
+                        ana.id(),
+                        Tracked.of(MOON, Text.of("Mod box"), Text.of("Mod line"))
+                                .until(platform.clock.now.plus(Duration.ofHours(1))));
+        upcoming.post(moon(Duration.ofMinutes(5)));
+        tick();
+        TrackedBox before = box(ana).orElseThrow();
+        assertThat(before.title()).isEqualTo("Mod box");
+
+        upcoming.post(entry(MOON, "Blood moon", Duration.ofMinutes(9)));
+        tick();
+        assertThat(box(ana)).contains(before);
+        upcoming.withdraw(MOON);
+        tick();
+        assertThat(box(ana)).contains(before);
+        upcoming.post(moon(Duration.ofMinutes(2)));
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(3));
+        tick();
+
+        assertThat(box(ana)).map(TrackedBox::title).contains("Mod box");
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).contains(MOON);
+    }
+
+    @Test
+    void aModThatTracksAfterTheButtonTakesTheBoxOver() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .track(ana.id(), Tracked.of(MOON, Text.of("Mod box"), Text.of("Mod line")));
+        upcoming.withdraw(MOON);
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Mod box");
+
+        upcoming.post(moon(Duration.ofMinutes(10)));
+        platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(20));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Mod box");
+    }
+
+    @Test
+    void aModThatUpdatesAfterTheButtonTakesTheBoxOver() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .update(ana.id(), MOON, Tracked.of(MOON, Text.of("Mod box"), Text.of("Mod line")));
+        upcoming.post(entry(MOON, "Blood moon", Duration.ofMinutes(10)));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Mod box");
+        upcoming.withdraw(MOON);
+        tick();
+
+        assertThat(box(ana)).map(TrackedBox::title).contains("Mod box");
+        ControlCoreApi.get().hub().tracking().end(ana.id(), MOON);
+        tick();
+        assertThat(box(ana)).isEmpty();
+    }
+
+    @Test
+    void aModThatUpdatesAnotherIdAfterTheButtonLeavesTheBoxFollowing() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .update(ana.id(), "other:ore", Tracked.of("other:ore", Text.of("Ore"), Text.of("Dig")));
+        upcoming.withdraw(MOON);
+        tick();
+
+        assertThat(box(ana)).isEmpty();
+    }
+
+    @Test
+    void aPlayersOwnEntryWinsAndTheBoxFollowsWhatThatPlayerNowSees() {
+        upcoming.post(moon(Duration.ofHours(2)));
+        track(ana, "Full moon");
+        track(ben, "Full moon");
+        tick();
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("2:00:00");
+
+        upcoming.post(ana.id(), entry(MOON, "Own moon", Duration.ofMinutes(10)));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Own moon");
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("10:00");
+        assertThat(box(ben)).map(TrackedBox::title).contains("Full moon");
+        assertThat(box(ben)).map(TrackedBox::countdown).contains("2:00:00");
+
+        upcoming.withdraw(MOON);
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Own moon");
+        assertThat(box(ben)).isEmpty();
+
+        upcoming.post(entry(MOON, "Full moon", Duration.ofHours(3)));
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Own moon");
+        assertThat(box(ben)).isEmpty();
+
+        upcoming.withdraw(ana.id(), MOON);
+        tick();
+        assertThat(box(ana)).map(TrackedBox::title).contains("Full moon");
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("3:00:00");
+
+        upcoming.withdraw(MOON);
+        tick();
+        assertThat(box(ana)).isEmpty();
+    }
+
+    @Test
+    void aBoxMadeByTheButtonSurvivesLeavingAndJoiningAndKeepsFollowingWhileAway() {
+        upcoming.post(moon(Duration.ofMinutes(90)));
+        track(ana, "Full moon");
+        tick();
+        platform.connectedPublisher.publish(new PlayerLeft(ana));
+        platform.players.leave(ana);
+        platform.overlay.tracked.clear();
+        upcoming.post(entry(MOON, "Blood moon", Duration.ofMinutes(30)));
+        tick();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).contains(MOON);
+
+        ana = platform.players.join("Ana");
+        platform.connectedPublisher.publish(new PlayerJoined(ana));
+        tick();
+
+        assertThat(box(ana)).map(TrackedBox::title).contains("Blood moon");
+        assertThat(box(ana)).map(TrackedBox::countdown).contains("30:00");
+
+        platform.connectedPublisher.publish(new PlayerLeft(ana));
+        platform.players.leave(ana);
+        upcoming.withdraw(MOON);
+        tick();
+        assertThat(ControlCoreApi.get().hub().tracking().of(ana.id())).isEmpty();
+    }
+
+    @Test
     void theCommandListsWhatIsComingUpForThePlayer() {
         assertThat(platform.commands
                         .run("cc-upcoming", ana, Map.of())
@@ -310,6 +549,17 @@ class HubUpcomingRuntimeTest extends RuntimeTestBase {
         assertThat(platform.commands.run("cc-hub", player, Map.of()).isSuccess())
                 .isTrue();
         return platform.controlPanel.lastContent.hub();
+    }
+
+    private void track(PlayerInfo player, String title) {
+        HubView hub = home(player);
+        HubElement.CardGrid grid = upcomingIn(hub).orElseThrow();
+        press(hub, grid.cards().getFirst().id());
+        press(hub, trackButton(grid, title).id());
+    }
+
+    private Optional<TrackedBox> box(PlayerInfo player) {
+        return platform.overlay.tracked.getOrDefault(player.id(), Optional.empty());
     }
 
     private void tick() {

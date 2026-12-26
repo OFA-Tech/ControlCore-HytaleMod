@@ -14,7 +14,9 @@ API 2.15.0, additions only.
   maintenance mode turns itself off. Nothing is shown when there is nothing coming up. In English, Portuguese and
   Spanish.
 - A **Track** button on each row of "Coming up": it puts that entry in the box on the player's screen, counting down to
-  its time. The button is greyed while that entry is the tracked one.
+  its time. The button is greyed while that entry is the tracked one. The box follows its entry: it ends when the entry
+  is withdrawn, the restart is cancelled, maintenance mode is switched off early or the time passes, and it takes a new
+  time or title when the entry is posted again, in the player's language. A box a mod made itself is never touched.
 
 - A mod can say a player is stopped (a ghost, a stranded player): `playerActs().guard(modId, guard, wayOut)`. ControlCore
   then takes away, one act at a time, access to land through trust (`CLAIM_TRUST`), typed commands (`COMMAND`, with the

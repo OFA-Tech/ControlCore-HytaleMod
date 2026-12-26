@@ -29,7 +29,6 @@ import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.Shortcut;
-import net.ofatech.controlcore.domain.model.hub.Tracked;
 import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -235,13 +234,7 @@ public final class HomePage implements HubHomeApi {
                 track = track.unavailable(Text.key("controlcore.hub.upcoming.tracked", "You are tracking this."));
             }
             actions.put(track.id(), click -> {
-                tracking.track(
-                        player,
-                        Tracked.of(
-                                        entry.id(),
-                                        Text.of(upcoming.title(entry, tr)),
-                                        Text.key("controlcore.hub.upcoming.track_line", "Coming up"))
-                                .until(entry.at()));
+                tracking.trackEntry(player, entry);
                 return HubReply.of(Text.key("controlcore.hub.upcoming.tracking", "Tracking it on your screen."));
             });
             rows.add(Card.of(id, Text.of(upcoming.title(entry, tr)), Text.of(""))
