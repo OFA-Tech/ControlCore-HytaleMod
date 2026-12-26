@@ -20,10 +20,10 @@ public final class ActingPlayers {
             "A player may only do that for themself; for another player it takes an admin.";
 
     private final SettingPermissionPolicy policy;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerDirectory directory;
 
-    public ActingPlayers(SettingPermissionPolicy policy, PlayerGuard guard, PlayerDirectory directory) {
+    public ActingPlayers(SettingPermissionPolicy policy, PlayerRights guard, PlayerDirectory directory) {
         this.policy = policy;
         this.guard = guard;
         this.directory = directory;

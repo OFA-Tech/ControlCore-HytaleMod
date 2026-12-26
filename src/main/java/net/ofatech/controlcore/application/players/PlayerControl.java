@@ -21,7 +21,7 @@ public final class PlayerControl {
     private static final Duration LOOK_CHECK = Duration.ofSeconds(1);
 
     private final PlayerDirectory directory;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerNotices notices;
     private final PlayerAdmin admin;
     private final ChangeHistory history;
@@ -32,7 +32,7 @@ public final class PlayerControl {
 
     public PlayerControl(
             PlayerDirectory directory,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerNotices notices,
             PlayerAdmin admin,
             ChangeHistory history,
@@ -98,7 +98,7 @@ public final class PlayerControl {
     }
 
     private Optional<Error> gameModeRefusal(Optional<PlayerId> who, PlayerId target) {
-        if (!guard.may(who, PlayerGuard.GAME_MODE)) {
+        if (!guard.may(who, PlayerRights.GAME_MODE)) {
             return Optional.of(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(target);
@@ -124,7 +124,7 @@ public final class PlayerControl {
 
     public CompletableFuture<Result<String>> teleport(
             Optional<PlayerId> who, PlayerId mover, PlayerId to, boolean bring, Translator tr) {
-        if (!guard.may(who, PlayerGuard.TELEPORT)) {
+        if (!guard.may(who, PlayerRights.TELEPORT)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         if (who.isEmpty()) {
@@ -183,7 +183,7 @@ public final class PlayerControl {
 
     /** Whether the player holds the Teleport right that moving somebody else needs. */
     public boolean mayMoveOthers(Optional<PlayerId> who) {
-        return guard.may(who, PlayerGuard.TELEPORT);
+        return guard.may(who, PlayerRights.TELEPORT);
     }
 
     CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {

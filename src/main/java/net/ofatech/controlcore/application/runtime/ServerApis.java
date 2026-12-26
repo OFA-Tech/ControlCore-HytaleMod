@@ -14,6 +14,7 @@ import net.ofatech.controlcore.api.LinksApi;
 import net.ofatech.controlcore.api.MessagesApi;
 import net.ofatech.controlcore.api.ModsApi;
 import net.ofatech.controlcore.api.PermissionsApi;
+import net.ofatech.controlcore.api.PlayerActsApi;
 import net.ofatech.controlcore.api.PlayersApi;
 import net.ofatech.controlcore.api.ProfilesApi;
 import net.ofatech.controlcore.api.RulesApi;
@@ -51,4 +52,5 @@ public record ServerApis(
         MessagesApi messages,
         SlowdownApi slowdown,
         SettingsCheckApi settingsCheck,
-        WorldApi world) {}
+        WorldApi world,
+        PlayerActsApi playerActs) {}

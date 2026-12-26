@@ -15,7 +15,7 @@ import net.ofatech.controlcore.api.HubProfileApi;
 import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
-import net.ofatech.controlcore.application.players.PlayerGuard;
+import net.ofatech.controlcore.application.players.PlayerRights;
 import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.DomainException;
@@ -39,7 +39,7 @@ public final class ProfileFactsService implements HubProfileApi {
     private final AddonTable<Added> table;
     private final ModNames modNames;
     private final Log log;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerDirectory directory;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
@@ -49,7 +49,7 @@ public final class ProfileFactsService implements HubProfileApi {
             ClashesService clashes,
             ModNames modNames,
             Log log,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerDirectory directory,
             ActingPlayers acting) {
         this.acting = acting;

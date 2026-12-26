@@ -282,6 +282,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:slowdown-protection",
                         "controlcore:slowdown-spawning",
                         "controlcore:slowdown-view-minimum",
+                        "controlcore:player-checks-ignored-mods",
                         "controlcore:restart-backup-first",
                         "controlcore:restart-countdown",
                         "controlcore:restart-schedule");

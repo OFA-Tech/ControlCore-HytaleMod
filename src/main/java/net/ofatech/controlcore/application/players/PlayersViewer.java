@@ -19,7 +19,7 @@ final class PlayersViewer implements PlayersView {
 
     private final Optional<PlayerId> who;
     private final Translator tr;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerListing listing;
     private final PlayerModeration moderation;
     private final PlayerAccess access;
@@ -31,7 +31,7 @@ final class PlayersViewer implements PlayersView {
     PlayersViewer(
             Optional<PlayerId> who,
             Translator tr,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerListing listing,
             PlayerModeration moderation,
             PlayerAccess access,
@@ -291,7 +291,7 @@ final class PlayersViewer implements PlayersView {
         if (guard.mayLookInto(who, owner)) {
             return Optional.empty();
         }
-        if (!guard.mayInspect(who) || !guard.may(who, PlayerGuard.INVENTORY)) {
+        if (!guard.mayInspect(who) || !guard.may(who, PlayerRights.INVENTORY)) {
             return Optional.of(PlayerErrors.forbidden());
         }
         return Optional.of(PlayerErrors.protectedAdmin(listing.nameOf(owner)));

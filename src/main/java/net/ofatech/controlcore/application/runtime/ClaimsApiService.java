@@ -71,6 +71,11 @@ public final class ClaimsApiService implements ClaimsApi {
     }
 
     @Override
+    public boolean mayUseWithoutTrust(PlayerId player, String world, int blockX, int blockZ) {
+        return claims.mayUseWithoutTrust(player, ChunkSpot.ofBlock(world, blockX, blockZ), actor.who());
+    }
+
+    @Override
     public Result<Claim> create(PlayerId owner, String name, ChunkSpot first) {
         return actor.run(() -> claims.create(owner, name, first, actor.who()));
     }

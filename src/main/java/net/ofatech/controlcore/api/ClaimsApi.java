@@ -115,6 +115,23 @@ public interface ClaimsApi {
     boolean mayUse(PlayerId player, String world, int blockX, int blockZ);
 
     /**
+     * What {@link #mayUse} would answer if {@link PlayerAct#CLAIM_TRUST} were stopped for this player, whether it is now
+     * or not: yes on land nobody claimed, in the player's own claim and in a claim open to use, and no where only the
+     * trust list or {@link ClaimFriends} would let them in. An admin with admin mode on gets yes. It asks no guard. Who
+     * may ask, and the answer while {@link #problem()} is {@link Problem#NOTHING_READABLE}, are the same as for
+     * {@code mayUse}. A mod can use it before it stops a player, so it does not start something that trust alone would
+     * allow.
+     *
+     * @param player the player
+     * @param world the world's name
+     * @param blockX the block's x
+     * @param blockZ the block's z
+     * @return whether they would; {@code false} if this API may not ask about that player
+     * @since API 2.14.0
+     */
+    boolean mayUseWithoutTrust(PlayerId player, String world, int blockX, int blockZ);
+
+    /**
      * Claims land for a player.
      *
      * @param owner the owner

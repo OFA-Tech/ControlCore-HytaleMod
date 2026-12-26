@@ -9,7 +9,7 @@ import net.ofatech.controlcore.domain.model.players.PlayersView;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.result.Error;
 
-public final class PlayerGuard {
+public final class PlayerRights {
 
     public static final String NODE = "players";
     public static final String KICK = "players.kick";
@@ -24,7 +24,7 @@ public final class PlayerGuard {
     private final Permissions permissions;
     private final BansService bans;
 
-    public PlayerGuard(SettingPermissionPolicy policy, Permissions permissions, BansService bans) {
+    public PlayerRights(SettingPermissionPolicy policy, Permissions permissions, BansService bans) {
         this.policy = policy;
         this.permissions = permissions;
         this.bans = bans;

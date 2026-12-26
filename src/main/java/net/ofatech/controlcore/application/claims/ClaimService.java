@@ -14,11 +14,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.ofatech.controlcore.api.ClaimFriends;
 import net.ofatech.controlcore.api.ClaimsApi.Problem;
+import net.ofatech.controlcore.api.PlayerAct;
 import net.ofatech.controlcore.api.Save;
 import net.ofatech.controlcore.api.SaveFormat;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.links.LinksService;
+import net.ofatech.controlcore.application.players.PlayerActService;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.saves.SavesService;
 import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
@@ -71,6 +73,7 @@ public final class ClaimService {
     private final SettingPermissionPolicy policy;
     private final PlayerDirectory directory;
     private final LinksService links;
+    private final PlayerActService acts;
     private final ChangeRecorder history;
     private final EventPublisher publisher;
     private final Clock clock;
@@ -90,10 +93,12 @@ public final class ClaimService {
             SettingPermissionPolicy policy,
             PlayerDirectory directory,
             LinksService links,
+            PlayerActService acts,
             ChangeRecorder history,
             EventPublisher publisher,
             Clock clock,
             Log log) {
+        this.acts = acts;
         this.file = file;
         this.saves = saves;
         this.files = files;
@@ -142,6 +147,16 @@ public final class ClaimService {
                 && refusing(Optional.of(player), spot, needed).isEmpty();
     }
 
+    /** {@link #may} to use, as if a mod had stopped the player from using land through trust, whether it did or not. */
+    public boolean mayUseWithoutTrust(PlayerId player, ChunkSpot spot, Optional<PlayerId> who) {
+        Guard.notNull(player, "player");
+        return mayAskAbout(player, who)
+                && protecting(spot)
+                        .filter(claim -> !lets(claim, player, Trust.USE, Asking.WITHOUT_TRUST)
+                                .yes())
+                        .isEmpty();
+    }
+
     /** {@link #may} to build, with the player's admin mode left out. */
     public boolean mayBuildWithoutAdminMode(PlayerId player, ChunkSpot spot, Optional<PlayerId> who) {
         Guard.notNull(player, "player");
@@ -150,15 +165,33 @@ public final class ClaimService {
                         .isEmpty();
     }
 
-    /** {@link #refusing} for what a machine does: admin mode never widens what a machine reaches. */
+    /**
+     * {@link #refusing} for what a machine does: admin mode never widens what a machine reaches, and a player a mod
+     * stopped does not stop their machine.
+     */
     public Optional<Claim> refusingWithoutAdminMode(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
-        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed, false));
+        return protecting(spot)
+                .filter(claim -> player.isEmpty()
+                        || !lets(claim, player.get(), needed, Asking.MACHINE).yes());
     }
 
     /** The claim that does not let this happen. {@code player} is empty when nobody caused it. */
     public Optional<Claim> refusing(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
-        return protecting(spot).filter(claim -> player.isEmpty() || !lets(claim, player.get(), needed, true));
+        return refusal(player, spot, needed).map(Refusal::claim);
     }
+
+    /** {@link #refusing}, and the mod that stopped the player if that is why trust did not count. */
+    public Optional<Refusal> refusal(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
+        return protecting(spot).flatMap(claim -> {
+            if (player.isEmpty()) {
+                return Optional.of(new Refusal(claim, Optional.empty()));
+            }
+            Let let = lets(claim, player.get(), needed, Asking.PLAYER);
+            return let.yes() ? Optional.empty() : Optional.of(new Refusal(claim, let.stop()));
+        });
+    }
+
+    public record Refusal(Claim claim, Optional<PlayerActService.Stop> stop) {}
 
     /** Whether this chunk is in a claim of this player that counts now. */
     public boolean owns(PlayerId player, ChunkSpot spot) {
@@ -170,21 +203,46 @@ public final class ClaimService {
         return !state().problem().equals(Optional.of(Problem.NOTHING_READABLE));
     }
 
-    private boolean lets(Claim claim, PlayerId player, Trust needed, boolean adminModeCounts) {
+    /** Who is asking: a player by hand, a machine for a player, or a question about land without any trust. */
+    private enum Asking {
+        PLAYER,
+        MACHINE,
+        WITHOUT_TRUST
+    }
+
+    private record Let(boolean yes, Optional<PlayerActService.Stop> stop) {
+        static final Let YES = new Let(true, Optional.empty());
+        static final Let NO = new Let(false, Optional.empty());
+    }
+
+    private Let lets(Claim claim, PlayerId player, Trust needed, Asking asking) {
         if (needed == Trust.USE && claim.openToUse()
                 || isOwner(claim, player)
-                || enough(claim.trusted().get(player), needed)
-                || adminModeCounts && adminMode.contains(player) && policy.isAdmin(player)) {
-            return true;
+                || asking != Asking.MACHINE && adminMode.contains(player) && policy.isAdmin(player)) {
+            return Let.YES;
         }
-        return claim.owner().isPresent()
-                && links
-                        .askAll(
-                                ClaimFriends.class,
-                                friends -> friends.trust(claim.owner().get(), player))
-                        .values()
-                        .stream()
-                        .anyMatch(trust -> enough(trust.orElse(null), needed));
+        if (asking == Asking.WITHOUT_TRUST || !trusted(claim, player, needed)) {
+            return Let.NO;
+        }
+        if (asking == Asking.MACHINE) {
+            return Let.YES;
+        }
+        // Asked last and outside the lock, so land nobody trusts the player on never costs a call to a mod.
+        return acts.stopping(player, PlayerAct.CLAIM_TRUST)
+                .map(stop -> new Let(false, Optional.of(stop)))
+                .orElse(Let.YES);
+    }
+
+    private boolean trusted(Claim claim, PlayerId player, Trust needed) {
+        return enough(claim.trusted().get(player), needed)
+                || claim.owner().isPresent()
+                        && links
+                                .askAll(
+                                        ClaimFriends.class,
+                                        friends -> friends.trust(claim.owner().get(), player))
+                                .values()
+                                .stream()
+                                .anyMatch(trust -> enough(trust.orElse(null), needed));
     }
 
     private static boolean enough(Trust trust, Trust needed) {

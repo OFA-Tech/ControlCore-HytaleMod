@@ -136,7 +136,7 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | List the links between mods and why one is off | Health: Links between mods | `/cc-links` | `links().list` |
 | Switch a link on or off | Mod Settings: Links between mods | `/cc-set <mod>:link-<key> <true or false>` | `settings().write` |
 | See claims and whose land it is | Land: search field | `/cc-claims`, `/cc-claim-here` | `claims().all`, `claims().of`, `claims().find`, `claims().at` |
-| Ask whether a player may build or use blocks | - | - (mods do this) | `claims().mayBuild`, `claims().mayBuildWithoutAdminMode`, `claims().mayUse` |
+| Ask whether a player may build or use blocks | - | - (mods do this) | `claims().mayBuild`, `claims().mayBuildWithoutAdminMode`, `claims().mayUse`, `claims().mayUseWithoutTrust` |
 | Claim land, add or give up a chunk, delete a claim | Land: claim name field and buttons | `/cc-claim`, `/cc-unclaim`, `/cc-claim-delete <claim>` | `claims().create`, `claims().createServer`, `claims().addChunk`, `claims().removeChunk`, `claims().delete` |
 | Rename a claim, trust players, open it to use | Land: a claim | `/cc-claim-name <claim> <name>`, `/cc-claim-trust <claim> <player> <level>`, `/cc-claim-untrust <claim> <player>`, `/cc-claim-open <claim> <open>` | `claims().rename`, `claims().trust`, `claims().untrust`, `claims().setOpenToUse` |
 | Move a claim to another owner, set a player's limit | Land: a claim, and the player and chunks fields (admins) | `/cc-claim-give <claim> <player>`, `/cc-claim-limit <player>` | `claims().transfer`, `claims().limit`, `claims().setLimit`, `claims().resetLimit` |
@@ -165,6 +165,14 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 | Take your own request back | People | `/cc-tpcancel` | `teleportRequests().cancel` |
 | See open requests | People | - | `teleportRequests().open` |
 | Add a mod's travel rule | - | - | `teleportRequests().guard` |
+
+## Player checks: "may this player act?"
+
+| Operation | Panel (where) | Command | API method |
+|---|---|---|---|
+| Let a mod stop a player from using land through trust, running commands, travelling or sending messages | - | - (mods do this) | `playerActs().guard` |
+| Ask whether ControlCore lets a player act now | - | - (mods do this) | `playerActs().may` |
+| Switch one mod's player checks off | Mod Settings: Player checks | `/cc-set controlcore:player-checks-ignored-mods <mods>` | `settings().write` |
 
 ## Slowdown protection
 

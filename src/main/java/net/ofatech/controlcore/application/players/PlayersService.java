@@ -12,7 +12,7 @@ import net.ofatech.controlcore.domain.ports.game.DeathGate;
 public final class PlayersService {
 
     private final PlayersChanges changes;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerListing listing;
     private final PlayerModeration moderation;
     private final PlayerAccess access;
@@ -23,7 +23,7 @@ public final class PlayersService {
 
     public PlayersService(
             PlayersChanges changes,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerListing listing,
             PlayerModeration moderation,
             PlayerAccess access,

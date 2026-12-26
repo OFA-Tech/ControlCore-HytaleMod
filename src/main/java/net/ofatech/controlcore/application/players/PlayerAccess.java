@@ -27,7 +27,7 @@ public final class PlayerAccess {
             Pattern.compile("-?[A-Za-z0-9_*:][A-Za-z0-9_*:-]*(\\.[A-Za-z0-9_*:][A-Za-z0-9_*:-]*)*");
 
     private final PlayerDirectory directory;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final AccessLists access;
     private final ChangeHistory history;
     private final PlayersChanges changes;
@@ -36,7 +36,7 @@ public final class PlayerAccess {
 
     public PlayerAccess(
             PlayerDirectory directory,
-            PlayerGuard guard,
+            PlayerRights guard,
             AccessLists access,
             ChangeHistory history,
             PlayersChanges changes,
@@ -63,7 +63,7 @@ public final class PlayerAccess {
     }
 
     private synchronized Result<String> requireWhitelistLocked(Optional<PlayerId> who, boolean on, Translator tr) {
-        if (!guard.may(who, PlayerGuard.WHITELIST)) {
+        if (!guard.may(who, PlayerRights.WHITELIST)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         Result<SettingSnapshot> current = serverConfig.read(REQUIRE_WHITELIST, Optional.empty());
@@ -89,7 +89,7 @@ public final class PlayerAccess {
 
     public CompletableFuture<Result<String>> setWhitelisted(
             Optional<PlayerId> who, String player, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.WHITELIST)) {
+        if (!guard.may(who, PlayerRights.WHITELIST)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         return directory.resolve(player, id -> whitelist(who, id, add, tr));
@@ -101,12 +101,12 @@ public final class PlayerAccess {
 
     private synchronized Result<String> whitelistLocked(
             Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.WHITELIST)) {
+        if (!guard.may(who, PlayerRights.WHITELIST)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(id);
         if (!add) {
-            Optional<Error> refused = PlayerGuard.self(who, id).or(() -> guard.protects(who, id, name));
+            Optional<Error> refused = PlayerRights.self(who, id).or(() -> guard.protects(who, id, name));
             if (refused.isPresent()) {
                 return Result.failure(refused.get());
             }
@@ -156,7 +156,7 @@ public final class PlayerAccess {
         }
         String name = directory.nameOf(id);
         if (!add && wanted.value().equals(access.operatorGroup())) {
-            Optional<Error> refused = PlayerGuard.self(who, id);
+            Optional<Error> refused = PlayerRights.self(who, id);
             if (refused.isPresent()) {
                 return Result.failure(refused.get());
             }
@@ -214,7 +214,7 @@ public final class PlayerAccess {
         String name = directory.nameOf(id);
         Set<String> before = Set.copyOf(access.groupsOf(id));
         if (before.contains(access.operatorGroup()) && !wanted.value().equals(access.operatorGroup())) {
-            Optional<Error> refused = PlayerGuard.self(who, id);
+            Optional<Error> refused = PlayerRights.self(who, id);
             if (refused.isPresent()) {
                 return Result.failure(refused.get());
             }

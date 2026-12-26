@@ -33,7 +33,7 @@ public final class PlayerModeration {
     private static final Duration SETTLE = Duration.ofSeconds(1);
 
     private final PlayerDirectory directory;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerNotices notices;
     private final PlayerData data;
     private final PlayerAdmin admin;
@@ -47,7 +47,7 @@ public final class PlayerModeration {
 
     public PlayerModeration(
             PlayerDirectory directory,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerNotices notices,
             PlayerData data,
             PlayerAdmin admin,
@@ -112,7 +112,7 @@ public final class PlayerModeration {
 
     public CompletableFuture<Result<String>> setMuted(
             Optional<PlayerId> who, String player, String length, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.MUTE)) {
+        if (!guard.may(who, PlayerRights.MUTE)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         Result<Optional<Duration>> duration = add ? BansService.duration(length) : Result.success(Optional.empty());
@@ -128,7 +128,7 @@ public final class PlayerModeration {
 
     private synchronized Result<String> muteLocked(
             Optional<PlayerId> who, PlayerId id, Optional<Duration> length, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.MUTE)) {
+        if (!guard.may(who, PlayerRights.MUTE)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(id);
@@ -179,7 +179,7 @@ public final class PlayerModeration {
     }
 
     private synchronized Result<?> restoreMuteLocked(Optional<PlayerId> who, PlayerId id, String old) {
-        if (!guard.may(who, PlayerGuard.MUTE)) {
+        if (!guard.may(who, PlayerRights.MUTE)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         String wanted = old == null ? "" : old;
@@ -211,7 +211,7 @@ public final class PlayerModeration {
 
     public CompletableFuture<Result<String>> setFrozen(
             Optional<PlayerId> who, String player, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.FREEZE)) {
+        if (!guard.may(who, PlayerRights.FREEZE)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         return directory.resolve(player, id -> freeze(who, id, add, tr));
@@ -222,7 +222,7 @@ public final class PlayerModeration {
     }
 
     private synchronized Result<String> freezeLocked(Optional<PlayerId> who, PlayerId id, boolean add, Translator tr) {
-        if (!guard.may(who, PlayerGuard.FREEZE)) {
+        if (!guard.may(who, PlayerRights.FREEZE)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(id);
@@ -265,7 +265,7 @@ public final class PlayerModeration {
     }
 
     public Result<String> kick(Optional<PlayerId> who, PlayerId target, String reason, Translator tr) {
-        if (!guard.may(who, PlayerGuard.KICK)) {
+        if (!guard.may(who, PlayerRights.KICK)) {
             return Result.failure(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(target);
@@ -347,7 +347,7 @@ public final class PlayerModeration {
     }
 
     private Optional<Error> refusal(Optional<PlayerId> who, PlayerId target, String name, boolean against) {
-        return PlayerGuard.self(who, target).or(() -> against ? guard.protects(who, target, name) : Optional.empty());
+        return PlayerRights.self(who, target).or(() -> against ? guard.protects(who, target, name) : Optional.empty());
     }
 
     private void writeMute(PlayerId id, String value) {

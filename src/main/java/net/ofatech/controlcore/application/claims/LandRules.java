@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.blocks.CurrentChange;
 import net.ofatech.controlcore.application.component.ModEventHandler;
+import net.ofatech.controlcore.application.players.PlayerActService;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
@@ -85,12 +86,13 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
     }
 
     private boolean may(Optional<PlayerId> player, ChunkSpot spot, Trust needed) {
-        Optional<Claim> refusing = claims.refusing(player, spot, needed);
-        refusing.ifPresent(claim -> player.ifPresent(id -> tell(id, claim)));
-        return refusing.isEmpty();
+        Optional<ClaimService.Refusal> refusal = claims.refusal(player, spot, needed);
+        refusal.ifPresent(no -> player.ifPresent(id -> tell(id, no)));
+        return refusal.isEmpty();
     }
 
-    private void tell(PlayerId player, Claim claim) {
+    private void tell(PlayerId player, ClaimService.Refusal refusal) {
+        Claim claim = refusal.claim();
         Instant now = clock.now();
         Instant last = told.get(player);
         if (last != null && now.isBefore(last.plus(QUIET))) {
@@ -99,7 +101,9 @@ public final class LandRules implements ModEventHandler<PlayerLeft>, LandGate.Ru
         told.put(player, now);
         Translator tr = texts.forPlayer(Optional.of(player));
         String owner = claim.owner().map(directory::nameOf).orElseGet(() -> tr.t("controlcore.claims.server"));
-        messenger.send(player, tr.t("controlcore.claims.refused", "name", claim.name(), "owner", owner));
+        String why = refusal.stop().flatMap(PlayerActService.Stop::reason).orElse("");
+        messenger.send(
+                player, (tr.t("controlcore.claims.refused", "name", claim.name(), "owner", owner) + " " + why).strip());
     }
 
     @Override

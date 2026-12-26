@@ -314,4 +314,13 @@ public interface ControlCoreApi {
      * @since API 2.14.0
      */
     WorldApi world();
+
+    /**
+     * "May this player act?": mods stop a player from using land through trust, running commands, travelling and
+     * sending messages.
+     *
+     * @return the player acts API
+     * @since API 2.14.0
+     */
+    PlayerActsApi playerActs();
 }

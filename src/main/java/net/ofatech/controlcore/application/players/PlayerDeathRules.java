@@ -26,7 +26,7 @@ public final class PlayerDeathRules {
     static final String RULE = "players.death-rule";
 
     private final PlayerDirectory directory;
-    private final PlayerGuard guard;
+    private final PlayerRights guard;
     private final PlayerData data;
     private final ServerConfigEditor serverConfig;
     private final ChangeHistory history;
@@ -36,7 +36,7 @@ public final class PlayerDeathRules {
 
     public PlayerDeathRules(
             PlayerDirectory directory,
-            PlayerGuard guard,
+            PlayerRights guard,
             PlayerData data,
             ServerConfigEditor serverConfig,
             ChangeHistory history,

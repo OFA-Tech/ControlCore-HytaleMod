@@ -153,7 +153,7 @@ class ControlPanelServiceTest {
         var playerAdminPort = new net.ofatech.controlcore.fakes.FakePlayerAdmin();
         var texts = TestTexts.of(registry, players);
         var playersChanges = new net.ofatech.controlcore.application.players.PlayersChanges(bans, log);
-        var guard = new net.ofatech.controlcore.application.players.PlayerGuard(policy, (player, node) -> true, bans);
+        var guard = new net.ofatech.controlcore.application.players.PlayerRights(policy, (player, node) -> true, bans);
         var directory =
                 new net.ofatech.controlcore.application.players.PlayerDirectory(players, playerData, bans, access);
         var chat = new net.ofatech.controlcore.application.players.RecentChat(
@@ -295,6 +295,11 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.application.event.DomainEventBus(log),
                         policy,
                         texts,
+                        log),
+                new net.ofatech.controlcore.application.players.PlayerActService(
+                        policy,
+                        new net.ofatech.controlcore.application.players.PlayerActSettings(registry),
+                        modNames,
                         log),
                 changes,
                 new net.ofatech.controlcore.application.event.DomainEventBus(log),
