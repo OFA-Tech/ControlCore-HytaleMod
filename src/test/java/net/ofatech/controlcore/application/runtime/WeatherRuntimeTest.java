@@ -329,7 +329,7 @@ class WeatherRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
-    void historyShowsTheWeatherInWordsWithoutRollback() {
+    void historyShowsTheWeatherInWords() {
         ok(asBuilder.set("moon", "Zone3_Storm").join());
         ok(asBuilder.clear("moon").join());
         ok(asBuilder.set("nether", "Zone1_Sunny").join());
@@ -344,18 +344,8 @@ class WeatherRuntimeTest extends RuntimeTestBase {
         assertThat(set.after()).isEqualTo("Zone3_Storm");
         assertThat(changes.get(1).after()).isEqualTo("normal weather");
         assertThat(changes.get(0).before()).isEqualTo("Zone3_Storm, not saved");
-        assertThat(changes).noneMatch(HistoryApi.Change::canRollback);
+        assertThat(changes).allMatch(HistoryApi.Change::canRollback);
     }
 
-    @Test
-    void aWeatherRecordCannotBeRolledBackAndSaysSo() {
-        ok(asBuilder.set("default", "Zone1_Rain").join());
-        long id = last().id();
-
-        Result<?> undone = ControlCoreApi.get().history().rollback(id);
-
-        assertThat(code(undone)).isEqualTo("Weather.NoRollback");
-        assertThat(undone.error().message().fallbackText()).contains("can't be undone");
-        assertThat(platform.weathers.read("default").orElseThrow().forced()).isEqualTo("Zone1_Rain");
-    }
+    // the undo is in WeatherUndoRuntimeTest
 }

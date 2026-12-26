@@ -138,6 +138,28 @@ class WorldUndoOldEntriesRuntimeTest extends RuntimeTestBase {
         assertThat(fine.noUndoWhy()).isEmpty();
     }
 
+    // ---- weather
+
+    @Test
+    void aDamagedWeatherEntryOffersNoUndoAndSaysWhy() {
+        seed(920, Kind.WEATHER, "moon", "Zone1_Rain", "Zone3_Storm|Zone3_Storm");
+        HistoryApi history = history();
+        long before = platform.changeLog.records.size();
+        assertThat(shown(history, 920).canRollback()).isFalse();
+        Result<?> undone = history.rollback(920);
+        assertThat(code(undone)).isEqualTo("History.NoUndo");
+        assertThat(undone.error().description()).contains("does not hold enough");
+        assertThat(platform.changeLog.records).hasSize((int) before);
+    }
+
+    @Test
+    void aWeatherEntryWithMoreThanTwoPartsOffersNoUndo() {
+        seed(921, Kind.WEATHER, "moon", "a|b|c", "x|y");
+        HistoryApi history = history();
+        assertThat(shown(history, 921).canRollback()).isFalse();
+        assertThat(code(history.rollback(921))).isEqualTo("History.NoUndo");
+    }
+
     @Test
     void aNewWarpEntryFromTheOldFormatHasNothingToRestoreEither() {
         seed(902, Kind.WARP, "arena", "", "default 1, 2, 3");

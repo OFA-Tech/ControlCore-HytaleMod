@@ -46,4 +46,20 @@ public interface WorldWeathers {
 
     /** Lets the weather change by itself and clears the saved one, as {@code /weather reset} does, on the world's thread. */
     CompletableFuture<Optional<Changed>> clear(String world);
+
+    /** What a restore did. */
+    enum Restored {
+        DONE,
+        /** The world's forced or saved weather is not what was expected; nothing was changed. */
+        CHANGED,
+        WORLD_GONE,
+        FAILED
+    }
+
+    /**
+     * Puts a world's forced weather and its saved weather back, each as it was, on the world's thread, and only if
+     * both are still exactly {@code expectedNow}; otherwise nothing is touched. The weather ids must be ones from
+     * {@link #types}, or empty for none.
+     */
+    CompletableFuture<Restored> restore(String world, Sky expectedNow, Sky old);
 }

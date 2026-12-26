@@ -30,6 +30,7 @@ import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.application.world.SpawnService;
 import net.ofatech.controlcore.application.world.WarpService;
+import net.ofatech.controlcore.application.world.WeatherService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
@@ -79,6 +80,7 @@ public final class HistoryEditor {
     private final ModCatalog catalog;
     private final WarpService warps;
     private final SpawnService spawn;
+    private final WeatherService weather;
     private final Set<Long> undoing = ConcurrentHashMap.newKeySet();
 
     public HistoryEditor(
@@ -101,7 +103,9 @@ public final class HistoryEditor {
             FrequencyService frequencies,
             ModCatalog catalog,
             WarpService warps,
-            SpawnService spawn) {
+            SpawnService spawn,
+            WeatherService weather) {
+        this.weather = weather;
         this.spawn = spawn;
         this.warps = warps;
         this.catalog = catalog;
@@ -480,12 +484,7 @@ public final class HistoryEditor {
                                         "controlcore.errors.time.no_rollback",
                                         "A change of the time can't be undone. Set the time or the pause again on the World tab.")));
             case WEATHER ->
-                Result.failure(
-                        Error.conflict(
-                                "Weather.NoRollback",
-                                Text.key(
-                                        "controlcore.errors.weather.no_rollback",
-                                        "A change of the weather can't be undone. Set it again or let it change again on the World tab.")));
+                weather.rollback(record.target(), old, record.newValue(), who).join();
             case SAVE ->
                 Result.failure(Error.conflict(
                         "Saves.NoRollback",
@@ -532,7 +531,7 @@ public final class HistoryEditor {
                 record.restart(),
                 record.isRollback(),
                 rolledBack,
-                !rolledBack && mayRollBack && record.kind() != Kind.WEATHER && holdsEnough(record),
+                !rolledBack && mayRollBack && holdsEnough(record),
                 !rolledBack && !holdsEnough(record) ? tr.t("controlcore.history.no_undo_why") : "");
     }
 
@@ -541,6 +540,7 @@ public final class HistoryEditor {
         return switch (record.kind()) {
             case WARP -> WarpService.holdsEnough(record.oldValue(), record.newValue());
             case SPAWN -> SpawnService.holdsEnough(record.oldValue(), record.newValue());
+            case WEATHER -> WeatherService.holdsEnough(record.oldValue(), record.newValue());
             default -> true;
         };
     }

@@ -53,6 +53,29 @@ public final class FakeWorldWeathers implements WorldWeathers {
         return change(world, "");
     }
 
+    /** One entry for each restore, as {@code world:forced:saved}. */
+    public final List<String> restored = new ArrayList<>();
+    /** Runs between the service's look and the swap, as another thread or a Hytale command could. */
+    public volatile Runnable beforeRestore = () -> {};
+
+    @Override
+    public CompletableFuture<Restored> restore(String world, Sky expectedNow, Sky old) {
+        beforeRestore.run();
+        Sky now = skies.get(world);
+        if (now == null) {
+            return CompletableFuture.completedFuture(Restored.WORLD_GONE);
+        }
+        if (fails) {
+            return CompletableFuture.completedFuture(Restored.FAILED);
+        }
+        if (!now.forced().equals(expectedNow.forced()) || !now.saved().equals(expectedNow.saved())) {
+            return CompletableFuture.completedFuture(Restored.CHANGED);
+        }
+        skies.put(world, new Sky(world, old.forced(), old.saved()));
+        restored.add(world + ":" + old.forced() + ":" + old.saved());
+        return CompletableFuture.completedFuture(Restored.DONE);
+    }
+
     private CompletableFuture<Optional<Changed>> change(String world, String weather) {
         Sky before = skies.get(world);
         if (before == null || fails) {

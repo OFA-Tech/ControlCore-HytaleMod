@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.ChangeHistory;
+import net.ofatech.controlcore.application.history.UndoRefusals;
 import net.ofatech.controlcore.application.text.PlainText;
 import net.ofatech.controlcore.application.world.CommandRights.Answer;
 import net.ofatech.controlcore.domain.guard.Failures;
@@ -213,6 +214,87 @@ public final class WeatherService {
                 .thenCompose(changed -> changed.isEmpty()
                         ? WeatherService.<String>failed(failedToChange())
                         : record(by, changed.get()));
+    }
+
+    /** A stored weather, {@code forced|saved}; empty if the text is not that, so it cannot be put back. */
+    private static Optional<WorldWeathers.Sky> parse(String world, String stored) {
+        if (stored == null || stored.indexOf('|') < 0 || stored.indexOf('|') != stored.lastIndexOf('|')) {
+            return Optional.empty();
+        }
+        int bar = stored.indexOf('|');
+        return Optional.of(new WorldWeathers.Sky(world, stored.substring(0, bar), stored.substring(bar + 1)));
+    }
+
+    /** Whether a History entry of a weather change holds both the old and the new forced and saved weather. */
+    public static boolean holdsEnough(String before, String after) {
+        return parse("", before).isPresent() && parse("", after).isPresent();
+    }
+
+    /**
+     * Undoes one entry of History: puts the world's forced weather and its saved weather back, each as it was. Needs
+     * Hytale's {@code weather reset} if both were none, otherwise {@code weather set}, asked now. Refuses if either
+     * is no longer what the entry made it (changed since, by anyone, including Hytale's own commands), if the world
+     * or a weather the old state names is gone, or if Hytale does not answer.
+     */
+    public CompletableFuture<Result<String>> rollback(
+            String world, String before, String after, Optional<PlayerId> who) {
+        Optional<WorldWeathers.Sky> old = parse(world, before);
+        Optional<WorldWeathers.Sky> now = parse(world, after);
+        if (old.isEmpty() || now.isEmpty()) {
+            return failed(UndoRefusals.notEnough());
+        }
+        boolean toNormal = old.get().forced().isEmpty() && old.get().saved().isEmpty();
+        Optional<Error> refused = refusal(who, toNormal ? RESET : SET);
+        if (refused.isPresent()) {
+            return failed(refused.get());
+        }
+        if (!weathers.available()) {
+            return failed(unavailable());
+        }
+        Optional<String> name = exists(world);
+        if (name.isEmpty()) {
+            return failed(unknownWorld(world));
+        }
+        for (String id : List.of(old.get().forced(), old.get().saved())) {
+            if (!id.isEmpty() && type(id).isEmpty()) {
+                return failed(unknownType(id));
+            }
+        }
+        ChangeContext.Attribution by = ChangeContext.current();
+        return weathers.restore(name.get(), now.get(), old.get())
+                .handle((done, failure) -> failure != null ? WorldWeathers.Restored.FAILED : done)
+                .thenCompose(done -> switch (done) {
+                    case DONE -> recordUndo(by, name.get(), after, before);
+                    case CHANGED -> WeatherService.<String>failed(UndoRefusals.changedAgain());
+                    case WORLD_GONE -> WeatherService.<String>failed(unknownWorld(name.get()));
+                    case FAILED -> WeatherService.<String>failed(undoFailed());
+                });
+    }
+
+    private static Error undoFailed() {
+        return Error.failure(
+                "Weather.UndoFailed",
+                Text.key(
+                        "controlcore.errors.weather.undo_failed",
+                        "The undo didn't work and nothing was recorded. The server log has the details."));
+    }
+
+    private CompletableFuture<Result<String>> recordUndo(
+            ChangeContext.Attribution by, String world, String before, String after) {
+        CompletableFuture<Result<String>> done = new CompletableFuture<>();
+        scheduler.runApart(() -> {
+            try {
+                done.complete(ChangeContext.as(by, () -> {
+                    history.record(Kind.WEATHER, world, before, after, false);
+                    return Result.success(world);
+                }));
+            } catch (RuntimeException e) {
+                Failures.throwIfFatal(e);
+                log.error("Could not record the undo of the weather of " + world, Failures.withoutText(e));
+                done.complete(Result.failure(undoFailed()));
+            }
+        });
+        return done;
     }
 
     /** Off the world's thread: the other mods' events and History write to disk. */

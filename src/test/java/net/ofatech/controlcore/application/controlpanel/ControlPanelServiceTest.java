@@ -348,6 +348,12 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.fakes.FakePlayers(),
                         changes,
                         new net.ofatech.controlcore.fakes.FakeScheduler(),
+                        log),
+                new net.ofatech.controlcore.application.world.WeatherService(
+                        new net.ofatech.controlcore.fakes.FakeWorldWeathers(),
+                        new net.ofatech.controlcore.fakes.FakeCommandPermissions(),
+                        changes,
+                        new net.ofatech.controlcore.fakes.FakeScheduler(),
                         log));
         var snapshots = new SnapshotService(
                 new FakeSnapshotStore(),

@@ -85,6 +85,56 @@ public final class HytaleWorldWeathers implements WorldWeathers {
         world.getWorldConfig().markChanged();
     }
 
+    /**
+     * On the world's thread, compares both parts and then writes both: the resource's forced weather and the config's
+     * saved one, then {@code markChanged}, as {@code /weather set} does but with each part as it was.
+     */
+    @Override
+    public CompletableFuture<Restored> restore(String name, Sky expectedNow, Sky old) {
+        CompletableFuture<Restored> done = new CompletableFuture<>();
+        World world = Universe.get().getWorld(name);
+        if (world == null) {
+            done.complete(Restored.WORLD_GONE);
+            return done;
+        }
+        if (!available()) {
+            done.complete(Restored.FAILED);
+            return done;
+        }
+        done.completeOnTimeout(Restored.FAILED, WORLD_ANSWER_SECONDS, TimeUnit.SECONDS);
+        Runnable task = () -> {
+            try {
+                if (done.isDone()) {
+                    return;
+                }
+                Sky now = describe(world);
+                if (now == null) {
+                    done.complete(Restored.FAILED);
+                } else if (!now.forced().equals(expectedNow.forced())
+                        || !now.saved().equals(expectedNow.saved())) {
+                    done.complete(Restored.CHANGED);
+                } else {
+                    WeatherResource resource =
+                            world.getEntityStore().getStore().getResource(WeatherResource.getResourceType());
+                    resource.setForcedWeather(old.forced().isEmpty() ? null : old.forced());
+                    world.getWorldConfig().setForcedWeather(old.saved().isEmpty() ? null : old.saved());
+                    world.getWorldConfig().markChanged();
+                    done.complete(Restored.DONE);
+                }
+            } catch (Throwable e) {
+                log.error("Could not put the weather of " + name + " back", e);
+                Failures.throwIfFatal(e);
+                done.complete(Restored.FAILED);
+            }
+        };
+        if (world.isInThread()) {
+            task.run();
+        } else if (!WorldTasks.run(world, task, () -> done.completeAsync(() -> Restored.FAILED), log)) {
+            done.complete(Restored.FAILED);
+        }
+        return done;
+    }
+
     /** Reads before and after on the world's own thread, around the change. */
     private CompletableFuture<Optional<Changed>> onWorld(String name, String doing, Consumer<World> change) {
         CompletableFuture<Optional<Changed>> done = new CompletableFuture<>();
