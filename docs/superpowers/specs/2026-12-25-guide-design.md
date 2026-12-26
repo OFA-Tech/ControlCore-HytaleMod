@@ -60,8 +60,9 @@ Not in the model: anything computed per player ("killed 3 times"). A mod that ne
 Guide (chapters) → chapter (entries under group headings) → entry.
 
 - The Guide's first page: "Continue reading", bookmarks, the search field with a Search button, the chapters. A chapter
-  with locked entries shows "x / y" (read, of all) in the corner of its card; the card grid's own total is not used,
-  because it counts the cards drawn.
+  with locked entries shows "x / y" (unlocked, of all) in the corner of its card: x is the number of entries this player
+  can open now. Nothing stores which entries were read, only the last one, so opening an entry never changes x. The card
+  grid's own total is not used, because it counts the cards drawn.
 - A locked entry shows "???" and its hint. It opens to the hint only.
 - A locked part is left out, with one line "More to find." at the end of the entry.
 - An entry page has Previous and Next (within the chapter), Back, and Bookmark.
