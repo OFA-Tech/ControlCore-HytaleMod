@@ -50,7 +50,7 @@ Ask `claims().mayUseWithoutTrust(player, world, x, z)` before you start somethin
 |---|---|---|
 | `CLAIM_TRUST` | Trust list, `ClaimFriends`, in-hand edits, block changes by a player, and `claims().mayBuild` / `mayUse` | The player's own claim, open-to-use, unclaimed land, machines (`mayBuildWithoutAdminMode` and machine block changes), frequencies |
 | `COMMAND` | Commands the player types, their key binds and shortcuts | Commands started by another mod, its pages, `/sudo`, automation and the console. A key action set to run as the server is not stopped |
-| `TRAVEL` | ControlCore warp go, spawn go, and teleport requests (the stopped player cannot start or accept one) | Admin Teleport/Bring/send by somebody else; Hytale's own teleports except when typed |
+| `TRAVEL` | ControlCore warp go, spawn go, and teleport requests (the stopped player cannot start or accept one, and is not moved if stopped during the wait, as it is asked again at the move) | Admin Teleport/Bring/send by somebody else; Hytale's own teleports except when typed |
 | `MESSAGE` | ControlCore private messages sent by the player, from a command or a screen | Public chat (the mod filters it itself), other mods' message screens |
 
 The reason is for the stopped player only. If somebody else answers a teleport request that would move a stopped

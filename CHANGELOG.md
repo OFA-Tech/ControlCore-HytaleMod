@@ -127,6 +127,9 @@ API 2.15.0, additions only.
 - When a player's guard stops a traveller who is not the one answering a teleport request, the one answering is no
   longer given the traveller's refusal and reason in the traveller's language. They get "You can't teleport there" in
   their own language; the traveller is told their own reason.
+- A teleport request now checks `TRAVEL` again at the moment of the move. A traveller a guard stopped during the wait
+  (or while the world took the move) is no longer moved; they are told their own reason, and the other player is told
+  nothing about why.
 
 ## Unreleased: 0.27.0
 

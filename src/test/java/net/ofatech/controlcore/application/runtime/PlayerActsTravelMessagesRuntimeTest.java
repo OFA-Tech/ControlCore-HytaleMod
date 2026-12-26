@@ -189,6 +189,82 @@ class PlayerActsTravelMessagesRuntimeTest extends RuntimeTestBase {
         assertThat(platform.messenger.textsTo(ghost.id())).hasSize(2);
     }
 
+    private void waitSeconds(String seconds) {
+        assertThat(ControlCoreApi.get()
+                        .settings()
+                        .write(
+                                net.ofatech.controlcore.domain.model.settings.SettingId.of("controlcore:teleport-wait"),
+                                Optional.empty(),
+                                seconds)
+                        .isSuccess())
+                .isTrue();
+    }
+
+    private long toldTheReason(PlayerInfo player) {
+        return platform.messenger.textsTo(player.id()).stream()
+                .filter(text -> text.contains("Ghosts cannot walk."))
+                .count();
+    }
+
+    @Test
+    void aTravellerNobodyStoppedIsMovedAfterTheWait() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        assertThat(run("cc-tpaccept", bob, Map.of())).doesNotStartWith("refused");
+
+        tick(4);
+
+        assertThat(platform.admin.moved).extracting(Map.Entry::getKey).containsExactly(ghost.id());
+    }
+
+    @Test
+    void aTravellerStoppedDuringTheWaitIsNotMovedAndIsToldWhy() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        assertThat(run("cc-tpaccept", bob, Map.of())).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        reason = "Ghosts cannot walk.";
+
+        tick(4);
+
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(toldTheReason(ghost)).isEqualTo(1);
+        assertThat(toldTheReason(bob)).isZero();
+        assertThat(ControlCoreApi.get().teleportRequests().open(bob.id())).isEmpty();
+    }
+
+    @Test
+    void aTravellerWhoIsTheOneAnsweringAndIsStoppedDuringTheWaitIsNotMovedEither() {
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpahere", bob, Map.of("player", "Ghost"))).doesNotStartWith("refused");
+        assertThat(run("cc-tpaccept", ghost, Map.of())).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        reason = "Ghosts cannot walk.";
+
+        tick(4);
+
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(toldTheReason(ghost)).isEqualTo(1);
+        assertThat(toldTheReason(bob)).isZero();
+    }
+
+    @Test
+    void aTravellerStoppedAfterTheWorldTookTheMoveIsNotMoved() {
+        waitSeconds("0");
+        stoppedPlayers.clear();
+        assertThat(run("cc-tpa", ghost, Map.of("player", "Bob"))).doesNotStartWith("refused");
+        platform.admin.holdMoves = true;
+        assertThat(run("cc-tpaccept", bob, Map.of())).doesNotStartWith("refused");
+        stoppedPlayers.add(ghost.id());
+        reason = "Ghosts cannot walk.";
+
+        platform.admin.late.forEach(Runnable::run);
+
+        assertThat(platform.admin.moved).isEmpty();
+        assertThat(toldTheReason(ghost)).isEqualTo(1);
+        assertThat(toldTheReason(bob)).isZero();
+    }
+
     @Test
     void aStoppedPlayerCanStillDenyAndTakeBackARequest() {
         assertThat(run("cc-tpa", bob, Map.of("player", "Ghost"))).doesNotStartWith("refused");

@@ -542,9 +542,14 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             }
         };
         Instant until = clock.now().plus(ANSWER);
-        // The clock is asked too: a world may get to the move before our next tick does.
+        // The clock is asked too: a world may get to the move before our next tick does. So is the travel check, as
+        // the wait gave a guard time to stop the traveller; they are told why, the other player is not.
         CompletableFuture<Boolean> moving = admin.teleportTo(
-                traveller, spot, () -> clock.now().isBefore(until) && claimed.compareAndSet(false, true));
+                traveller,
+                spot,
+                () -> clock.now().isBefore(until)
+                        && !stops.tellIfStopped(traveller, PlayerAct.TRAVEL)
+                        && claimed.compareAndSet(false, true));
         unmoved.put(giveUp, until);
         outcome.whenComplete((done, failed) -> unmoved.remove(giveUp));
         moving.whenComplete((done, failed) -> {
