@@ -299,6 +299,18 @@ class PlayerActsCommandsRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWayOutIsShownToThePlayerAsOneCleanLowerCaseCommand() {
+        mod.stops.clear();
+        Mod untidy = guard("acme:stars", "  /GHOST   Watch ");
+        untidy.stops.put(friend.id(), Set.of(PlayerAct.COMMAND));
+
+        types(friend, "home");
+
+        assertThat(platform.messenger.textsTo(friend.id()))
+                .containsExactly("You can't do that right now. You can use: /ghost watch");
+    }
+
+    @Test
     void anAllowedCommandSaysNothing() {
         types(friend, "help");
 
