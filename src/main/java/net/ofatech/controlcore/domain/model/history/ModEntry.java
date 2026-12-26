@@ -7,7 +7,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
 /**
  * What another mod put into History.
  *
- * @param modId the mod that recorded it, such as {@code OFATech:MultiversalTale}
+ * @param modId the mod that recorded it, such as {@code acme:moons}
  * @param what what happened, shown in the reader's language
  * @param adminOnly whether only admins may see it
  * @param undo what the mod needs to undo it, never shown to anybody; empty if it can't be undone
