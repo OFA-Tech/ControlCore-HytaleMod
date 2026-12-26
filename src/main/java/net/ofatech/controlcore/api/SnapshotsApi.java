@@ -106,7 +106,10 @@ public interface SnapshotsApi {
         PERMISSIONS,
         /** Which mods are on; admins only. */
         MODS,
-        /** Players' whitelist, groups, mutes and freezes. */
+        /**
+         * Each player's own values: the preferences they chose for mod settings, and their own key bindings. It does
+         * not hold the whitelist, groups, mutes or freezes: those stay with Hytale and are never in a snapshot.
+         */
         PLAYERS,
         /**
          * Rotating announcements and their settings; restoring them needs admin rights.

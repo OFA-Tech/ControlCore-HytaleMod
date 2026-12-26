@@ -176,6 +176,36 @@ class SnapshotRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void thePlayersPartHoldsPreferencesAndOwnKeysAndNeverTheWhitelistMutesOrFreezes() {
+        PlayerInfo builder = platform.players.join("Builder");
+        run("cc-pref", Map.of("id", "controlcore:show-welcome-message", "value", "false"));
+        assertThat(platform.commands
+                        .runAsConsole("cc-whitelist-add", Map.of("player", "Builder"))
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.commands
+                        .runAsConsole("cc-mute", Map.of("player", "Builder", "length", "permanent"))
+                        .isSuccess())
+                .isTrue();
+        assertThat(platform.commands
+                        .runAsConsole("cc-freeze", Map.of("player", "Builder", "length", "permanent"))
+                        .isSuccess())
+                .isTrue();
+
+        run("cc-snapshot-save", Map.of("name", "people", "parts", "players"));
+        Snapshot saved = platform.snapshots.snapshots.get("people");
+
+        assertThat(saved.players()).isNotEmpty();
+        assertThat(saved.players().values().stream().flatMap(values -> values.keySet().stream()))
+                .allMatch(key -> key.startsWith("setting:") || key.startsWith("keybind:"));
+        assertThat(saved.players()).doesNotContainKey(builder.id().value().toString());
+        assertThat(saved.toString().toLowerCase()).doesNotContain("whitelist", "mute", "freez");
+        run("cc-unmute", Map.of("player", "Builder"));
+        run("cc-snapshot-restore", Map.of("name", "people"));
+        assertThat(reply("cc-whitelist", Map.of())).contains("Builder");
+    }
+
+    @Test
     void theRotatingAnnouncementsAreSavedWithASnapshotAndComeBack() {
         var announcements = ControlCoreApi.get().announcements();
         announcements.add("Vote for us");

@@ -18,11 +18,15 @@ What is **never** in a file today: the server password and the config `Version` 
 
 Not checked, and it decides some picks below: (a) what the keys in `permissions` look like (group names, player ids or
 both); (b) whether any `config` key holds a local folder path (the `Backup.*` keys are in the restart-only list; I did
-not read their values); (c) the `PLAYERS` part: the Javadoc of `SnapshotsApi.Part.PLAYERS` says "whitelist, groups,
-mutes and freezes", while `SnapshotService` line 692 takes `playerData` keys with the settings/keymap prefix. One of
-the two is out of date; read both before building.
+not read their values); (c) was the `PLAYERS` part: **settled 2026-12-26.** The Javadoc of `SnapshotsApi.Part.PLAYERS` said "whitelist,
+groups, mutes and freezes", but `SnapshotService` (`playerKey`) only takes `playerData` keys with the setting or key-bind
+prefix, and a test (`thePlayersPartHoldsPreferencesAndOwnKeysAndNeverTheWhitelistMutesOrFreezes`) shows it. The Javadoc was
+wrong and is corrected; the part holds each player's own preferences and own keys, and never the whitelist, groups,
+mutes or freezes.
 
-## 2. Two faults found while reading (not fixed, not part of this design's build)
+## 2. Two faults found while reading (both fixed on 2026-12-26)
+
+Fixed in the commit "a snapshot file from a newer format or with an unknown part is named, refused everywhere and left untouched": a file with a higher `format`, or with a part this version does not know, is now not loaded, named in the list and in the log, refused by every path and never changed (`RefusedSnapshot`, `SnapshotStore.refused`). The text below is what was found.
 
 1. `JsonSnapshotStore` never reads the `format` field (the field is declared and written, never compared). A file
    written by a newer ControlCore with `format: 2` loads as if it were format 1, and Gson drops every field it does not
