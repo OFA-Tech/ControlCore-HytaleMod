@@ -57,23 +57,52 @@ class InventoryWindowsTest {
         moves.put("move the whole slot out", (shown, mine) -> shown.moveItemStackFromSlot((short) 2, mine));
         moves.put(
                 "move to any of", (shown, mine) -> shown.moveItemStackFromSlot((short) 2, new ItemContainer[] {mine}));
+        moves.put("move some out", (shown, mine) -> shown.moveItemStackFromSlot((short) 2, 2, mine));
+        moves.put("move some to any of", (shown, mine) -> shown.moveItemStackFromSlot((short) 2, 2, mine, mine));
+        moves.put("move some in", (shown, mine) -> mine.moveItemStackFromSlot((short) 0, 2, shown));
+        moves.put("combine inside", (shown, mine) -> shown.combineItemStacksIntoSlot(shown, (short) 2));
+        moves.put("drop the whole slot", (shown, mine) -> shown.removeItemStackFromSlot((short) 2));
+        moves.put("drop one", (shown, mine) -> shown.removeItemStackFromSlot((short) 2, 1));
+        moves.put(
+                "creative: put an item in a free slot",
+                (shown, mine) -> shown.setItemStackForSlot((short) 0, new Stack("Gold", 1)));
+        moves.put(
+                "creative: replace an item",
+                (shown, mine) -> shown.setItemStackForSlot((short) 2, new Stack("Gold", 1)));
+        moves.put("creative: clear a slot", (shown, mine) -> shown.setItemStackForSlot((short) 2, null));
+        moves.put(
+                "creative: add to a stack", (shown, mine) -> shown.addItemStackToSlot((short) 2, new Stack("Rock", 1)));
+        moves.put(
+                "creative: add to a free slot",
+                (shown, mine) -> shown.addItemStackToSlot((short) 0, new Stack("Gold", 1)));
+        moves.put("creative: add anywhere", (shown, mine) -> shown.addItemStack(new Stack("Rock", 1)));
         return Stream.of("Stick", "Rock")
-                .flatMap(item -> moves.entrySet().stream()
-                        .map(move -> dynamicTest(move.getKey() + " holding " + item, () -> {
-                            ItemContainer theirs = holding(2, "Rock", 5);
-                            ItemContainer mine = holding(0, item, 3);
+                .flatMap(item -> Stream.of("one container", "the player's parts combined")
+                        .flatMap(shape -> moves.entrySet().stream()
+                                .map(move -> dynamicTest(move.getKey() + " holding " + item + " in " + shape, () -> {
+                                    ItemContainer theirs =
+                                            shape.startsWith("one") ? holding(2, "Rock", 5) : combined("Rock", 5);
+                                    ItemContainer mine = holding(0, item, 3);
 
-                            move.getValue().run(InventoryWindows.lookOnly(theirs), mine);
+                                    move.getValue().run(InventoryWindows.lookOnly(theirs), mine);
 
-                            assertHolds(theirs, 2, "Rock", 5);
-                            assertHolds(mine, 0, item, 3);
-                        })));
+                                    assertHolds(theirs, 2, "Rock", 5);
+                                    assertHolds(mine, 0, item, 3);
+                                }))));
     }
 
     private static ItemContainer holding(int slot, String item, int amount) {
         ItemContainer container = new SimpleItemContainer((short) 4);
         container.setItemStackForSlot((short) slot, new Stack(item, amount));
         return container;
+    }
+
+    /** Shaped as the window builds it: the player's parts in a row, the item in the second part. */
+    private static ItemContainer combined(String item, int amount) {
+        ItemContainer second = new SimpleItemContainer((short) 2);
+        second.setItemStackForSlot((short) 0, new Stack(item, amount));
+        return new com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer(
+                new SimpleItemContainer((short) 2), second, new SimpleItemContainer((short) 2));
     }
 
     private static void assertHolds(ItemContainer container, int slot, String item, int amount) {
