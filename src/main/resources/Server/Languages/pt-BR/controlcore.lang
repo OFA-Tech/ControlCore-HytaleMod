@@ -742,6 +742,7 @@ errors.history.loop = Um mod não pode registrar enquanto é avisado de uma entr
 errors.history.no_rollback = O que um mod fez não pode ser desfeito aqui.
 errors.history.mod_gone = {mod} não está aqui para desfazer isso.
 errors.history.changed = Isso mudou de novo depois. Desfaça primeiro a mudança mais nova.
+errors.history.undo_error = Desfazer falhou. O registro do servidor tem os detalhes.
 errors.history.undo_slow = O mundo está demorando para responder. O desfazer é registrado no Histórico quando terminar; olhe lá antes de tentar de novo.
 errors.history.undo_interrupted = A espera pelo desfazer foi interrompida. Olhe o Histórico para ver se foi feito.
 errors.history.no_undo = Este registro não guarda o suficiente para desfazer: foi feito antes de o ControlCore guardar o estado antigo inteiro.

@@ -742,6 +742,7 @@ errors.history.loop = Un mod no puede anotar mientras se le avisa de una entrada
 errors.history.no_rollback = Lo que hizo un mod no se puede deshacer aquí.
 errors.history.mod_gone = {mod} no está para deshacer esto.
 errors.history.changed = Esto volvió a cambiar después. Deshaz primero el cambio más nuevo.
+errors.history.undo_error = Deshacer falló. El registro del servidor tiene los detalles.
 errors.history.undo_slow = El mundo tarda en responder. El deshacer se registra en el Historial cuando termine; mira allí antes de intentarlo de nuevo.
 errors.history.undo_interrupted = La espera del deshacer se interrumpió. Mira el Historial para ver si se hizo.
 errors.history.no_undo = Esta entrada no guarda lo suficiente para deshacerla: se hizo antes de que ControlCore guardara el estado anterior completo.

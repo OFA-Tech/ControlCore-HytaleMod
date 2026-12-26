@@ -291,6 +291,41 @@ class SpawnUndoRuntimeTest extends RuntimeTestBase {
         assertThat(shown(id).rolledBack()).isTrue();
     }
 
+    @Test
+    void aSecondUndoOfTheSameEntryWhileTheWorldIsStillAnsweringIsRefusedAndOnlyOneIsRecorded() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        long before = records();
+        platform.spawns.hold = true;
+        try {
+            var first = undo.rollbackLater(id).toCompletableFuture();
+            var second = undo.rollbackLater(id).toCompletableFuture();
+            assertThat(second).isDone();
+            assertThat(code(second.join())).isEqualTo("History.Busy");
+            releaseTheWorld();
+            ok(first.join());
+        } finally {
+            releaseTheWorld();
+        }
+        assertThat(records()).isEqualTo(before + 1);
+        assertThat(platform.spawns.providers.get("default")).isEqualTo(MANY);
+        assertThat(code(undo.rollbackLater(id).toCompletableFuture().join())).isEqualTo("History.AlreadyRolledBack");
+    }
+
+    @Test
+    void aRefusedUndoFreesTheEntryForAnotherTry() {
+        manyPoints();
+        ok(trusted.set(admin.id()).join());
+        long id = last().id();
+        platform.spawns.restoreFails = true;
+        assertThat(undo.rollbackLater(id).toCompletableFuture().join().isSuccess())
+                .isFalse();
+        platform.spawns.restoreFails = false;
+
+        ok(undo.rollbackLater(id).toCompletableFuture().join());
+    }
+
     // ---- who may
 
     @Test

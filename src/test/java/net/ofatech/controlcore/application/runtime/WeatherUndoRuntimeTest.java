@@ -278,6 +278,27 @@ class WeatherUndoRuntimeTest extends RuntimeTestBase {
         assertThat(shown(id).rolledBack()).isTrue();
     }
 
+    @Test
+    void aSecondUndoOfTheSameEntryWhileTheWorldIsStillAnsweringIsRefusedAndOnlyOneIsRecorded() {
+        ok(asBuilder.set("moon", "Zone3_Storm").join());
+        long id = last().id();
+        long before = records();
+        platform.weathers.hold = true;
+        try {
+            var first = undo.rollbackLater(id).toCompletableFuture();
+            var second = undo.rollbackLater(id).toCompletableFuture();
+            assertThat(second).isDone();
+            assertThat(code(second.join())).isEqualTo("History.Busy");
+            releaseTheWorld();
+            ok(first.join());
+        } finally {
+            releaseTheWorld();
+        }
+        assertThat(records()).isEqualTo(before + 1);
+        assertThat(sky("moon")).isEqualTo(new Sky("moon", "Zone1_Rain", "Zone1_Sunny"));
+        assertThat(code(undo.rollbackLater(id).toCompletableFuture().join())).isEqualTo("History.AlreadyRolledBack");
+    }
+
     // ---- who may
 
     @Test

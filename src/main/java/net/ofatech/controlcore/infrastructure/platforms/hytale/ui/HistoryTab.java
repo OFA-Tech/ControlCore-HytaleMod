@@ -15,9 +15,13 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.ofatech.controlcore.application.history.ClearHistoryCommand;
 import net.ofatech.controlcore.application.history.HistoryCommand;
+import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.history.HistoryView;
 import net.ofatech.controlcore.domain.model.history.HistoryView.Filter;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.system.Log;
+import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 
@@ -48,6 +52,7 @@ final class HistoryTab {
     private final HistoryView view;
     private final Translator tr;
     private final Host host;
+    private final Log log;
     private List<HistoryView.Entry> entries = List.of();
     private int total;
     private long newest;
@@ -58,7 +63,8 @@ final class HistoryTab {
     private String clearAge = "90";
     private String armedClear;
 
-    HistoryTab(Look look, HistoryView view, Translator tr, Host host) {
+    HistoryTab(Look look, HistoryView view, Translator tr, Host host, Log log) {
+        this.log = log;
         this.look = look;
         this.view = view;
         this.tr = tr;
@@ -212,14 +218,35 @@ final class HistoryTab {
     }
 
     private void rollback(String id) {
-        CompletableFuture<Result<String>> later;
+        long number;
         try {
-            // Never waits: a spawn or weather undo needs a world's thread, and this runs on one.
-            later = view.rollbackLater(Long.parseLong(id));
+            number = Long.parseLong(id);
         } catch (NumberFormatException e) {
             return;
         }
-        later.thenAccept(result -> host.whileOpenOrTell(() -> showRollback(result), text(result)));
+        CompletableFuture<Result<String>> later;
+        try {
+            // Never waits: a spawn or weather undo needs a world's thread, and this runs on one.
+            later = view.rollbackLater(number);
+        } catch (RuntimeException e) {
+            later = CompletableFuture.failedFuture(e);
+        }
+        later.whenComplete((answer, failure) -> {
+            Result<String> result = answer;
+            if (failure != null) {
+                log.error(
+                        "The undo of change #" + number + " from the History tab failed",
+                        Failures.withoutText(failure));
+                Failures.throwIfFatal(failure);
+                result = Result.failure(Error.failure(
+                        "History.UndoError",
+                        Text.key(
+                                "controlcore.errors.history.undo_error",
+                                "The undo failed. The server log has the details.")));
+            }
+            Result<String> shown = result;
+            host.whileOpenOrTell(() -> showRollback(shown), text(shown));
+        });
     }
 
     private String text(Result<String> result) {

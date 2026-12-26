@@ -388,20 +388,43 @@ public final class HistoryEditor {
             return CompletableFuture.completedFuture(already(id));
         }
         if (record.mod().isEmpty() && (record.kind() == Kind.SPAWN || record.kind() == Kind.WEATHER)) {
-            // These need a world's own thread: the answer comes later, and no thread of ours waits for it.
-            CompletableFuture<Result<String>> later = ChangeContext.rollingBack(
-                    actor,
-                    id,
-                    () -> record.kind() == Kind.SPAWN
-                            ? spawn.rollback(record.target(), record.oldValue(), record.newValue(), who)
-                            : weather.rollback(record.target(), record.oldValue(), record.newValue(), who));
-            return later.thenApply(done -> finished(record, done, tr));
+            // The world answers later, so the entry is held until it has: a second press or admin is refused.
+            if (!undoing.add(id)) {
+                return CompletableFuture.completedFuture(Result.failure(busy()));
+            }
+            CompletableFuture<Result<String>> later;
+            try {
+                // Checked again now that the entry is held: the undo that held it before may have just finished.
+                if (history.rolledBack(id)) {
+                    undoing.remove(id);
+                    return CompletableFuture.completedFuture(already(id));
+                }
+                // These need a world's own thread: no thread of ours waits for it.
+                later = ChangeContext.rollingBack(
+                                actor,
+                                id,
+                                () -> record.kind() == Kind.SPAWN
+                                        ? spawn.rollback(record.target(), record.oldValue(), record.newValue(), who)
+                                        : weather.rollback(record.target(), record.oldValue(), record.newValue(), who))
+                        .thenApply(done -> finished(record, done, tr));
+            } catch (Throwable e) {
+                undoing.remove(id);
+                throw e;
+            }
+            // Released when the answer is in, whatever it is, so a failed undo can be tried again.
+            return later.whenComplete((ignored, failure) -> undoing.remove(id));
         }
         // A mod's handler is not run inside the rollback context: what it changes through our API is its own change.
         Result<?> done = record.mod().isPresent()
                 ? undo(record, who, actor)
                 : ChangeContext.rollingBack(actor, id, () -> apply(record, who));
         return CompletableFuture.completedFuture(finished(record, done, tr));
+    }
+
+    private static Error busy() {
+        return Error.conflict(
+                "History.Busy",
+                Text.key("controlcore.errors.history.busy", "That change is being rolled back right now."));
     }
 
     private Result<String> finished(ChangeRecord record, Result<?> done, Translator tr) {
@@ -441,9 +464,7 @@ public final class HistoryEditor {
                             .with("mod", mod)));
         }
         if (!undoing.add(record.id())) {
-            return Result.failure(Error.conflict(
-                    "History.Busy",
-                    Text.key("controlcore.errors.history.busy", "That change is being rolled back right now.")));
+            return Result.failure(busy());
         }
         try {
             Set<Long> rolledBack = history.rolledBackIds();

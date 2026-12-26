@@ -166,7 +166,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 ? content.permissions().map(view -> new PermissionsTab(look, view, tr, hooks))
                 : Optional.empty();
         this.historyTab = shownSections.includeServerSettings()
-                ? content.history().map(view -> new HistoryTab(look, view, tr, hooks))
+                ? content.history().map(view -> new HistoryTab(look, view, tr, hooks, log))
                 : Optional.empty();
         this.snapshotsTab = shownSections.includeServerSettings()
                 ? content.snapshots().map(view -> new SnapshotsTab(look, view, tr, hooks))
