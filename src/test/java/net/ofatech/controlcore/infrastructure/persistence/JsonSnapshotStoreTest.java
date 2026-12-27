@@ -70,7 +70,7 @@ class JsonSnapshotStoreTest {
     void aFileFromANewerFormatIsRefusedByNameAndLeftExactlyAsItIs() throws IOException {
         var log = new RecordingLog();
         var store = new JsonSnapshotStore(folder, log);
-        String content = "{\"format\": 2, \"createdAt\": \"2026-10-24T12:00:00Z\", \"parts\": [\"config\"],"
+        String content = "{\"format\": 3, \"createdAt\": \"2026-10-24T12:00:00Z\", \"parts\": [\"config\"],"
                 + " \"config\": {\"server:motd\": \"Hi\"}, \"somethingNew\": {\"a\": 1}}";
         Files.writeString(folder.resolve("future.json"), content);
 
@@ -78,7 +78,7 @@ class JsonSnapshotStoreTest {
         assertThat(store.all()).isEmpty();
         assertThat(store.refused("future")).hasValueSatisfying(refused -> {
             assertThat(refused.why()).isEqualTo(RefusedSnapshot.Why.NEWER_FORMAT);
-            assertThat(refused.detail()).isEqualTo("2");
+            assertThat(refused.detail()).isEqualTo("3");
         });
         assertThat(store.refused()).extracting(RefusedSnapshot::name).containsExactly("future");
         assertThat(store.delete("future")).isFalse();

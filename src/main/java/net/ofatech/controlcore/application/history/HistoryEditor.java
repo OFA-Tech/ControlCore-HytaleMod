@@ -594,13 +594,14 @@ public final class HistoryEditor {
         SettingId id = SettingId.of(parts[0]);
         SettingLayer layer = SettingLayer.valueOf(parts[1]);
         String world = parts.length > 2 ? parts[2] : null;
-        if (record.oldValue().isEmpty()) {
+        Optional<String> old = HistoryValues.layer(record.oldValue());
+        if (old.isEmpty()) {
             // Had no value: remove the layer.
             return layer == SettingLayer.SERVER ? settings.resetServerDefault(id) : settings.resetWorld(id, world);
         }
         return layer == SettingLayer.SERVER
-                ? settings.writeServerDefault(id, record.oldValue())
-                : settings.writeWorld(id, world, record.oldValue());
+                ? settings.writeServerDefault(id, old.get())
+                : settings.writeWorld(id, world, old.get());
     }
 
     /** The setting id part of a layered history target. */
@@ -795,6 +796,10 @@ public final class HistoryEditor {
                         .orElse(value.isEmpty() ? tr.t("controlcore.history.value.spawn_default") : value);
             case TIME -> time(value, tr);
             case WEATHER -> weather(value, tr);
+            case LAYER ->
+                HistoryValues.layer(value)
+                        .map(text -> text.isEmpty() ? tr.t("controlcore.history.value.empty") : text)
+                        .orElseGet(() -> tr.t("controlcore.panel.layer.not_set"));
             case MOD ->
                 tr.t(Boolean.parseBoolean(value) ? "controlcore.history.value.on" : "controlcore.history.value.off");
             case BAN -> bans.shown(value, tr);

@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "createdAt": "2026-12-26T00:00:00Z",
+  "parts": ["settings"],
+  "mods": ["homes", "controlcore"],
+  "settings": {"controlcore:welcome-message": "From the old file"}
+}

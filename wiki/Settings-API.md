@@ -177,7 +177,9 @@ settings.layers().resetWorld(SettingId.of("homes:show-hints"), "nether");
 settings.layers().resetServerDefault(SettingId.of("homes:show-hints"));
 ```
 
-A layered change publishes `SettingLayerChanged`, and when the value in force for a player changes it also publishes
+A layered change publishes `SettingLayerChanged`. Its `oldPresent()` and `newPresent()` flags distinguish
+an unset layer from a stored empty value; the original text accessors return `""` in either case.
+When the value in force for a player changes it also publishes
 the usual `SettingChanged`. A stored value that no longer fits the type is skipped to the next layer, logged once,
 and kept in the file. A world that is deleted or renamed keeps its value, shown as an unknown world, and can be
 removed by its old name (a copy of the file is kept first). World and server layers may only be changed by the

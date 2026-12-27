@@ -17,6 +17,7 @@ public final class FakeSettingLayers implements SettingLayers {
     public int flushes;
     public boolean flushFails;
     public boolean copyFails;
+    public List<OwnFiles.Problem> problems = List.of();
 
     public Optional<String> get(SettingId id, SettingLayer layer, String world) {
         LayerValues current = values.get(id);
@@ -38,7 +39,7 @@ public final class FakeSettingLayers implements SettingLayers {
 
     @Override
     public List<OwnFiles.Problem> problems() {
-        return List.of();
+        return problems;
     }
 
     @Override

@@ -187,7 +187,7 @@ class SnapshotRightsRuntimeTest {
                     .doesNotContain("warp")
                     .doesNotContain("extra");
             assertThat(modDiff)
-                    .contains("3 change(s) to keys, permissions or mods are left out")
+                    .contains("3 change(s) to keys, permissions, mods or admin setting layers are left out")
                     .doesNotContain("saved value(s) are skipped");
         }
 
@@ -276,7 +276,8 @@ class SnapshotRightsRuntimeTest {
             platform.snapshots.save(platform.snapshots.snapshots.get("staff").asProfile(true));
             String switched = ok(as(moderator, "cc-profile", Map.of("profile", "staff")));
 
-            assertThat(switched).contains("3 change(s) to keys, permissions or mods are left out");
+            assertThat(switched)
+                    .contains("3 change(s) to keys, permissions, mods or admin setting layers are left out");
             assertThat(ok(as(moderator, "cc-profiles", Map.of())))
                     .contains("Active profile: staff")
                     .contains("What you can restore still matches it");
@@ -290,7 +291,7 @@ class SnapshotRightsRuntimeTest {
 
             assertThat(restored)
                     .contains("1 change(s), 0 failed")
-                    .contains("3 change(s) to keys, permissions or mods are left out");
+                    .contains("3 change(s) to keys, permissions, mods or admin setting layers are left out");
         }
 
         @Test
@@ -301,7 +302,7 @@ class SnapshotRightsRuntimeTest {
             String modDiff = ok(as(moderator, "cc-snapshot-diff", Map.of("name", "keysonly")));
 
             assertThat(modDiff)
-                    .contains("only differs in keys, permissions or mods")
+                    .contains("only differs in keys, permissions, mods or admin setting layers")
                     .doesNotContain("left out")
                     .doesNotContain("nothing to restore");
         }
@@ -530,7 +531,8 @@ class SnapshotRightsRuntimeTest {
 
             assertThat(modPreview.changes()).isZero();
             assertThat(modPreview.adminOnly()).isEqualTo(2);
-            assertThat(modPreview.title(platformTr())).contains("only differs in keys, permissions or mods");
+            assertThat(modPreview.title(platformTr()))
+                    .contains("only differs in keys, permissions, mods or admin setting layers");
             assertThat(String.join("\n", modPreview.allLines(platformTr())))
                     .as("the title already says it")
                     .doesNotContain("left out");
@@ -541,7 +543,8 @@ class SnapshotRightsRuntimeTest {
             assertThat(profilesFor(admin).status()).contains("2 value(s) changed");
             assertThat(profilesFor(moderator).status())
                     .contains("What you can restore still matches it")
-                    .contains("2 key, permission or mod difference(s) only admins can restore");
+                    .contains(
+                            "2 difference(s) in keys, permissions, mods or admin setting layers only admins can restore");
             assertThat(ok(as(admin, "cc-profiles", Map.of()))).contains("2 value(s) changed");
         }
 
@@ -574,7 +577,9 @@ class SnapshotRightsRuntimeTest {
 
             String restored = ok(as(moderator, "cc-snapshot-restore", Map.of("name", "base")));
 
-            assertThat(restored).contains("0 change(s), 0 failed").contains("1 change(s) to keys, permissions or mods");
+            assertThat(restored)
+                    .contains("0 change(s), 0 failed")
+                    .contains("1 change(s) to keys, permissions, mods or admin setting layers");
             SettingPermission rule = platform.settingPermissions.all().get(RULE);
             assertThat(rule != null && !rule.isInherit()).isTrue();
         }
@@ -674,7 +679,9 @@ class SnapshotRightsRuntimeTest {
 
             String byModerator = ok(as(moderator, "cc-snapshot-restore", Map.of("name", "modsonly")));
 
-            assertThat(byModerator).contains("0 change(s)").contains("1 change(s) to keys, permissions or mods");
+            assertThat(byModerator)
+                    .contains("0 change(s)")
+                    .contains("1 change(s) to keys, permissions, mods or admin setting layers");
             assertThat(homesEnabled()).isFalse();
 
             String byAdmin = ok(as(admin, "cc-snapshot-restore", Map.of("name", "modsonly")));
@@ -776,11 +783,13 @@ class SnapshotRightsRuntimeTest {
 
             assertThat(profilesFor(moderator).status())
                     .contains("What you can restore still matches it")
-                    .contains("1 key, permission or mod difference(s) only admins can restore");
+                    .contains(
+                            "1 difference(s) in keys, permissions, mods or admin setting layers only admins can restore");
             assertThat(profilesFor(admin).status())
                     .contains("1 value(s) changed")
                     .doesNotContain("only admins");
-            assertThat(ok(as(moderator, "cc-profiles", Map.of()))).contains("1 key, permission or mod difference(s)");
+            assertThat(ok(as(moderator, "cc-profiles", Map.of())))
+                    .contains("1 difference(s) in keys, permissions, mods or admin setting layers");
         }
 
         @Test

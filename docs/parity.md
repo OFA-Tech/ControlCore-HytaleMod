@@ -102,6 +102,10 @@ Ids are `world:<world>.<key>`, for example `world:default.is-pvp-enabled`.
 
 ## Snapshots
 
+**Mod settings** includes admin-set server and world defaults (even for unloaded worlds) when an admin or the
+console saves it. These changes appear in the snapshot diff and profile preview. Only admins and the console can
+restore them; player overrides still use **Players**. A pre-layer file leaves layers untouched.
+
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | Save a snapshot | History -> Snapshots: New snapshot (mods field: `a/b`) | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
@@ -376,7 +380,7 @@ Banning and unbanning also appear in **Players & moderation** as buttons on the 
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | How many rows would be reset | Restore defaults (first press) | `/cc-restore-defaults <section> check [--search=<text>]` | `defaults().count` |
-| Reset the rows shown (safety snapshot first) | Restore defaults (second press), end of the search line | `/cc-restore-defaults <section> confirm [--search=<text>]` | `defaults().restore` |
+| Reset the rows shown (safety snapshot first); resetting Mod Settings can remove server and world layers, leaving player overrides | Restore defaults (second press), end of the search line | `/cc-restore-defaults <section> confirm [--search=<text>]` | `defaults().restore` |
 
 ## Panel opening
 

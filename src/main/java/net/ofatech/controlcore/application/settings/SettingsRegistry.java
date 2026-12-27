@@ -36,6 +36,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.config.LayerValues;
 import net.ofatech.controlcore.domain.ports.config.SettingLayers;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
@@ -204,16 +205,20 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
 
     @Override
     public Optional<String> serverDefault(SettingId id) {
-        return Optional.ofNullable(layers.all().get(id))
-                .flatMap(net.ofatech.controlcore.domain.ports.config.LayerValues::server);
+        return Optional.ofNullable(layers.all().get(id)).flatMap(LayerValues::server);
     }
 
     @Override
     public Map<String, String> worldValues(SettingId id) {
-        return Optional.ofNullable(layers.all().get(id))
-                .map(net.ofatech.controlcore.domain.ports.config.LayerValues::world)
-                .map(Map::copyOf)
-                .orElse(Map.of());
+        return Optional.ofNullable(layers.all().get(id)).map(LayerValues::world).orElse(Map.of());
+    }
+
+    public Map<SettingId, LayerValues> storedLayers() {
+        return layers.all();
+    }
+
+    public boolean layersUnreadable() {
+        return !layers.problems().isEmpty();
     }
 
     private LayeredRead readLayers(SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> world) {
@@ -356,7 +361,7 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
         }
         notifyAffectedPlayers(definition, world, before);
         publishLayerChanged(
-                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer.orElse(""), text);
+                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer, Optional.of(text));
         return Result.success(new SettingSnapshot(definition, text, true));
     }
 
@@ -369,7 +374,7 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
         }
         notifyAffectedPlayers(definition, world, before);
         publishLayerChanged(
-                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer.orElse(""), "");
+                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer, Optional.empty());
         return Result.success(snapshotOf(definition, Optional.empty(), Optional.of(world)));
     }
 
@@ -382,7 +387,7 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
         }
         notifyAffectedPlayers(definition, null, before);
         publishLayerChanged(
-                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer.orElse(""), text);
+                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer, Optional.of(text));
         return Result.success(new SettingSnapshot(definition, text, true));
     }
 
@@ -395,7 +400,7 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
         }
         notifyAffectedPlayers(definition, null, before);
         publishLayerChanged(
-                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer.orElse(""), "");
+                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer, Optional.empty());
         return Result.success(snapshotOf(definition, Optional.empty(), Optional.empty()));
     }
 
@@ -441,11 +446,18 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
             SettingLayer layer,
             Optional<String> world,
             Optional<PlayerId> player,
-            String before,
-            String after) {
+            Optional<String> before,
+            Optional<String> after) {
         if (!before.equals(after)) {
-            HeldChanges.send(() -> outsideRestore(() ->
-                    publisher.publish(new SettingLayerChanged(definition.id(), layer, world, player, before, after))));
+            HeldChanges.send(() -> outsideRestore(() -> publisher.publish(new SettingLayerChanged(
+                    definition.id(),
+                    layer,
+                    world,
+                    player,
+                    before.orElse(""),
+                    after.orElse(""),
+                    before.isPresent(),
+                    after.isPresent()))));
         }
     }
 
@@ -668,12 +680,7 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
         changed(definition, player, before);
         if (definition.isLayered() && player.isPresent()) {
             publishLayerChanged(
-                    definition,
-                    SettingLayer.PLAYER,
-                    Optional.of(worldOf(player.get())),
-                    player,
-                    beforeText.orElse(""),
-                    text.orElse(""));
+                    definition, SettingLayer.PLAYER, Optional.of(worldOf(player.get())), player, beforeText, text);
         }
     }
 
@@ -746,31 +753,38 @@ public final class SettingsRegistry implements SettingsEditor, LayeredEditor, La
             for (Map.Entry<Touched, Result<Void>> entry : broken) {
                 Touched touched = entry.getKey();
                 SettingDefinition<?> definition = definitions.get(touched.id());
+                Error error = entry.getValue().error();
                 if (touched.layer().isPresent()) {
-                    undoLayer(definition, touched, scope.before.get(touched));
+                    if (!undoLayer(definition, touched, scope.before.get(touched))) {
+                        error = Error.failure(
+                                "Settings.LayerUndoFailed",
+                                Text.key(
+                                        "controlcore.errors.settings.layer_undo_failed",
+                                        "A rule refused this value, and the previous layer could not be saved."));
+                    }
                 } else {
                     putRaw(definition, touched.player(), scope.before.get(touched));
                 }
                 back.add(touched);
-                refused.add(new Refusal(
-                        touched.id(), touched.player(), entry.getValue().error()));
+                refused.add(new Refusal(touched.id(), touched.player(), error));
                 again = true;
             }
         }
         return refused;
     }
 
-    private void undoLayer(SettingDefinition<?> definition, Touched touched, Optional<String> old) {
+    private boolean undoLayer(SettingDefinition<?> definition, Touched touched, Optional<String> old) {
         SettingLayer layer = touched.layer().orElseThrow();
         String world = touched.world().orElse(null);
         Map<PlayerId, String> before = beforeForAffectedPlayers(definition, world);
-        String had = storedLayer(definition, layer, world).orElse("");
+        Optional<String> had = storedLayer(definition, layer, world);
         if (!putRawLayer(definition, layer, world, old)) {
             log.warn("Could not put the " + layer + " value of " + definition.id() + " back after a restore");
-            return;
+            return false;
         }
         notifyAffectedPlayers(definition, world, before);
-        publishLayerChanged(definition, layer, touched.world(), Optional.empty(), had, old.orElse(""));
+        publishLayerChanged(definition, layer, touched.world(), Optional.empty(), had, old);
+        return true;
     }
 
     private void changed(SettingDefinition<?> definition, Optional<PlayerId> player, String before) {

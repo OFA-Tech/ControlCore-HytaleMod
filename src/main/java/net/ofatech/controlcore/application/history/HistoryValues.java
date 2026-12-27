@@ -14,6 +14,19 @@ public final class HistoryValues {
 
     private HistoryValues() {}
 
+    static String layer(String value, boolean present) {
+        if (!present) {
+            return "";
+        }
+        return value.isEmpty() || value.startsWith(SEPARATOR) ? SEPARATOR + value : value;
+    }
+
+    static Optional<String> layer(String stored) {
+        return stored.isEmpty()
+                ? Optional.empty()
+                : Optional.of(stored.startsWith(SEPARATOR) ? stored.substring(SEPARATOR.length()) : stored);
+    }
+
     public static String bind(Optional<CustomKeyBind> bind) {
         return bind.map(found -> found.keys() + SEPARATOR + found.command() + SEPARATOR + found.runAsServer())
                 .orElse("");

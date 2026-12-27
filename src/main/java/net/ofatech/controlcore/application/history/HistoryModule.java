@@ -87,8 +87,8 @@ public final class HistoryModule implements FeatureModule {
             history.record(
                     Kind.LAYER,
                     encodeLayerTarget(change.id(), change.layer(), change.world()),
-                    change.oldValue(),
-                    change.newValue(),
+                    HistoryValues.layer(change.oldValue(), change.oldPresent()),
+                    HistoryValues.layer(change.newValue(), change.newPresent()),
                     false);
         }
     }

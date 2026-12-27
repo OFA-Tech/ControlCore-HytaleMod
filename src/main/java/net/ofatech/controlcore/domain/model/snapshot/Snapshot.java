@@ -14,6 +14,7 @@ import net.ofatech.controlcore.domain.model.automation.Announcements;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.config.LayerValues;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -33,7 +34,8 @@ public record Snapshot(
         Map<String, Map<String, String>> players,
         Optional<Announcements> announcements,
         boolean profile,
-        boolean partial) {
+        boolean partial,
+        Optional<Map<String, LayerValues>> settingLayers) {
 
     public enum Part {
         CONFIG,
@@ -61,7 +63,7 @@ public record Snapshot(
     }
 
     /** The file format number this ControlCore reads and writes. A file with a higher number is never loaded. */
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9_-]{0,39}");
 
@@ -80,6 +82,44 @@ public record Snapshot(
         modsEnabled = modsEnabled == null ? Map.of() : Map.copyOf(modsEnabled);
         players = players == null ? Map.of() : Map.copyOf(players);
         announcements = announcements == null ? Optional.empty() : announcements;
+        settingLayers = settingLayers == null ? Optional.empty() : settingLayers.map(Map::copyOf);
+    }
+
+    public Snapshot(
+            String name,
+            Instant createdAt,
+            String createdBy,
+            Set<Part> parts,
+            Set<String> mods,
+            Map<String, String> config,
+            Map<String, String> settings,
+            Map<String, String> serverKeys,
+            List<CustomKeyBind> customBinds,
+            Optional<Map<String, String>> gameActions,
+            Map<String, SettingPermission> permissions,
+            Map<String, Boolean> modsEnabled,
+            Map<String, Map<String, String>> players,
+            Optional<Announcements> announcements,
+            boolean profile,
+            boolean partial) {
+        this(
+                name,
+                createdAt,
+                createdBy,
+                parts,
+                mods,
+                config,
+                settings,
+                serverKeys,
+                customBinds,
+                gameActions,
+                permissions,
+                modsEnabled,
+                players,
+                announcements,
+                profile,
+                partial,
+                Optional.empty());
     }
 
     public boolean has(Part part) {
@@ -103,7 +143,8 @@ public record Snapshot(
                 players,
                 announcements,
                 isProfile,
-                partial);
+                partial,
+                settingLayers);
     }
 
     public static Result<String> validName(String text) {

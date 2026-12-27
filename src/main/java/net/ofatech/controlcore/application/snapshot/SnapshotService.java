@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.history.HistoryEditor;
+import net.ofatech.controlcore.application.history.HistoryModule;
 import net.ofatech.controlcore.application.history.HistoryValues;
 import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.mods.ModsEditor;
@@ -38,6 +40,7 @@ import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
@@ -48,6 +51,7 @@ import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
+import net.ofatech.controlcore.domain.ports.config.LayerValues;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
@@ -372,7 +376,12 @@ public final class SnapshotService {
                     return Result.failure(mayReplace.error());
                 }
             }
-            Snapshot captured = capture(name, parts, onlyMods, actor);
+            boolean captureLayers =
+                    parts.contains(Part.SETTINGS) && policy.mayChangeLayer(who).isSuccess();
+            if (captureLayers && settings.layersUnreadable()) {
+                return Result.failure(layersUnreadable());
+            }
+            Snapshot captured = capture(name, parts, onlyMods, actor, captureLayers);
             Snapshot snapshot = existing.map(Snapshot::profile).orElse(false) ? captured.asProfile(true) : captured;
             return store.save(snapshot).map(saved -> {
                 log.info(actor.name() + " saved snapshot " + name + " (" + partsList(saved) + ")");
@@ -424,6 +433,11 @@ public final class SnapshotService {
 
     public Result<String> apply(
             Plan plan, Optional<String> saveFirstAs, Optional<PlayerId> who, Actor actor, Translator tr) {
+        if (plan.snapshot().settingLayers().isPresent()
+                && policy.mayChangeLayer(who).isSuccess()
+                && settings.layersUnreadable()) {
+            return Result.failure(layersUnreadable());
+        }
         String safety = "";
         boolean nothingToBackUp =
                 !isAdmin(who) && plan.snapshot().parts().stream().allMatch(Part::adminOnly);
@@ -465,6 +479,9 @@ public final class SnapshotService {
             });
             for (SettingsRegistry.Refusal refusal : refused) {
                 String what = refusal.player().isPresent()
+                                || settings.definition(refusal.id())
+                                        .filter(SettingDefinition::isLayered)
+                                        .isPresent()
                         ? refusal.id().toString()
                         : history.what(Kind.SETTING, refusal.id().toString(), tr);
                 done[0]--;
@@ -545,7 +562,7 @@ public final class SnapshotService {
     public List<SnapshotsView.ModChoice> modChoices(Translator tr) {
         Map<String, String> found = new TreeMap<>();
         for (SettingDefinition<?> definition : settings.definitions()) {
-            if (definition.scope() == SettingScope.SERVER) {
+            if (definition.scope() == SettingScope.SERVER || definition.isLayered()) {
                 String namespace = definition.id().namespace();
                 found.putIfAbsent(namespace, tr.translate(settings.modName(namespace)));
             }
@@ -619,6 +636,10 @@ public final class SnapshotService {
                         () -> settings.reset(current.id(), Optional.empty()),
                         current.definition()));
             }
+            settings.storedLayers()
+                    .forEach((id, values) -> settings.definition(id)
+                            .filter(SettingDefinition::isLayered)
+                            .ifPresent(definition -> layerChanges(definition, values, LayerValues.EMPTY, tr, changes)));
         }
         return new Plan(label, changes, skipped);
     }
@@ -646,9 +667,18 @@ public final class SnapshotService {
         return snapshot.parts().stream().map(Part::id).collect(Collectors.joining(", "));
     }
 
-    Snapshot capture(String name, Set<Part> parts, Set<String> onlyMods, Actor actor) {
+    private static Error layersUnreadable() {
+        return Error.failure(
+                "Snapshots.LayersUnreadable",
+                Text.key(
+                        "controlcore.errors.snapshots.layers_unreadable",
+                        "SettingLayers.json could not be read. No changes were made."));
+    }
+
+    private Snapshot capture(String name, Set<Part> parts, Set<String> onlyMods, Actor actor, boolean captureLayers) {
         Map<String, String> config = new TreeMap<>();
         Map<String, String> settingValues = new TreeMap<>();
+        Map<String, LayerValues> layerValues = new TreeMap<>();
         Set<String> namespaces = new TreeSet<>();
         Map<String, String> serverKeys = new TreeMap<>();
         List<CustomKeyBind> binds = new ArrayList<>();
@@ -677,6 +707,19 @@ public final class SnapshotService {
                 namespaces.add(namespace);
                 if (snapshot.overridden()) {
                     settingValues.put(snapshot.id().toString(), snapshot.value());
+                }
+            }
+            if (captureLayers) {
+                Map<SettingId, LayerValues> stored = settings.storedLayers();
+                for (SettingDefinition<?> definition : settings.definitions()) {
+                    SettingId id = definition.id();
+                    if (definition.isLayered() && (wanted.isEmpty() || wanted.contains(id.namespace()))) {
+                        namespaces.add(id.namespace());
+                        LayerValues values = stored.get(id);
+                        if (values != null) {
+                            layerValues.put(id.toString(), values);
+                        }
+                    }
                 }
             }
         }
@@ -740,7 +783,8 @@ public final class SnapshotService {
                 playerValues,
                 parts.contains(Part.ANNOUNCEMENTS) ? Optional.of(announcements.state()) : Optional.empty(),
                 false,
-                false);
+                false,
+                captureLayers ? Optional.of(layerValues) : Optional.empty());
     }
 
     Plan differences(Snapshot snapshot, Translator tr, Optional<PlayerId> who) {
@@ -821,6 +865,30 @@ public final class SnapshotService {
                     .filter(id -> !known.contains(id))
                     .count();
         }
+        if (snapshot.has(Part.SETTINGS)) {
+            snapshot.settingLayers().ifPresent(wanted -> {
+                Map<SettingId, LayerValues> current = settings.storedLayers();
+                Set<String> known = new HashSet<>();
+                for (SettingDefinition<?> definition : settings.definitions()) {
+                    SettingId id = definition.id();
+                    if (!definition.isLayered() || !snapshot.mods().contains(id.namespace())) {
+                        continue;
+                    }
+                    known.add(id.toString());
+                    layerChanges(
+                            definition,
+                            current.getOrDefault(id, LayerValues.EMPTY),
+                            wanted.getOrDefault(id.toString(), LayerValues.EMPTY),
+                            tr,
+                            changes);
+                }
+                wanted.forEach((id, values) -> {
+                    if (!known.contains(id)) {
+                        skipped[0] += values.world().size() + (values.server().isPresent() ? 1 : 0);
+                    }
+                });
+            });
+        }
         if (snapshot.has(Part.KEYS)) {
             keyChanges(snapshot, tr, adminOnly);
         }
@@ -878,6 +946,63 @@ public final class SnapshotService {
         }
         adminOnly.forEach(change -> changes.add(change.onlyForAdmins()));
         return new Plan(snapshot, changes, skipped[0]);
+    }
+
+    private void layerChanges(
+            SettingDefinition<?> definition,
+            LayerValues current,
+            LayerValues wanted,
+            Translator tr,
+            List<Change> changes) {
+        SettingId id = definition.id();
+        if (!current.server().equals(wanted.server())) {
+            changes.add(layerChange(
+                    id,
+                    SettingLayer.SERVER,
+                    Optional.empty(),
+                    current.server(),
+                    wanted.server(),
+                    tr,
+                    () -> wanted.server().isPresent()
+                            ? settings.writeServerDefault(id, wanted.server().get())
+                            : settings.resetServerDefault(id)));
+        }
+        Set<String> worlds = new TreeSet<>(current.world().keySet());
+        worlds.addAll(wanted.world().keySet());
+        for (String world : worlds) {
+            Optional<String> now = Optional.ofNullable(current.world().get(world));
+            Optional<String> then = Optional.ofNullable(wanted.world().get(world));
+            if (!now.equals(then)) {
+                changes.add(layerChange(
+                        id,
+                        SettingLayer.WORLD,
+                        Optional.of(world),
+                        now,
+                        then,
+                        tr,
+                        () -> then.isPresent()
+                                ? settings.writeWorld(id, world, then.get())
+                                : settings.resetWorld(id, world)));
+            }
+        }
+    }
+
+    private Change layerChange(
+            SettingId id,
+            SettingLayer layer,
+            Optional<String> world,
+            Optional<String> current,
+            Optional<String> wanted,
+            Translator tr,
+            Supplier<Result<?>> apply) {
+        String target = HistoryModule.encodeLayerTarget(id, layer, world);
+        String notSet = tr.t("controlcore.panel.layer.not_set");
+        return new Change(
+                        history.what(Kind.LAYER, target, tr),
+                        current.map(value -> shown(value, tr)).orElse(notSet),
+                        wanted.map(value -> shown(value, tr)).orElse(notSet),
+                        apply)
+                .onlyForAdmins();
     }
 
     private void keyChanges(Snapshot snapshot, Translator tr, List<Change> changes) {

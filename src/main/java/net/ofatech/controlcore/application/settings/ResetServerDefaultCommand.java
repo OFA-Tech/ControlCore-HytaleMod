@@ -19,7 +19,7 @@ import net.ofatech.controlcore.domain.result.Result;
 
 /**
  * Resets the server default for a layered player setting ([call] {@code cc-reset-server-default}).
- * Only the holder of the setting's edit permission may do it; the console always may.
+ * Only admins and the server console may do it.
  */
 @AutoService(ModCommand.class)
 public final class ResetServerDefaultCommand implements ModCommand {

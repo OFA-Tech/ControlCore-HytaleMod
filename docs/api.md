@@ -137,6 +137,19 @@ old name (a copy of the file is kept first). World and server layers may only be
 by an admin (`ofatech.controlcore.settings` or `ofatech.controlcore.admin`): holding a setting's edit permission
 alone is not enough, and this single check is used by the commands, the screen and History rollback.
 
+`SettingLayerChanged.oldPresent()` and `newPresent()` distinguish an unset layer from a set but empty value.
+The existing text accessors still return `""` in either case, and the original constructor remains available.
+History shows **Not set** and **(empty)** separately and Undo restores the exact layer state.
+
+The `SETTINGS` part of a snapshot saved by an admin or the console includes the server default and stored world
+values for the selected mods, including unloaded worlds. Player overrides still belong to `PLAYERS`. Snapshot diffs
+and profile previews show these changes; non-admin actors cannot see or apply them. Restoring an included setting
+clears layers absent from the new snapshot; a snapshot or profile saved before layers were supported leaves them
+alone. Files use snapshot format 2, which older readers refuse. Restoring a snapshot or profile does not emit
+individual `LAYER` History records; `restoreSafe` or switching profiles saves the previous layers in `before-…`.
+`defaults().restore(MOD_SETTINGS, …)` removes matching server and world layers for admins without touching
+player overrides.
+
 ### A setting that needs another one on, and a check against another setting (API 2.18.0)
 
 ```java

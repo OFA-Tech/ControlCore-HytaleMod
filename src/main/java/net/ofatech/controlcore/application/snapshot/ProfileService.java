@@ -306,7 +306,8 @@ public final class ProfileService {
                 Map.of(),
                 Optional.empty(),
                 true,
-                true);
+                true,
+                preset == Preset.VANILLA ? Optional.of(Map.of()) : Optional.empty());
     }
 
     private String displayName(String id, Translator tr) {

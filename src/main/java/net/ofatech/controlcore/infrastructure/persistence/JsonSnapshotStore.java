@@ -26,6 +26,7 @@ import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.snapshot.RefusedSnapshot;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
+import net.ofatech.controlcore.domain.ports.config.LayerValues;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -207,6 +208,12 @@ public final class JsonSnapshotStore implements SnapshotStore {
         private String edit;
     }
 
+    private record LayerForm(Map<String, String> world, String server) {
+        LayerValues toValues() {
+            return new LayerValues(world == null ? Map.of() : world, Optional.ofNullable(server));
+        }
+    }
+
     private static final class FileForm {
         private int format = Snapshot.FORMAT;
         private String createdAt;
@@ -215,6 +222,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
         private List<String> mods;
         private Map<String, String> config;
         private Map<String, String> settings;
+        private Map<String, LayerForm> settingLayers;
         private Map<String, String> serverKeys;
         private List<CustomKeyBind> customBinds;
         private Map<String, String> gameActions;
@@ -233,6 +241,12 @@ public final class JsonSnapshotStore implements SnapshotStore {
             form.mods = snapshot.mods().stream().sorted().toList();
             form.config = sorted(snapshot.config());
             form.settings = sorted(snapshot.settings());
+            snapshot.settingLayers().ifPresent(values -> {
+                form.settingLayers = new TreeMap<>();
+                values.forEach((id, layers) -> form.settingLayers.put(
+                        id,
+                        new LayerForm(sorted(layers.world()), layers.server().orElse(null))));
+            });
             form.serverKeys = sorted(snapshot.serverKeys());
             form.customBinds = snapshot.customBinds();
             form.gameActions = snapshot.gameActions()
@@ -282,7 +296,12 @@ public final class JsonSnapshotStore implements SnapshotStore {
                     players,
                     Optional.ofNullable(announcements).map(JsonAnnouncementStore.FileForm::toAnnouncements),
                     profile,
-                    partial);
+                    partial,
+                    Optional.ofNullable(settingLayers).map(values -> {
+                        Map<String, LayerValues> parsed = new TreeMap<>();
+                        values.forEach((id, layers) -> parsed.put(id, layers.toValues()));
+                        return parsed;
+                    }));
         }
 
         private static Map<String, String> sorted(Map<String, String> values) {

@@ -9,6 +9,7 @@ import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.history.HistoryEditor;
 import net.ofatech.controlcore.application.history.HistoryModule;
+import net.ofatech.controlcore.domain.event.SettingLayerChanged;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
@@ -30,6 +31,8 @@ import net.ofatech.controlcore.fakes.FakeSettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class LayeredSettingsHistoryTest {
 
@@ -348,5 +351,68 @@ class LayeredSettingsHistoryTest {
                         .count())
                 .isZero();
         assertThat(layers.get(SHOW_HINTS, SettingLayer.WORLD, NETHER)).contains("false");
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = SettingLayer.class,
+            names = {"WORLD", "SERVER"})
+    void absentAndEmptyTransitionsArePublishedRecordedShownAndUndoable(SettingLayer layer) {
+        SettingId id = SettingId.of("homes:empty");
+        registry.register(SettingDefinition.player("homes", "empty", SettingType.text(30), "usual")
+                        .layered())
+                .value();
+        var events = new java.util.ArrayList<SettingLayerChanged>();
+        registry.onLayerChange(events::add);
+        String world = layer == SettingLayer.WORLD ? NETHER : null;
+        var tr = texts().forServer();
+        asConsole(() -> {
+            if (world == null) {
+                registry.writeServerDefault(id, "").value();
+            } else {
+                registry.writeWorld(id, world, "").value();
+            }
+        });
+        assertThat(events).hasSize(1);
+        assertThat(events.getFirst().oldPresent()).isFalse();
+        assertThat(events.getFirst().newPresent()).isTrue();
+        switch (events.getFirst()) {
+            case SettingLayerChanged(
+                    var eventId,
+                    var eventLayer,
+                    var eventWorld,
+                    var eventPlayer,
+                    var oldValue,
+                    var newValue,
+                    var oldPresent,
+                    var newPresent) -> {
+                assertThat(eventId).isEqualTo(id);
+                assertThat(eventLayer).isEqualTo(layer);
+                assertThat(eventWorld).isEqualTo(Optional.ofNullable(world));
+                assertThat(eventPlayer).isEmpty();
+                assertThat(oldValue).isEmpty();
+                assertThat(newValue).isEmpty();
+            }
+        }
+        ChangeRecord set = layerEntry(lastLayerEntry());
+        assertThat(editor.shown(set.kind(), set.target(), set.oldValue(), tr)).isEqualTo("Not set");
+        assertThat(editor.shown(set.kind(), set.target(), set.newValue(), tr)).isEqualTo("(empty)");
+
+        Actor console = Actor.console("Console");
+        editor.rollbackLater(set.id(), Optional.empty(), console, tr).join().value();
+        assertThat(layers.get(id, layer, world)).isEmpty();
+        assertThat(events).hasSize(2);
+        assertThat(events.getLast().oldPresent()).isTrue();
+        assertThat(events.getLast().newPresent()).isFalse();
+        ChangeRecord removed = layerEntry(lastLayerEntry());
+        assertThat(removed.id()).isNotEqualTo(set.id());
+        assertThat(editor.shown(removed.kind(), removed.target(), removed.oldValue(), tr))
+                .isEqualTo("(empty)");
+        assertThat(editor.shown(removed.kind(), removed.target(), removed.newValue(), tr))
+                .isEqualTo("Not set");
+
+        editor.rollbackLater(removed.id(), Optional.empty(), console, tr).join().value();
+        assertThat(layers.get(id, layer, world)).contains("");
+        assertThat(events).hasSize(3);
     }
 }

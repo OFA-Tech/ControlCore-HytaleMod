@@ -274,11 +274,17 @@ world keys they have no view right on.
 - **New snapshot:** a name (letters, digits, `-`, `_`), what to include (config.json, mod settings, keys and binds,
   permissions, mods on/off, players' preferences) and, for mod settings, the mods to include (type `a/b`; empty is all mods). A snapshot with the same
   name is replaced.
+- While `SettingLayers.json` could not be read, an admin cannot save a snapshot that includes mod settings, or restore
+  one that holds server and world defaults. Restart once the file is repaired or set aside.
 - **Preview restore** lists every difference as `current -> snapshot`, and how many saved values are skipped
   (a mod that is gone, a read-only key). **Restore** applies them; **Save current state, then restore** first keeps
-  the current state as `before-<name>`. Each restored value shows up in Changes as "snapshot", so single values can
-  still be rolled back.
+  the current state as `before-<name>`. Restore that safety snapshot to put the previous server and world defaults
+  back; snapshot and profile restores do not add separate History entries for those layers.
 - Restoring mod settings only touches the mods the snapshot holds; players' preferences only when it holds them.
+- An admin's **Mod settings** snapshot also saves server and world defaults, including values for unloaded worlds.
+  The preview shows **Not set** separately from **(empty)**. Restoring removes layers absent from the saved settings;
+  a pre-layer snapshot or profile leaves them alone. Non-admins cannot see or restore layer changes. Older ControlCore
+  versions refuse the new format 2 files.
 - **Delete** asks for a second click.
 - Snapshots are files in `mods/OFATech_ControlCore/snapshots/`; copy one to another server to restore it there.
 - A file that a **newer** ControlCore saved (a higher file format), or that holds a part this version does not know, is

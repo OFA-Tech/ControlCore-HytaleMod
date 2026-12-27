@@ -8,6 +8,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 /**
  * A layer of a layered setting got a new value, or was removed. The old {@link SettingChanged} is still sent
  * for the player scope when the value in force for a player changes.
+ * An unset layer reads as empty text; {@code oldPresent} and {@code newPresent} tell it apart from a layer set to empty text.
  *
  * @param id the setting, for example {@code homes:show-hints}
  * @param layer the layer that changed; never {@link SettingLayer#DEFAULT}, because a default never changes
@@ -23,5 +24,19 @@ public record SettingLayerChanged(
         Optional<String> world,
         Optional<PlayerId> player,
         String oldValue,
-        String newValue)
-        implements DomainEvent {}
+        String newValue,
+        boolean oldPresent,
+        boolean newPresent)
+        implements DomainEvent {
+
+    /** For a change where empty text means the layer was not set. */
+    public SettingLayerChanged(
+            SettingId id,
+            SettingLayer layer,
+            Optional<String> world,
+            Optional<PlayerId> player,
+            String oldValue,
+            String newValue) {
+        this(id, layer, world, player, oldValue, newValue, !oldValue.isEmpty(), !newValue.isEmpty());
+    }
+}

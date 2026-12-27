@@ -236,6 +236,12 @@ final class SectionSearch {
         SettingRows.State legend = state.legend();
         Set<String> found = new HashSet<>();
         for (SettingsSection.Entry entry : state.entries()) {
+            if (entry instanceof SettingsSection.LayerRow layer
+                    && search.isEmpty()
+                    && legend == null
+                    && host.inScope(key, layer.id())) {
+                found.add(layer.id().toString());
+            }
             if (!(entry instanceof SettingsSection.Row row) || row.kind() == SettingsSection.Kind.INFO) {
                 continue;
             }

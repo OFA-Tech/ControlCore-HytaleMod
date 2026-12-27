@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -17,6 +18,8 @@ import net.ofatech.controlcore.domain.model.settings.DefaultsView;
 import net.ofatech.controlcore.domain.model.settings.DefaultsView.Section;
 import net.ofatech.controlcore.domain.model.settings.PermissionsView;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
+import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSearch;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
@@ -25,6 +28,7 @@ import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.config.LayerValues;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -90,7 +94,12 @@ public final class DefaultsService {
                     ? Result.success(ruled(shown, texts.forPlayer(who)).size())
                     : forbidden();
         }
-        return target(section, who).map(target -> resettable(target, shown).size());
+        return target(section, who)
+                .map(target -> resettable(target, shown).size()
+                        + resettableLayers(section, shown, who).values().stream()
+                                .mapToInt(values ->
+                                        values.world().size() + (values.server().isPresent() ? 1 : 0))
+                                .sum());
     }
 
     public boolean savesFirst(Section section, Optional<PlayerId> who) {
@@ -100,6 +109,7 @@ public final class DefaultsService {
     public Result<String> restore(
             Section section, Predicate<String> shown, Optional<PlayerId> who, Actor actor, Translator tr) {
         List<String> rows = new ArrayList<>();
+        Map<SettingId, LayerValues> layers = resettableLayers(section, shown, who);
         Optional<Target> target = Optional.empty();
         if (section == Section.PERMISSIONS) {
             if (!admin(who)) {
@@ -115,7 +125,7 @@ public final class DefaultsService {
             resettable(found.value(), shown)
                     .forEach(snapshot -> rows.add(snapshot.id().toString()));
         }
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() && layers.isEmpty()) {
             return Result.success(tr.t("controlcore.panel.defaults.nothing"));
         }
         String safety = "";
@@ -148,6 +158,22 @@ public final class DefaultsService {
                         notReset.add(snapshot.id().toString());
                     }
                 }
+                layers.forEach((id, values) -> {
+                    if (values.server().isPresent()) {
+                        if (settings.resetServerDefault(id).isSuccess()) {
+                            done[0]++;
+                        } else {
+                            notReset.add(id.toString());
+                        }
+                    }
+                    for (String world : values.world().keySet()) {
+                        if (settings.resetWorld(id, world).isSuccess()) {
+                            done[0]++;
+                        } else {
+                            notReset.add(id.toString());
+                        }
+                    }
+                });
             });
             for (SettingsRegistry.Refusal refusal : refused) {
                 done[0]--;
@@ -180,7 +206,35 @@ public final class DefaultsService {
                         .filter(snapshot -> wanted.matches(
                                 snapshot, tr, section == Section.KEYMAPS_SERVER || section == Section.KEYMAPS_MINE))
                         .forEach(snapshot -> ids.add(snapshot.id().toString())));
+        if (section == Section.MOD_SETTINGS && policy.mayChangeLayer(who).isSuccess()) {
+            for (SettingDefinition<?> definition : settings.definitions()) {
+                if (definition.isLayered()) {
+                    settings.read(definition.id(), Optional.empty()).onSuccess(snapshot -> {
+                        if (wanted.matches(snapshot, tr, false)) {
+                            ids.add(snapshot.id().toString());
+                        }
+                    });
+                }
+            }
+        }
         return ids::contains;
+    }
+
+    private Map<SettingId, LayerValues> resettableLayers(
+            Section section, Predicate<String> shown, Optional<PlayerId> who) {
+        if (section != Section.MOD_SETTINGS || policy.mayChangeLayer(who).isFailure()) {
+            return Map.of();
+        }
+        Map<SettingId, LayerValues> result = new java.util.TreeMap<>();
+        settings.storedLayers().forEach((id, values) -> {
+            if (shown.test(id.toString())
+                    && settings.definition(id)
+                            .filter(SettingDefinition::isLayered)
+                            .isPresent()) {
+                result.put(id, values);
+            }
+        });
+        return result;
     }
 
     private static List<SettingSnapshot> resettable(Target target, Predicate<String> shown) {
