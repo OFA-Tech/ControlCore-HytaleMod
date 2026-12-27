@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.api.SettingRule;
@@ -38,8 +39,8 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.SettingLayers;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
-import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.PlayerWorlds;
 import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -68,7 +69,7 @@ public final class SettingsRegistry implements SettingsEditor {
     private final Set<String> reportedDependency = ConcurrentHashMap.newKeySet();
     private final Map<String, SettingPermission> categoryPermissions = new ConcurrentHashMap<>();
     private final Set<SettingId> warnedReplaced = ConcurrentHashMap.newKeySet();
-    private final PlayerContext worldSource;
+    private final PlayerWorlds worlds;
     private final Players players;
     private final SettingLayers layers;
 
@@ -79,7 +80,7 @@ public final class SettingsRegistry implements SettingsEditor {
             ControlCoreEvents events,
             Log log,
             ModNames modNames,
-            PlayerContext worldSource,
+            PlayerWorlds worlds,
             Players players,
             SettingLayers layers) {
         this.store = store;
@@ -88,7 +89,7 @@ public final class SettingsRegistry implements SettingsEditor {
         this.events = events;
         this.log = log;
         this.modNames = modNames;
-        this.worldSource = worldSource;
+        this.worlds = worlds;
         this.players = players;
         this.layers = layers;
     }
@@ -199,7 +200,8 @@ public final class SettingsRegistry implements SettingsEditor {
                 consulted = Optional.of(worldName);
             }
         }
-        Optional<Map.Entry<SettingLayer, String>> source = sourceOf(definition, player, worldName);
+        String reported = worldName;
+        Optional<Map.Entry<SettingLayer, String>> source = sourceOf(definition, player, () -> reported);
         String value = source.map(Map.Entry::getValue).orElseGet(() -> effective(definition, player, Optional.empty()));
         SettingLayer layer = source.map(Map.Entry::getKey).orElse(SettingLayer.DEFAULT);
         return new LayeredRead(definition.id(), value, layer, consulted);
@@ -804,8 +806,8 @@ public final class SettingsRegistry implements SettingsEditor {
 
     private <T> T typed(SettingDefinition<T> definition, Optional<PlayerId> player, Optional<String> world) {
         if (definition.isLayered()) {
-            String worldName =
-                    player.map(id -> world.orElseGet(() -> worldOf(id))).orElse("");
+            Supplier<String> worldName =
+                    () -> player.map(id -> world.orElseGet(() -> worldOf(id))).orElse("");
             return sourceOf(definition, player, worldName)
                     .map(source -> definition.type().parse(source.getValue()).value())
                     .orElseGet(definition::defaultValue);
@@ -832,7 +834,7 @@ public final class SettingsRegistry implements SettingsEditor {
     /** The first layer that holds a valid value for one player in one world, or empty when the default wins.
      *  A stored value that no longer validates is skipped to the next layer and logged once, but kept in the file. */
     private Optional<Map.Entry<SettingLayer, String>> sourceOf(
-            SettingDefinition<?> definition, Optional<PlayerId> player, String worldName) {
+            SettingDefinition<?> definition, Optional<PlayerId> player, Supplier<String> world) {
         if (definition.isLayered() && player.isPresent()) {
             PlayerId p = player.get();
             Optional<String> own = playerData.get(p, PLAYER_KEY_PREFIX + definition.id());
@@ -842,6 +844,8 @@ public final class SettingsRegistry implements SettingsEditor {
                 }
                 reportInvalid(definition, Optional.of(p), Optional.empty(), own.get());
             }
+            // Asked for only now: a player's own value, or a setting with no world value, needs no world.
+            String worldName = layers.hasWorldValue(definition.id()) ? world.get() : "";
             if (!worldName.isEmpty()) {
                 Optional<String> layer = layers.get(definition.id(), SettingLayer.WORLD, worldName);
                 if (layer.isPresent()) {
@@ -875,9 +879,9 @@ public final class SettingsRegistry implements SettingsEditor {
         }
     }
 
-    /** The world the player is in when the value is read, or empty text when the player is not in one yet. */
+    /** The world the player last entered, or empty text when the player is not in one. */
     private String worldOf(PlayerId player) {
-        return worldSource.current(player).world();
+        return worlds.of(player).orElse("");
     }
 
     private static String reportKey(SettingId id, Optional<PlayerId> player) {

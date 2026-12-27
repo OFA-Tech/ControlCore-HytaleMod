@@ -23,6 +23,9 @@ public interface SettingLayers extends OwnFiles {
      */
     Optional<String> get(SettingId id, SettingLayer layer, String world);
 
+    /** Whether any world holds a value for this setting. */
+    boolean hasWorldValue(SettingId id);
+
     /**
      * Stores a value in one layer. {@code true} when something changed and was saved, {@code false} when the
      * file could not be written and nothing was touched.

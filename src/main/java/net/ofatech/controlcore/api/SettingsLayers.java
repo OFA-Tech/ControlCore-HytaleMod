@@ -17,8 +17,6 @@ import net.ofatech.controlcore.domain.result.Result;
  * other settings operations. A player, including through {@link SettingsApi#actingFor(PlayerId)}, never writes
  * a world or server layer. The player layer keeps the same view and edit rules as every other preference.
  *
- * <p>Reading a layered value every tick is not advised: for now each read asks which world the player is in.
- *
  * @since API 2.23.0
  */
 public interface SettingsLayers {

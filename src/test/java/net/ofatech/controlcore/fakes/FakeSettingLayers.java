@@ -31,6 +31,12 @@ public final class FakeSettingLayers implements SettingLayers {
     }
 
     @Override
+    public boolean hasWorldValue(SettingId id) {
+        LayerValues current = values.get(id);
+        return current != null && !current.world().isEmpty();
+    }
+
+    @Override
     public List<OwnFiles.Problem> problems() {
         return List.of();
     }

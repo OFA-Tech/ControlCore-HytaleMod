@@ -17,6 +17,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.PlayerWorlds;
 import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Clock;
 
@@ -33,11 +34,18 @@ public final class SessionService implements SessionsApi {
     private final Clock clock;
     private final PlayerContext context;
     private final Map<PlayerId, Instant> onlineSince = new ConcurrentHashMap<>();
-    private final Map<PlayerId, String> worlds = new ConcurrentHashMap<>();
+    private final PlayerWorlds worlds;
 
     private final ActingPlayers acting;
 
-    public SessionService(PlayerData data, Players players, Clock clock, PlayerContext context, ActingPlayers acting) {
+    public SessionService(
+            PlayerData data,
+            Players players,
+            Clock clock,
+            PlayerContext context,
+            ActingPlayers acting,
+            PlayerWorlds worlds) {
+        this.worlds = worlds;
         this.acting = acting;
         this.data = data;
         this.players = players;
@@ -69,7 +77,7 @@ public final class SessionService implements SessionsApi {
     /** Whether the player was online: Hytale can report one leave twice, or a leave without a join. */
     public synchronized boolean left(PlayerInfo player) {
         Instant since = onlineSince.remove(player.id());
-        worlds.remove(player.id());
+        worlds.left(player.id());
         Instant now = clock.now();
         if (since != null) {
             long seconds = storedPlaytime(player.id())
@@ -81,9 +89,7 @@ public final class SessionService implements SessionsApi {
     }
 
     public void enteredWorld(PlayerId player, String world) {
-        if (world != null && !world.isBlank()) {
-            worlds.put(player, world);
-        }
+        worlds.entered(player, world);
     }
 
     @Override
@@ -116,7 +122,7 @@ public final class SessionService implements SessionsApi {
 
     @Override
     public Optional<String> world(PlayerId player) {
-        return Optional.ofNullable(worlds.get(player));
+        return worlds.of(player);
     }
 
     @Override

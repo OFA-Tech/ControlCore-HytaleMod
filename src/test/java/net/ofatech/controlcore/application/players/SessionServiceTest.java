@@ -18,7 +18,12 @@ class SessionServiceTest {
     void aJoinWhoseSaveFailsStillCountsAsOnline() {
         FakePlatform platform = new FakePlatform();
         SessionService sessions = new SessionService(
-                platform.playerData, platform.players, new FakeClock(), player -> PlayerContext.Context.UNKNOWN, null);
+                platform.playerData,
+                platform.players,
+                new FakeClock(),
+                player -> PlayerContext.Context.UNKNOWN,
+                null,
+                new net.ofatech.controlcore.fakes.FakePlayerContext());
         PlayerInfo bob = new PlayerInfo(new PlayerId(UUID.randomUUID()), "Bob");
         platform.playerData.putThrows = new IllegalStateException("disk");
 
@@ -26,5 +31,27 @@ class SessionServiceTest {
         platform.playerData.putThrows = null;
 
         assertThat(sessions.left(bob)).isTrue();
+    }
+
+    @Test
+    void theRememberedWorldFollowsTheSession() {
+        var worlds = new net.ofatech.controlcore.application.automation.CurrentWorlds();
+        var platform = new net.ofatech.controlcore.fakes.FakePlatform();
+        var sessions = new SessionService(
+                platform.playerData,
+                platform.players,
+                new FakeClock(),
+                player -> PlayerContext.Context.UNKNOWN,
+                null,
+                worlds);
+        PlayerInfo bob = new PlayerInfo(new PlayerId(UUID.randomUUID()), "Bob");
+        sessions.joined(bob);
+
+        sessions.enteredWorld(bob.id(), "nether");
+        sessions.enteredWorld(bob.id(), "the_end");
+        assertThat(worlds.of(bob.id())).contains("the_end");
+
+        sessions.left(bob);
+        assertThat(worlds.of(bob.id())).isEmpty();
     }
 }

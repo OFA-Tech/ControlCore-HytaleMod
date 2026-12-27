@@ -735,4 +735,37 @@ class LayeredSettingsTest {
                         .value())
                 .isEqualTo("3");
     }
+
+    @Test
+    void aPlayerWithTheirOwnValueCausesNoWorldLookup() {
+        var setting = registry.register(layerLimit).value();
+        layers.put(LAYER_LIMIT, SettingLayer.WORLD, NETHER, "7");
+        playerData.put(alice, "setting:" + LAYER_LIMIT, "5");
+        worlds.world(alice, NETHER);
+
+        assertThat(setting.get(alice)).isEqualTo(5);
+        assertThat(worlds.lookups).isZero();
+    }
+
+    @Test
+    void aSettingWithoutWorldValuesCausesNoWorldLookup() {
+        var setting = registry.register(layerLimit).value();
+        layers.put(LAYER_LIMIT, SettingLayer.SERVER, null, "8");
+        worlds.world(alice, NETHER);
+
+        assertThat(setting.get(alice)).isEqualTo(8);
+        assertThat(worlds.lookups).isZero();
+    }
+
+    @Test
+    void theNextReadAfterAWorldChangeUsesTheNewWorld() {
+        var setting = registry.register(layerLimit).value();
+        layers.put(LAYER_LIMIT, SettingLayer.WORLD, NETHER, "7");
+        layers.put(LAYER_LIMIT, SettingLayer.WORLD, THE_END, "9");
+
+        worlds.world(alice, NETHER);
+        assertThat(setting.get(alice)).isEqualTo(7);
+        worlds.world(alice, THE_END);
+        assertThat(setting.get(alice)).isEqualTo(9);
+    }
 }

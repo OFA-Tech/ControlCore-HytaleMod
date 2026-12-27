@@ -102,6 +102,12 @@ public final class JsonSettingLayers implements SettingLayers, OwnFile {
     }
 
     @Override
+    public boolean hasWorldValue(SettingId id) {
+        LayerValues current = values.get(id);
+        return current != null && !current.world().isEmpty();
+    }
+
+    @Override
     public Map<SettingId, LayerValues> all() {
         return Map.copyOf(values);
     }
