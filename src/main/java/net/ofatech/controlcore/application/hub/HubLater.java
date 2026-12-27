@@ -191,10 +191,12 @@ public final class HubLater {
     }
 
     /** The answers for the page about to be drawn, oldest first, once. */
-    List<HubReply> take(PlayerId player, String page) {
+    List<Map.Entry<String, HubReply>> take(PlayerId player, String page) {
         Late held = late.get(player);
         return held != null && held.page().equals(page) && late.remove(player, held)
-                ? held.answers().stream().map(Answer::reply).toList()
+                ? held.answers().stream()
+                        .map(answer -> Map.entry(answer.entry().key().element(), answer.reply()))
+                        .toList()
                 : List.of();
     }
 

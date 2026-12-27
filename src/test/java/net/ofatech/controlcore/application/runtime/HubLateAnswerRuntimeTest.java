@@ -370,6 +370,70 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
         return waiting;
     }
 
+    @Test
+    void typedTextSurvivesARedrawAndIsCutToTheFieldsLength() {
+        elements = form("old");
+        session.current();
+
+        session.typed(CLAN, "", "name", "Nightwalkers and more");
+
+        assertThat(shownName()).isEqualTo("Nightwalke");
+    }
+
+    @Test
+    void aValueTheModChangedWinsOverTypedText() {
+        elements = form("old");
+        session.current();
+        session.typed(CLAN, "", "name", "mine");
+
+        elements = form("theirs");
+
+        assertThat(shownName()).isEqualTo("theirs");
+    }
+
+    @Test
+    void typedTextIsDroppedOnLeavingThePage() {
+        elements = form("old");
+        session.current();
+        session.typed(CLAN, "", "name", "mine");
+
+        session.open("controlcore:home");
+        session.open(CLAN);
+
+        assertThat(shownName()).isEqualTo("old");
+    }
+
+    @Test
+    void textSentFromAnotherPageIsIgnored() {
+        elements = form("old");
+        session.current();
+
+        session.typed("vampires:other", "", "name", "mine");
+
+        assertThat(shownName()).isEqualTo("old");
+    }
+
+    @Test
+    void aFieldsTextIsKeptUntilItsOwnAnswerIsShown() {
+        elements = form("old");
+        session.current();
+        session.typed(CLAN, "", "name", "mine");
+
+        session.click(CLAN, "", "name", Optional.of("mine"));
+        assertThat(shownName()).isEqualTo("mine");
+
+        answer.complete(HubReply.of(Text.of("Saved")));
+        assertThat(shownName()).isEqualTo("old");
+    }
+
+    private List<HubElement> form(String value) {
+        return List.of(HubElement.Field.of("name", TEXT, value, 10));
+    }
+
+    private String shownName() {
+        return ((HubElement.Field) session.current().elements().getFirst()).value();
+    }
+
     private View press() {
         return session.click(CLAN, "", "save", Optional.empty()).orElseThrow();
     }

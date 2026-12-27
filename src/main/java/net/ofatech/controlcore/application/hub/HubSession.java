@@ -3,6 +3,7 @@ package net.ofatech.controlcore.application.hub;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,10 @@ public final class HubSession implements HubView {
     private final List<String> openCards = new ArrayList<>();
     private String pageId = MOD_HUB;
     private boolean cameFromModHub;
+    /** What was typed and not sent, by field id, for the page or card at {@link #typedPlace}. Memory only. */
+    private final Map<String, Typed> typed = new HashMap<>();
+
+    private String typedPlace = "";
 
     /** @param settings the settings with this player's rights; pinning goes through it */
     public HubSession(
@@ -92,6 +97,43 @@ public final class HubSession implements HubView {
         this.settings = settings;
         this.tr = tr;
         this.publisher = publisher;
+    }
+
+    /** @param over the field's value when it was typed; a mod that changed it since wins */
+    private record Typed(String text, String over) {}
+
+    @Override
+    public void typed(String drawnPage, String drawnCard, String fieldId, String text) {
+        if (!drawnPage.equals(pageId) || !drawnCard.equals(openCard())) {
+            return;
+        }
+        page().filter(page -> page.content().isSuccess())
+                .flatMap(page -> shown(page.content().value().elements()).stream()
+                        .filter(element -> element.id().equals(fieldId))
+                        .findFirst())
+                .ifPresent(element -> {
+                    if (element instanceof HubElement.Field field) {
+                        typedPlace = place();
+                        String cut = text.substring(0, Math.min(text.length(), field.maxLength()));
+                        typed.put(fieldId, new Typed(cut, field.value()));
+                    }
+                });
+    }
+
+    private String place() {
+        return pageId + "\n" + openCard();
+    }
+
+    private HubElement keepTyped(HubElement element) {
+        if (element instanceof HubElement.Field field) {
+            Typed kept = typed.get(field.id());
+            if (kept != null && kept.over().equals(field.value())) {
+                return new HubElement.Field(
+                        field.id(), field.label(), kept.text(), field.maxLength(), field.submitLabel());
+            }
+            typed.remove(field.id());
+        }
+        return element;
     }
 
     @Override
@@ -388,6 +430,7 @@ public final class HubSession implements HubView {
         }
         Optional<String> waiting = pages.later().await(call, clicked, elementId, tr, reply);
         if (waiting.isEmpty()) {
+            typed.remove(elementId);
             return answered(reply);
         }
         View shown = follow(reply, waiting.get());
@@ -397,7 +440,9 @@ public final class HubSession implements HubView {
 
     /** All notices of the answers not yet drawn; the last page asked for wins. */
     private Optional<View> late() {
-        List<HubReply> replies = pages.later().take(player, pageId);
+        List<Map.Entry<String, HubReply>> answers = pages.later().take(player, pageId);
+        answers.forEach(answer -> typed.remove(answer.getKey()));
+        List<HubReply> replies = answers.stream().map(Map.Entry::getValue).toList();
         if (replies.isEmpty()) {
             return Optional.empty();
         }
@@ -441,6 +486,7 @@ public final class HubSession implements HubView {
     }
 
     private View goTo(ControlPanelTab builtIn, String notice) {
+        typed.clear();
         show("");
         return new View("", "", Text.of(""), List.of(), notice, Optional.of(builtIn), false);
     }
@@ -452,6 +498,7 @@ public final class HubSession implements HubView {
     }
 
     private View close(String notice) {
+        typed.clear();
         show("");
         return new View("", "", Text.of(""), List.of(), notice, Optional.empty(), false);
     }
@@ -467,7 +514,11 @@ public final class HubSession implements HubView {
             HubElement error = HubElement.Empty.of("error", Text.of(tr.error(content.error())));
             return new View(pageId, openCard(), name, List.of(error), "", Optional.empty(), canGoBack());
         }
-        List<HubElement> elements = shown(content.value().elements());
+        if (!typedPlace.equals(place())) {
+            typed.clear();
+        }
+        List<HubElement> elements =
+                shown(content.value().elements()).stream().map(this::keepTyped).toList();
         return new View(pageId, openCard(), name, elements, notice, Optional.empty(), canGoBack());
     }
 

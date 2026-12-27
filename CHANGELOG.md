@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Text typed in a hub field and not yet sent stays there when the page is drawn again.
+
 API 2.26.0, additions only.
 
 ### Added

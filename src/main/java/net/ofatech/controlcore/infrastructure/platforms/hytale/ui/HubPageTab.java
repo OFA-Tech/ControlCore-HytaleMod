@@ -39,6 +39,7 @@ final class HubPageTab {
     static final String OPEN = "HubOpen";
 
     private static final String CLICK = "HubClick";
+    private static final String TYPED = "HubTyped";
     private static final String BACK = "HubBack";
     private static final String LIST = "#HubList";
     private static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
@@ -121,6 +122,7 @@ final class HubPageTab {
                                 show(next);
                             }
                         });
+            case TYPED -> hub.typed(text(action.section), text(action.item), text(action.id), text(action.value));
             case BACK -> show(hub.back());
             case OPEN -> open(text(action.id));
             default -> {
@@ -336,6 +338,17 @@ final class HubPageTab {
                 commands.set(row + " #Input.Value", field.value());
                 commands.set(row + " #Save.Disabled", hub.pending(field.id()));
                 field.submitLabel().ifPresent(label -> commands.set(row + " #Save.Text", tr.translate(label)));
+                // Unlocked, so typing is not blocked while the text is kept.
+                events.addEventBinding(
+                        CustomUIEventBindingType.ValueChanged,
+                        row + " #Input",
+                        new EventData()
+                                .append(PanelAction.KEY, TYPED)
+                                .append(PanelAction.SECTION, view.pageId())
+                                .append(PanelAction.ITEM, view.cardId())
+                                .append(PanelAction.ID, field.id())
+                                .append(PanelAction.VALUE, row + " #Input.Value"),
+                        false);
                 events.addEventBinding(
                         CustomUIEventBindingType.Activating,
                         row + " #Save",

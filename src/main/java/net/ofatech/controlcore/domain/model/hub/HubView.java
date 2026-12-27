@@ -45,6 +45,9 @@ public interface HubView {
         return false;
     }
 
+    /** Keeps what was typed in a field, in memory only, so a redraw does not empty it. */
+    default void typed(String drawnPage, String drawnCard, String fieldId, String text) {}
+
     /** Goes to a page without drawing it, so it is first built on the thread that draws. False if it is not there. */
     default boolean go(String pageId) {
         return !open(pageId).closed();
