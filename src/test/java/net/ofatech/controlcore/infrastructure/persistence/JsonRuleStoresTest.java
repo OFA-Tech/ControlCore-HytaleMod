@@ -158,7 +158,8 @@ class JsonRuleStoresTest {
                     "",
                     List.of(),
                     List.of(new Rule.Action(ActionKind.MESSAGE_ALL, "p")),
-                    0);
+                    0,
+                    0L);
             assertThat(store.saveAll(List.of(ping))).isTrue();
             blockWrites(file);
 

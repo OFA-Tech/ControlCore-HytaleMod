@@ -209,9 +209,9 @@ class UpgradeFrom022Test {
         assertThat(Canon.of(disk.customBinds.all()))
                 .as("CustomKeyBinds.json")
                 .isEqualTo(expected("CustomKeyBinds.json.txt"));
-        assertThat(Canon.of(disk.rules.all()))
-                .as("AutomationRules.json")
-                .isEqualTo(expected("AutomationRules.json.txt"));
+        // 0.22.2's AutomationRules.json has no order field; strip it from the canon output before comparing.
+        String rulesCanon = Canon.of(disk.rules.all()).replace(", order=0", "");
+        assertThat(rulesCanon).as("AutomationRules.json").isEqualTo(expected("AutomationRules.json.txt"));
         assertThat(Canon.of(disk.announcements.load()))
                 .as("Announcements.json")
                 .isEqualTo(expected("Announcements.json.txt"));

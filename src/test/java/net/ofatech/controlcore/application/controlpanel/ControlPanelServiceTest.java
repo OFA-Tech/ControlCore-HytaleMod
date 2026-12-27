@@ -65,6 +65,7 @@ import net.ofatech.controlcore.fakes.FakeSettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.FakeSettings;
 import net.ofatech.controlcore.fakes.FakeSnapshotStore;
+import net.ofatech.controlcore.fakes.RecordingChangeRecorder;
 import net.ofatech.controlcore.fakes.RecordingCommandRunner;
 import net.ofatech.controlcore.fakes.RecordingControlPanelView;
 import net.ofatech.controlcore.fakes.RecordingLog;
@@ -479,6 +480,7 @@ class ControlPanelServiceTest {
                 new ActionRegistry(),
                 sessions,
                 notifications,
+                new RecordingChangeRecorder(),
                 new RecordingCommandRunner(),
                 profiles,
                 registry,
@@ -496,7 +498,8 @@ class ControlPanelServiceTest {
                 announcements,
                 backups,
                 restart,
-                new net.ofatech.controlcore.fakes.FakeScheduler());
+                new net.ofatech.controlcore.fakes.FakeScheduler(),
+                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(

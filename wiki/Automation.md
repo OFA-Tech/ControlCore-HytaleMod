@@ -111,7 +111,16 @@ Each rule shows what it does, when it last ran and (for schedules) when it runs 
 trigger, condition and cooldown), **Edit** and **Remove** (press twice). The server setting **Automation rules run**
 (`controlcore:automation-enabled`, Mod Settings -> ControlCore: Automation) stops every rule at once.
 
-Rules are saved in `mods/OFATech_ControlCore/AutomationRules.json`.
+Rules are saved in `mods/OFATech_ControlCore/AutomationRules.json`. Rules whose trigger is `player-dies` (and later
+`player-chats` and `command-run`) are saved in the second file `AutomationEventRules.json`; older ControlCore versions
+never open that file and keep the rules in it.
+An older version ignores these rules; they are back when you update again.
+
+`{message}` and `{word}` are text a player typed. A rule cannot be saved with either one in a `command-server`,
+`command-player`, `set-setting` or `mod-action` action (`Automation.UnsafePlaceholder`). Two exceptions remain. A rule
+saved earlier still loads, runs and stays in its file. A `mod-trigger` rule is not checked, because the mod supplies
+those values: if the mod passes on text a player typed, that player can change the command or setting. Use such a rule
+only with a mod you trust to clean its values.
 
 ## Announcements
 

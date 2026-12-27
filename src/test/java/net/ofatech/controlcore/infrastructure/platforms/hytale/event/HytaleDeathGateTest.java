@@ -105,7 +105,9 @@ class HytaleDeathGateTest {
     void ourRuleRunsBeforeOtherModsReadThePenaltyWhicheverRegistersFirst() {
         ISystem<EntityStore> game = new DeathSystems.PlayerDropItemsConfig();
         ISystem<EntityStore> ours = new HytaleDeathGate.DeathRuleSystem(
-                (id, world, keeps) -> new Outcome(Source.GAME, DeathRule.DEFAULT), log);
+                (id, world, keeps) -> new Outcome(Source.GAME, DeathRule.DEFAULT),
+                log,
+                () -> DeathGate.DeathObserver.NONE);
         ISystem<EntityStore> otherMod = new OtherModsDeathSystem();
 
         assertThat(sorted(List.of(game, ours, otherMod))).containsExactly(game, ours, otherMod);
@@ -115,7 +117,7 @@ class HytaleDeathGateTest {
 
     @Test
     void ourRuleRunsBeforeTheGameDropsItems() {
-        assertThat(new HytaleDeathGate.DeathRuleSystem(null, log).getDependencies())
+        assertThat(new HytaleDeathGate.DeathRuleSystem(null, log, () -> DeathGate.DeathObserver.NONE).getDependencies())
                 .anyMatch(dependency -> dependency.getOrder() == Order.BEFORE
                         && dependency instanceof SystemDependency<?, ?> system
                         && system.getSystemClass() == DeathSystems.DropPlayerDeathItems.class);

@@ -140,7 +140,8 @@ class StoredValuesInLogRuntimeTest extends RuntimeTestBase {
                 "",
                 List.of(),
                 List.of(new Rule.Action(ActionKind.SET_SETTING, HISTORY_DAYS + "=" + SECRET)),
-                0));
+                0,
+                0L));
         startUp();
         PlayerInfo bob = platform.players.join("Bob");
 

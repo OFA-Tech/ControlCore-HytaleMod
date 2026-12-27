@@ -142,10 +142,7 @@ Everything the panel does, a mod may do, with `actingFor`:
   `command-run` are added to the wiki list and to `api.md`.
 - **`api.actions().keepPrivate(modId, command)`** marks a command path as one that never fires `command-run`. Removed when the mod
   stops. Returns void; a bad id throws as the other `actions()` calls do. It would be API 2.18.0 (the latest now is 2.17.0). **[call]**
-- **No rule editing API now.** `docs/api.md` has no rules section for automation, and adding one is a feature of its own (CC-111
-  is built for the panel only). The mod-facing way to react to the same events is unchanged: `api.sessions()` and the existing
-  events. A mod that needs to watch death gets it from its own system, not from ControlCore. **[call]** Pick: leave it out and
-  say so in the wiki. If the owner wants it: `api.automation().rules()` with `actingFor`, as its own design.
+- **Rule editing API now exists.** `api.rules()` (RulesApi, since API 2.4.0) offers `save`, `toggle`, `remove`, `list`, `get` and `actingFor`. All save paths go through `AutomationService.save`, so every limit and refusal (`UnsafePlaceholder`, `CooldownTooLow`, the 100 limit, unique ids/names, the two-file move) holds through `RulesApi.save/toggle/remove/list` as well as the panel and the commands. **[corrected]** `docs/api.md` has the rules section; the wiki links to it.
 - The new triggers do not publish new API events: a rule is a reaction for admins, not a feed for mods.
 
 ## Screen, commands and languages

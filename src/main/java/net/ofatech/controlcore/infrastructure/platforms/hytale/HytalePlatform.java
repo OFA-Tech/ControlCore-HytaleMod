@@ -95,6 +95,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
+import net.ofatech.controlcore.infrastructure.persistence.SplitAutomationRuleStore;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.blocks.HytaleWorldBlocks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
@@ -269,11 +270,13 @@ public final class HytalePlatform implements Platform {
                 own(
                         ownFiles,
                         new JsonKeyGameActionStore(plugin.getDataDirectory().resolve("KeyGameActions.json"), log)));
+        JsonAutomationRuleStore automationStore = own(
+                ownFiles, new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationRules.json"), log));
+        JsonAutomationRuleStore automationEventStore = own(
+                ownFiles,
+                new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationEventRules.json"), log));
         binder.bind(
-                AutomationRuleStore.class,
-                own(
-                        ownFiles,
-                        new JsonAutomationRuleStore(plugin.getDataDirectory().resolve("AutomationRules.json"), log)));
+                AutomationRuleStore.class, new SplitAutomationRuleStore(automationStore, automationEventStore, log));
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
                 own(ownFiles, new JsonSlowdownStore(plugin.getDataDirectory().resolve("Slowdown.json"), log)));

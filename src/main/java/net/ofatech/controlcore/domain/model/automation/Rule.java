@@ -11,7 +11,8 @@ public record Rule(
         String triggerValue,
         List<Condition> conditions,
         List<Action> actions,
-        int cooldownSeconds) {
+        int cooldownSeconds,
+        long order) {
 
     public record Condition(ConditionKind kind, String value) {
 
@@ -38,7 +39,18 @@ public record Rule(
         actions = List.copyOf(actions);
     }
 
+    /** Same rule with a different enabled flag, keeping order. */
     public Rule withEnabled(boolean on) {
-        return new Rule(id, name, on, trigger, triggerValue, conditions, actions, cooldownSeconds);
+        return new Rule(id, name, on, trigger, triggerValue, conditions, actions, cooldownSeconds, order);
+    }
+
+    /** Same rule with a new name. */
+    public Rule withName(String name) {
+        return new Rule(id, name, enabled, trigger, triggerValue, conditions, actions, cooldownSeconds, order);
+    }
+
+    /** Same rule with a new order. */
+    public Rule withOrder(long order) {
+        return new Rule(id, name, enabled, trigger, triggerValue, conditions, actions, cooldownSeconds, order);
     }
 }

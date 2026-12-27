@@ -9,9 +9,11 @@ public final class FakeAutomationRuleStore implements AutomationRuleStore {
 
     public List<Rule> rules = new ArrayList<>();
     public boolean failWrites;
+    public int reads;
 
     @Override
     public List<Rule> all() {
+        reads++;
         return List.copyOf(rules);
     }
 

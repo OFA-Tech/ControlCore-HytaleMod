@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -18,6 +19,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,6 +28,7 @@ import net.ofatech.controlcore.api.ActionContext;
 import net.ofatech.controlcore.api.AutomationAction;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.history.ChangeContext;
+import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.history.HeldChanges;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.restart.RestartService;
@@ -44,12 +48,14 @@ import net.ofatech.controlcore.domain.model.automation.CronExpression;
 import net.ofatech.controlcore.domain.model.automation.Rule;
 import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Source;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
+import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.game.Scheduler;
@@ -121,6 +127,7 @@ public final class AutomationService {
     private final ActionRegistry actions;
     private final SessionService sessions;
     private final NotificationService notifications;
+    private final ChangeRecorder history;
     private final CommandRunner commands;
     private final ProfileService profiles;
     private final SettingsRegistry registry;
@@ -139,6 +146,7 @@ public final class AutomationService {
     private final BackupService backups;
     private final RestartService restart;
     private final Scheduler scheduler;
+    private final DeathGate deathGate;
 
     /** Timed rules that fell due and have not started, each once. */
     private final Map<String, Due> waiting = new LinkedHashMap<>();
@@ -154,6 +162,20 @@ public final class AutomationService {
     private final Map<String, LocalDate> dailyDone = new ConcurrentHashMap<>();
     private final Map<String, LocalDateTime> cronDone = new ConcurrentHashMap<>();
     private final Set<Below> below = ConcurrentHashMap.newKeySet();
+    /** Run timestamps per rule (across all players) for the loop breaker. */
+    private final Map<String, List<Instant>> ruleRuns = new ConcurrentHashMap<>();
+    /** Rules the breaker turned off; reset when an admin turns a rule back on. */
+    private final Set<String> tripped = ConcurrentHashMap.newKeySet();
+    /** Death events from the world thread, bounded; drained by the automation worker, never blocking the world thread. */
+    private static final int DEATH_QUEUE = 100;
+
+    private final ArrayDeque<DeathGate.DeathEvent> deathQueue = new ArrayDeque<>();
+    /** When the queue-full warning was last told, at most once a minute. */
+    private volatile Instant lastQueueWarning;
+    /** The enabled player-dies rules, rebuilt on every write: the world thread must not wait on the store. */
+    private volatile List<Rule> deathRules = List.of();
+    /** Unique keys for death events queued to {@link #waiting}. */
+    private final AtomicLong deathSequence = new AtomicLong();
 
     private record Below(String rule, String world) {}
 
@@ -165,6 +187,7 @@ public final class AutomationService {
             ActionRegistry actions,
             SessionService sessions,
             NotificationService notifications,
+            ChangeRecorder history,
             CommandRunner commands,
             ProfileService profiles,
             SettingsRegistry registry,
@@ -182,7 +205,8 @@ public final class AutomationService {
             AnnouncementService announcements,
             BackupService backups,
             RestartService restart,
-            Scheduler scheduler) {
+            Scheduler scheduler,
+            DeathGate deathGate) {
         this.scheduler = scheduler;
         this.backups = backups;
         this.restart = restart;
@@ -195,6 +219,7 @@ public final class AutomationService {
         this.actions = actions;
         this.sessions = sessions;
         this.notifications = notifications;
+        this.history = history;
         this.commands = commands;
         this.profiles = profiles;
         this.registry = registry;
@@ -206,6 +231,8 @@ public final class AutomationService {
         this.clock = clock;
         this.texts = texts;
         this.log = log;
+        this.deathGate = deathGate;
+        deathGate.observe(this::death);
         actions.listen((id, fired) -> fire(
                 Trigger.MOD_TRIGGER,
                 fired.player().flatMap(players::find),
@@ -228,6 +255,13 @@ public final class AutomationService {
                 fire(Trigger.SERVER_STOPPING, Optional.empty(), Optional.empty(), Map.of(), "");
             }
         });
+        rebuildDeathRules();
+    }
+
+    private void rebuildDeathRules() {
+        deathRules = store.all().stream()
+                .filter(rule -> rule.enabled() && rule.trigger() == Trigger.PLAYER_DIES)
+                .toList();
     }
 
     public boolean mayManage(Optional<PlayerId> who) {
@@ -286,22 +320,15 @@ public final class AutomationService {
             for (Due next : due()) {
                 waiting.putIfAbsent(next.rule().id() + "@" + next.fired().world(), next);
             }
+            for (Due due : working ? List.<Due>of() : drainDeaths()) {
+                waiting.putIfAbsent(deathKey(due), due);
+            }
             warnIfStuck();
             begin = !working && !waiting.isEmpty();
             working |= begin;
         }
         if (begin) {
-            boolean started = false;
-            try {
-                scheduler.runApart(this::work);
-                started = true;
-            } finally {
-                if (!started) {
-                    synchronized (this) {
-                        working = false;
-                    }
-                }
-            }
+            startWork();
         }
     }
 
@@ -464,8 +491,89 @@ public final class AutomationService {
             return;
         }
         for (Rule rule : store.all()) {
-            if (rule.enabled() && rule.trigger() == trigger && matches(rule, subject)) {
+            if (rule.enabled() && !tripped.contains(rule.id()) && rule.trigger() == trigger && matches(rule, subject)) {
                 runAlone(rule, new Fired(player, world, variables), false);
+            }
+        }
+    }
+
+    /** The world thread just observed a death: enqueue it, never block. Full drops the oldest and warns once a minute. */
+    public void death(DeathGate.DeathEvent event) {
+        // The cooldown is read before queueing, so one player dying repeatedly does not fill the queue.
+        if (deathRules.stream().allMatch(rule -> tripped.contains(rule.id()) || onCooldown(rule, event.player()))) {
+            return;
+        }
+        synchronized (deathQueue) {
+            if (deathQueue.size() >= DEATH_QUEUE) {
+                deathQueue.removeFirst();
+                Instant now = clock.now();
+                if (lastQueueWarning == null || now.isAfter(lastQueueWarning.plusSeconds(60))) {
+                    lastQueueWarning = now;
+                    log.warn("Automation death queue is full; older deaths are dropped.");
+                }
+            }
+            deathQueue.addLast(event);
+        }
+    }
+
+    /** Peek at the cooldown without claiming: true if the rule would not run for the player now. */
+    private boolean onCooldown(Rule rule, PlayerId player) {
+        int cooldown = rule.cooldownSeconds();
+        if (isNewTrigger(rule.trigger()) && cooldown < 1) {
+            cooldown = 1;
+        }
+        if (cooldown <= 0) {
+            return false;
+        }
+        Instant last = lastRun.get(rule.id() + ":" + player);
+        return last != null && clock.now().isBefore(last.plusSeconds(cooldown));
+    }
+
+    /** Drains deaths the world thread observed and returns worker dues for the rules as they are now. */
+    private List<Due> drainDeaths() {
+        List<DeathGate.DeathEvent> events = new ArrayList<>();
+        synchronized (deathQueue) {
+            DeathGate.DeathEvent event;
+            while ((event = deathQueue.pollFirst()) != null) {
+                events.add(event);
+            }
+        }
+        if (events.isEmpty()) {
+            return List.of();
+        }
+        List<Due> dues = new ArrayList<>();
+        for (DeathGate.DeathEvent event : events) {
+            Optional<PlayerInfo> player = players.find(event.player());
+            // The name is captured on the world thread, so it survives the player leaving.
+            Map<String, String> variables = Map.of(
+                    "player", event.playerName(),
+                    "world", event.world(),
+                    "cause", event.cause(),
+                    "killer", event.killer());
+            for (Rule rule : store.all()) {
+                if (!rule.enabled() || tripped.contains(rule.id()) || rule.trigger() != Trigger.PLAYER_DIES) {
+                    continue;
+                }
+                dues.add(new Due(rule, new Fired(player, Optional.of(event.world()), variables)));
+            }
+        }
+        return dues;
+    }
+
+    private String deathKey(Due due) {
+        return due.rule().id() + "@death@" + deathSequence.incrementAndGet();
+    }
+
+    private void startWork() {
+        boolean started = false;
+        try {
+            scheduler.runApart(this::work);
+            started = true;
+        } finally {
+            if (!started) {
+                synchronized (this) {
+                    working = false;
+                }
             }
         }
     }
@@ -477,6 +585,51 @@ public final class AutomationService {
             log.error("Automation rule " + rule.name() + " failed", Failures.withoutText(e));
             Failures.throwIfFatal(e);
         }
+    }
+
+    /** Count a real run (cooldown already passed) for the loop breaker. */
+    private void breakerCount(Rule rule, Instant now) {
+        if (!isNewTrigger(rule.trigger()) || tripped.contains(rule.id())) {
+            return;
+        }
+        List<Instant> times = ruleRuns.computeIfAbsent(rule.id(), k -> new CopyOnWriteArrayList<>());
+        times.add(now);
+        Instant cutoff = now.minusSeconds(60);
+        times.removeIf(t -> t.isBefore(cutoff));
+        if (times.size() > 60 && tripped.add(rule.id())) {
+            breakerTrip(rule);
+        }
+    }
+
+    /** A fresh count when an admin turns the rule back on; forget a deleted rule's entries. */
+    void breakerReset(String ruleId) {
+        ruleRuns.remove(ruleId);
+        tripped.remove(ruleId);
+    }
+
+    /** Turns the rule off using the same lock-and-save path as the on/off switch. */
+    private void breakerTrip(Rule rule) {
+        synchronized (this) {
+            List<Rule> rules = new ArrayList<>(store.all());
+            boolean found = false;
+            for (int i = 0; i < rules.size(); i++) {
+                if (rules.get(i).id().equals(rule.id())) {
+                    rules.set(i, rules.get(i).withEnabled(false));
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return;
+            }
+            if (!store.saveAll(rules)) {
+                log.warn("Loop breaker turned off rule " + rule.name() + " but could not save it.");
+            }
+            rebuildDeathRules();
+        }
+        history.record(Kind.AUTOMATION, rule.id(), "on", "turned off by the loop breaker", false);
+        notifications.toAdmins(texts.forServer().t("controlcore.automation.breaker", "name", rule.name()));
+        log.warn("Automation rule " + rule.name() + " turned off by the loop breaker.");
     }
 
     private static boolean matches(Rule rule, String subject) {
@@ -503,16 +656,25 @@ public final class AutomationService {
         }
     }
 
-    /** Two threads never both get past the cooldown. */
+    private static boolean playerLeft(Rule rule, Fired fired) {
+        return rule.trigger() == Trigger.PLAYER_DIES && fired.player().isEmpty();
+    }
+
+    /** Two threads never both get past the cooldown. A hand-edited cooldown under 1 for a new trigger counts as 1. */
     private synchronized boolean claim(Rule rule, Fired fired, boolean test) {
         Instant now = clock.now();
+        int cooldown = rule.cooldownSeconds();
+        if (isNewTrigger(rule.trigger()) && cooldown < 1) {
+            cooldown = 1;
+        }
         String cooldownKey =
                 rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
         Instant last = lastRun.get(cooldownKey);
         if (!test
-                && rule.cooldownSeconds() > 0
+                && !playerLeft(rule, fired)
+                && cooldown > 0
                 && last != null
-                && now.isBefore(last.plusSeconds(rule.cooldownSeconds()))) {
+                && now.isBefore(last.plusSeconds(cooldown))) {
             return false;
         }
         lastRun.put(cooldownKey, now);
@@ -530,6 +692,10 @@ public final class AutomationService {
         }
         if (!claim(rule, fired, test)) {
             return Result.success("");
+        }
+        // A real run: count it for the loop breaker. Test runs do not count.
+        if (!test) {
+            breakerCount(rule, clock.now());
         }
         Map<String, String> values = placeholders(rule, fired);
         Translator tr = texts.forServer();
@@ -572,6 +738,9 @@ public final class AutomationService {
             Rule rule, Rule.Action action, Fired fired, Map<String, String> values, Actor actor, Translator tr) {
         String text = fill(action.value(), values);
         Optional<PlayerId> player = fired.player().map(PlayerInfo::id);
+        if (action.kind().needsPlayer() && playerLeft(rule, fired)) {
+            return Result.success(false);
+        }
         if (action.kind().needsPlayer() && player.isEmpty()) {
             return failure(
                     "Automation.NoPlayer",
@@ -730,7 +899,10 @@ public final class AutomationService {
     private Map<String, String> placeholders(Rule rule, Fired fired) {
         Map<String, String> values = new HashMap<>(fired.variables());
         values.put("rule", rule.name());
-        values.put("player", fired.player().map(PlayerInfo::name).orElse(""));
+        // A dead player who has left keeps the name read at the death.
+        if (!playerLeft(rule, fired)) {
+            values.put("player", fired.player().map(PlayerInfo::name).orElse(""));
+        }
         values.put("world", fired.world().orElse(""));
         Map<String, String> server = serverValues.values(fired.world());
         values.putIfAbsent("tps", server.remove("tps"));
@@ -967,6 +1139,10 @@ public final class AutomationService {
         timerStart.remove(rule.id());
         dailyDone.remove(rule.id());
         cronDone.remove(rule.id());
+        if (rule.enabled()) {
+            breakerReset(rule.id());
+        }
+        rebuildDeathRules();
         log.info(ChangeContext.current().actor().name() + " saved the automation rule " + rule.name());
         return Result.success(tr.t("controlcore.automation.saved", "name", rule.name()));
     }
@@ -1059,7 +1235,20 @@ public final class AutomationService {
                                     "'{value}' is not a cooldown in seconds from 0 to {max}.")
                             .with("value", cooldownText, "max", MAX_COOLDOWN));
         }
+        if (isNewTrigger(trigger.get()) && cooldown.get() < 1) {
+            return failure(
+                    "Automation.CooldownTooLow",
+                    Text.key(
+                                    "controlcore.errors.automation.cooldown_too_low",
+                                    "The cooldown of {trigger} must be at least 1 second.")
+                            .with(
+                                    "trigger",
+                                    texts.forServer()
+                                            .t("controlcore.automation.trigger."
+                                                    + trigger.get().id())));
+        }
         String id = existing.map(Rule::id).orElseGet(() -> freeId(name));
+        long order = existing.map(Rule::order).orElse(0L);
         return Result.success(new Rule(
                 id,
                 name,
@@ -1068,7 +1257,8 @@ public final class AutomationService {
                 trigger.get().value() == Trigger.Value.NONE ? "" : triggerValue,
                 conditions,
                 actionList,
-                cooldown.get()));
+                cooldown.get(),
+                order));
     }
 
     private Result<Boolean> checkTrigger(Trigger trigger, String value) {
@@ -1177,6 +1367,10 @@ public final class AutomationService {
             return Result.failure(CommonErrors.notSaved());
         }
         timerStart.remove(updated.id());
+        if (updated.enabled()) {
+            breakerReset(updated.id());
+        }
+        rebuildDeathRules();
         return Result.success(tr.t(
                 updated.enabled() ? "controlcore.automation.turned_on" : "controlcore.automation.turned_off",
                 "name",
@@ -1212,6 +1406,8 @@ public final class AutomationService {
         if (!store.saveAll(rules)) {
             return Result.failure(CommonErrors.notSaved());
         }
+        breakerReset(found.get().id());
+        rebuildDeathRules();
         log.info("Automation rule removed: " + found.get().name());
         return Result.success(
                 tr.t("controlcore.automation.removed", "name", found.get().name()));
@@ -1295,8 +1491,8 @@ public final class AutomationService {
                         "Automation.UnsafePlaceholder",
                         Text.key(
                                         "controlcore.errors.automation.unsafe_placeholder",
-                                        "{placeholder} may not be used in a {action} action; text a player typed is "
-                                                + "filled into it again, so a player could slip a command into it.")
+                                        "{placeholder} is text a player typed and could become part of a command or "
+                                                + "setting; it may not be used in a {action} action.")
                                 .with(
                                         "placeholder",
                                         placeholderOf(value),
@@ -1308,6 +1504,11 @@ public final class AutomationService {
     private static String placeholderOf(String value) {
         var found = UNSAFE_PLACEHOLDER.matcher(value);
         return found.find() ? found.group() : "";
+    }
+
+    /** The triggers whose rules live in the second rules file ({@code AutomationEventRules.json}). Only player-dies yet. */
+    public static boolean isNewTrigger(Trigger trigger) {
+        return trigger == Trigger.PLAYER_DIES;
     }
 
     private static <T> Result<T> failure(String code, Text message) {

@@ -10,20 +10,26 @@ import com.hypixel.hytale.component.dependency.OrderPriority;
 import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.gameplay.DeathConfig.ItemsLossMode;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.ports.game.DeathGate;
+import net.ofatech.controlcore.domain.ports.game.DeathGate.DeathEvent;
+import net.ofatech.controlcore.domain.ports.game.DeathGate.DeathObserver;
 import net.ofatech.controlcore.domain.ports.system.Log;
 
 public final class HytaleDeathGate implements DeathGate {
 
     private final ComponentRegistryProxy<EntityStore> entities;
     private final Log log;
+    /** Set by the automation worker after construction; never null. */
+    private volatile DeathObserver observer = DeathObserver.NONE;
 
     public HytaleDeathGate(ComponentRegistryProxy<EntityStore> entities, Log log) {
         this.entities = entities;
@@ -31,8 +37,13 @@ public final class HytaleDeathGate implements DeathGate {
     }
 
     @Override
+    public void observe(DeathObserver watcher) {
+        this.observer = watcher;
+    }
+
+    @Override
     public void listen(Rules rules) {
-        entities.registerSystem(new DeathRuleSystem(rules, log));
+        entities.registerSystem(new DeathRuleSystem(rules, log, () -> observer));
     }
 
     static void apply(Rules rules, Log log, PlayerId player, String world, DeathComponent death) {
@@ -65,10 +76,12 @@ public final class HytaleDeathGate implements DeathGate {
 
         private final Rules rules;
         private final Log log;
+        private final Supplier<DeathObserver> observer;
 
-        DeathRuleSystem(Rules rules, Log log) {
+        DeathRuleSystem(Rules rules, Log log, Supplier<DeathObserver> observer) {
             this.rules = rules;
             this.log = log;
+            this.observer = observer;
         }
 
         @Override
@@ -90,7 +103,50 @@ public final class HytaleDeathGate implements DeathGate {
             PlayerRef player = store.getComponent(ref, PlayerRef.getComponentType());
             if (player != null) {
                 String world = store.getExternalData().getWorld().getName();
+                String playerName = player.getUsername();
                 apply(rules, log, PlayerId.of(player.getUuid()), world, death);
+                try {
+                    String cause = deathCause(death);
+                    String killer = killer(death, store);
+                    DeathObserver watcher = observer.get();
+                    if (watcher != DeathObserver.NONE) {
+                        watcher.onDeath(
+                                new DeathEvent(PlayerId.of(player.getUuid()), playerName, world, cause, killer));
+                    }
+                } catch (RuntimeException e) {
+                    log.error("Automation death event for " + player + " could not be queued", e);
+                }
+            }
+        }
+
+        private static String deathCause(DeathComponent death) {
+            try {
+                var cause = death.getDeathCause();
+                return cause == null ? "" : cause.getId();
+            } catch (RuntimeException e) {
+                return "";
+            }
+        }
+
+        /** The killer's name when a player dealt the damage, empty for a mob, a fall or unknown. */
+        private static String killer(DeathComponent death, Store<EntityStore> store) {
+            try {
+                var damage = death.getDeathInfo();
+                if (damage == null) {
+                    return "";
+                }
+                var source = damage.getSource();
+                if (!(source instanceof Damage.EntitySource entity)) {
+                    return "";
+                }
+                var ref = entity.getRef();
+                if (ref == null || !ref.isValid()) {
+                    return "";
+                }
+                var killer = store.getComponent(ref, PlayerRef.getComponentType());
+                return killer == null ? "" : killer.getUsername();
+            } catch (RuntimeException e) {
+                return "";
             }
         }
     }

@@ -18,6 +18,7 @@ public enum Trigger {
     SERVER_EMPTY(Value.NONE, 60, false),
     SETTING_CHANGED(Value.OPTIONAL, 0, false),
     MOD_TRIGGER(Value.REQUIRED, 0, false),
+    PLAYER_DIES(Value.NONE, 30, true),
     RESTART_STARTED(Value.NONE, 0, false),
     SERVER_STOPPING(Value.NONE, 0, false);
 

@@ -439,7 +439,8 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                 "",
                 List.of(),
                 List.of(new Rule.Action(ActionKind.COMMAND_SERVER, "say {message}")),
-                0));
+                0,
+                0L));
         PlayerInfo bob = platform.players.join("Bob");
         platform.connectedPublisher.publish(new PlayerJoined(bob));
 
@@ -456,6 +457,41 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                         .error()
                         .code())
                 .isEqualTo("Automation.UnsafePlaceholder");
+    }
+
+    @Test
+    void aPlayerDiesRuleNeedsACooldownOfAtLeastOneSecond() {
+        assertThat(view().save(
+                                Optional.empty(),
+                                form(
+                                        "X",
+                                        "player-dies",
+                                        "",
+                                        "none",
+                                        "",
+                                        "message-player",
+                                        "died {player}",
+                                        "none",
+                                        "",
+                                        "0"))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.CooldownTooLow");
+        assertThat(view().save(
+                                Optional.empty(),
+                                form(
+                                        "X",
+                                        "player-dies",
+                                        "",
+                                        "none",
+                                        "",
+                                        "message-player",
+                                        "died {player}",
+                                        "none",
+                                        "",
+                                        "1"))
+                        .isSuccess())
+                .isTrue();
     }
 
     @Test

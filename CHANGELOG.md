@@ -146,6 +146,13 @@ API 2.23.0, additions only.
   filtered nor rate checked, and a player's spam memory is cleared when they leave. A failing check lets the line
   through and logs without text. In English, Portuguese and Spanish.
 
+- Automation gains the **player-dies** trigger (CC-112): a rule runs when a player dies, with `{player}`, `{world}`,
+  `{cause}` and `{killer}`, default cooldown 30 s per rule and player. A cooldown under 1 second is refused
+  (`Automation.CooldownTooLow`), and a rule running more than 60 times in 60 seconds is turned off by the loop
+  breaker, with a History entry and one notice to the online admins. A `{message}` or `{word}` placeholder can no longer be saved in a command, setting or mod
+  action, except on `mod-trigger` rules; rules already saved still run. Death rules live in a second file,
+  `AutomationEventRules.json`, that older ControlCore versions never open; the two files are presented as one list.
+
 ## Unreleased: 0.28.0
 
 API 2.15.0, additions only.

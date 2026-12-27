@@ -551,6 +551,12 @@ public final class HistoryEditor {
                         Text.key(
                                 "controlcore.errors.history.no_rollback",
                                 "What a mod did can't be rolled back here.")));
+            case AUTOMATION ->
+                Result.failure(Error.conflict(
+                        "Automation.NoRollback",
+                        Text.key(
+                                "controlcore.errors.automation.no_rollback",
+                                "A loop breaker switched this rule off; turn it on again on the Automation page.")));
             case CLAIM -> claims.rollback(record.target(), old, who);
             case FREQUENCY -> frequencies.rollback(record.target(), old, who);
             case SLOWDOWN ->
@@ -741,6 +747,7 @@ public final class HistoryEditor {
                                 target.equals("pause")
                                         ? "controlcore.history.what.slowdown_pause"
                                         : "controlcore.history.what.slowdown_view");
+            case AUTOMATION -> tr.t("controlcore.history.what.automation", "rule", target);
         };
     }
 

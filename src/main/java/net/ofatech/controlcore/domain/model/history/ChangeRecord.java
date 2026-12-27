@@ -41,6 +41,8 @@ public record ChangeRecord(
         TIME,
         WEATHER,
         MOD_ACTION,
+        /** An automation rule was turned off by the loop breaker; shown by its name, no rollback. */
+        AUTOMATION,
         /** A world default or server default of a layered player setting was set or reset. */
         LAYER
     }

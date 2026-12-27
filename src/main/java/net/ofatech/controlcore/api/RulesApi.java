@@ -50,7 +50,8 @@ public interface RulesApi {
      * @param editing the id of the rule to change; empty to add a new one
      * @param form the rule
      * @return the rule's id, or an error such as {@code Automation.InvalidTrigger}, {@code Automation.NoAction},
-     *     {@code Automation.Unknown} or {@code Automation.Forbidden}
+     *     {@code Automation.UnsafePlaceholder}, {@code Automation.CooldownTooLow}, {@code Automation.Unknown} or
+     *     {@code Automation.Forbidden}
      */
     Result<String> save(Optional<String> editing, Form form);
 

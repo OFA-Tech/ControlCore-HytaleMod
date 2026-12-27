@@ -432,6 +432,18 @@ them off; see the wiki HUD page.
 [Automation API](https://github.com/OFA-Tech/ControlCore-HytaleMod/wiki/Automation-API). Mods built against 2.0.0
 keep working; use `>=0.16.0` in your manifest when you call these.
 
+The `player-dies` trigger (default cooldown 30 s, per rule and player) runs when a player dies, with `{player}`,
+`{world}`, `{cause}` and `{killer}` (empty unless a player did it). Saving it with a cooldown under 1 second fails with
+`Automation.CooldownTooLow`. A rule that runs more than 60 times in 60 seconds, across all players, is turned off, with
+a History entry and one notice to the online admins. These refusals and the 100-rule limit hold for `api.rules()` as
+well as the panel and the commands.
+
+`{message}` and `{word}` are text a player typed. A rule cannot be saved with either one in a `command-server`,
+`command-player`, `set-setting` or `mod-action` action (`Automation.UnsafePlaceholder`). Two exceptions remain. A rule
+saved earlier still loads, runs and stays in its file. A `mod-trigger` rule is not checked, because the mod supplies
+those values: if the mod passes on text a player typed, that player can change the command or setting. Use such a rule
+only with a mod you trust to clean its values.
+
 ## Server management (API 2.4.0)
 
 Everything the panel and the commands do, for other mods: `permissions()`, `mods()`, `history()`, `snapshots()`,
