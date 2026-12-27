@@ -281,7 +281,15 @@ class ControlPanelServiceTest {
                 moderationRecords,
                 texts,
                 net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
-                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
+                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE,
+                new net.ofatech.controlcore.application.players.ChatFilter(
+                        registry,
+                        guard,
+                        notices,
+                        moderation,
+                        texts,
+                        new net.ofatech.controlcore.fakes.FakeClock(),
+                        log));
         var maintenance = new net.ofatech.controlcore.application.maintenance.MaintenanceService(
                 new net.ofatech.controlcore.fakes.FakeMaintenanceStore(),
                 net.ofatech.controlcore.domain.ports.game.JoinGate.NONE,
@@ -481,6 +489,8 @@ class ControlPanelServiceTest {
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(
                 modNames, policy, TestTexts.of(registry, players), log);
+        var chatFilter = new net.ofatech.controlcore.application.players.ChatFilter(
+                registry, guard, notices, moderation, texts, new FakeClock(), log);
         var diagnostics = new DiagnosticsService(
                 new FakeServerHealth(),
                 List::of,
@@ -528,7 +538,8 @@ class ControlPanelServiceTest {
                         new net.ofatech.controlcore.fakes.FakeSettingPermissionStore()),
                 maintenance,
                 acts,
-                modNames);
+                modNames,
+                chatFilter);
         var panelSettings = new ControlPanelSettings(registry, settings, new FakePlayerData());
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,

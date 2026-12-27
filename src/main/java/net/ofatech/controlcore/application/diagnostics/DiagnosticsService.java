@@ -18,6 +18,7 @@ import net.ofatech.controlcore.application.clashes.ClashesService;
 import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
+import net.ofatech.controlcore.application.players.ChatFilter;
 import net.ofatech.controlcore.application.players.PlayerActService;
 import net.ofatech.controlcore.application.saves.SaveAdmin;
 import net.ofatech.controlcore.application.settings.ModNames;
@@ -72,6 +73,7 @@ public final class DiagnosticsService {
     private final MaintenanceService maintenance;
     private final PlayerActService playerActs;
     private final ModNames modNames;
+    private final ChatFilter chatFilter;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -89,9 +91,11 @@ public final class DiagnosticsService {
             SettingsCheck settingsCheck,
             MaintenanceService maintenance,
             PlayerActService playerActs,
-            ModNames modNames) {
+            ModNames modNames,
+            ChatFilter chatFilter) {
         this.playerActs = playerActs;
         this.modNames = modNames;
+        this.chatFilter = chatFilter;
         this.maintenance = maintenance;
         this.slowdown = slowdown;
         this.settingsCheck = settingsCheck;
@@ -181,7 +185,8 @@ public final class DiagnosticsService {
                 saves(tr),
                 settingsCheck.section(tr),
                 clashes(tr),
-                problems(tr));
+                problems(tr),
+                chatFilter(tr));
     }
 
     public Result<String> writeReport(Optional<PlayerId> who, Translator tr) {
@@ -445,6 +450,16 @@ public final class DiagnosticsService {
             lines.add(line(tr, "problems", tr.t("controlcore.diagnostics.value.no_problems"), false));
         }
         return new Section(tr.t("controlcore.diagnostics.section.problems"), lines);
+    }
+
+    private Section chatFilter(Translator tr) {
+        List<Line> lines = new ArrayList<>();
+        lines.add(line(
+                tr,
+                "chat_filter_blocked",
+                tr.t("controlcore.diagnostics.value.chat_filter_blocked", "count", chatFilter.blockedCount()),
+                false));
+        return new Section(tr.t("controlcore.diagnostics.section.chat_filter"), lines);
     }
 
     private String controlCoreVersion() {

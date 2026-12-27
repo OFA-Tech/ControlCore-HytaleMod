@@ -1101,6 +1101,29 @@ Result<Integer> deleted = moderation.forget(player);                            
 - Screen: the Players action list (**Write a staff note**, **Forget player**) and the **Staff notes** lines of the
   Details page. Commands: `/cc-note`, `/cc-notes`, `/cc-forget`.
 
+## Chat filter and anti-spam (CC-154, CC-155)
+
+There is no new API method: both features are configured through settings (`Mod Settings` > **Moderation**), and the
+filter and the spam check run on every public chat line, spam first then the filter. `MessagesApi.send` (`/cc-msg`) runs the
+filter only; private messages keep their own limit of 5 in 10 seconds. A refused spam line is not counted again, so
+waiting the seconds told is enough.
+
+- **Chat filter:** `controlcore:chat-filter-words` (a comma-separated list, default empty) and
+  `controlcore:chat-filter-whole-word` (default on). Matching lower-cases the text, turns `0/o`, `1/i`, `3/e`, `@/a`,
+  `$/s` back, removes accents, and treats a run of n equal letters in a blocked entry as needing n or more of that
+  letter in the line — the same preparation is applied to the blocked list. Whole word by default, so any run of
+  non-letter/non-digit characters is a word boundary (blocked "bad" matches "bad!" but not "badword"); switch the
+  setting off to match any part. A blocked line is cancelled, its sender is told "it holds a blocked word" without the
+  word being named, staff are told nothing, and the text is never logged or copied into a report. Only an in-memory
+  count (shown on Health) is kept. A failing check lets the line through and logs without text.
+- **Anti-spam:** `controlcore:chat-spam-max-lines` (5), `controlcore:chat-spam-window-seconds` (10),
+  `controlcore:chat-spam-max-same` (3), `controlcore:chat-spam-same-seconds` (30). More than the line limit in the
+  window, or the same text that many times in the repeat window, is refused and the sender is told how long to wait.
+  Three refusals within one minute mute for one minute through the normal mute (a History line, undone by
+  `/cc-unmute`). A spam mute never shortens a running mute. Holders of `ofatech.controlcore.players.chat.exempt` and
+  the server console are neither filtered nor rate checked, and a player's per-player spam memory is cleared when they
+  leave.
+
 ## Player checks: "may this player act?" (API 2.14.0)
 
 `playerActs()` lets a mod say that a player is stopped (a ghost, a stranded player). ControlCore then takes away what it

@@ -22,6 +22,7 @@ public final class PlayerRights {
     public static final String NOTES = "players.notes";
     public static final String WARN = "players.warn";
     public static final String REPORTS = "players.reports";
+    public static final String CHAT_FILTER_EXEMPT = "players.chat.exempt";
 
     private final SettingPermissionPolicy policy;
     private final Permissions permissions;

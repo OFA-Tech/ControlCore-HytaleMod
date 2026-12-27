@@ -21,6 +21,7 @@ public final class PlayersService {
     private final BansService bans;
     private final ModerationService notes;
     private final Texts texts;
+    private final ChatFilter chatFilter;
 
     public PlayersService(
             PlayersChanges changes,
@@ -34,7 +35,8 @@ public final class PlayersService {
             ModerationService notes,
             Texts texts,
             ChatGate chatGate,
-            DeathGate deathGate) {
+            DeathGate deathGate,
+            ChatFilter chatFilter) {
         this.notes = notes;
         this.changes = changes;
         this.guard = guard;
@@ -45,7 +47,9 @@ public final class PlayersService {
         this.deathRules = deathRules;
         this.bans = bans;
         this.texts = texts;
+        this.chatFilter = chatFilter;
         moderation.listenTo(chatGate);
+        chatFilter.listenTo(chatGate);
         deathGate.listen(deathRules::outcome);
     }
 
@@ -60,6 +64,7 @@ public final class PlayersService {
 
     public void left(PlayerId player) {
         moderation.left(player);
+        chatFilter.left(player);
         control.closeInventories(player);
         changes.fire();
     }

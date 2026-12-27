@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.text.Names;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.Messenger;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
@@ -51,6 +52,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
     private final SettingPermissionPolicy policy;
     private final MessageSettings settings;
     private final PlayerActRefusals stops;
+    private final ChatFilter filter;
     private final Map<PlayerId, Deque<Instant>> sentAt = new ConcurrentHashMap<>();
     private final Map<PlayerId, PlayerId> replyTo = new ConcurrentHashMap<>();
     private final Set<PlayerId> toldAboutTheLog = ConcurrentHashMap.newKeySet();
@@ -65,8 +67,10 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
             SettingPermissionPolicy policy,
             MessageSettings settings,
             PlayerActRefusals stops,
-            ChatGate chat) {
+            ChatGate chat,
+            ChatFilter filter) {
         this.stops = stops;
+        this.filter = filter;
         this.directory = directory;
         this.data = data;
         this.moderation = moderation;
@@ -117,6 +121,12 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         }
         if (!withinRate(from)) {
             return failure("TooFast");
+        }
+        ChatFilter.Check refused = filter.filterOnly(from, text);
+        if (!refused.allowed()) {
+            Translator tr = texts.forPlayer(Optional.of(from));
+            String message = tr.t(refused.messageKey());
+            return Result.failure(Error.validation("Chat.Blocked", Text.of(message)));
         }
         if (reaches(from, to)) {
             replyTo.put(to, from);
