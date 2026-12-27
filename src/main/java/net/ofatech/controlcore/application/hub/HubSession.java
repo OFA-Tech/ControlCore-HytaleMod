@@ -70,6 +70,7 @@ public final class HubSession implements HubView {
     private final Map<String, Typed> typed = new HashMap<>();
 
     private String typedPlace = "";
+    private List<HubElement> drawn = List.of();
 
     /** @param settings the settings with this player's rights; pinning goes through it */
     public HubSession(
@@ -104,16 +105,15 @@ public final class HubSession implements HubView {
 
     @Override
     public void typed(String drawnPage, String drawnCard, String fieldId, String text) {
-        if (!drawnPage.equals(pageId) || !drawnCard.equals(openCard())) {
+        if (!drawnPage.equals(pageId) || !drawnCard.equals(openCard()) || !typedPlace.equals(place())) {
             return;
         }
-        page().filter(page -> page.content().isSuccess())
-                .flatMap(page -> shown(page.content().value().elements()).stream()
-                        .filter(element -> element.id().equals(fieldId))
-                        .findFirst())
+        // The last drawn elements, so that typing does not run the mod's page builder.
+        drawn.stream()
+                .filter(element -> element.id().equals(fieldId))
+                .findFirst()
                 .ifPresent(element -> {
                     if (element instanceof HubElement.Field field) {
-                        typedPlace = place();
                         String cut = text.substring(0, Math.min(text.length(), field.maxLength()));
                         typed.put(fieldId, new Typed(cut, field.value()));
                     }
@@ -516,9 +516,10 @@ public final class HubSession implements HubView {
         }
         if (!typedPlace.equals(place())) {
             typed.clear();
+            typedPlace = place();
         }
-        List<HubElement> elements =
-                shown(content.value().elements()).stream().map(this::keepTyped).toList();
+        drawn = shown(content.value().elements());
+        List<HubElement> elements = drawn.stream().map(this::keepTyped).toList();
         return new View(pageId, openCard(), name, elements, notice, Optional.empty(), canGoBack());
     }
 

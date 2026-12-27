@@ -54,6 +54,7 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
     private CompletableFuture<HubReply> second;
     private PlayerInfo player;
     private boolean copiesClick;
+    private final AtomicInteger builds = new AtomicInteger();
     private HubPages pages;
     private Subscription registration;
     private HubSession session;
@@ -65,21 +66,27 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
         pages = (HubPages) ControlCoreApi.get().hub().pages();
         player = platform.players.join("Guest");
         registration = pages.register(
-                "vampires", 0, HubPage.of(CLAN, TEXT, who -> elements).onClick(click -> {
-                    calls.incrementAndGet();
-                    HubApi hub = ControlCoreApi.get().hub();
-                    (actingFor == null ? hub : hub.actingFor(actingFor))
-                            .later(
-                                    copiesClick ? HubClick.of(player.id(), CLAN, "save") : click,
-                                    answers.isEmpty() ? answer : answers.pop());
-                    if (second != null) {
-                        ControlCoreApi.get().hub().later(click, second);
-                    }
-                    if (throwsAfterLater) {
-                        throw new IllegalStateException("boom");
-                    }
-                    return waiting;
-                }));
+                "vampires",
+                0,
+                HubPage.of(CLAN, TEXT, who -> {
+                            builds.incrementAndGet();
+                            return elements;
+                        })
+                        .onClick(click -> {
+                            calls.incrementAndGet();
+                            HubApi hub = ControlCoreApi.get().hub();
+                            (actingFor == null ? hub : hub.actingFor(actingFor))
+                                    .later(
+                                            copiesClick ? HubClick.of(player.id(), CLAN, "save") : click,
+                                            answers.isEmpty() ? answer : answers.pop());
+                            if (second != null) {
+                                ControlCoreApi.get().hub().later(click, second);
+                            }
+                            if (throwsAfterLater) {
+                                throw new IllegalStateException("boom");
+                            }
+                            return waiting;
+                        }));
         session = sessionFor(player);
         session.open(CLAN);
         pages.later().showing(player.id(), CLAN);
@@ -378,6 +385,18 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
         session.typed(CLAN, "", "name", "Nightwalkers and more");
 
         assertThat(shownName()).isEqualTo("Nightwalke");
+    }
+
+    @Test
+    void typingDoesNotRunThePageBuilder() {
+        elements = form("old");
+        session.current();
+        int drawn = builds.get();
+
+        session.typed(CLAN, "", "name", "m");
+        session.typed(CLAN, "", "name", "mi");
+
+        assertThat(builds).hasValue(drawn);
     }
 
     @Test
