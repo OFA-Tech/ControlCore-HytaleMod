@@ -29,6 +29,11 @@ public final class FakePlayerContext implements PlayerContext, PlayerWorlds {
     }
 
     @Override
+    public void found(PlayerId player, String world) {
+        worlds.putIfAbsent(player, world);
+    }
+
+    @Override
     public void left(PlayerId player) {
         worlds.remove(player);
     }

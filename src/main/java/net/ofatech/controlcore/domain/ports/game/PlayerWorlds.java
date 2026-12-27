@@ -10,5 +10,8 @@ public interface PlayerWorlds {
 
     void entered(PlayerId player, String world);
 
+    /** A world read from the game, which never replaces one an entry event has told. */
+    void found(PlayerId player, String world);
+
     void left(PlayerId player);
 }

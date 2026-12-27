@@ -26,6 +26,13 @@ public final class CurrentWorlds implements PlayerWorlds {
     }
 
     @Override
+    public void found(PlayerId player, String world) {
+        if (world != null && !world.isBlank()) {
+            worlds.putIfAbsent(player, world);
+        }
+    }
+
+    @Override
     public void left(PlayerId player) {
         worlds.remove(player);
     }
