@@ -1,4 +1,4 @@
-﻿# ControlCore - Português (Brasil). As chaves são lidas como controlcore.<chave>.
+# ControlCore - Português (Brasil). As chaves são lidas como controlcore.<chave>.
 # Os marcadores entre {chaves} são preenchidos pelo ControlCore; mantenha-os como estão.
 
 # ---- Control panel layout ----
@@ -1968,6 +1968,12 @@ settings.slowdown_above.name = Restaurar acima de (porcentagem do TPS alvo)
 settings.slowdown_above.desc = Acima desta parte por cinco minutos, um passo é desfeito.
 settings.slowdown_view_minimum.name = Menor distância de visão
 settings.slowdown_view_minimum.desc = A distância de visão nunca é reduzida abaixo deste número de chunks.
+settings.health_history.name = Registrar picos de lag
+settings.health_history.desc = Registra picos de lag em LagSpikes.json e os mostra na guia Saúde e no relatório de diagnóstico.
+settings.lag_spike_tick_millis.name = Tick mais lento do pico de lag (ms)
+settings.lag_spike_tick_millis.desc = Um único tick mais longo do que este número de milissegundos é um pico de lag; zero, negativo, NaN e texto são recusados.
+settings.lag_spike_tps.name = TPS do pico de lag
+settings.lag_spike_tps.desc = Um mundo cujo tick médio é mais lento do que este número de TPS é um pico de lag; zero, negativo, NaN e texto são recusados.
 settings.slowdown_spawning.name = Parar também o surgimento de criaturas
 settings.slowdown_spawning.desc = Também para os marcadores: acampamentos e chefes param enquanto o servidor estiver lento.
 messages.from = De {player}: {text}
@@ -2514,3 +2520,23 @@ moderation.close_not_needed = Fechar como não necessário
 moderation.new_report = Um novo relatório aguarda na caixa de entrada da equipe.
 home.reports = Relatórios abertos
 home.reports_count = {count} relatórios abertos
+
+diagnostics.section.spikes = Picos de lag
+diagnostics.label.spikes = Picos de lag
+diagnostics.value.recording_off = O registro está desligado.
+diagnostics.value.no_spikes = Nenhum pico de lag registrado.
+diagnostics.label.more_spikes = Mais
+diagnostics.value.more_spikes = Mais {count}
+diagnostics.value.no_more_spikes = Não há mais picos de lag.
+diagnostics.spikes_all = Mostrando até 50 picos de lag.
+diagnostics.spikes_few = Mostrando os dez picos de lag mais recentes.
+diagnostics.button.more_spikes = Mais
+diagnostics.button.fewer_spikes = Menos
+diagnostics.value.spike_length = {seconds} s
+diagnostics.value.spike_lowest = {tps} TPS
+diagnostics.value.spike_tick = pior tick {ms} ms
+diagnostics.value.spike_players = {players} jogadores
+diagnostics.value.spike_entities = {entities} entidades
+diagnostics.value.spike_during.backup = durante um backup
+diagnostics.value.spike_during.restart = durante a contagem para reiniciar
+diagnostics.value.spike_during.slowdown = durante a proteção contra lentidão

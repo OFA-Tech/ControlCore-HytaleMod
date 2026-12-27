@@ -2,9 +2,20 @@
 
 ## Unreleased: 0.29.0
 
-API 2.24.0, additions only.
+API 2.25.0, additions only.
 
 ### Changed
+
+- The Health tab and `/cc-diagnostics` now include a **Lag spikes** section: the ten newest spikes, newest first,
+  with "More" for the rest up to 50. A spike is a continuous period in which a world's average tick is slower than
+  `controlcore:lag-spike-tps` (15 TPS) or its slowest tick is longer than `controlcore:lag-spike-tick-millis`
+  (250 ms), sampled about every 20 s; spikes less than 60 s apart are one. Each row shows when it started, the
+  world, how long it lasted, lowest TPS, slowest tick, players and entities at the worst moment, and what
+  ControlCore was doing then (a backup, a restart countdown or slowdown protection). At most 200 spikes and 30
+  days are kept in `LagSpikes.json`, with a save version marker. Turn the sampler off with
+  `controlcore:health-history`; the tab then says recording is off. Mods can read the same list with
+  `health().lagSpikes()` (API 2.25.0), which follows `actingFor` and is empty for non-admins. In English,
+  Portuguese and Spanish.
 
 - A mod can no longer use the id `controlcore` (spaces around it do not matter) for `playerData().put`, `get`, `keys`
   and `remove`, or for `saves().player(..)` and `saves().file(..)`: they throw a `DomainException` that says it is

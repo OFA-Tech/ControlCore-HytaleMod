@@ -64,6 +64,7 @@ import net.ofatech.controlcore.domain.ports.mods.ModLookup;
 import net.ofatech.controlcore.domain.ports.platform.Platform;
 import net.ofatech.controlcore.domain.ports.platform.PortBinder;
 import net.ofatech.controlcore.domain.ports.system.Clock;
+import net.ofatech.controlcore.domain.ports.system.LagSpikeStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.ports.system.RecentProblems;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
@@ -84,6 +85,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonAutomationRuleStor
 import net.ofatech.controlcore.infrastructure.persistence.JsonCustomKeyBindStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonKeyBindStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonKeyGameActionStore;
+import net.ofatech.controlcore.infrastructure.persistence.JsonLagSpikeStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonLinesChangeLog;
 import net.ofatech.controlcore.infrastructure.persistence.JsonMaintenanceStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonPendingRestoreStore;
@@ -280,6 +282,9 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.SlowdownStore.class,
                 own(ownFiles, new JsonSlowdownStore(plugin.getDataDirectory().resolve("Slowdown.json"), log)));
+        binder.bind(
+                LagSpikeStore.class,
+                own(ownFiles, new JsonLagSpikeStore(plugin.getDataDirectory().resolve("LagSpikes.json"), log)));
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.ModerationStore.class,
                 own(

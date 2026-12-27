@@ -131,6 +131,7 @@ restore them; player overrides still use **Players**. A pre-layer file leaves la
 | Operation | Panel (where) | Command | API method |
 |---|---|---|---|
 | Show the server's health | Health tab (Refresh) | `/cc-diagnostics` | `health().sections` |
+| Read the recorded lag spikes (ten newest on the Health tab and in the report) | Health: Lag spikes (More for the rest) | `/cc-diagnostics` | `health().lagSpikes` |
 | Write a shareable report | Health: Write report | `/cc-diagnostics` | `health().writeReport` |
 | List the saves that are not being kept | Health: Saves | `/cc-saves` | `saves().protectedSaves` |
 | List the damaged saves and where they were kept | Health: Saves | `/cc-saves` | `saves().damagedSaves` |

@@ -279,7 +279,9 @@ class ServerApiRuntimeTest extends RuntimeTestBase {
 
     @Test
     void healthIsForAdmins() {
-        assertThat(api.health().sections()).hasSize(10);
+        assertThat(api.health().sections())
+                .hasSize(11)
+                .anySatisfy(section -> assertThat(section.title()).isEqualTo("Lag spikes"));
         assertThat(api.health().actingFor(guest.id()).sections()).isEmpty();
         assertThat(code(api.health().actingFor(guest.id()).writeReport())).isEqualTo("Diagnostics.Forbidden");
         String path = ok(api.health().actingFor(admin.id()).writeReport());

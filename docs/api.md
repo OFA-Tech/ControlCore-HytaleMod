@@ -453,6 +453,17 @@ does not capture arguments, and does not observe commands invoked by automation,
 mods directly. This observes a submission that passes the permission check, before the game executes it. It does not
 change what Hytale's own command dispatcher logs.
 
+API 2.25.0 adds `health().lagSpikes()`, returning the recorded lag spikes (`List<LagSpike>`), newest first, with the
+world, start, end, length in seconds, lowest TPS, worst tick in milliseconds, players and entities at the worst moment,
+and what ControlCore was doing then (`backup`, `restart`, `slowdown`, or empty). A spike is a continuous period in which
+a world's average tick is slower than `controlcore:lag-spike-tps` (15) or its slowest tick is longer than
+`controlcore:lag-spike-tick-millis` (250), sampled about every 20 s; spikes less than 60 s apart are one, and at most
+200 spikes or 30 days are kept in `LagSpikes.json`. Unknown values are `-1` and never make a spike. `lagSpikes()`
+follows `actingFor`: only admins see spikes, everyone else gets an empty list. It is empty while
+`controlcore:health-history` is off. The Health tab shows the ten newest rows with a **More** button for up to 50;
+`/cc-diagnostics` and the written report keep the ten newest rows. No
+chart, chat warning, HUD warning or `LAG_SPIKE` trigger is included.
+
 `keepPrivate` takes a loaded mod id (qualified or an unambiguous plugin name) and a registered command path without
 arguments. It protects that path and its subcommands until the mod stops. `/cc-msg` and `/cc-reply` are always
 protected. A protected path cannot be saved as a trigger (`Automation.PrivateCommand`) or fire a queued or hand-edited

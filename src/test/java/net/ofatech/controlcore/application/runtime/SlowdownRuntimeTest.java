@@ -55,6 +55,18 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void stoppingTheServerSavesHowLongALagSpikeLasted() {
+        tps(10, 30);
+        pass(Duration.ofMinutes(2));
+
+        runtime.shutdown();
+
+        assertThat(platform.lagSpikeStore.saved)
+                .singleElement()
+                .satisfies(spike -> assertThat(spike.lengthSeconds()).isGreaterThanOrEqualTo(60));
+    }
+
+    @Test
     void doesNothingUntilItIsTurnedOn() {
         set("controlcore:slowdown-protection", "false");
         tps(10, 30);
@@ -95,8 +107,8 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void anEmptyOrPausedWorldDoesNotCount() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 0, 10, 30, 100, true, false, 0));
-        platform.health.worlds.add(new WorldHealth("other", 1, 10, 30, 100, true, true, 0));
+        platform.health.worlds.add(new WorldHealth("default", 0, 10, 30, 100, 100, true, false, 0));
+        platform.health.worlds.add(new WorldHealth("other", 1, 10, 30, 100, 100, true, true, 0));
 
         pass(Duration.ofMinutes(5));
 
@@ -357,7 +369,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         next.setup();
         next.start();
 
-        server.health.worlds.add(new WorldHealth("default", 1, 10, 30, 100, true, false, 0));
+        server.health.worlds.add(new WorldHealth("default", 1, 10, 30, 100, 100, true, false, 0));
         for (int i = 0; i < 30; i++) {
             server.clock.now = server.clock.now.plusSeconds(10);
             server.scheduler.runAll();
@@ -827,7 +839,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     private void lagIn(String... worlds) {
         platform.health.worlds.clear();
         for (String world : worlds) {
-            platform.health.worlds.add(new WorldHealth(world, 1, 10, 30, 100, true, false, 0));
+            platform.health.worlds.add(new WorldHealth(world, 1, 10, 30, 100, 100, true, false, 0));
         }
         pass(Duration.ofSeconds(70));
     }
@@ -839,7 +851,8 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
     private void tps(int now, int target) {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, target, 1000.0 / now, true, false, 0));
+        platform.health.worlds.add(
+                new WorldHealth("default", 1, 10, target, 1000.0 / now, 1000.0 / now, true, false, 0));
     }
 
     private void pass(Duration time) {
@@ -1005,7 +1018,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void entityCountIsShownOnTheWorldLine() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 1240));
         List<String> values = ControlCoreApi.get().health().sections().stream()
                 .flatMap(section -> section.lines().stream().map(HealthApi.Line::value))
                 .toList();
@@ -1015,21 +1028,21 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void exactlyTheLimitDoesNotWarn() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 5000));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 5000));
         assertThat(worldLine("default").warning()).isFalse();
     }
 
     @Test
     void aboveTheLimitWarns() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 5001));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 5001));
         assertThat(worldLine("default").warning()).isTrue();
     }
 
     @Test
     void unknownCountShowsNoEntityTextAndNoWarning() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, -1));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, -1));
         HealthApi.Line line = worldLine("default");
         assertThat(line.value()).doesNotContain("entities");
         assertThat(line.warning()).isFalse();
@@ -1055,7 +1068,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         assertThat(ControlCoreApi.get().health().actingFor(guest.id()).sections())
                 .isEmpty();
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 1240));
         List<String> values = ControlCoreApi.get().health().actingFor(admin.id()).sections().stream()
                 .flatMap(section -> section.lines().stream().map(HealthApi.Line::value))
                 .toList();
@@ -1067,7 +1080,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void aChangedEntityWarningAppliesOnTheNextRead() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 3000));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 3000));
         assertThat(worldLine("default").warning()).isFalse();
 
         assertThat(platform.commands
@@ -1081,7 +1094,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void entityCountAppearsInDiagnosticsReport() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, 10.0, true, false, 1240));
         String path = ControlCoreApi.get()
                 .health()
                 .actingFor(admin.id())

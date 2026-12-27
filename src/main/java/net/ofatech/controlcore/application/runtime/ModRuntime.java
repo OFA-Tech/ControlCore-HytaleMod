@@ -154,7 +154,7 @@ public final class ModRuntime {
         scheduled.forEach(task -> cleanUp(fatal, "cancel a task", task::cancel));
         scheduled.clear();
         shutdownTasks.forEach(
-                task -> cleanUp(fatal, "run task " + task.getClass().getSimpleName(), task::run));
+                task -> cleanUp(fatal, "run task " + task.getClass().getSimpleName(), task::runOnStop));
         shutdownTasks.clear();
         reversed(modules).forEach(module -> cleanUp(fatal, "shut down module " + module.name(), module::shutdown));
         modules.clear();

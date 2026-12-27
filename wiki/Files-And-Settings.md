@@ -101,6 +101,9 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:welcome-message-color` | `#ffaa00` | colour of the welcome message (shown in the same row) |
 | `controlcore:empty-hand-keys` | `true` | let Q, E, R, right click, ability 4 and dodge be bound with an empty hand (see [Key binds](Key-Binds)) |
 | `controlcore:entity-warning` | `5000` | warn on the Health tab when a world has more entities than this; the default of 5,000 is a placeholder figure that has not been measured |
+| `controlcore:health-history` | `true` | record lag spikes on the Health tab and in `LagSpikes.json`; off says recording is off and keeps nothing |
+| `controlcore:lag-spike-tps` | `15` | a world's average tick slower than this TPS is a lag spike (strictly below; 0, negative, NaN and text are refused) |
+| `controlcore:lag-spike-tick-millis` | `250` | a single tick longer than this many milliseconds is a lag spike (strictly above; 0, negative, NaN and text are refused) |
 | `controlcore:mods-hidden` | empty | mods players don't see in the Mods tab or in History |
 | `controlcore:history-days` | `90` | how many days the change history keeps (1 to 3650) |
 | `controlcore:keys-keep-game-action` | `true` | bound keys also do their normal game action (see [Key binds](Key-Binds)) |

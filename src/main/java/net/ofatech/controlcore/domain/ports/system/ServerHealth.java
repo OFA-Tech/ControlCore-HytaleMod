@@ -12,6 +12,7 @@ public interface ServerHealth {
             int chunks,
             int targetTps,
             double tickMillis,
+            double worstTickMillis,
             boolean ticking,
             boolean paused,
             int entities) {}

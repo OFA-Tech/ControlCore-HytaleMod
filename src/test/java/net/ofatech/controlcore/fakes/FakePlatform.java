@@ -51,6 +51,7 @@ import net.ofatech.controlcore.domain.ports.mods.ModLookup;
 import net.ofatech.controlcore.domain.ports.platform.Platform;
 import net.ofatech.controlcore.domain.ports.platform.PortBinder;
 import net.ofatech.controlcore.domain.ports.system.Clock;
+import net.ofatech.controlcore.domain.ports.system.LagSpikeStore;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.ports.system.RecentProblems;
 import net.ofatech.controlcore.domain.ports.system.ServerHealth;
@@ -137,6 +138,7 @@ public final class FakePlatform implements Platform {
     public final java.util.Set<PlayerId> contextClosing = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public final FakeReportWriter reports = new FakeReportWriter();
     public final List<RecentProblems.Problem> problems = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final FakeLagSpikeStore lagSpikeStore = new FakeLagSpikeStore();
     public final FakeSettingPermissionStore settingPermissions = new FakeSettingPermissionStore();
     public final FakeChangeLogStore changeLog = new FakeChangeLogStore();
     public final FakeSnapshotStore snapshots = new FakeSnapshotStore();
@@ -252,6 +254,7 @@ public final class FakePlatform implements Platform {
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
         binder.bind(SettingLayers.class, settingLayers);
+        binder.bind(LagSpikeStore.class, lagSpikeStore);
         binder.bind(Scheduler.class, scheduler);
         binder.bind(CommandRegistrar.class, commands);
         binder.bind(ModLookup.class, mods);

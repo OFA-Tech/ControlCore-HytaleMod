@@ -2,6 +2,7 @@ package net.ofatech.controlcore.api;
 
 import java.util.List;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.health.LagSpike;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
@@ -39,6 +40,15 @@ public interface HealthApi {
      * @return the path of the written file, or an error such as {@code Diagnostics.Forbidden}
      */
     Result<String> writeReport();
+
+    /**
+     * Returns the recorded lag spikes, newest first. Empty when health history is off or no spike has been recorded.
+     * Only admins may see them: for anyone else this is empty.
+     *
+     * @return the lag spikes, newest first
+     * @since API 2.25.0
+     */
+    List<LagSpike> lagSpikes();
 
     /**
      * One part of the Health tab.

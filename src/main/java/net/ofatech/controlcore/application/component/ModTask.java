@@ -11,6 +11,11 @@ public interface ModTask {
         return true;
     }
 
+    /** What the shutdown run does, for a task that runs on shutdown. */
+    default void runOnStop() {
+        run();
+    }
+
     default boolean runOnShutdown() {
         return false;
     }

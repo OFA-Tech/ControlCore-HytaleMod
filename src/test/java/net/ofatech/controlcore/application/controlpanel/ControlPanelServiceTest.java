@@ -3,6 +3,8 @@ package net.ofatech.controlcore.application.controlpanel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +18,9 @@ import net.ofatech.controlcore.application.automation.SessionService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.diagnostics.DiagnosticsService;
 import net.ofatech.controlcore.application.event.DomainEventBus;
+import net.ofatech.controlcore.application.health.LagSpikeRecorder;
+import net.ofatech.controlcore.application.health.LagSpikeSettings;
+import net.ofatech.controlcore.application.health.SpikeActivity;
 import net.ofatech.controlcore.application.history.ChangeHistory;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.history.HistoryEditor;
@@ -35,6 +40,9 @@ import net.ofatech.controlcore.domain.model.ModSettings;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.ServerSettings;
+import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
+import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView.Section;
+import net.ofatech.controlcore.domain.model.health.LagSpike;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.model.settings.PermissionsView;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -43,6 +51,7 @@ import net.ofatech.controlcore.domain.ports.game.Bans;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.game.KeyDetections;
 import net.ofatech.controlcore.domain.ports.game.Worlds;
+import net.ofatech.controlcore.domain.ports.system.LagSpikeStore;
 import net.ofatech.controlcore.domain.result.ErrorType;
 import net.ofatech.controlcore.domain.result.Result;
 import net.ofatech.controlcore.fakes.FakeActiveProfileStore;
@@ -81,6 +90,9 @@ class ControlPanelServiceTest {
     private final FakePlayers players = new FakePlayers();
     private final RecordingControlPanelView builtIn = new RecordingControlPanelView();
     private final PlayerInfo admin = players.join("Admin");
+    private final List<LagSpike> savedSpikes = new ArrayList<>();
+    private LagSpikeRecorder spikeMonitor;
+    private DiagnosticsService diagnosticsService;
 
     private static final NotificationsApi NO_NOTIFICATIONS = new NotificationsApi() {
         public NotificationsApi actingFor(PlayerId player) {
@@ -559,7 +571,30 @@ class ControlPanelServiceTest {
                 acts,
                 modNames,
                 chatFilter,
-                new net.ofatech.controlcore.application.diagnostics.EntityHealthSettings(registry));
+                new net.ofatech.controlcore.application.diagnostics.EntityHealthSettings(registry),
+                spikeMonitor = new LagSpikeRecorder(
+                        new FakeServerHealth(),
+                        new LagSpikeStore() {
+                            @Override
+                            public Optional<List<LagSpike>> load() {
+                                return Optional.of(List.copyOf(savedSpikes));
+                            }
+
+                            @Override
+                            public boolean save(List<LagSpike> spikes) {
+                                return true;
+                            }
+
+                            @Override
+                            public boolean newer() {
+                                return false;
+                            }
+                        },
+                        new LagSpikeSettings(registry),
+                        SpikeActivity.none(),
+                        new FakeClock(),
+                        log));
+        diagnosticsService = diagnostics;
         var panelSettings = new ControlPanelSettings(registry, settings, new FakePlayerData());
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,
@@ -836,5 +871,142 @@ class ControlPanelServiceTest {
 
         assertThat(result.error().type()).isEqualTo(ErrorType.NOT_FOUND);
         assertThat(builtIn.opened).isEmpty();
+    }
+
+    @Test
+    void twelveSpikesShowTenRowsPlusAMoreButton() {
+        savedSpikes.clear();
+        Instant base = Instant.parse("2026-10-18T12:00:00Z");
+        for (int i = 0; i < 12; i++) {
+            savedSpikes.add(new LagSpike(
+                    "default",
+                    base.minusSeconds((i + 1L) * 3600),
+                    base.minusSeconds((i + 1L) * 3600).plusSeconds(20),
+                    20,
+                    12.0,
+                    90.0,
+                    3,
+                    100,
+                    ""));
+        }
+        service();
+        spikeMonitor.run();
+
+        DiagnosticsView view = diagnosticsService.viewedBy(admin.id());
+        List<Section> sections = view.sections();
+        Section spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(11);
+        assertThat(spikes.lines().get(10).action()).isEqualTo("spikes-more");
+        assertThat(spikes.lines().get(10).button()).isEqualTo("More");
+
+        // Press More: 12 rows + Fewer button = 13 lines
+        assertThat(view.act("spikes-more").isSuccess()).isTrue();
+        sections = view.sections();
+        spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(13);
+        assertThat(spikes.lines().get(12).action()).isEqualTo("spikes-more");
+        assertThat(spikes.lines().get(12).button()).isEqualTo("Fewer");
+
+        // Press Fewer: 10 rows + More button = 11 lines
+        assertThat(view.act("spikes-more").isSuccess()).isTrue();
+        sections = view.sections();
+        spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(11);
+        assertThat(spikes.lines().get(10).button()).isEqualTo("More");
+    }
+
+    @Test
+    void sixtySpikesShowFiftyRowsAfterMoreAndTenMoreText() {
+        savedSpikes.clear();
+        Instant base = Instant.parse("2026-10-18T12:00:00Z");
+        for (int i = 0; i < 60; i++) {
+            savedSpikes.add(new LagSpike(
+                    "default",
+                    base.minusSeconds((i + 1L) * 3600),
+                    base.minusSeconds((i + 1L) * 3600).plusSeconds(20),
+                    20,
+                    12.0,
+                    90.0,
+                    3,
+                    100,
+                    ""));
+        }
+        service();
+        spikeMonitor.run();
+
+        DiagnosticsView view = diagnosticsService.viewedBy(admin.id());
+        List<Section> sections = view.sections();
+        Section spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(11);
+
+        assertThat(view.act("spikes-more").isSuccess()).isTrue();
+        sections = view.sections();
+        spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(51);
+        assertThat(spikes.lines().get(50).label()).isEqualTo("More");
+        assertThat(spikes.lines().get(50).value()).contains("10 more");
+    }
+
+    @Test
+    void reportKeepsTenSpikesWithNoButton() {
+        savedSpikes.clear();
+        Instant base = Instant.parse("2026-10-18T12:00:00Z");
+        for (int i = 0; i < 12; i++) {
+            savedSpikes.add(new LagSpike(
+                    "default",
+                    base.minusSeconds((i + 1L) * 3600),
+                    base.minusSeconds((i + 1L) * 3600).plusSeconds(20),
+                    20,
+                    12.0,
+                    90.0,
+                    3,
+                    100,
+                    ""));
+        }
+        service();
+        spikeMonitor.run();
+
+        List<Section> sections = diagnosticsService.sections(TestTexts.english());
+        Section spikes = spikesSection(sections);
+        assertThat(spikes.lines()).hasSize(11);
+        assertThat(spikes.lines().get(10).label()).isEqualTo("More");
+        assertThat(spikes.lines().get(10).value()).isEqualTo("2 more");
+        assertThat(spikes.lines().stream()
+                        .anyMatch(
+                                line -> line.action() != null && !line.action().isEmpty()))
+                .isFalse();
+    }
+
+    @Test
+    void nonAdminGetsNoSectionsAndRefusedAct() {
+        savedSpikes.clear();
+        Instant base = Instant.parse("2026-10-18T12:00:00Z");
+        for (int i = 0; i < 12; i++) {
+            savedSpikes.add(new LagSpike(
+                    "default",
+                    base.minusSeconds((i + 1L) * 3600),
+                    base.minusSeconds((i + 1L) * 3600).plusSeconds(20),
+                    20,
+                    12.0,
+                    90.0,
+                    3,
+                    100,
+                    ""));
+        }
+        stillAdmin = false;
+        service();
+        spikeMonitor.run();
+
+        DiagnosticsView view = diagnosticsService.viewedBy(admin.id());
+        assertThat(view.sections()).isEmpty();
+        assertThat(view.act("spikes-more").isFailure()).isTrue();
+    }
+
+    private Section spikesSection(List<Section> sections) {
+        return sections.stream()
+                .filter(section -> section.title().equals("Lag spikes")
+                        || section.title().equals("controlcore.diagnostics.section.spikes"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No lag spikes section found"));
     }
 }

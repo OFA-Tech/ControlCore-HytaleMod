@@ -15,6 +15,7 @@ import net.ofatech.controlcore.api.LinkStatus;
 import net.ofatech.controlcore.api.ProtectedSave;
 import net.ofatech.controlcore.api.SaveCopy;
 import net.ofatech.controlcore.application.clashes.ClashesService;
+import net.ofatech.controlcore.application.health.LagSpikeRecorder;
 import net.ofatech.controlcore.application.links.LinksService;
 import net.ofatech.controlcore.application.maintenance.MaintenanceService;
 import net.ofatech.controlcore.application.mods.ModsEditor;
@@ -30,6 +31,7 @@ import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView.Line;
 import net.ofatech.controlcore.domain.model.diagnostics.DiagnosticsView.Section;
+import net.ofatech.controlcore.domain.model.health.LagSpike;
 import net.ofatech.controlcore.domain.model.mods.ModInfo;
 import net.ofatech.controlcore.domain.model.mods.ModsView;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -46,6 +48,9 @@ public final class DiagnosticsService {
 
     static final int PROBLEMS_SHOWN = 10;
     static final double MEMORY_WARNING = 0.85;
+    static final int SPIKES_SHOWN = 10;
+    static final int SPIKES_AT_MOST = 50;
+    static final String SPIKES_MORE = "spikes-more";
 
     private static final String CONTROLCORE_ID = "OFATech:ControlCore";
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -75,6 +80,7 @@ public final class DiagnosticsService {
     private final ModNames modNames;
     private final ChatFilter chatFilter;
     private final EntityHealthSettings entityHealth;
+    private final LagSpikeRecorder spikeMonitor;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -94,7 +100,8 @@ public final class DiagnosticsService {
             PlayerActService playerActs,
             ModNames modNames,
             ChatFilter chatFilter,
-            EntityHealthSettings entityHealth) {
+            EntityHealthSettings entityHealth,
+            LagSpikeRecorder spikeMonitor) {
         this.playerActs = playerActs;
         this.modNames = modNames;
         this.chatFilter = chatFilter;
@@ -113,6 +120,7 @@ public final class DiagnosticsService {
         this.clock = clock;
         this.log = log;
         this.entityHealth = entityHealth;
+        this.spikeMonitor = spikeMonitor;
     }
 
     public boolean maySee(Optional<PlayerId> viewer) {
@@ -123,9 +131,14 @@ public final class DiagnosticsService {
         Translator tr = texts.forPlayer(Optional.of(viewer));
         Optional<PlayerId> who = Optional.of(viewer);
         return new DiagnosticsView() {
+            private volatile boolean allSpikes;
+
             @Override
             public List<Section> sections() {
-                return maySee(who) ? DiagnosticsService.this.sections(tr) : List.of();
+                return maySee(who)
+                        ? DiagnosticsService.this.sections(
+                                tr, lagSpikes(tr, allSpikes ? SPIKES_AT_MOST : SPIKES_SHOWN, true))
+                        : List.of();
             }
 
             @Override
@@ -155,6 +168,13 @@ public final class DiagnosticsService {
                         settingsCheck.checkLater();
                         yield Result.success(tr.t("controlcore.settings_check.checking"));
                     }
+                    case SPIKES_MORE -> {
+                        allSpikes = !allSpikes;
+                        yield Result.success(tr.t(
+                                allSpikes
+                                        ? "controlcore.diagnostics.spikes_all"
+                                        : "controlcore.diagnostics.spikes_few"));
+                    }
                     default ->
                         Result.failure(Error.notFound(
                                 "Diagnostics.UnknownAction",
@@ -179,9 +199,14 @@ public final class DiagnosticsService {
     }
 
     public List<Section> sections(Translator tr) {
+        return sections(tr, lagSpikes(tr, SPIKES_SHOWN, false));
+    }
+
+    private List<Section> sections(Translator tr, Section spikes) {
         return List.of(
                 server(tr),
                 worlds(tr),
+                spikes,
                 slowdown.section(tr),
                 mods(tr),
                 links(tr),
@@ -344,6 +369,78 @@ public final class DiagnosticsService {
                     tr.t("controlcore.diagnostics.label.worlds"), tr.t("controlcore.diagnostics.value.none"), false));
         }
         return new Section(tr.t("controlcore.diagnostics.section.worlds"), lines);
+    }
+
+    private Section lagSpikes(Translator tr, int limit, boolean button) {
+        List<DiagnosticsView.Line> lines = new ArrayList<>();
+        if (!spikeMonitor.historyOn()) {
+            lines.add(new Line(
+                    tr.t("controlcore.diagnostics.label.spikes"),
+                    tr.t("controlcore.diagnostics.value.recording_off"),
+                    false));
+            return new Section(tr.t("controlcore.diagnostics.section.spikes"), lines);
+        }
+        List<LagSpike> spikes = spikeMonitor.spikes();
+        int shown = Math.min(limit, spikes.size());
+        for (int i = 0; i < shown; i++) {
+            LagSpike spike = spikes.get(i);
+            lines.add(new Line(spikeRowLabel(spike), spikeRowValue(spike, tr), false));
+        }
+        int more = spikes.size() - shown;
+        if (button && spikes.size() > SPIKES_SHOWN) {
+            lines.add(new Line(
+                    tr.t("controlcore.diagnostics.label.more_spikes"),
+                    more > 0
+                            ? tr.t("controlcore.diagnostics.value.more_spikes", "count", more)
+                            : tr.t("controlcore.diagnostics.value.no_more_spikes"),
+                    false,
+                    "",
+                    SPIKES_MORE,
+                    tr.t(
+                            limit > SPIKES_SHOWN
+                                    ? "controlcore.diagnostics.button.fewer_spikes"
+                                    : "controlcore.diagnostics.button.more_spikes")));
+        } else if (more > 0) {
+            lines.add(new Line(
+                    tr.t("controlcore.diagnostics.label.more_spikes"),
+                    tr.t("controlcore.diagnostics.value.more_spikes", "count", more),
+                    false));
+        }
+        if (lines.isEmpty()) {
+            lines.add(new Line(
+                    tr.t("controlcore.diagnostics.label.spikes"),
+                    tr.t("controlcore.diagnostics.value.no_spikes"),
+                    false));
+        }
+        return new Section(tr.t("controlcore.diagnostics.section.spikes"), lines);
+    }
+
+    private static String spikeRowLabel(LagSpike spike) {
+        return spike.start().atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                + " " + spike.world();
+    }
+
+    private static String spikeRowValue(LagSpike spike, Translator tr) {
+        List<String> parts = new ArrayList<>();
+        parts.add(tr.t("controlcore.diagnostics.value.spike_length", "seconds", spike.lengthSeconds()));
+        if (spike.lowestTps() >= 0) {
+            parts.add(tr.t(
+                    "controlcore.diagnostics.value.spike_lowest",
+                    "tps",
+                    String.format(Locale.ROOT, "%.1f", spike.lowestTps())));
+        }
+        if (spike.worstTickMillis() >= 0) {
+            parts.add(tr.t(
+                    "controlcore.diagnostics.value.spike_tick", "ms", Integer.toString((int) spike.worstTickMillis())));
+        }
+        parts.add(tr.t("controlcore.diagnostics.value.spike_players", "players", spike.players()));
+        parts.add(tr.t("controlcore.diagnostics.value.spike_entities", "entities", spike.entities()));
+        if (!spike.during().isEmpty()) {
+            for (String activity : spike.during().split(",")) {
+                parts.add(tr.t("controlcore.diagnostics.value.spike_during." + activity));
+            }
+        }
+        return String.join(", ", parts);
     }
 
     private Section mods(Translator tr) {

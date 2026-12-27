@@ -320,6 +320,15 @@ reads it again. **Write report** saves a text file
 in `mods/OFATech_ControlCore/diagnostics/` with passwords, tokens and IP addresses removed, ready to attach to a bug
 report. `/cc-diagnostics` does the same from chat or the console.
 
+**Lag spikes** lists the ten newest spikes, newest first, with **More** to see the rest up to 50; press **More**
+again (then labeled **Fewer**) to go back to ten. The same ten rows are in the report written by **Write report**
+and `/cc-diagnostics`. A spike is a continuous period in which a world's
+average tick is slower than `controlcore:lag-spike-tps` (15) or its slowest tick is longer than
+`controlcore:lag-spike-tick-millis` (250), sampled about every 20 s; spikes less than 60 s apart are one. Each row
+shows when it started, the world, how long it lasted, lowest TPS, slowest tick, players and entities at the worst
+moment, and what ControlCore was doing then (a backup, a restart countdown or slowdown protection). Up to 200 spikes
+or 30 days are kept in `LagSpikes.json`. With `controlcore:health-history` off, the section says recording is off.
+
 **Saves** lists every save that is protected and not being kept, with the mod and the reason, and the copies made before a
 mod upgraded its saves. **Delete** (press twice) removes a copy for good. From chat or the console: `/cc-saves`.
 

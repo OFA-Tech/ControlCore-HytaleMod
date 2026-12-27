@@ -126,6 +126,7 @@ class ModRuntimeTest extends RuntimeTestBase {
                         Duration.ofSeconds(10),
                         Duration.ofSeconds(10),
                         Duration.ofSeconds(15),
+                        Duration.ofSeconds(20),
                         Duration.ofSeconds(30),
                         Duration.ofSeconds(1),
                         null,
