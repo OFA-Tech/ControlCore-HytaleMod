@@ -1,8 +1,29 @@
 # Changelog
 
-## Unreleased: 0.29.0
+## Unreleased
 
-API 2.25.0, additions only.
+## 0.29.0 - 2026-12-27
+
+**Beta.** For Hytale `>=0.8.0 <0.9.0`. API 2.25.0, additions only: mods built for 2.0.0 and later keep working.
+
+**Not yet tried in game.** Everything since 0.22.2 is built and unit tested, but has not been checked on a running
+game. [docs/in-game-checks.md](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/docs/in-game-checks.md)
+lists what is open.
+
+**Back up `mods/OFATech_ControlCore/` before you update.** This release also contains everything listed in the
+[changelog](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/CHANGELOG.md) under 0.23.0 to 0.28.0, which
+were never released on their own.
+
+Coming from 0.22.2:
+
+- Files written by 0.22.2 are read with their values kept.
+- A player who never chose a panel start tab now opens on Home instead of Server Configs.
+- `SettingValues.json`, `WorldSettings.json` and `SettingPermissions.json` get a `saveVersion` entry the first time
+  they are written.
+- If 0.22.2 or older left a `SettingPermissions.json.broken-<number>` file and no `SettingPermissions.json`, only admins
+  can see and change settings until you repair it. See 0.28.0 in the changelog for how.
+- **To go back to 0.22.2, restore your backup.** 0.22.2 does not know what was added since: it ignores the new files,
+  and can lose newer content from files or snapshots it reads or writes again.
 
 ### Changed
 
@@ -180,7 +201,7 @@ API 2.25.0, additions only.
   `controlcore:entity-warning` (default 5,000, a placeholder figure that has not been measured) puts a warning mark on
   the world's line when a world is strictly above it. CC-126.
 
-## Unreleased: 0.28.0
+## 0.28.0 - came out with 0.29.0
 
 API 2.15.0, additions only.
 
@@ -313,7 +334,7 @@ API 2.15.0, additions only.
   is asked again on the world's thread right before that move too (a player stopped in that moment stays where they
   are and is told why).
 
-## Unreleased: 0.27.0
+## 0.27.0 - came out with 0.29.0
 
 API 2.11.0, additions only.
 
@@ -396,7 +417,7 @@ API 2.11.0, additions only.
 - A name in braces typed inside a value, such as `{player}` in a private message, is shown as typed instead of being replaced.
 - A misspelled or unknown key in `Settings.json`, `SettingValues.json` or `SettingPermissions.json` is no longer erased when ControlCore writes the file.
 
-## Unreleased: 0.26.0
+## 0.26.0 - came out with 0.29.0
 
 API 2.10.0, additions only.
 
@@ -413,7 +434,7 @@ API 2.10.0, additions only.
   claims off. Before an admin takes something from another player (land, trust, the name, who may use it, the claim itself
   or part of the limit), the file is copied to `claims.json.before-admin-<time>`; the newest 10 copies are kept.
 
-## Unreleased: 0.24.0
+## 0.24.0 - came out with 0.29.0
 
 API 2.8.0, additions only.
 
@@ -455,7 +476,7 @@ API 2.8.0, additions only.
 
 - The Players list is up to date when you come back to it. Changes made while another page was open were not shown.
 
-## Unreleased: 0.23.0
+## 0.23.0 - came out with 0.29.0
 
 API 2.7.0, additions only.
 

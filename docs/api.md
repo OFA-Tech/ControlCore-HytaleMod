@@ -1567,8 +1567,8 @@ running share one more check that starts after it. `actingFor(player)` refuses a
        }
    }
    dependencies {
-       compileOnly("net.ofatech:controlcore:0.26.0")
-       vineImplementation("net.ofatech:controlcore:0.26.0") // run it in your dev server (not vineMod: see docs/platforms.md)
+       compileOnly("net.ofatech:controlcore:0.29.0")
+       vineImplementation("net.ofatech:controlcore:0.29.0") // run it in your dev server (not vineMod: see docs/platforms.md)
    }
    ```
 2. **Manifest.** Use `manifest_dependencies = OFATech:ControlCore=>=0.10.0`, or
