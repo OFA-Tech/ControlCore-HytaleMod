@@ -70,6 +70,13 @@ public final class HytaleServerHealth implements ServerHealth {
     public List<WorldHealth> worlds() {
         List<WorldHealth> worlds = new ArrayList<>();
         for (World world : Universe.get().getWorlds().values()) {
+            int entities = -1;
+            try {
+                entities = world.getEntityStore().getStore().getEntityCount();
+            } catch (RuntimeException e) {
+                // A world that is closing or not started yet: the count is unknown,
+                // but it must never break the whole list.
+            }
             worlds.add(new WorldHealth(
                     world.getName(),
                     world.getPlayerCount(),
@@ -77,7 +84,8 @@ public final class HytaleServerHealth implements ServerHealth {
                     world.getTps(),
                     tickMillis(world),
                     world.isTicking(),
-                    world.isPaused()));
+                    world.isPaused(),
+                    entities));
         }
         worlds.sort(Comparator.comparing(WorldHealth::name));
         return worlds;

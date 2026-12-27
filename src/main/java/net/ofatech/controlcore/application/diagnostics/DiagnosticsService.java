@@ -74,6 +74,7 @@ public final class DiagnosticsService {
     private final PlayerActService playerActs;
     private final ModNames modNames;
     private final ChatFilter chatFilter;
+    private final EntityHealthSettings entityHealth;
 
     public DiagnosticsService(
             ServerHealth health,
@@ -92,7 +93,8 @@ public final class DiagnosticsService {
             MaintenanceService maintenance,
             PlayerActService playerActs,
             ModNames modNames,
-            ChatFilter chatFilter) {
+            ChatFilter chatFilter,
+            EntityHealthSettings entityHealth) {
         this.playerActs = playerActs;
         this.modNames = modNames;
         this.chatFilter = chatFilter;
@@ -110,6 +112,7 @@ public final class DiagnosticsService {
         this.texts = texts;
         this.clock = clock;
         this.log = log;
+        this.entityHealth = entityHealth;
     }
 
     public boolean maySee(Optional<PlayerId> viewer) {
@@ -285,6 +288,7 @@ public final class DiagnosticsService {
 
     private Section worlds(Translator tr) {
         List<Line> lines = new ArrayList<>();
+        int warning = entityHealth.warning();
         for (ServerHealth.WorldHealth world : health.worlds()) {
             double budget = 1000.0 / Math.max(1, world.targetTps());
             boolean behind = world.tickMillis() > budget;
@@ -320,7 +324,20 @@ public final class DiagnosticsService {
             if (!state.isEmpty()) {
                 value += " · " + state;
             }
-            lines.add(new Line(world.name(), value, (behind && world.ticking()) || !world.ticking()));
+            if (world.entities() >= 0) {
+                value += " · "
+                        + tr.t("controlcore.diagnostics.value.entities", "count", Integer.toString(world.entities()));
+                if (world.entities() > warning) {
+                    value += " · "
+                            + tr.t("controlcore.diagnostics.value.entities_warn", "limit", Integer.toString(warning));
+                }
+            }
+            lines.add(new Line(
+                    world.name(),
+                    value,
+                    (behind && world.ticking())
+                            || !world.ticking()
+                            || (world.entities() >= 0 && world.entities() > warning)));
         }
         if (lines.isEmpty()) {
             lines.add(new Line(

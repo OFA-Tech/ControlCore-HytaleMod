@@ -285,6 +285,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:player-speed",
                         "controlcore:chunk-sections-per-second",
                         "controlcore:chunk-sections-per-tick",
+                        "controlcore:entity-warning",
                         "controlcore:pause-empty-worlds",
                         "controlcore:slowdown-above",
                         "controlcore:slowdown-below",

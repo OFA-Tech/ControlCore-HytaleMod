@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.api.HealthApi;
 import net.ofatech.controlcore.api.HistoryApi;
 import net.ofatech.controlcore.api.SlowdownApi;
 import net.ofatech.controlcore.application.slowdown.SlowdownService;
@@ -94,8 +95,8 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     @Test
     void anEmptyOrPausedWorldDoesNotCount() {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 0, 10, 30, 100, true, false));
-        platform.health.worlds.add(new WorldHealth("other", 1, 10, 30, 100, true, true));
+        platform.health.worlds.add(new WorldHealth("default", 0, 10, 30, 100, true, false, 0));
+        platform.health.worlds.add(new WorldHealth("other", 1, 10, 30, 100, true, true, 0));
 
         pass(Duration.ofMinutes(5));
 
@@ -356,7 +357,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         next.setup();
         next.start();
 
-        server.health.worlds.add(new WorldHealth("default", 1, 10, 30, 100, true, false));
+        server.health.worlds.add(new WorldHealth("default", 1, 10, 30, 100, true, false, 0));
         for (int i = 0; i < 30; i++) {
             server.clock.now = server.clock.now.plusSeconds(10);
             server.scheduler.runAll();
@@ -826,7 +827,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
     private void lagIn(String... worlds) {
         platform.health.worlds.clear();
         for (String world : worlds) {
-            platform.health.worlds.add(new WorldHealth(world, 1, 10, 30, 100, true, false));
+            platform.health.worlds.add(new WorldHealth(world, 1, 10, 30, 100, true, false, 0));
         }
         pass(Duration.ofSeconds(70));
     }
@@ -838,7 +839,7 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
 
     private void tps(int now, int target) {
         platform.health.worlds.clear();
-        platform.health.worlds.add(new WorldHealth("default", 1, 10, target, 1000.0 / now, true, false));
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, target, 1000.0 / now, true, false, 0));
     }
 
     private void pass(Duration time) {
@@ -999,5 +1000,117 @@ class SlowdownRuntimeTest extends RuntimeTestBase {
         assertThat(platform.log.lines)
                 .filteredOn(line -> line.startsWith("ERROR") && line.contains("Could not save"))
                 .hasSize(1);
+    }
+
+    @Test
+    void entityCountIsShownOnTheWorldLine() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        List<String> values = ControlCoreApi.get().health().sections().stream()
+                .flatMap(section -> section.lines().stream().map(HealthApi.Line::value))
+                .toList();
+        assertThat(values).anyMatch(value -> value.contains("1240 entities"));
+    }
+
+    @Test
+    void exactlyTheLimitDoesNotWarn() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 5000));
+        assertThat(worldLine("default").warning()).isFalse();
+    }
+
+    @Test
+    void aboveTheLimitWarns() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 5001));
+        assertThat(worldLine("default").warning()).isTrue();
+    }
+
+    @Test
+    void unknownCountShowsNoEntityTextAndNoWarning() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, -1));
+        HealthApi.Line line = worldLine("default");
+        assertThat(line.value()).doesNotContain("entities");
+        assertThat(line.warning()).isFalse();
+    }
+
+    @Test
+    void badEntityWarningValuesAreRefusedAndOldValueStays() {
+        SettingId id = SettingId.of("controlcore:entity-warning");
+        String before = valueOf(id);
+        for (String bad : List.of("0", "-1", "NaN", "abc")) {
+            assertThat(platform.commands
+                            .run("cc-set", admin, Map.of("id", id.toString(), "value", bad))
+                            .isSuccess())
+                    .isFalse();
+            assertThat(valueOf(id)).isEqualTo(before);
+        }
+    }
+
+    @Test
+    void nonAdminSeesNoEntityCountAdminDoes() {
+        PlayerInfo guest = platform.players.join("Guest");
+        platform.deniedNodesFor.put(guest.id(), List.of("settings", "admin"));
+        assertThat(ControlCoreApi.get().health().actingFor(guest.id()).sections())
+                .isEmpty();
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        List<String> values = ControlCoreApi.get().health().actingFor(admin.id()).sections().stream()
+                .flatMap(section -> section.lines().stream().map(HealthApi.Line::value))
+                .toList();
+        assertThat(values).anyMatch(value -> value.contains("1240 entities"));
+        assertThat(ControlCoreApi.get().health().actingFor(guest.id()).sections())
+                .isEmpty();
+    }
+
+    @Test
+    void aChangedEntityWarningAppliesOnTheNextRead() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 3000));
+        assertThat(worldLine("default").warning()).isFalse();
+
+        assertThat(platform.commands
+                        .run("cc-set", admin, Map.of("id", "controlcore:entity-warning", "value", "2000"))
+                        .isSuccess())
+                .isTrue();
+
+        assertThat(worldLine("default").warning()).isTrue();
+    }
+
+    @Test
+    void entityCountAppearsInDiagnosticsReport() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new WorldHealth("default", 1, 10, 30, 10.0, true, false, 1240));
+        String path = ControlCoreApi.get()
+                .health()
+                .actingFor(admin.id())
+                .writeReport()
+                .value();
+        String fileName = path.substring(path.lastIndexOf('/') + 1);
+        assertThat(platform.reports.files.get(fileName)).contains("1240 entities");
+    }
+
+    private HealthApi.Line worldLine(String world) {
+        return ControlCoreApi.get().health().sections().stream()
+                .flatMap(section -> section.lines().stream())
+                .filter(line -> line.label().equals(world))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private String valueOf(SettingId id) {
+        var read = ControlCoreApi.get().settings().read(id, Optional.empty());
+        assertThat(read.isSuccess()).as("read " + id).isTrue();
+        return read.value().value();
+    }
+
+    @Test
+    void entityWarningSettingIsRegisteredAndRead() {
+        var definition = ControlCoreApi.get().settings().definition(SettingId.of("controlcore:entity-warning"));
+        assertThat(definition).isPresent();
+        assertThat(definition.get().id().toString()).isEqualTo("controlcore:entity-warning");
+        assertThat(definition.get().defaultValue()).isEqualTo(5000);
+        assertThat(valueOf(SettingId.of("controlcore:entity-warning"))).isEqualTo("5000");
     }
 }

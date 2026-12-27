@@ -313,8 +313,10 @@ world keys they have no view right on.
 ### Health
 
 Admins see how the server is doing: Hytale, ControlCore and Java versions, uptime, players, memory and CPU; every
-world's players, loaded chunks, TPS target and tick time, with a warning when a world runs behind; mods that failed
-to load; and ControlCore's latest warnings and errors. **Refresh** reads it again. **Write report** saves a text file
+world's players, loaded chunks, TPS target and tick time, with a warning when a world runs behind, and each world's
+total entity count ("1240 entities", never "mobs"), with a warning when a world is above the admin setting
+`controlcore:entity-warning`; mods that failed to load; and ControlCore's latest warnings and errors. **Refresh**
+reads it again. **Write report** saves a text file
 in `mods/OFATech_ControlCore/diagnostics/` with passwords, tokens and IP addresses removed, ready to attach to a bug
 report. `/cc-diagnostics` does the same from chat or the console.
 

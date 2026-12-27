@@ -100,6 +100,7 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:welcome-message` | empty | sent to players when they join; `{player}` is their name; empty sends nothing |
 | `controlcore:welcome-message-color` | `#ffaa00` | colour of the welcome message (shown in the same row) |
 | `controlcore:empty-hand-keys` | `true` | let Q, E, R, right click, ability 4 and dodge be bound with an empty hand (see [Key binds](Key-Binds)) |
+| `controlcore:entity-warning` | `5000` | warn on the Health tab when a world has more entities than this; the default of 5,000 is a placeholder figure that has not been measured |
 | `controlcore:mods-hidden` | empty | mods players don't see in the Mods tab or in History |
 | `controlcore:history-days` | `90` | how many days the change history keeps (1 to 3650) |
 | `controlcore:keys-keep-game-action` | `true` | bound keys also do their normal game action (see [Key binds](Key-Binds)) |

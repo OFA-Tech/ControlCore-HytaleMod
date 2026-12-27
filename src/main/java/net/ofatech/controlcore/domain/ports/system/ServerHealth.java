@@ -7,7 +7,14 @@ import java.util.Optional;
 public interface ServerHealth {
 
     record WorldHealth(
-            String name, int players, int chunks, int targetTps, double tickMillis, boolean ticking, boolean paused) {}
+            String name,
+            int players,
+            int chunks,
+            int targetTps,
+            double tickMillis,
+            boolean ticking,
+            boolean paused,
+            int entities) {}
 
     record Machine(String java, long usedMb, long maxMb, int cores, double processCpu, double machineCpu) {}
 

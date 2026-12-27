@@ -485,7 +485,10 @@ this version does not know is not loaded and never changed: `snapshots().list()`
 `restore`, `restoreSafe` and saving under its name fail with `Snapshots.NewerFormat` or `Snapshots.FilePartUnknown`.
 `Snapshots.Part.PLAYERS` is each player's own values (their chosen setting preferences and their own key bindings),
 not the whitelist, groups, mutes or freezes. `players().teleportTo` and `bring` move the acting player, so they need
-`actingFor`. The input probe and "Detect key" are not part of the API. Details:
+`actingFor`. `health()` shows one line per world on the Health tab and in `/cc-diagnostics`; each world's line ends
+with `· {count} entities` (the total from Hytale's entity store, never "mobs"), and the line carries the warning mark
+when the world is above the admin setting `controlcore:entity-warning`. The input probe and "Detect key" are not part
+of the API. Details:
 [Server management API](https://github.com/OFA-Tech/ControlCore-HytaleMod/wiki/Server-Management-API).
 
 ## Saves with a version number (API 2.7.0)

@@ -130,7 +130,7 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     @Test
     void aTpsRuleFiresOnceEachTimeAWorldFallsBelowAndAgainWhenAWorldThatWentIsBackBelow() {
         save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", "0"));
-        var dungeon = new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false);
+        var dungeon = new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false, 0);
         platform.health.worlds.add(dungeon);
 
         platform.scheduler.runAll();
@@ -149,12 +149,12 @@ class AutomationRuntimeTest extends RuntimeTestBase {
     @Test
     void aTpsRuleFiresAgainWhenTheSameWorldRecoversAndFallsAgain() {
         save(form("Lag", "tps-below", "15", "none", "", "message-all", "Lag {tps}", "none", "", "0"));
-        platform.health.worlds.add(new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false));
+        platform.health.worlds.add(new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false, 0));
         platform.scheduler.runAll();
 
-        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 33.0, true, false));
+        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 33.0, true, false, 0));
         platform.scheduler.runAll();
-        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false));
+        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, true, false, 0));
         platform.scheduler.runAll();
 
         assertThat(platform.messenger.broadcasts).containsExactly("Lag 10", "Lag 10");

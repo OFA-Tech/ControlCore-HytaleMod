@@ -164,6 +164,11 @@ API 2.24.0, additions only.
   Command rules live in `AutomationEventRules.json`, with a default cooldown of 5 seconds, a minimum of 1 second,
   and a limit of 20 including disabled rules.
 
+- The Health tab shows one more number per world, the total entity count from Hytale's own entity store
+  ("1240 entities", never "mobs"), and `/cc-diagnostics` carries the same column. The admin setting
+  `controlcore:entity-warning` (default 5,000, a placeholder figure that has not been measured) puts a warning mark on
+  the world's line when a world is strictly above it. CC-126.
+
 ## Unreleased: 0.28.0
 
 API 2.15.0, additions only.

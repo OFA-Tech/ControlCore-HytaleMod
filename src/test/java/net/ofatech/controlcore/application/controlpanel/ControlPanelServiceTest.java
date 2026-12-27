@@ -558,7 +558,8 @@ class ControlPanelServiceTest {
                 maintenance,
                 acts,
                 modNames,
-                chatFilter);
+                chatFilter,
+                new net.ofatech.controlcore.application.diagnostics.EntityHealthSettings(registry));
         var panelSettings = new ControlPanelSettings(registry, settings, new FakePlayerData());
         var home = new net.ofatech.controlcore.application.hub.HomePage(
                 clashes,
