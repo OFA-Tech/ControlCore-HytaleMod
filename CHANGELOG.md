@@ -7,11 +7,11 @@
 **Beta.** For Hytale `>=0.8.0 <0.9.0`. API 2.25.0, additions only: mods built for 2.0.0 and later keep working.
 
 **Not yet tried in game.** Everything since 0.22.2 is built and unit tested, but has not been checked on a running
-game. [docs/in-game-checks.md](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/docs/in-game-checks.md)
+game. [docs/in-game-checks.md](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/v0.29.0/docs/in-game-checks.md)
 lists what is open.
 
 **Back up `mods/OFATech_ControlCore/` before you update.** This release also contains everything listed in the
-[changelog](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/CHANGELOG.md) under 0.23.0 to 0.28.0, which
+[changelog](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/v0.29.0/CHANGELOG.md) under 0.23.0 to 0.28.0, which
 were never released on their own.
 
 Coming from 0.22.2:
