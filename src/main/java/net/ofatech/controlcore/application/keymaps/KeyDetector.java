@@ -115,6 +115,11 @@ public final class KeyDetector implements PlayerInput.Listener {
         dispatcher.held(player, now);
     }
 
+    @Override
+    public void released(PlayerId player, KeySignal signal, boolean cancelled) {
+        dispatcher.released(player, signal, cancelled);
+    }
+
     private long start(PlayerId player, boolean fromGame, Consumer<Optional<Detected>> done) {
         long token = tokens.incrementAndGet();
         Set<KeySignal> heldAtStart = ConcurrentHashMap.newKeySet();

@@ -29,6 +29,10 @@ public final class KeyDispatcher implements PlayerInput.Listener {
     private final Log log;
     private final Map<PlayerId, Set<KeySignal>> held = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastFired = new ConcurrentHashMap<>();
+    // The actions whose press started a hold for a player and signal: player -> signal -> set of actions.
+    // Kept as a set so a repeated press of the same action doesn't double-track, and every action that fired
+    // on a press gets its release. Cleared when the key is let go or the player leaves.
+    private final Map<PlayerId, Map<KeySignal, Set<KeyAction>>> openHolds = new ConcurrentHashMap<>();
     private volatile boolean keepGameActions;
 
     public KeyDispatcher(
@@ -60,9 +64,52 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         for (KeyAction action : best) {
             if (fire(action, player)) {
                 block |= cancelsGameAction(action);
+                openHold(player, signal, action);
             }
         }
         return block && !signal.isHotbar();
+    }
+
+    /** Records that {@code action}'s press started the hold of {@code signal} for {@code player}. */
+    private void openHold(PlayerId player, KeySignal signal, KeyAction action) {
+        openHolds
+                .computeIfAbsent(player, ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(signal, ignored -> ConcurrentHashMap.newKeySet())
+                .add(action);
+    }
+
+    @Override
+    public void released(PlayerId player, KeySignal signal, boolean cancelled) {
+        Map<KeySignal, Set<KeyAction>> signals = openHolds.get(player);
+        if (signals == null) {
+            return;
+        }
+        Set<KeyAction> actions = signals.remove(signal);
+        if (signals.isEmpty()) {
+            openHolds.remove(player);
+        }
+        if (actions == null || actions.isEmpty()) {
+            return;
+        }
+        // The release callback runs on the same thread and with the same permission checks as the press: only
+        // fire it if the action is still usable for this player. An action removed mid-hold (or whose owning mod
+        // was stopped) is not registered any more, so find() is empty and canUse refuses it; its release is not
+        // called. A callback that throws does not break other input: each callback is guarded individually.
+        for (KeyAction action : actions) {
+            if (action.onRelease().isEmpty()) {
+                continue;
+            }
+            if (!keymaps.canUse(action, player) || keymaps.find(action.id()).isEmpty()) {
+                continue;
+            }
+            try {
+                runner.runInBackground(
+                        "key action release " + action.id(),
+                        () -> action.onRelease().get().accept(player, cancelled));
+            } catch (RuntimeException e) {
+                log.warn("Release callback for " + action.id() + " threw: " + e);
+            }
+        }
     }
 
     private boolean cancelsGameAction(KeyAction action) {
@@ -98,6 +145,7 @@ public final class KeyDispatcher implements PlayerInput.Listener {
     public void forget(PlayerId player) {
         held.remove(player);
         lastFired.keySet().removeIf(key -> key.startsWith(player + "|"));
+        openHolds.remove(player);
     }
 
     private int matchedHeld(KeyAction action, PlayerId player, KeySignal signal, Set<KeySignal> current) {

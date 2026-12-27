@@ -289,6 +289,198 @@ class KeyDispatcherTest {
         assertThat(KeyAction.normalizeCommand("say \"hi\"")).isEqualTo("say \"hi\"");
     }
 
+    @Test
+    void aReleaseRunsTheReleaseCallbackOfTheActionThatStartedThePress() {
+        List<PlayerId> pressed = new ArrayList<>();
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "charge")
+                .onPress(player -> pressed.add(player))
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        assertThat(pressed).containsExactly(caio);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        assertThat(cancelled).containsExactly(false);
+
+        // A duplicate end for an already-released press does nothing.
+        dispatcher.released(caio, KeySignal.ABILITY_1, true);
+        assertThat(cancelled).containsExactly(false);
+    }
+
+    @Test
+    void aReleaseOnlyReachesTheActionThatStartedThePressEvenIfTheBindingChanges() {
+        List<PlayerId> firstPressed = new ArrayList<>();
+        List<Boolean> firstCancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "first")
+                .onPress(player -> firstPressed.add(player))
+                .onRelease((player, wasCancelled) -> firstCancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        assertThat(firstPressed).containsExactly(caio);
+
+        // Rebind the same action to a different key mid-hold: the release still reaches it.
+        keymaps.register(KeyAction.of("test", "first")
+                .onRelease((player, wasCancelled) -> firstCancelled.add(wasCancelled))
+                .defaultKeys(Key.R));
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        assertThat(firstCancelled).containsExactly(false);
+    }
+
+    @Test
+    void aKeyBoundToAnActionWithoutAReleaseCallbackBehavesAsToday() {
+        keymaps.register(KeyAction.of("test", "no-release")
+                .command("no-release {player}")
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(commands()).containsExactly("no-release Caio");
+    }
+
+    @Test
+    void aReleaseWithoutAPressDoesNothing() {
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        dispatcher.released(caio, KeySignal.ABILITY_1, true);
+        assertThat(commands()).isEmpty();
+    }
+
+    @Test
+    void aThrowingReleaseCallbackDoesNotBreakOtherInput() {
+        List<Boolean> firstCancelled = new ArrayList<>();
+        List<Boolean> secondCancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "boom")
+                .command("boom {player}")
+                .onRelease((player, wasCancelled) -> {
+                    throw new RuntimeException("boom");
+                })
+                .defaultKeys(Key.Q));
+        keymaps.register(KeyAction.of("test", "ok")
+                .command("ok {player}")
+                .onRelease((player, wasCancelled) -> secondCancelled.add(wasCancelled))
+                .defaultKeys(Key.E));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        input.press(caio, KeySignal.ABILITY_2);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        dispatcher.released(caio, KeySignal.ABILITY_2, false);
+
+        assertThat(secondCancelled).containsExactly(false);
+    }
+
+    @Test
+    void twoKeysHeldAtOnceEachGetsItsOwnRelease() {
+        List<Boolean> firstCancelled = new ArrayList<>();
+        List<Boolean> secondCancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "first")
+                .command("first {player}")
+                .onRelease((player, wasCancelled) -> firstCancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+        keymaps.register(KeyAction.of("test", "second")
+                .command("second {player}")
+                .onRelease((player, wasCancelled) -> secondCancelled.add(wasCancelled))
+                .defaultKeys(Key.E));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        input.press(caio, KeySignal.ABILITY_2);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        dispatcher.released(caio, KeySignal.ABILITY_2, true);
+
+        assertThat(firstCancelled).containsExactly(false);
+        assertThat(secondCancelled).containsExactly(true);
+    }
+
+    @Test
+    void aSecondPressBeforeTheFirstEndDoesNotDoubleTheRelease() {
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "charge")
+                .command("charge {player}")
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        input.press(caio, KeySignal.ABILITY_1);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(cancelled).containsExactly(false);
+    }
+
+    @Test
+    void aPlayerLeavingWhileHoldingGetsNoLaterRelease() {
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "charge")
+                .command("charge {player}")
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.forget(caio);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(cancelled).isEmpty();
+    }
+
+    @Test
+    void anActionRemovedMidHoldIsNotReleased() {
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "charge")
+                .command("charge {player}")
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        keymaps.unregister(SettingId.of("test:charge"));
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(cancelled).isEmpty();
+    }
+
+    @Test
+    void aKeepGameActionActionStillGetsItsRelease() {
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "keep")
+                .command("keep {player}")
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.Q)
+                .keepGameAction());
+
+        input.press(caio, KeySignal.ABILITY_1);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(cancelled).containsExactly(false);
+    }
+
+    @Test
+    void everyActionThatFiresOnAPressGetsItsReleaseNotJustTheLast() {
+        List<Boolean> firstCancelled = new ArrayList<>();
+        List<Boolean> secondCancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "alpha")
+                .command("alpha {player}")
+                .onRelease((player, wasCancelled) -> firstCancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+        keymaps.register(KeyAction.of("test", "beta")
+                .command("beta {player}")
+                .onRelease((player, wasCancelled) -> secondCancelled.add(wasCancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(firstCancelled).containsExactly(false);
+        assertThat(secondCancelled).containsExactly(false);
+    }
+
     private List<String> commands() {
         return runner.runs.stream().map(RecordingCommandRunner.Run::command).toList();
     }

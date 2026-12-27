@@ -24,6 +24,7 @@ keymaps.register(KeyAction.of("homes", "go-home")          // id homes:go-home
 | `.displayName(…)`, `.describedAs(…)` | names in Keymaps and `/cc-keys` (plain text or `Text`) |
 | `.command("…")` | runs the command as the player; `{player}` and `{uuid}` are filled in; no leading `/` needed |
 | `.onPress(player -> …)` | runs your code with the player's `PlayerId` |
+| `.onRelease((player, cancelled) -> …)` | runs your code when the keys are let go, with the player and whether the client cancelled the hold (charge value -2); since API 2.26.0 |
 | `.defaultKeys(…)` | inputs held together; leave out for no default |
 | `.alternativeKeys(…)` | a second combination |
 | `.defaultKeys(KeyBinds.parse("ctrl+f \| alt+3").value())` | the same from text |
@@ -51,6 +52,11 @@ work: `Key.CTRL, Key.R` or `Key.ALT, Key.NUM_3` are good choices; `Key.H` is not
 - Commands go through Hytale's command manager with the **player's** permissions, on a virtual thread.
 - `onPress` also runs on a virtual thread: hop to the world thread (`world.execute(…)`) before touching the world.
 - A 250 ms cooldown stops repeats.
+- `.onRelease((player, cancelled) -> …)` runs your code when the keys are let go, with the player and whether
+  the client cancelled the hold (charge value -2); since API 2.26.0. It runs on a virtual thread with the same
+  permission checks as the press and only reaches the action whose press started the hold. ControlCore fires it
+  for its charging action on ability keys 1 to 4 while **Report every key with an empty hand** is on; Dodge,
+  right click and every other reported key behave as today.
 - When several actions match a press, the one with the most held keys wins (Ctrl+F over F); equal ones all run.
 - The pressed key's own game action (ability, interact, attack, game mode switch) is cancelled unless you call
   `.keepGameAction()`. Hotbar changes are never cancelled. Server owners can keep the game action for every

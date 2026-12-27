@@ -22,6 +22,8 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 public final class HytaleEmptyHandInput implements EmptyHandInput {
 
     static final String REPORT = "ControlCore_ReportKey";
+    /** The charging action put on ability keys 1 to 4 while report-all-keys is on. */
+    static final String CHARGE = "ControlCore_ChargeKey";
 
     private static final Map<String, Set<InteractionType>> ADDED = new LinkedHashMap<>();
 
@@ -84,12 +86,21 @@ public final class HytaleEmptyHandInput implements EmptyHandInput {
 
     static Map<InteractionType, String> reporting(String set, Map<InteractionType, String> base) {
         Map<InteractionType, String> next = copyOf(base);
-        ADDED.get(set).forEach(type -> next.putIfAbsent(type, REPORT));
+        ADDED.get(set).forEach(type -> next.putIfAbsent(type, interactionId(type)));
         if (UnarmedInteractions.DEFAULT_UNARMED_ID.equals(set)) {
             // The game's own empty-hand action here only uses a target that answers ability 3, and the press is lost.
-            next.put(InteractionType.Ability3, REPORT);
+            next.put(InteractionType.Ability3, interactionId(InteractionType.Ability3));
         }
         return next;
+    }
+
+    /** The interaction id to put on a key: the charging action for ability keys 1 to 4, the report action for
+     *  every other reported key (dodge, right click). */
+    static String interactionId(InteractionType type) {
+        return switch (type) {
+            case Ability1, Ability2, Ability3, Ability4 -> CHARGE;
+            default -> REPORT;
+        };
     }
 
     private static Map<InteractionType, String> copyOf(Map<InteractionType, String> interactions) {

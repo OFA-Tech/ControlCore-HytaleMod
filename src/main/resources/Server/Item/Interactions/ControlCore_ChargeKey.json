@@ -1,0 +1,11 @@
+{
+  "Type": "Charging",
+  "AllowIndefiniteHold": true,
+  "DisplayProgress": false,
+  "CancelOnOtherClick": false,
+  "Next": {
+    "0": {
+      "Type": "Simple"
+    }
+  }
+}

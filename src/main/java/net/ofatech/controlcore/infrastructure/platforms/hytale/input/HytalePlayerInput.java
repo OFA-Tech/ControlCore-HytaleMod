@@ -9,6 +9,7 @@ import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketFilter;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntSupplier;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.ports.game.PlayerInput;
@@ -27,6 +29,11 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
 
     private static final long TAP_MILLIS = 500;
     private static final int MAX_CANCELLED = 256;
+    private static final Set<KeySignal> CHARGING_SIGNALS =
+            Set.of(KeySignal.ABILITY_1, KeySignal.ABILITY_2, KeySignal.ABILITY_3, KeySignal.ABILITY_4);
+    private final ChainCharge chainCharge;
+    // Cap on simultaneously tracked open chains per player so the map cannot grow without limit.
+    private static final int MAX_OPEN_CHAINS = 256;
     private static final Set<String> GAME_MODE_COMMANDS =
             Set.of("gm a", "gm c", "gm adventure", "gm creative", "gamemode a", "gamemode c");
 
@@ -35,9 +42,16 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
     private final Map<UUID, State> states = new ConcurrentHashMap<>();
     private volatile Listener listener;
 
+    @SuppressWarnings("deprecation")
     public HytalePlayerInput(Log log, InboundPacketHooks hooks) {
+        this(log, hooks, () -> RootInteraction.getRootInteractionIdOrUnknown("ControlCore_ChargeKey"));
+    }
+
+    @SuppressWarnings("deprecation")
+    HytalePlayerInput(Log log, InboundPacketHooks hooks, IntSupplier ourRootId) {
         this.log = log;
         this.hooks = hooks;
+        this.chainCharge = new ChainCharge(ourRootId);
     }
 
     @Override
@@ -95,13 +109,42 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
             if (chain == null) {
                 continue;
             }
+            if (!chain.initial) {
+                endHold(state, id, chain, current);
+            }
             if (state.cancelled.contains(chain.chainId)) {
                 continue;
             }
             KeySignal signal = chain.initial ? signal(chain) : null;
             if (signal != null) {
                 state.pressedDuringWalk = true;
-                if (current.pressed(id, signal)) {
+                boolean blocked = current.pressed(id, signal);
+                if (CHARGING_SIGNALS.contains(signal)) {
+                    boolean ours = chainCharge.isOurChain(chain);
+                    // Track the hold for release regardless of whether the press blocked the game action, so
+                    // keepGameAction actions also get their release callback. Only our own charging root keeps
+                    // the chain alive; every other chain is cancelled exactly as before.
+                    if (ours) {
+                        if (state.openChains.size() >= MAX_OPEN_CHAINS) {
+                            state.openChains.clear();
+                        }
+                        state.openChains.put(chain.chainId, signal);
+                        // A very fast tap can be over in the packet that starts it.
+                        endHold(state, id, chain, current);
+                    }
+                    if (blocked && !ours) {
+                        ForkedChainId forked = chain.forkedId == null ? null : new ForkedChainId(chain.forkedId);
+                        cancels.add(new CancelInteractionChain(chain.chainId, forked));
+                        if (state.cancelled.size() >= MAX_CANCELLED) {
+                            state.cancelled.clear();
+                        }
+                        state.cancelled.add(chain.chainId);
+                        continue;
+                    }
+                    kept.add(chain);
+                    continue;
+                }
+                if (blocked) {
                     ForkedChainId forked = chain.forkedId == null ? null : new ForkedChainId(chain.forkedId);
                     cancels.add(new CancelInteractionChain(chain.chainId, forked));
                     if (state.cancelled.size() >= MAX_CANCELLED) {
@@ -210,8 +253,20 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
         return states.computeIfAbsent(player, ignored -> new State());
     }
 
+    private void endHold(State state, PlayerId id, SyncInteractionChain chain, Listener current) {
+        KeySignal signal = state.openChains.get(chain.chainId);
+        Boolean cancelled = signal == null ? null : chainCharge.endOfHold(chain);
+        if (cancelled != null) {
+            state.openChains.remove(chain.chainId);
+            current.released(id, signal, cancelled);
+        }
+    }
+
     private static final class State {
         private final Set<Integer> cancelled = ConcurrentHashMap.newKeySet();
+        // Interaction chains whose press we started and whose end (release or cancel) we are waiting for:
+        // chain id -> signal. Only charging signals are tracked here.
+        private final Map<Integer, KeySignal> openChains = new ConcurrentHashMap<>();
         private Set<KeySignal> held = Set.of();
         private long walkStart = -1;
         private boolean movedDuringWalk;

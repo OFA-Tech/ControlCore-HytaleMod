@@ -322,6 +322,13 @@ ControlCoreApi.find().ifPresent(api -> api.keymaps().register(
                 .alternativeKeys(Key.MOUSE_MIDDLE)     // optional: another combination
                 .onPress(player -> log("home!"))));    // optional: your own code (on a virtual thread)
 
+// optional: code that runs when the keys are let go, with the player and whether the client cancelled the hold
+api.keymaps().register(KeyAction.of("charging", "fire")
+        .displayName("Hold to charge")
+        .onPress(player -> log("charging"))
+        .onRelease((player, cancelled) -> log("released, cancelled=" + cancelled))
+        .defaultKeys(Key.Q));
+
 // run as the server console; only players with the permission can see or use it
 api.keymaps().register(KeyAction.of("admintools", "announce")
         .displayName("Announce restart")
@@ -353,6 +360,11 @@ api.keymaps().register(KeyAction.of("admintools", "announce")
 - Commands run on a virtual thread through Hytale's command manager, with the player's permissions;
   `onPress` code also runs on a virtual thread, so hop to the world thread for world changes. A 250 ms
   cooldown stops repeats.
+- **Release:** `.onRelease((player, cancelled) -> …)` runs your code when the keys are let go, with the
+  player and whether the client cancelled the hold (charge value -2). It runs on a virtual thread with the
+  same permission checks as the press, and only reaches the action whose press started the hold. It is
+  fired for ControlCore's charging action on ability keys 1 to 4 while **Report every key with an empty hand**
+  is on; other keys behave as today.
 - Server keys are saved to `KeyBinds.json`; players' keys go to `players.json` (key `keybind:<id>`).
 - **Who can use it:** `.permission(node)` (a full node) limits an action to players who have it; they are
   the only ones who see it in Keymaps and `/cc-keys`, and its keys do nothing for others. `.runAsServer()`

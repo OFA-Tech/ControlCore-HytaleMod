@@ -18,7 +18,7 @@ class HeldItemKeySystemTest {
         assertThat(HeldItemKeySystem.differs(null, KEY, true)).isTrue();
 
         HeldItemKeySystem.update(interactions, KEY, true);
-        assertThat(interactions.getInteractionId(KEY)).isEqualTo(HytaleEmptyHandInput.REPORT);
+        assertThat(interactions.getInteractionId(KEY)).isEqualTo(HytaleEmptyHandInput.CHARGE);
         assertThat(HeldItemKeySystem.differs(interactions, KEY, true)).isFalse();
 
         HeldItemKeySystem.update(interactions, KEY, false);

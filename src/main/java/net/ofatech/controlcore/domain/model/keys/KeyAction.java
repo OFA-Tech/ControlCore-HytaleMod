@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -39,6 +40,10 @@ import net.ofatech.controlcore.domain.model.text.Text;
  * @param permission full permission node a player needs to see and use the action; empty means everyone (for
  *     server-run actions: ControlCore's {@code <base>.keys.server})
  * @param repeatCooldown how long after running the action its keys are ignored for the same player
+ * @param onRelease code the mod runs when the keys are let go, with the player and whether the client
+ *     cancelled the hold; empty means the action has no release behaviour; called on a virtual thread, so
+ *     move world work to the world's thread
+ * @since API 2.26.0
  */
 public record KeyAction(
         SettingId id,
@@ -50,7 +55,8 @@ public record KeyAction(
         boolean blocksGameAction,
         boolean runsAsServer,
         Optional<String> permission,
-        Duration repeatCooldown) {
+        Duration repeatCooldown,
+        Optional<BiConsumer<PlayerId, Boolean>> onRelease) {
 
     /** How long an action's keys are ignored after it ran, unless {@link #repeatCooldown(Duration)} changes it. */
     public static final Duration DEFAULT_REPEAT_COOLDOWN = Duration.ofMillis(250);
@@ -90,6 +96,7 @@ public record KeyAction(
         if (repeatCooldown.isNegative()) {
             throw new DomainException("The repeat cooldown of key action " + id + " is negative");
         }
+        Guard.notNull(onRelease, "onRelease");
     }
 
     /**
@@ -126,7 +133,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                DEFAULT_REPEAT_COOLDOWN);
+                DEFAULT_REPEAT_COOLDOWN,
+                Optional.empty());
     }
 
     /**
@@ -154,7 +162,8 @@ public record KeyAction(
                 true,
                 false,
                 Optional.empty(),
-                DEFAULT_REPEAT_COOLDOWN);
+                DEFAULT_REPEAT_COOLDOWN,
+                Optional.empty());
     }
 
     /**
@@ -187,7 +196,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -220,7 +230,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -260,7 +271,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -283,7 +295,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -344,7 +357,8 @@ public record KeyAction(
                 false,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -365,7 +379,8 @@ public record KeyAction(
                 blocksGameAction,
                 true,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -387,7 +402,8 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 Optional.of(node),
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 
     /**
@@ -410,7 +426,33 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                cooldown);
+                cooldown,
+                onRelease);
+    }
+
+    /**
+     * Sets code that runs when the keys are let go, with the player and whether the client cancelled the hold.
+     *
+     * @param action runs with the player who pressed the keys, on a virtual thread; move world work to the
+     *     world's thread
+     * @return a copy with the new release code
+     * @throws DomainException if {@code action} is {@code null}
+     * @since API 2.26.0
+     */
+    public KeyAction onRelease(BiConsumer<PlayerId, Boolean> action) {
+        Guard.notNull(action, "onRelease");
+        return new KeyAction(
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                repeatCooldown,
+                Optional.of(action));
     }
 
     /**
@@ -463,6 +505,7 @@ public record KeyAction(
                 blocksGameAction,
                 runsAsServer,
                 permission,
-                repeatCooldown);
+                repeatCooldown,
+                onRelease);
     }
 }

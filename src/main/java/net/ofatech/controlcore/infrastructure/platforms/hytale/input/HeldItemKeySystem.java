@@ -89,7 +89,7 @@ final class HeldItemKeySystem extends EntityTickingSystem<EntityStore> {
     /** Whether the report interaction must be added or taken away; other mods' and the game's own overrides stay. */
     static boolean differs(Interactions interactions, InteractionType type, boolean wanted) {
         String id = interactions == null ? null : interactions.getInteractionId(type);
-        boolean ours = HytaleEmptyHandInput.REPORT.equals(id);
+        boolean ours = HytaleEmptyHandInput.interactionId(type).equals(id);
         boolean blocked = interactions != null && interactions.isOverrideAll();
         return wanted && !blocked ? id == null : ours;
     }
@@ -99,7 +99,7 @@ final class HeldItemKeySystem extends EntityTickingSystem<EntityStore> {
             return;
         }
         if (interactions.getInteractionId(type) == null) {
-            interactions.setInteractionId(type, HytaleEmptyHandInput.REPORT);
+            interactions.setInteractionId(type, HytaleEmptyHandInput.interactionId(type));
         } else {
             interactions.removeInteractionId(type);
         }
