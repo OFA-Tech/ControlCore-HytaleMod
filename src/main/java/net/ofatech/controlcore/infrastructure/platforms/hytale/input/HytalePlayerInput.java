@@ -42,13 +42,21 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
     private final Map<UUID, State> states = new ConcurrentHashMap<>();
     private volatile Listener listener;
 
+    /** Told when a hold on one of the charging keys ends, for the input probe. */
+    public interface HoldEnds {
+        void ended(PlayerRef player, KeySignal signal, boolean cancelled, long heldMillis);
+    }
+
+    private final HoldEnds holdEnds;
+
     @SuppressWarnings("deprecation")
-    public HytalePlayerInput(Log log, InboundPacketHooks hooks) {
-        this(log, hooks, () -> RootInteraction.getRootInteractionIdOrUnknown("ControlCore_ChargeKey"));
+    public HytalePlayerInput(Log log, InboundPacketHooks hooks, HoldEnds holdEnds) {
+        this(log, hooks, () -> RootInteraction.getRootInteractionIdOrUnknown("ControlCore_ChargeKey"), holdEnds);
     }
 
     @SuppressWarnings("deprecation")
-    HytalePlayerInput(Log log, InboundPacketHooks hooks, IntSupplier ourRootId) {
+    HytalePlayerInput(Log log, InboundPacketHooks hooks, IntSupplier ourRootId, HoldEnds holdEnds) {
+        this.holdEnds = holdEnds;
         this.log = log;
         this.hooks = hooks;
         this.chainCharge = new ChainCharge(ourRootId);
@@ -110,7 +118,7 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
                 continue;
             }
             if (!chain.initial) {
-                endHold(state, id, chain, current);
+                endHold(state, player, chain, current);
             }
             if (state.cancelled.contains(chain.chainId)) {
                 continue;
@@ -128,9 +136,9 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
                         if (state.openChains.size() >= MAX_OPEN_CHAINS) {
                             state.openChains.clear();
                         }
-                        state.openChains.put(chain.chainId, signal);
+                        state.openChains.put(chain.chainId, new Hold(signal, System.nanoTime()));
                         // A very fast tap can be over in the packet that starts it.
-                        endHold(state, id, chain, current);
+                        endHold(state, player, chain, current);
                     }
                     if (blocked && !ours) {
                         ForkedChainId forked = chain.forkedId == null ? null : new ForkedChainId(chain.forkedId);
@@ -253,20 +261,23 @@ public final class HytalePlayerInput implements PlayerInput, PlayerPacketFilter 
         return states.computeIfAbsent(player, ignored -> new State());
     }
 
-    private void endHold(State state, PlayerId id, SyncInteractionChain chain, Listener current) {
-        KeySignal signal = state.openChains.get(chain.chainId);
-        Boolean cancelled = signal == null ? null : chainCharge.endOfHold(chain);
+    private void endHold(State state, PlayerRef player, SyncInteractionChain chain, Listener current) {
+        Hold hold = state.openChains.get(chain.chainId);
+        Boolean cancelled = hold == null ? null : chainCharge.endOfHold(chain);
         if (cancelled != null) {
             state.openChains.remove(chain.chainId);
-            current.released(id, signal, cancelled);
+            holdEnds.ended(player, hold.signal(), cancelled, (System.nanoTime() - hold.since()) / 1_000_000);
+            current.released(PlayerId.of(player.getUuid()), hold.signal(), cancelled);
         }
     }
+
+    private record Hold(KeySignal signal, long since) {}
 
     private static final class State {
         private final Set<Integer> cancelled = ConcurrentHashMap.newKeySet();
         // Interaction chains whose press we started and whose end (release or cancel) we are waiting for:
-        // chain id -> signal. Only charging signals are tracked here.
-        private final Map<Integer, KeySignal> openChains = new ConcurrentHashMap<>();
+        // chain id -> signal and start. Only charging signals are tracked here.
+        private final Map<Integer, Hold> openChains = new ConcurrentHashMap<>();
         private Set<KeySignal> held = Set.of();
         private long walkStart = -1;
         private boolean movedDuringWalk;

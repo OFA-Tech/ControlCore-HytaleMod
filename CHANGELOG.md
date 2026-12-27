@@ -9,7 +9,9 @@ API 2.26.0, additions only.
 - Key actions get an optional release callback: `KeyAction.onRelease((player, cancelled) -> …)` runs when the
   keys are let go, with the player and whether the client cancelled the hold (charge value -2). It runs on a
   virtual thread with the same permission checks as the press and only reaches the action whose press started
-  the hold. Existing constructors and factories keep working. On ability keys 1 to 4, ControlCore's no-op action
+  the hold. Existing constructors and factories keep working. A release
+  runs after its own press has finished. The input probe (`/cc-input-probe`) shows when a hold is released or
+  cancelled. On ability keys 1 to 4, ControlCore's no-op action
   becomes a `Charging` action (`AllowIndefiniteHold`, no progress, no cancel-on-other-click, one do-nothing step
   at 0) while **Report every key with an empty hand** is on, so the client reports the end of the hold and the
   release callback fires. Dodge, right click and every other reported key keep `ControlCore_ReportKey`, and an

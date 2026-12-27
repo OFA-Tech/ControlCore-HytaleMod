@@ -17,6 +17,7 @@ import net.ofatech.controlcore.domain.model.keys.Key;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
 import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.fakes.FakeClock;
 import net.ofatech.controlcore.fakes.FakeCustomKeyBindStore;
 import net.ofatech.controlcore.fakes.FakeKeyBindStore;
@@ -328,6 +329,54 @@ class KeyDispatcherTest {
 
         dispatcher.released(caio, KeySignal.ABILITY_1, false);
         assertThat(firstCancelled).containsExactly(false);
+    }
+
+    @Test
+    void aReleaseWaitsForItsOwnPressEvenWhenBackgroundWorkRunsOutOfOrder() {
+        List<Runnable> queued = new ArrayList<>();
+        CommandRunner later = new CommandRunner() {
+            @Override
+            public void runAs(PlayerId player, String command) {}
+
+            @Override
+            public void runAsServer(String command) {}
+
+            @Override
+            public void runInBackground(String description, Runnable work) {
+                queued.add(work);
+            }
+        };
+        KeyDispatcher deferred =
+                new KeyDispatcher(keymaps, later, players, (who, command) -> true, clock, new RecordingLog());
+        List<String> order = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "tap")
+                .onPress(player -> order.add("press"))
+                .onRelease((player, cancelled) -> order.add("release"))
+                .defaultKeys(Key.Q));
+
+        deferred.pressed(caio, KeySignal.ABILITY_1);
+        deferred.released(caio, KeySignal.ABILITY_1, false);
+        while (!queued.isEmpty()) {
+            queued.removeLast().run();
+        }
+
+        assertThat(order).containsExactly("press", "release");
+    }
+
+    @Test
+    void aPressSkippedByTheCooldownGetsNoRelease() {
+        List<Boolean> released = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "tap")
+                .onPress(player -> {})
+                .onRelease((player, cancelled) -> released.add(cancelled))
+                .defaultKeys(Key.Q));
+
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(released).containsExactly(false);
     }
 
     @Test

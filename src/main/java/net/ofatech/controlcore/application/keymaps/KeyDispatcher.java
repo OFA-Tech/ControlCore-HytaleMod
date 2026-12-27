@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import net.ofatech.controlcore.application.players.CommandChecks;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
@@ -30,9 +32,11 @@ public final class KeyDispatcher implements PlayerInput.Listener {
     private final Map<PlayerId, Set<KeySignal>> held = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastFired = new ConcurrentHashMap<>();
     // The actions whose press started a hold for a player and signal: player -> signal -> set of actions.
-    // Kept as a set so a repeated press of the same action doesn't double-track, and every action that fired
+    // Each action keeps the future of its press, so its release runs after it. Keyed by action so a repeated press of
+    // the same action doesn't double-track, and every action that fired
     // on a press gets its release. Cleared when the key is let go or the player leaves.
-    private final Map<PlayerId, Map<KeySignal, Set<KeyAction>>> openHolds = new ConcurrentHashMap<>();
+    private final Map<PlayerId, Map<KeySignal, Map<KeyAction, CompletableFuture<Void>>>> openHolds =
+            new ConcurrentHashMap<>();
     private volatile boolean keepGameActions;
 
     public KeyDispatcher(
@@ -62,29 +66,31 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         }
         boolean block = false;
         for (KeyAction action : best) {
-            if (fire(action, player)) {
-                block |= cancelsGameAction(action);
-                openHold(player, signal, action);
+            CompletableFuture<Void> press = fire(action, player);
+            block |= cancelsGameAction(action);
+            // No press ran (still cooling down), so there is nothing to release.
+            if (press != null) {
+                openHold(player, signal, action, press);
             }
         }
         return block && !signal.isHotbar();
     }
 
     /** Records that {@code action}'s press started the hold of {@code signal} for {@code player}. */
-    private void openHold(PlayerId player, KeySignal signal, KeyAction action) {
+    private void openHold(PlayerId player, KeySignal signal, KeyAction action, CompletableFuture<Void> press) {
         openHolds
                 .computeIfAbsent(player, ignored -> new ConcurrentHashMap<>())
-                .computeIfAbsent(signal, ignored -> ConcurrentHashMap.newKeySet())
-                .add(action);
+                .computeIfAbsent(signal, ignored -> new ConcurrentHashMap<>())
+                .put(action, press);
     }
 
     @Override
     public void released(PlayerId player, KeySignal signal, boolean cancelled) {
-        Map<KeySignal, Set<KeyAction>> signals = openHolds.get(player);
+        Map<KeySignal, Map<KeyAction, CompletableFuture<Void>>> signals = openHolds.get(player);
         if (signals == null) {
             return;
         }
-        Set<KeyAction> actions = signals.remove(signal);
+        Map<KeyAction, CompletableFuture<Void>> actions = signals.remove(signal);
         if (signals.isEmpty()) {
             openHolds.remove(player);
         }
@@ -95,20 +101,23 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         // fire it if the action is still usable for this player. An action removed mid-hold (or whose owning mod
         // was stopped) is not registered any more, so find() is empty and canUse refuses it; its release is not
         // called. A callback that throws does not break other input: each callback is guarded individually.
-        for (KeyAction action : actions) {
+        for (Map.Entry<KeyAction, CompletableFuture<Void>> hold : actions.entrySet()) {
+            KeyAction action = hold.getKey();
             if (action.onRelease().isEmpty()) {
                 continue;
             }
             if (!keymaps.canUse(action, player) || keymaps.find(action.id()).isEmpty()) {
                 continue;
             }
-            try {
-                runner.runInBackground(
-                        "key action release " + action.id(),
-                        () -> action.onRelease().get().accept(player, cancelled));
-            } catch (RuntimeException e) {
-                log.warn("Release callback for " + action.id() + " threw: " + e);
-            }
+            hold.getValue().thenRun(() -> {
+                try {
+                    runner.runInBackground(
+                            "key action release " + action.id(),
+                            () -> action.onRelease().get().accept(player, cancelled));
+                } catch (RuntimeException e) {
+                    log.warn("Release callback for " + action.id() + " threw: " + e);
+                }
+            });
         }
     }
 
@@ -159,12 +168,12 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         return best;
     }
 
-    private boolean fire(KeyAction action, PlayerId player) {
+    private CompletableFuture<Void> fire(KeyAction action, PlayerId player) {
         Instant now = clock.now();
         String key = player + "|" + action.id();
         Instant last = lastFired.get(key);
         if (last != null && Duration.between(last, now).compareTo(action.repeatCooldown()) < 0) {
-            return true;
+            return null;
         }
         lastFired.put(key, now);
         String name = players.find(player).map(info -> info.name()).orElse(player.toString());
@@ -177,8 +186,18 @@ public final class KeyDispatcher implements PlayerInput.Listener {
                 runner.runAs(player, command);
             }
         });
-        action.onPress()
-                .ifPresent(code -> runner.runInBackground("key action " + action.id(), () -> code.accept(player)));
-        return true;
+        if (action.onPress().isEmpty()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        Consumer<PlayerId> code = action.onPress().get();
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        runner.runInBackground("key action " + action.id(), () -> {
+            try {
+                code.accept(player);
+            } finally {
+                done.complete(null);
+            }
+        });
+        return done;
     }
 }

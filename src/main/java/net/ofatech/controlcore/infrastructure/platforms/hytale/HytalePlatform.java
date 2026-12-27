@@ -252,9 +252,10 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.game.CommandPaths.class,
                 new net.ofatech.controlcore.infrastructure.platforms.hytale.input.HytaleCommandPaths());
-        binder.bind(InputProbe.class, new HytaleInputProbe(log, inboundHooks, looks));
+        HytaleInputProbe inputProbe = new HytaleInputProbe(log, inboundHooks, looks);
+        binder.bind(InputProbe.class, inputProbe);
         binder.bind(KeyCapture.class, new HytaleKeyCapture(log, looks));
-        binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks));
+        binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks, inputProbe::holdEnded));
         binder.bind(
                 EmptyHandInput.class,
                 new HytaleEmptyHandInput(plugin.getIdentifier().toString(), plugin.getEntityStoreRegistry(), log));

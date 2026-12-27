@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.ports.game.InputProbe;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
@@ -99,6 +100,13 @@ public final class HytaleInputProbe implements InputProbe {
             return Result.failure(Error.notFound("InputProbe.PlayerNotFound", "That player is not in a world."));
         }
         return Result.success();
+    }
+
+    /** Server time between the press and the end of the hold, as ControlCore itself saw it. */
+    public void holdEnded(PlayerRef player, KeySignal signal, boolean cancelled, long heldMillis) {
+        if (probing.contains(player.getUuid())) {
+            show(player, "Hold " + signal + (cancelled ? " cancelled" : " released") + " after " + heldMillis + " ms");
+        }
     }
 
     private void accept(PlayerRef player, Packet packet) {

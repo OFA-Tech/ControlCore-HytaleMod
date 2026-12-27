@@ -138,6 +138,47 @@ public record KeyAction(
     }
 
     /**
+     * Creates a key action without release behaviour; kept for mods built before API 2.26.0.
+     *
+     * @param id unique id, {@code modId:action}
+     * @param nameText the display name; its English text must not be blank
+     * @param descriptionText one sentence explaining the action; may be empty
+     * @param command chat command to run, or empty
+     * @param onPress code to run, or empty
+     * @param defaultKeys default bindings
+     * @param blocksGameAction whether the game's own action of the pressed key is cancelled
+     * @param runsAsServer whether the command runs as the server console
+     * @param permission permission node needed to use the action, or empty for everyone
+     * @param repeatCooldown how long the keys are ignored after the action ran; zero or more
+     * @throws DomainException if an argument is {@code null}, the display name is blank, the command is empty or
+     *     the cooldown is negative
+     */
+    public KeyAction(
+            SettingId id,
+            Text nameText,
+            Text descriptionText,
+            Optional<String> command,
+            Optional<Consumer<PlayerId>> onPress,
+            KeyBinds defaultKeys,
+            boolean blocksGameAction,
+            boolean runsAsServer,
+            Optional<String> permission,
+            Duration repeatCooldown) {
+        this(
+                id,
+                nameText,
+                descriptionText,
+                command,
+                onPress,
+                defaultKeys,
+                blocksGameAction,
+                runsAsServer,
+                permission,
+                repeatCooldown,
+                Optional.empty());
+    }
+
+    /**
      * Starts a key action; its display name is {@code action} until {@link #displayName} is called. It has no
      * command, no onPress code and no default keys yet, and it cancels the game's own action of the pressed key.
      *

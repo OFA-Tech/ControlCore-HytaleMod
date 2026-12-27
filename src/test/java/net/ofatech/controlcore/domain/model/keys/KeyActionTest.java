@@ -77,4 +77,23 @@ class KeyActionTest {
         assertThat(a1.id()).isEqualTo(a2.id());
         assertThat(a2.repeatCooldown()).isNotEqualTo(a3.repeatCooldown());
     }
+
+    @Test
+    void theConstructorFromBeforeReleaseCallbacksStillWorks() {
+        KeyAction base = KeyAction.of("test", "old");
+
+        KeyAction old = new KeyAction(
+                base.id(),
+                base.nameText(),
+                base.descriptionText(),
+                base.command(),
+                base.onPress(),
+                base.defaultKeys(),
+                base.blocksGameAction(),
+                base.runsAsServer(),
+                base.permission(),
+                base.repeatCooldown());
+
+        org.assertj.core.api.Assertions.assertThat(old).isEqualTo(base);
+    }
 }
