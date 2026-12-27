@@ -156,6 +156,7 @@ class BackupsRuntimeTest extends RuntimeTestBase {
                         .orElseThrow())
                 .contains(name);
 
+        awaitNewestHistory("planned for restore at the next start");
         HistoryApi.Change change = history().getFirst();
         assertThat(ControlCoreApi.get().history().rollback(change.id()).isSuccess())
                 .isTrue();
@@ -736,6 +737,15 @@ class BackupsRuntimeTest extends RuntimeTestBase {
         while (api().pendingRestore().isEmpty() && System.currentTimeMillis() < until) {
             Thread.onSpinWait();
         }
+    }
+
+    /** A restore is saved before its History entry is written, on the backup's thread. */
+    private void awaitNewestHistory(String after) {
+        long until = System.currentTimeMillis() + 5_000;
+        while (!history().getFirst().after().equals(after) && System.currentTimeMillis() < until) {
+            Thread.onSpinWait();
+        }
+        assertThat(history().getFirst().after()).isEqualTo(after);
     }
 
     private void awaitRun(int runs) {
