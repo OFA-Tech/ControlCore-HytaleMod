@@ -54,11 +54,13 @@ import net.ofatech.controlcore.fakes.FakeKeyBindStore;
 import net.ofatech.controlcore.fakes.FakeKeyGameActionStore;
 import net.ofatech.controlcore.fakes.FakeMessenger;
 import net.ofatech.controlcore.fakes.FakeModCatalog;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
 import net.ofatech.controlcore.fakes.FakePlayers;
 import net.ofatech.controlcore.fakes.FakeReportWriter;
 import net.ofatech.controlcore.fakes.FakeServerConfiguration;
 import net.ofatech.controlcore.fakes.FakeServerHealth;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.FakeSettings;
@@ -138,7 +140,16 @@ class ControlPanelServiceTest {
     private ControlPanelService service() {
         RecordingLog log = new RecordingLog();
         DomainEventBus bus = new DomainEventBus(log);
-        registry = new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+        registry = new SettingsRegistry(
+                new FakeSettingStore(),
+                new FakePlayerData(),
+                bus,
+                bus,
+                log,
+                new ModNames(),
+                new FakePlayerContext(),
+                new FakePlayers(),
+                new FakeSettingLayers());
         var server = new FakeServerConfiguration(SERVER);
         var guide = new net.ofatech.controlcore.application.guide.GuideService(
                 new net.ofatech.controlcore.application.guide.GuideContent(log),

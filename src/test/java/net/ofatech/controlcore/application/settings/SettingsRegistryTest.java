@@ -15,7 +15,10 @@ import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.ErrorType;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
@@ -29,7 +32,16 @@ class SettingsRegistryTest {
     private final DomainEventBus bus = new DomainEventBus(log);
     private final FakeSettingStore store = new FakeSettingStore();
     private final FakePlayerData playerData = new FakePlayerData();
-    private final SettingsRegistry registry = new SettingsRegistry(store, playerData, bus, bus, log, new ModNames());
+    private final SettingsRegistry registry = new SettingsRegistry(
+            store,
+            playerData,
+            bus,
+            bus,
+            log,
+            new ModNames(),
+            new FakePlayerContext(),
+            new FakePlayers(),
+            new FakeSettingLayers());
     private final PlayerId alice = PlayerId.of(UUID.randomUUID());
     private final PlayerId bob = PlayerId.of(UUID.randomUUID());
 

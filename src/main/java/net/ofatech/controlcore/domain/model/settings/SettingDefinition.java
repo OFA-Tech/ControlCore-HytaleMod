@@ -34,6 +34,9 @@ import net.ofatech.controlcore.domain.result.Result;
  * @param colorSetting a colour setting shown in this text setting's row, see {@link #coloredBy(String)} (since
  *     API 2.0.0)
  * @param enabledWhen the on/off setting this one depends on, see {@link #enabledWhen(String)} (since API 2.18.0)
+ * @param isLayered whether the setting stores its values per layer (the player's own, then a value for the world
+ *     the player is in, then a server default for everyone, then this default); set it with {@link #layered()},
+ *     only player settings are layered (since API 2.23.0)
  * @param <T> Java type of the value
  */
 public record SettingDefinition<T>(
@@ -48,7 +51,8 @@ public record SettingDefinition<T>(
         SettingPermission permission,
         Optional<String> optionsKey,
         Optional<SettingId> colorSetting,
-        Optional<SettingId> enabledWhen) {
+        Optional<SettingId> enabledWhen,
+        boolean isLayered) {
 
     /**
      * Creates a definition from all its parts; most mods start with
@@ -132,7 +136,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                Optional.empty());
+                Optional.empty(),
+                false);
     }
 
     /**
@@ -169,8 +174,10 @@ public record SettingDefinition<T>(
                 Text.of(category),
                 Text.of(defaultModName(id.namespace())),
                 permission,
+                Optional.<String>empty(),
+                Optional.<SettingId>empty(),
                 Optional.empty(),
-                Optional.empty());
+                false);
     }
 
     /**
@@ -255,7 +262,7 @@ public record SettingDefinition<T>(
      * @since API 1.5.0
      */
     public SettingDefinition<T> named(Text name) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -267,7 +274,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -289,7 +297,7 @@ public record SettingDefinition<T>(
      * @since API 1.5.0
      */
     public SettingDefinition<T> describedAs(Text text) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -301,7 +309,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -325,7 +334,7 @@ public record SettingDefinition<T>(
      * @since API 1.5.0
      */
     public SettingDefinition<T> inCategory(Text name) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -337,7 +346,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -350,7 +360,7 @@ public record SettingDefinition<T>(
      * @since API 1.5.0
      */
     public SettingDefinition<T> optionsKey(String prefix) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -362,7 +372,8 @@ public record SettingDefinition<T>(
                 permission,
                 Optional.ofNullable(prefix),
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -373,7 +384,7 @@ public record SettingDefinition<T>(
      * @throws DomainException if {@code value} is not valid for the type
      */
     public SettingDefinition<T> withDefault(T value) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 value,
@@ -385,7 +396,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -434,7 +446,7 @@ public record SettingDefinition<T>(
      * @since API 1.4.0
      */
     public SettingDefinition<T> withPermission(SettingPermission rule) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -446,7 +458,8 @@ public record SettingDefinition<T>(
                 rule,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -460,7 +473,7 @@ public record SettingDefinition<T>(
      * @since API 2.0.0
      */
     public SettingDefinition<T> coloredBy(String colorSettingId) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -472,7 +485,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 Optional.of(SettingId.of(colorSettingId)),
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -492,7 +506,7 @@ public record SettingDefinition<T>(
      * @since API 2.18.0
      */
     public SettingDefinition<T> enabledWhen(String settingId) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -504,7 +518,39 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                Optional.of(SettingId.of(settingId)));
+                Optional.of(SettingId.of(settingId)),
+                isLayered);
+    }
+
+    /**
+     * Makes this setting layered: besides the player's own value it can hold a value for the world the player is
+     * in, a server default for everyone, and falls back to this default, in that order
+     * ({@code player} > {@code world} > {@code server} > default). Only player settings are layered; a server
+     * setting keeps one value. The world the player is in is the one the server
+     * reports when the value is read.
+     *
+     * @return a copy that stores its values per layer
+     * @throws DomainException if this is a server setting; layers are for player settings only
+     * @since API 2.23.0
+     */
+    public SettingDefinition<T> layered() {
+        if (scope == SettingScope.SERVER) {
+            throw new DomainException("A server setting cannot be layered: " + id);
+        }
+        return new SettingDefinition<T>(
+                id,
+                type,
+                defaultValue,
+                scope,
+                nameText,
+                descriptionText,
+                categoryText,
+                modNameText,
+                permission,
+                optionsKey,
+                colorSetting,
+                enabledWhen,
+                true);
     }
 
     /**
@@ -576,7 +622,7 @@ public record SettingDefinition<T>(
      * @since API 2.0.0
      */
     public SettingDefinition<T> withModName(Text name) {
-        return new SettingDefinition<>(
+        return new SettingDefinition<T>(
                 id,
                 type,
                 defaultValue,
@@ -588,7 +634,8 @@ public record SettingDefinition<T>(
                 permission,
                 optionsKey,
                 colorSetting,
-                enabledWhen);
+                enabledWhen,
+                isLayered);
     }
 
     /**
@@ -643,6 +690,19 @@ public record SettingDefinition<T>(
 
     private static <T> SettingDefinition<T> create(
             SettingId id, SettingType<T> type, T defaultValue, SettingScope scope) {
-        return new SettingDefinition<>(id, type, defaultValue, scope, id.key(), "", "");
+        return new SettingDefinition<T>(
+                id,
+                type,
+                defaultValue,
+                scope,
+                Text.of(id.key()),
+                Text.of(""),
+                Text.of(""),
+                Text.of(defaultModName(id.namespace())),
+                SettingPermission.INHERIT,
+                Optional.<String>empty(),
+                Optional.<SettingId>empty(),
+                Optional.empty(),
+                false);
     }
 }

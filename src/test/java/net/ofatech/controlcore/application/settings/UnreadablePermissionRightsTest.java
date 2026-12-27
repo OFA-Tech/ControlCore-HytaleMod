@@ -15,7 +15,10 @@ import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
@@ -36,7 +39,16 @@ class UnreadablePermissionRightsTest {
 
     private SettingsRegistry registry() {
         DomainEventBus bus = new DomainEventBus(log);
-        return new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+        return new SettingsRegistry(
+                new FakeSettingStore(),
+                new FakePlayerData(),
+                bus,
+                bus,
+                log,
+                new ModNames(),
+                new FakePlayerContext(),
+                new FakePlayers(),
+                new FakeSettingLayers());
     }
 
     private SettingRights rights(String json, SettingDefinition<?> definition) throws IOException {

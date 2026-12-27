@@ -21,7 +21,16 @@ public final class TestTexts {
         RecordingLog log = new RecordingLog();
         DomainEventBus bus = new DomainEventBus(log);
         return of(
-                new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames()),
+                new SettingsRegistry(
+                        new FakeSettingStore(),
+                        new FakePlayerData(),
+                        bus,
+                        bus,
+                        log,
+                        new ModNames(),
+                        new FakePlayerContext(),
+                        new FakePlayers(),
+                        new FakeSettingLayers()),
                 new FakePlayers());
     }
 

@@ -24,9 +24,11 @@ import net.ofatech.controlcore.fakes.FakeChangeLogStore;
 import net.ofatech.controlcore.fakes.FakeClock;
 import net.ofatech.controlcore.fakes.FakeMessenger;
 import net.ofatech.controlcore.fakes.FakeOverlayDisplay;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
 import net.ofatech.controlcore.fakes.FakePlayers;
 import net.ofatech.controlcore.fakes.FakeScheduler;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +48,16 @@ class ChatFilterTest {
     private final DomainEventBus bus = new DomainEventBus(log);
     private final net.ofatech.controlcore.fakes.FakeSettingStore store =
             new net.ofatech.controlcore.fakes.FakeSettingStore();
-    private final SettingsRegistry registry = new SettingsRegistry(store, playerData, bus, bus, log, new ModNames());
+    private final SettingsRegistry registry = new SettingsRegistry(
+            store,
+            playerData,
+            bus,
+            bus,
+            log,
+            new ModNames(),
+            new FakePlayerContext(),
+            new FakePlayers(),
+            new FakeSettingLayers());
 
     private final Set<PlayerId> exempt = ConcurrentHashMap.newKeySet();
     private final net.ofatech.controlcore.domain.ports.game.Permissions permissions =

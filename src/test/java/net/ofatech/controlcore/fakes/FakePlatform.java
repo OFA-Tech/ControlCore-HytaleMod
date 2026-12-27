@@ -25,6 +25,7 @@ import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.KeyGameActionStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
+import net.ofatech.controlcore.domain.ports.config.SettingLayers;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
@@ -81,6 +82,7 @@ public final class FakePlatform implements Platform {
     public final CountingSaveText saveText =
             new CountingSaveText(new net.ofatech.controlcore.infrastructure.persistence.GsonSaveText());
     public final FakeSettingStore settingStore = new FakeSettingStore();
+    public final FakeSettingLayers settingLayers = new FakeSettingLayers();
     public final FakeScheduler scheduler = new FakeScheduler();
     public final FakeCommandRegistrar commands = new FakeCommandRegistrar();
     public final FakeModLookup mods = new FakeModLookup();
@@ -249,6 +251,7 @@ public final class FakePlatform implements Platform {
                 new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(frequencyFile));
         binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
         binder.bind(SettingStore.class, settingStore);
+        binder.bind(SettingLayers.class, settingLayers);
         binder.bind(Scheduler.class, scheduler);
         binder.bind(CommandRegistrar.class, commands);
         binder.bind(ModLookup.class, mods);

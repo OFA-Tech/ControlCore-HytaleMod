@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.settings;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,21 +18,29 @@ import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.api.SettingRule;
 import net.ofatech.controlcore.application.history.HeldChanges;
+import net.ofatech.controlcore.application.text.CommonErrors;
 import net.ofatech.controlcore.domain.event.SettingChanged;
+import net.ofatech.controlcore.domain.event.SettingLayerChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.settings.LayeredRead;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 import net.ofatech.controlcore.domain.model.settings.SettingPermission;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.ports.config.SettingLayers;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
+import net.ofatech.controlcore.domain.ports.game.PlayerContext;
 import net.ofatech.controlcore.domain.ports.game.PlayerData;
+import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -59,6 +68,9 @@ public final class SettingsRegistry implements SettingsEditor {
     private final Set<String> reportedDependency = ConcurrentHashMap.newKeySet();
     private final Map<String, SettingPermission> categoryPermissions = new ConcurrentHashMap<>();
     private final Set<SettingId> warnedReplaced = ConcurrentHashMap.newKeySet();
+    private final PlayerContext worldSource;
+    private final Players players;
+    private final SettingLayers layers;
 
     public SettingsRegistry(
             SettingStore store,
@@ -66,13 +78,19 @@ public final class SettingsRegistry implements SettingsEditor {
             EventPublisher publisher,
             ControlCoreEvents events,
             Log log,
-            ModNames modNames) {
+            ModNames modNames,
+            PlayerContext worldSource,
+            Players players,
+            SettingLayers layers) {
         this.store = store;
         this.playerData = playerData;
         this.publisher = publisher;
         this.events = events;
         this.log = log;
         this.modNames = modNames;
+        this.worldSource = worldSource;
+        this.players = players;
+        this.layers = layers;
     }
 
     /** Registers a setting of this mod that is listed under another mod's name, the one that added what it is about. */
@@ -166,6 +184,27 @@ public final class SettingsRegistry implements SettingsEditor {
         return find(id).map(definition -> snapshotOf(definition, player));
     }
 
+    /** The effective value of one layered setting and where it comes from. */
+    public Result<LayeredRead> readLayers(SettingId id, Optional<PlayerId> player, Optional<String> world) {
+        return find(id).map(definition -> readLayers(definition, player, world));
+    }
+
+    private LayeredRead readLayers(SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> world) {
+        Optional<String> consulted = Optional.empty();
+        String worldName = "";
+        if (player.isPresent()) {
+            PlayerId p = player.get();
+            worldName = world.filter(w -> !w.isEmpty()).orElseGet(() -> worldOf(p));
+            if (!worldName.isEmpty()) {
+                consulted = Optional.of(worldName);
+            }
+        }
+        Optional<Map.Entry<SettingLayer, String>> source = sourceOf(definition, player, worldName);
+        String value = source.map(Map.Entry::getValue).orElseGet(() -> effective(definition, player, Optional.empty()));
+        SettingLayer layer = source.map(Map.Entry::getKey).orElse(SettingLayer.DEFAULT);
+        return new LayeredRead(definition.id(), value, layer, consulted);
+    }
+
     @Override
     public Subscription onAnyChange(Consumer<? super SettingChanged> listener) {
         return events.subscribe(SettingChanged.class, listener);
@@ -185,6 +224,224 @@ public final class SettingsRegistry implements SettingsEditor {
                     putRaw(definition, player, Optional.empty());
                     return snapshotOf(definition, player);
                 }));
+    }
+
+    /** Parses and validates the text, and returns it formatted the way the store keeps it. */
+    private Result<String> parseAndAllow(SettingDefinition<Object> definition, String text) {
+        return definition
+                .type()
+                .parse(text)
+                .flatMap(value -> allowed(definition, value)
+                        .map(ignored -> definition.type().format(value)));
+    }
+
+    /** Stores a value in the world layer of one layered player setting, for every player in that world. */
+    public Result<SettingSnapshot> writeWorld(SettingId id, String world, String text) {
+        return find(id).flatMap(definition -> writeWorldOf(definition, world, text));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Result<SettingSnapshot> writeWorldOf(SettingDefinition<?> definition, String world, String text) {
+        SettingDefinition<Object> def = (SettingDefinition<Object>) definition;
+        Result<Void> checks = requireLayered(def)
+                .flatMap(ignored -> blankWorld(world))
+                .flatMap(ignored -> enabled(def, Optional.empty()));
+        if (checks.isFailure()) {
+            return Result.failure(checks.error());
+        }
+        Result<String> parsed = parseAndAllow(def, text);
+        if (parsed.isFailure()) {
+            return Result.failure(parsed.error());
+        }
+        return storeWorld(def, world, parsed.value());
+    }
+
+    /** Removes the world layer of one layered player setting for one world. */
+    public Result<SettingSnapshot> resetWorld(SettingId id, String world) {
+        return find(id).flatMap(definition -> resetWorldOf(definition, world));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Result<SettingSnapshot> resetWorldOf(SettingDefinition<?> definition, String world) {
+        SettingDefinition<Object> def = (SettingDefinition<Object>) definition;
+        Result<Void> checks = requireLayered(def)
+                .flatMap(ignored -> blankWorld(world))
+                .flatMap(ignored -> enabled(def, Optional.empty()))
+                .flatMap(ignored -> allowedDefault(def));
+        if (checks.isFailure()) {
+            return Result.failure(checks.error());
+        }
+        return storeResetWorld(def, world);
+    }
+
+    /** Stores the server default of one layered player setting. */
+    public Result<SettingSnapshot> writeServerDefault(SettingId id, String text) {
+        return find(id).flatMap(definition -> writeServerDefaultOf(definition, text));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Result<SettingSnapshot> writeServerDefaultOf(SettingDefinition<?> definition, String text) {
+        SettingDefinition<Object> def = (SettingDefinition<Object>) definition;
+        Result<Void> checks = requireLayered(def).flatMap(ignored -> enabled(def, Optional.empty()));
+        if (checks.isFailure()) {
+            return Result.failure(checks.error());
+        }
+        Result<String> parsed = parseAndAllow(def, text);
+        if (parsed.isFailure()) {
+            return Result.failure(parsed.error());
+        }
+        return storeServerDefault(def, parsed.value());
+    }
+
+    /** Removes the server default of one layered player setting. */
+    public Result<SettingSnapshot> resetServerDefault(SettingId id) {
+        return find(id).flatMap(definition -> resetServerDefaultOf(definition));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Result<SettingSnapshot> resetServerDefaultOf(SettingDefinition<?> definition) {
+        SettingDefinition<Object> def = (SettingDefinition<Object>) definition;
+        Result<Void> checks = requireLayered(def)
+                .flatMap(ignored -> enabled(def, Optional.empty()))
+                .flatMap(ignored -> allowedDefault(def));
+        if (checks.isFailure()) {
+            return Result.failure(checks.error());
+        }
+        return storeResetServerDefault(def);
+    }
+
+    private Result<SettingSnapshot> storeWorld(SettingDefinition<Object> definition, String world, String text) {
+        Map<PlayerId, String> before = beforeForAffectedPlayers(definition, world);
+        Optional<String> beforeLayer = storedLayer(definition, SettingLayer.WORLD, world);
+        boolean ok = putRawLayer(definition, SettingLayer.WORLD, world, Optional.of(text));
+        if (!ok) {
+            return Result.failure(CommonErrors.notSaved());
+        }
+        notifyAffectedPlayers(definition, world, before);
+        publishLayerChanged(
+                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer.orElse(""), text);
+        return Result.success(new SettingSnapshot(definition, text, true));
+    }
+
+    private Result<SettingSnapshot> storeResetWorld(SettingDefinition<?> definition, String world) {
+        Map<PlayerId, String> before = beforeForAffectedPlayers(definition, world);
+        Optional<String> beforeLayer = storedLayer(definition, SettingLayer.WORLD, world);
+        boolean ok = putRawLayer(definition, SettingLayer.WORLD, world, Optional.empty());
+        if (!ok) {
+            return Result.failure(CommonErrors.notSaved());
+        }
+        notifyAffectedPlayers(definition, world, before);
+        publishLayerChanged(
+                definition, SettingLayer.WORLD, Optional.of(world), Optional.empty(), beforeLayer.orElse(""), "");
+        return Result.success(snapshotOf(definition, Optional.empty(), Optional.of(world)));
+    }
+
+    private Result<SettingSnapshot> storeServerDefault(SettingDefinition<?> definition, String text) {
+        Map<PlayerId, String> before = beforeForAffectedPlayers(definition, null);
+        Optional<String> beforeLayer = storedLayer(definition, SettingLayer.SERVER, null);
+        boolean ok = putRawLayer(definition, SettingLayer.SERVER, null, Optional.of(text));
+        if (!ok) {
+            return Result.failure(CommonErrors.notSaved());
+        }
+        notifyAffectedPlayers(definition, null, before);
+        publishLayerChanged(
+                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer.orElse(""), text);
+        return Result.success(new SettingSnapshot(definition, text, true));
+    }
+
+    private Result<SettingSnapshot> storeResetServerDefault(SettingDefinition<?> definition) {
+        Map<PlayerId, String> before = beforeForAffectedPlayers(definition, null);
+        Optional<String> beforeLayer = storedLayer(definition, SettingLayer.SERVER, null);
+        boolean ok = putRawLayer(definition, SettingLayer.SERVER, null, Optional.empty());
+        if (!ok) {
+            return Result.failure(CommonErrors.notSaved());
+        }
+        notifyAffectedPlayers(definition, null, before);
+        publishLayerChanged(
+                definition, SettingLayer.SERVER, Optional.empty(), Optional.empty(), beforeLayer.orElse(""), "");
+        return Result.success(snapshotOf(definition, Optional.empty(), Optional.empty()));
+    }
+
+    private Result<Void> requireLayered(SettingDefinition<?> definition) {
+        if (definition.scope() == SettingScope.PLAYER && definition.isLayered()) {
+            return Result.success();
+        }
+        return Result.failure(Error.validation(
+                "Settings.NotLayered",
+                Text.key("controlcore.errors.settings.not_layered", "{id} has no layers.")
+                        .with("id", definition.id())));
+    }
+
+    private Result<Void> blankWorld(String world) {
+        if (world == null || world.isBlank()) {
+            return Result.failure(Error.validation(
+                    "Settings.BlankWorld", Text.key("controlcore.errors.settings.blank_world", "Give a world name.")));
+        }
+        return Result.success();
+    }
+
+    /** The effective value each player who might be affected currently has, before the change. */
+    private Map<PlayerId, String> beforeForAffectedPlayers(SettingDefinition<?> definition, String world) {
+        Map<PlayerId, String> before = new HashMap<>();
+        for (PlayerId player : affectedPlayers(definition, world)) {
+            before.put(player, effective(definition, Optional.of(player)));
+        }
+        return before;
+    }
+
+    private void notifyAffectedPlayers(SettingDefinition<?> definition, String world, Map<PlayerId, String> before) {
+        for (Map.Entry<PlayerId, String> entry : before.entrySet()) {
+            String after = effective(definition, Optional.of(entry.getKey()));
+            if (!after.equals(entry.getValue())) {
+                HeldChanges.send(() -> outsideRestore(() -> publisher.publish(new SettingChanged(
+                        definition.id(), SettingScope.PLAYER, Optional.of(entry.getKey()), entry.getValue(), after))));
+            }
+        }
+    }
+
+    private void publishLayerChanged(
+            SettingDefinition<?> definition,
+            SettingLayer layer,
+            Optional<String> world,
+            Optional<PlayerId> player,
+            String before,
+            String after) {
+        if (!before.equals(after)) {
+            HeldChanges.send(() -> outsideRestore(() ->
+                    publisher.publish(new SettingLayerChanged(definition.id(), layer, world, player, before, after))));
+        }
+    }
+
+    /** The players online who could feel a layer change: in that world, or all of them for the server default. */
+    private List<PlayerId> affectedPlayers(SettingDefinition<?> definition, String world) {
+        List<PlayerId> affected = new ArrayList<>();
+        for (PlayerInfo info : players.online()) {
+            if (world == null || worldOf(info.id()).equals(world)) {
+                affected.add(info.id());
+            }
+        }
+        return affected;
+    }
+
+    private boolean putRawLayer(
+            SettingDefinition<?> definition, SettingLayer layer, String world, Optional<String> text) {
+        Restore scope = restore.get();
+        if (scope != null) {
+            scope.before.putIfAbsent(
+                    new Touched(definition.id(), Optional.empty(), Optional.of(layer), Optional.ofNullable(world)),
+                    storedLayer(definition, layer, world));
+        }
+        boolean changed;
+        if (text.isPresent()) {
+            changed = layers.put(definition.id(), layer, world, text.get());
+        } else {
+            changed = layers.remove(definition.id(), layer, world);
+        }
+        return changed;
+    }
+
+    private Optional<String> storedLayer(SettingDefinition<?> definition, SettingLayer layer, String world) {
+        return layers.get(definition.id(), layer, world);
     }
 
     private Result<SettingDefinition<?>> find(SettingId id) {
@@ -260,7 +517,7 @@ public final class SettingsRegistry implements SettingsEditor {
             }
             SettingDefinition<?> other = link.get();
             Optional<PlayerId> who = other.scope() == SettingScope.PLAYER ? player : Optional.empty();
-            if (!Boolean.TRUE.equals(typed(other, who))) {
+            if (!Boolean.TRUE.equals(typed(other, who, Optional.empty()))) {
                 return link;
             }
             current = other;
@@ -351,8 +608,11 @@ public final class SettingsRegistry implements SettingsEditor {
     private void putRaw(SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> text) {
         Restore scope = restore.get();
         if (scope != null) {
-            scope.before.putIfAbsent(new Touched(definition.id(), player), stored(definition, player));
+            scope.before.putIfAbsent(
+                    new Touched(definition.id(), player, Optional.empty(), Optional.empty()),
+                    stored(definition, player));
         }
+        Optional<String> beforeText = stored(definition, player);
         String before = effective(definition, player);
         if (player.isPresent()) {
             if (text.isPresent()) {
@@ -367,14 +627,24 @@ public final class SettingsRegistry implements SettingsEditor {
             store.remove(definition.id());
             store.flush();
         }
-        reportedInvalid.remove(reportKey(definition.id(), player));
+        reportedInvalid.removeIf(key -> key.startsWith(reportKey(definition.id(), player) + "#"));
         changed(definition, player, before);
+        if (definition.isLayered() && player.isPresent()) {
+            publishLayerChanged(
+                    definition,
+                    SettingLayer.PLAYER,
+                    Optional.of(worldOf(player.get())),
+                    player,
+                    beforeText.orElse(""),
+                    text.orElse(""));
+        }
     }
 
     /** A setting a restore could not keep, because the end state broke the rule a mod put on it. */
     public record Refusal(SettingId id, Optional<PlayerId> player, Error error) {}
 
-    private record Touched(SettingId id, Optional<PlayerId> player) {}
+    private record Touched(
+            SettingId id, Optional<PlayerId> player, Optional<SettingLayer> layer, Optional<String> world) {}
 
     private static final class Restore {
         final Map<Touched, Optional<String>> before = new LinkedHashMap<>();
@@ -412,20 +682,38 @@ public final class SettingsRegistry implements SettingsEditor {
             for (Touched touched : scope.before.keySet()) {
                 SettingDefinition<?> definition = definitions.get(touched.id());
                 Function<String, Result<Void>> rule = modRules.get(touched.id());
+                Optional<String> current;
+                if (definition == null) {
+                    current = Optional.empty();
+                } else if (touched.layer().isPresent()) {
+                    current = storedLayer(
+                            definition, touched.layer().get(), touched.world().orElse(null));
+                } else {
+                    current = stored(definition, touched.player());
+                }
                 if (back.contains(touched)
                         || definition == null
                         || rule == null
-                        || stored(definition, touched.player()).equals(scope.before.get(touched))) {
+                        || current.equals(scope.before.get(touched))) {
                     continue;
                 }
-                Result<Void> answer = rule.apply(effective(definition, touched.player()));
+                // A layer is judged by what it holds, not by what some player or the console would see.
+                String value = touched.layer().isPresent() && current.isPresent()
+                        ? current.get()
+                        : effective(definition, touched.player(), Optional.empty());
+                Result<Void> answer = rule.apply(value);
                 if (answer.isFailure()) {
                     broken.add(Map.entry(touched, answer));
                 }
             }
             for (Map.Entry<Touched, Result<Void>> entry : broken) {
                 Touched touched = entry.getKey();
-                putRaw(definitions.get(touched.id()), touched.player(), scope.before.get(touched));
+                SettingDefinition<?> definition = definitions.get(touched.id());
+                if (touched.layer().isPresent()) {
+                    undoLayer(definition, touched, scope.before.get(touched));
+                } else {
+                    putRaw(definition, touched.player(), scope.before.get(touched));
+                }
                 back.add(touched);
                 refused.add(new Refusal(
                         touched.id(), touched.player(), entry.getValue().error()));
@@ -433,6 +721,19 @@ public final class SettingsRegistry implements SettingsEditor {
             }
         }
         return refused;
+    }
+
+    private void undoLayer(SettingDefinition<?> definition, Touched touched, Optional<String> old) {
+        SettingLayer layer = touched.layer().orElseThrow();
+        String world = touched.world().orElse(null);
+        Map<PlayerId, String> before = beforeForAffectedPlayers(definition, world);
+        String had = storedLayer(definition, layer, world).orElse("");
+        if (!putRawLayer(definition, layer, world, old)) {
+            log.warn("Could not put the " + layer + " value of " + definition.id() + " back after a restore");
+            return;
+        }
+        notifyAffectedPlayers(definition, world, before);
+        publishLayerChanged(definition, layer, touched.world(), Optional.empty(), had, old.orElse(""));
     }
 
     private void changed(SettingDefinition<?> definition, Optional<PlayerId> player, String before) {
@@ -477,43 +778,106 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     private SettingSnapshot snapshotOf(SettingDefinition<?> definition, Optional<PlayerId> player) {
-        boolean overridden = stored(definition, player)
-                .map(text -> definition.type().parse(text).isSuccess())
-                .orElse(false);
+        return snapshotOf(definition, player, Optional.empty());
+    }
+
+    private SettingSnapshot snapshotOf(
+            SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> world) {
+        Optional<String> stored = stored(definition, player);
+        boolean overridden =
+                stored.isPresent() && definition.type().parse(stored.get()).isSuccess();
         return new SettingSnapshot(
                 definition,
-                effective(definition, player),
+                effective(definition, player, world),
                 overridden,
                 SettingAccess.EDITABLE,
                 disabledBy(definition, player));
     }
 
     private <T> String effective(SettingDefinition<T> definition, Optional<PlayerId> player) {
-        return definition.type().format(typed(definition, player));
+        return effective(definition, player, Optional.empty());
     }
 
-    private <T> T typed(SettingDefinition<T> definition, Optional<PlayerId> player) {
+    private <T> String effective(SettingDefinition<T> definition, Optional<PlayerId> player, Optional<String> world) {
+        return definition.type().format(typed(definition, player, world));
+    }
+
+    private <T> T typed(SettingDefinition<T> definition, Optional<PlayerId> player, Optional<String> world) {
+        if (definition.isLayered()) {
+            String worldName =
+                    player.map(id -> world.orElseGet(() -> worldOf(id))).orElse("");
+            return sourceOf(definition, player, worldName)
+                    .map(source -> definition.type().parse(source.getValue()).value())
+                    .orElseGet(definition::defaultValue);
+        }
         Optional<String> stored = stored(definition, player);
         if (stored.isEmpty()) {
             return definition.defaultValue();
         }
         Result<T> parsed = definition.type().parse(stored.get());
-        if (parsed.isFailure()) {
-            if (reportedInvalid.add(reportKey(definition.id(), player))) {
-                log.warn("The stored value of " + definition.id()
-                        + player.map(id -> " for player " + id).orElse("") + " is not a valid "
-                        + definition.type().describe() + "; using the default " + definition.formattedDefault());
-            }
-            return definition.defaultValue();
+        if (parsed.isSuccess()) {
+            return parsed.value();
         }
-        return parsed.value();
+        reportInvalid(definition, player, Optional.empty(), stored.get());
+        return definition.defaultValue();
     }
 
+    /** The value kept for this player, or for the server; never one of the other layers. */
     private Optional<String> stored(SettingDefinition<?> definition, Optional<PlayerId> player) {
         if (definition.scope() == SettingScope.PLAYER) {
             return player.flatMap(id -> playerData.get(id, PLAYER_KEY_PREFIX + definition.id()));
         }
         return store.get(definition.id());
+    }
+    /** The first layer that holds a valid value for one player in one world, or empty when the default wins.
+     *  A stored value that no longer validates is skipped to the next layer and logged once, but kept in the file. */
+    private Optional<Map.Entry<SettingLayer, String>> sourceOf(
+            SettingDefinition<?> definition, Optional<PlayerId> player, String worldName) {
+        if (definition.isLayered() && player.isPresent()) {
+            PlayerId p = player.get();
+            Optional<String> own = playerData.get(p, PLAYER_KEY_PREFIX + definition.id());
+            if (own.isPresent()) {
+                if (definition.type().parse(own.get()).isSuccess()) {
+                    return Optional.of(Map.entry(SettingLayer.PLAYER, own.get()));
+                }
+                reportInvalid(definition, Optional.of(p), Optional.empty(), own.get());
+            }
+            if (!worldName.isEmpty()) {
+                Optional<String> layer = layers.get(definition.id(), SettingLayer.WORLD, worldName);
+                if (layer.isPresent()) {
+                    if (definition.type().parse(layer.get()).isSuccess()) {
+                        return Optional.of(Map.entry(SettingLayer.WORLD, layer.get()));
+                    }
+                    reportInvalid(definition, Optional.of(p), Optional.of(worldName), layer.get());
+                }
+            }
+        }
+        if (definition.isLayered()) {
+            Optional<String> server = layers.get(definition.id(), SettingLayer.SERVER, null);
+            if (server.isPresent()) {
+                if (definition.type().parse(server.get()).isSuccess()) {
+                    return Optional.of(Map.entry(SettingLayer.SERVER, server.get()));
+                }
+                reportInvalid(definition, Optional.empty(), Optional.of("<server>"), server.get());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private void reportInvalid(
+            SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> world, String text) {
+        String key = reportKey(definition.id(), player) + "#" + world.orElse("none");
+        if (reportedInvalid.add(key)) {
+            log.warn("The stored value of " + definition.id()
+                    + player.map(p -> " for player " + p).orElse("")
+                    + world.map(w -> " for world " + w).orElse("") + " is not a valid "
+                    + definition.type().describe() + "; using the next value");
+        }
+    }
+
+    /** The world the player is in when the value is read, or empty text when the player is not in one yet. */
+    private String worldOf(PlayerId player) {
+        return worldSource.current(player).world();
     }
 
     private static String reportKey(SettingId id, Optional<PlayerId> player) {
@@ -547,14 +911,16 @@ public final class SettingsRegistry implements SettingsEditor {
 
         @Override
         public T get() {
-            return typed(definition(), Optional.empty());
+            return typed(definition(), Optional.empty(), Optional.empty());
         }
 
         @Override
         public T get(PlayerId player) {
             SettingDefinition<T> definition = definition();
             return typed(
-                    definition, definition.scope() == SettingScope.PLAYER ? Optional.of(player) : Optional.empty());
+                    definition,
+                    definition.scope() == SettingScope.PLAYER ? Optional.of(player) : Optional.empty(),
+                    Optional.empty());
         }
 
         @Override

@@ -301,6 +301,26 @@ final class JsonFile {
         }
     }
 
+    /** Copies the file beside itself before something in it is removed. False, and nothing should be, when it cannot. */
+    synchronized boolean keepCopyBeforeRemoval() {
+        String prefix = file.getFileName() + ".before-removal-";
+        try {
+            byte[] now = Files.readAllBytes(file);
+            if (copyOf(now, prefix).isEmpty()) {
+                Path copy = file.resolveSibling(prefix + System.currentTimeMillis());
+                for (int n = 1; Files.exists(copy); n++) {
+                    copy = file.resolveSibling(prefix + System.currentTimeMillis() + "-" + n);
+                }
+                Files.write(copy, now, StandardOpenOption.CREATE_NEW);
+                dropOldCopies(copy, prefix);
+            }
+            return true;
+        } catch (IOException e) {
+            saves.log(log, "Could not copy " + file + " before removing from it", e);
+            return false;
+        }
+    }
+
     /** Deletes each kept hand edit that names one of these, whatever its case. False when one may remain. */
     synchronized boolean deleteCopies(List<String> names) {
         try {

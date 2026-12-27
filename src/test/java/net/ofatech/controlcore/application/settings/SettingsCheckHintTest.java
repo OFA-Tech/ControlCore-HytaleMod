@@ -15,8 +15,11 @@ import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.ports.config.OwnFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.fakes.FakeModCatalog;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
 import net.ofatech.controlcore.fakes.FakeScheduler;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
@@ -38,7 +41,10 @@ class SettingsCheckHintTest {
                 bus,
                 bus,
                 log,
-                new ModNames());
+                new ModNames(),
+                new net.ofatech.controlcore.fakes.FakePlayerContext(),
+                new net.ofatech.controlcore.fakes.FakePlayers(),
+                new net.ofatech.controlcore.fakes.FakeSettingLayers());
         for (int i = 0; i < 20; i++) {
             registry.register(net.ofatech.controlcore.domain.model.settings.SettingDefinition.server(
                     "homes",
@@ -107,8 +113,16 @@ class SettingsCheckHintTest {
 
         private SettingsCheck check(OwnFiles ownFiles) {
             var bus = new DomainEventBus(log);
-            var registry =
-                    new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+            var registry = new SettingsRegistry(
+                    new FakeSettingStore(),
+                    new FakePlayerData(),
+                    bus,
+                    bus,
+                    log,
+                    new ModNames(),
+                    new FakePlayerContext(),
+                    new FakePlayers(),
+                    new FakeSettingLayers());
             registry.register(SettingDefinition.server("homes", "wait", SettingType.bool(), true));
             return new SettingsCheck(
                     new JsonSettingsFiles(directory, Map.of(), ignored -> true),

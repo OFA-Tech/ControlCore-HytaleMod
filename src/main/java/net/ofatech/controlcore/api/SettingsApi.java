@@ -167,4 +167,16 @@ public interface SettingsApi extends SettingsEditor {
      * @since API 2.4.0
      */
     List<String> worlds();
+
+    /**
+     * The layers of the player settings that opted in with {@link SettingDefinition#layered()}: the player's
+     * own value, then a value for the world the player is in, then a server default for everyone, then the
+     * definition's default. World and server layers are changed with the full rights of the console: a player,
+     * including through {@link #actingFor(PlayerId)}, never writes them. The player layer keeps the view and
+     * edit rules of the setting itself.
+     *
+     * @return the layer operations, acting with the same rights as this API
+     * @since API 2.23.0
+     */
+    SettingsLayers layers();
 }

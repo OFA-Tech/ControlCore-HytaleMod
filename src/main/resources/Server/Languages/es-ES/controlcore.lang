@@ -329,6 +329,8 @@ errors.settings.server_not_preference = {id} es un ajuste del servidor, no una p
 errors.settings.disabled = {id} solo se puede cambiar mientras {other} esté activado.
 errors.settings.own_setting = {id} es un ajuste de ControlCore; un mod solo puede comprobar los suyos.
 errors.settings.preference_not_server = {id} es una preferencia de jugador; cada jugador elige la suya.
+errors.settings.not_layered = {id} no tiene capas.
+errors.settings.blank_world = Dale un nombre al mundo.
 
 # ---- HUD ----
 hud.category = HUD

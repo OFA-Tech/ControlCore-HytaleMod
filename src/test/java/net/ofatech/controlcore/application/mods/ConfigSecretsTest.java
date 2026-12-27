@@ -16,7 +16,10 @@ import net.ofatech.controlcore.fakes.FakeCustomKeyBindStore;
 import net.ofatech.controlcore.fakes.FakeKeyBindStore;
 import net.ofatech.controlcore.fakes.FakeKeyGameActionStore;
 import net.ofatech.controlcore.fakes.FakeModCatalog;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
@@ -71,8 +74,16 @@ public class ConfigSecretsTest {
     /** The editor that every screen, command and API call reads other mods' files through, over a fake catalog. */
     public static ModsEditor editor(FakeModCatalog catalog, RecordingLog log, boolean admin) {
         DomainEventBus bus = new DomainEventBus(log);
-        SettingsRegistry registry =
-                new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+        SettingsRegistry registry = new SettingsRegistry(
+                new FakeSettingStore(),
+                new FakePlayerData(),
+                bus,
+                bus,
+                log,
+                new ModNames(),
+                new FakePlayerContext(),
+                new FakePlayers(),
+                new FakeSettingLayers());
         KeymapRegistry keys = new KeymapRegistry(
                 new FakeKeyBindStore(),
                 new FakeCustomKeyBindStore(),

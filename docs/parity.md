@@ -319,6 +319,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Make or remove an operator | + Player action: Make / Remove operator | `/cc-op <player>`, `/cc-deop <player>` | `players().operator` |
 | Chat filter: blocked words and phrases, whole-word switch | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-words` and `controlcore:chat-filter-whole-word` |
 | Anti-spam: lines per window and repeated-text limits | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-spam-*` |
+| Set a world default or the server default for everyone | none yet | none yet | `settings().layers` |
 
 ## Bans
 

@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.22.0, additions only.
+API 2.23.0, additions only.
 
 ### Changed
 
@@ -34,6 +34,8 @@ API 2.22.0, additions only.
   `removeAll("controlcore", player)` does nothing and logs one warning; other mods' values are erased as before.
 
 ### Added
+
+- Mods can give a player setting layers (`layered()`): a player's own value, then one for their world, then a server default, through `settings().layers()`. There is no screen or command for it yet, and snapshots and profiles do not include these values yet.
 
 - Player reports and staff inbox (CC-150/151). Report a player from **People** or `/cc-report`, with an optional
   explanation and up to five copied public chat lines. Staff with **Reports** get a toast and a Home card and can

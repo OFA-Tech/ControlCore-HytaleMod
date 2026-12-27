@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.ports.config.PendingRestoreStore;
 import net.ofatech.controlcore.domain.ports.config.ReportWriter;
 import net.ofatech.controlcore.domain.ports.config.SaveFiles;
 import net.ofatech.controlcore.domain.ports.config.SaveText;
+import net.ofatech.controlcore.domain.ports.config.SettingLayers;
 import net.ofatech.controlcore.domain.ports.config.SettingPermissionStore;
 import net.ofatech.controlcore.domain.ports.config.SettingStore;
 import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
@@ -87,6 +88,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonLinesChangeLog;
 import net.ofatech.controlcore.infrastructure.persistence.JsonMaintenanceStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonPendingRestoreStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore;
+import net.ofatech.controlcore.infrastructure.persistence.JsonSettingLayers;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
@@ -194,6 +196,9 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 SettingStore.class,
                 own(ownFiles, new JsonSettingStore(plugin.getDataDirectory().resolve("SettingValues.json"), log)));
+        binder.bind(
+                SettingLayers.class,
+                own(ownFiles, new JsonSettingLayers(plugin.getDataDirectory().resolve("SettingLayers.json"), log)));
         binder.bind(
                 CommandRegistrar.class,
                 new HytaleCommandRegistrar(plugin.getCommandRegistry(), plugin.getBasePermission(), log));

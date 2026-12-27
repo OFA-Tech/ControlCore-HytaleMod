@@ -16,7 +16,10 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import net.ofatech.controlcore.fakes.TestTexts;
@@ -26,8 +29,16 @@ class SettingsSectionTest {
 
     private final RecordingLog log = new RecordingLog();
     private final DomainEventBus bus = new DomainEventBus(log);
-    private final SettingsRegistry registry =
-            new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+    private final SettingsRegistry registry = new SettingsRegistry(
+            new FakeSettingStore(),
+            new FakePlayerData(),
+            bus,
+            bus,
+            log,
+            new ModNames(),
+            new FakePlayerContext(),
+            new FakePlayers(),
+            new FakeSettingLayers());
     private final PlayerId viewer = PlayerId.of(UUID.randomUUID());
 
     private SettingsSection section(SettingScope scope) {

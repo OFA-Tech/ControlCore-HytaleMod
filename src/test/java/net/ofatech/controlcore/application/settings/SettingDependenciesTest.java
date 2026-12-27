@@ -11,7 +11,10 @@ import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.result.Result;
+import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
+import net.ofatech.controlcore.fakes.FakePlayers;
+import net.ofatech.controlcore.fakes.FakeSettingLayers;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import org.junit.jupiter.api.Test;
@@ -23,8 +26,16 @@ class SettingDependenciesTest {
 
     private final RecordingLog log = new RecordingLog();
     private final DomainEventBus bus = new DomainEventBus(log);
-    private final SettingsRegistry registry =
-            new SettingsRegistry(new FakeSettingStore(), new FakePlayerData(), bus, bus, log, new ModNames());
+    private final SettingsRegistry registry = new SettingsRegistry(
+            new FakeSettingStore(),
+            new FakePlayerData(),
+            bus,
+            bus,
+            log,
+            new ModNames(),
+            new FakePlayerContext(),
+            new FakePlayers(),
+            new FakeSettingLayers());
     private final PlayerId alice = PlayerId.of(UUID.randomUUID());
     private final PlayerId bob = PlayerId.of(UUID.randomUUID());
 
