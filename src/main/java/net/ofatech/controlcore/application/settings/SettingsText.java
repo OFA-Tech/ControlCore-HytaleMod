@@ -2,7 +2,9 @@ package net.ofatech.controlcore.application.settings;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import net.ofatech.controlcore.domain.model.serverconfig.WorldStatus;
+import net.ofatech.controlcore.domain.model.settings.LayeredRead;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
@@ -39,7 +41,7 @@ public final class SettingsText {
                 value(tr, snapshot.definition(), snapshot.value()));
     }
 
-    static String details(Translator tr, SettingSnapshot snapshot) {
+    static String details(Translator tr, SettingSnapshot snapshot, Optional<LayeredRead> layered) {
         SettingDefinition<?> definition = snapshot.definition();
         StringBuilder text = new StringBuilder(tr.translate(definition.nameText()))
                 .append(" (")
@@ -57,6 +59,10 @@ public final class SettingsText {
                                 : "controlcore.settings.details.value_default",
                         "value",
                         value));
+        String source = sourceText(tr, layered);
+        if (!source.isEmpty()) {
+            text.append("\n  ").append(tr.t("controlcore.settings.details.source", "source", source));
+        }
         text.append("\n  ")
                 .append(tr.t(
                         "controlcore.settings.details.default",
@@ -81,6 +87,20 @@ public final class SettingsText {
                         tr.t("controlcore.settings.scope."
                                 + definition.scope().name().toLowerCase(Locale.ROOT))));
         return text.toString();
+    }
+
+    static String sourceText(Translator tr, Optional<LayeredRead> layered) {
+        return layered.map(read -> switch (read.layer()) {
+                    case PLAYER -> tr.t("controlcore.settings.source.yours");
+                    case WORLD ->
+                        tr.t(
+                                "controlcore.settings.source.world",
+                                "world",
+                                read.world().orElse(""));
+                    case SERVER -> tr.t("controlcore.settings.source.server_default");
+                    case DEFAULT -> "";
+                })
+                .orElse("");
     }
 
     public static String changed(Translator tr, SettingSnapshot snapshot) {

@@ -46,7 +46,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
-public final class SettingsRegistry implements SettingsEditor {
+public final class SettingsRegistry implements SettingsEditor, LayeredEditor, LayeredEditor.Layers {
 
     public static final String PLAYER_KEY_PREFIX = "setting:";
 
@@ -190,6 +190,32 @@ public final class SettingsRegistry implements SettingsEditor {
         return find(id).map(definition -> readLayers(definition, player, world));
     }
 
+    @Override
+    public Optional<LayeredEditor.Layers> layers() {
+        return Optional.of(this);
+    }
+
+    @Override
+    public Optional<LayeredRead> source(SettingId id, Optional<PlayerId> player) {
+        return find(id).fold(Optional::of, error -> Optional.<SettingDefinition<?>>empty())
+                .filter(definition -> definition.isLayered() && player.isPresent())
+                .map(definition -> readLayers(definition, player, Optional.empty()));
+    }
+
+    @Override
+    public Optional<String> serverDefault(SettingId id) {
+        return Optional.ofNullable(layers.all().get(id))
+                .flatMap(net.ofatech.controlcore.domain.ports.config.LayerValues::server);
+    }
+
+    @Override
+    public Map<String, String> worldValues(SettingId id) {
+        return Optional.ofNullable(layers.all().get(id))
+                .map(net.ofatech.controlcore.domain.ports.config.LayerValues::world)
+                .map(Map::copyOf)
+                .orElse(Map.of());
+    }
+
     private LayeredRead readLayers(SettingDefinition<?> definition, Optional<PlayerId> player, Optional<String> world) {
         Optional<String> consulted = Optional.empty();
         String worldName = "";
@@ -210,6 +236,11 @@ public final class SettingsRegistry implements SettingsEditor {
     @Override
     public Subscription onAnyChange(Consumer<? super SettingChanged> listener) {
         return events.subscribe(SettingChanged.class, listener);
+    }
+
+    /** Listens to world and server layer changes until the returned subscription is closed. */
+    public Subscription onLayerChange(Consumer<? super SettingLayerChanged> listener) {
+        return events.subscribe(SettingLayerChanged.class, listener);
     }
 
     @Override
@@ -238,6 +269,7 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     /** Stores a value in the world layer of one layered player setting, for every player in that world. */
+    @Override
     public Result<SettingSnapshot> writeWorld(SettingId id, String world, String text) {
         return find(id).flatMap(definition -> writeWorldOf(definition, world, text));
     }
@@ -259,6 +291,7 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     /** Removes the world layer of one layered player setting for one world. */
+    @Override
     public Result<SettingSnapshot> resetWorld(SettingId id, String world) {
         return find(id).flatMap(definition -> resetWorldOf(definition, world));
     }
@@ -277,6 +310,7 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     /** Stores the server default of one layered player setting. */
+    @Override
     public Result<SettingSnapshot> writeServerDefault(SettingId id, String text) {
         return find(id).flatMap(definition -> writeServerDefaultOf(definition, text));
     }
@@ -296,6 +330,7 @@ public final class SettingsRegistry implements SettingsEditor {
     }
 
     /** Removes the server default of one layered player setting. */
+    @Override
     public Result<SettingSnapshot> resetServerDefault(SettingId id) {
         return find(id).flatMap(definition -> resetServerDefaultOf(definition));
     }

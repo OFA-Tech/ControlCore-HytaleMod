@@ -109,6 +109,34 @@ ControlCoreApi.find().ifPresent(api -> {
 - Server values are saved immediately to `SettingValues.json`; player values go to `players.json`
   (key `setting:<id>`), flushed every 5 minutes and at shutdown.
 
+### Layers: a world default with a server default under a player setting (API 2.23.0)
+
+A player setting can opt into layers with `SettingDefinition.player(…).layered()`. The value in force for a
+player is, in order: the player's own value, then a value for the world the player is in, then the server default,
+then the definition's default. Only `PLAYER` settings can be layered; a `SERVER` setting keeps one value.
+
+```java
+Setting<Boolean> showHints = settings
+        .register(SettingDefinition.player("homes", "show-hints", SettingType.bool(), true).layered())
+        .value();
+
+// The effective value and where it comes from: the player, a world, the server default, or the definition.
+LayeredRead read = settings.layers().read(SettingId.of("homes:show-hints"), Optional.of(player), Optional.empty());
+
+// World and server layers are changed with the full rights of the console: a player never writes them.
+settings.layers().writeWorld(SettingId.of("homes:show-hints"), "nether", "false");
+settings.layers().writeServerDefault(SettingId.of("homes:show-hints"), "true");
+settings.layers().resetWorld(SettingId.of("homes:show-hints"), "nether");
+settings.layers().resetServerDefault(SettingId.of("homes:show-hints"));
+```
+
+A layered change publishes `SettingLayerChanged` and, when the value in force for a player changes, the usual
+`SettingChanged`. A stored value that no longer fits the type is skipped to the next layer, logged once, and kept in
+the file. A world that is deleted or renamed keeps its value, shown as an unknown world, and can be removed by its
+old name (a copy of the file is kept first). World and server layers may only be changed by the server console or
+by an admin (`ofatech.controlcore.settings` or `ofatech.controlcore.admin`): holding a setting's edit permission
+alone is not enough, and this single check is used by the commands, the screen and History rollback.
+
 ### A setting that needs another one on, and a check against another setting (API 2.18.0)
 
 ```java
@@ -185,6 +213,10 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 | `/cc-get <id>` | who may see it | name, description, value, default, type and scope |
 | `/cc-set <id> <value>` | who may change it | change a server setting (the value may contain spaces) |
 | `/cc-reset <id>` | who may change it | return a server setting to its default |
+| `/cc-set-world <id> <world> <value>` | admins and the console | set a world default for a layered player setting |
+| `/cc-reset-world <id> <world>` | admins and the console | remove a world default for a layered player setting |
+| `/cc-set-server-default <id> <value>` | admins and the console | set the server default for a layered player setting |
+| `/cc-reset-server-default <id>` | admins and the console | remove the server default for a layered player setting |
 | `/cc-perm <target> <view\|edit\|both> <node\|everyone\|default>` | `<base>.settings` | who may see or change a setting (`homes:max-homes`), a category (`category:Homes`) or a mod (`mod:homes`); `default` removes the rule |
 | `/cc-perms` | `<base>.settings` | list admins' rules |
 | `/cc-perm-check <id>` | `<base>.settings` | who may see and change one setting, and which rule decides it |

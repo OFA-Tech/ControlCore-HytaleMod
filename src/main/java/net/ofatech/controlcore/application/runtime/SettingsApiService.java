@@ -192,32 +192,36 @@ public final class SettingsApiService implements SettingsApi {
 
         @Override
         public Result<SettingSnapshot> writeWorld(SettingId id, String world, String text) {
-            if (!actor.plain()) {
-                return ApiActor.forbidden("Settings.Forbidden", "Players may not change world or server layers.");
+            Result<Void> may = policy.mayChangeLayer(actor.who());
+            if (may.isFailure()) {
+                return Result.failure(may.error());
             }
             return actor.run(() -> registry.writeWorld(id, world, text));
         }
 
         @Override
         public Result<SettingSnapshot> resetWorld(SettingId id, String world) {
-            if (!actor.plain()) {
-                return ApiActor.forbidden("Settings.Forbidden", "Players may not change world or server layers.");
+            Result<Void> may = policy.mayChangeLayer(actor.who());
+            if (may.isFailure()) {
+                return Result.failure(may.error());
             }
             return actor.run(() -> registry.resetWorld(id, world));
         }
 
         @Override
         public Result<SettingSnapshot> writeServerDefault(SettingId id, String text) {
-            if (!actor.plain()) {
-                return ApiActor.forbidden("Settings.Forbidden", "Players may not change world or server layers.");
+            Result<Void> may = policy.mayChangeLayer(actor.who());
+            if (may.isFailure()) {
+                return Result.failure(may.error());
             }
             return actor.run(() -> registry.writeServerDefault(id, text));
         }
 
         @Override
         public Result<SettingSnapshot> resetServerDefault(SettingId id) {
-            if (!actor.plain()) {
-                return ApiActor.forbidden("Settings.Forbidden", "Players may not change world or server layers.");
+            Result<Void> may = policy.mayChangeLayer(actor.who());
+            if (may.isFailure()) {
+                return Result.failure(may.error());
             }
             return actor.run(() -> registry.resetServerDefault(id));
         }

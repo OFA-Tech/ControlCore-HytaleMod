@@ -8,6 +8,7 @@ import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.settings.LayeredRead;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
@@ -64,6 +65,21 @@ public final class PermittedSettingsEditor implements GatedSettingsEditor {
         return allowedToChange(id, player)
                 .flatMap(ok -> settings.reset(id, player))
                 .map(this::limited);
+    }
+
+    @Override
+    public Optional<Layers> layers() {
+        return settings instanceof LayeredEditor layered
+                        && policy.mayChangeLayer(viewer).isSuccess()
+                ? layered.layers()
+                : Optional.empty();
+    }
+
+    @Override
+    public Optional<LayeredRead> source(SettingId id, Optional<PlayerId> player) {
+        return settings instanceof LayeredEditor layered && read(id, player).isSuccess()
+                ? layered.source(id, player)
+                : Optional.empty();
     }
 
     @Override

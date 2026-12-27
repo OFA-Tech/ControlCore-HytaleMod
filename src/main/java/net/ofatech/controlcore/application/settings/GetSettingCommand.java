@@ -50,7 +50,13 @@ public final class GetSettingCommand implements ModCommand {
                         .map(definition -> permitted(context, id)
                                 .read(id, context.sender().player().map(PlayerInfo::id)))
                         .orElseGet(() -> permitted(context, id).read(id, Optional.empty())))
-                .map(snapshot -> Reply.of(SettingsText.details(tr(context), snapshot)));
+                .map(snapshot -> Reply.of(SettingsText.details(
+                        tr(context),
+                        snapshot,
+                        permitted(context, snapshot.id()) instanceof LayeredEditor layered
+                                ? layered.source(
+                                        snapshot.id(), context.sender().player().map(PlayerInfo::id))
+                                : Optional.empty())));
     }
 
     private SettingsEditor permitted(CommandContext context, SettingId id) {

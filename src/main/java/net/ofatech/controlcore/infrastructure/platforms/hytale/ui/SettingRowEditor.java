@@ -123,8 +123,18 @@ final class SettingRowEditor {
             String element = key.row(index);
             switch (entries.get(index)) {
                 case SettingsSection.Heading heading ->
-                    SettingRows.heading(look, key, element, heading.text(), headingCount(entries, index), commands);
+                    SettingRows.heading(
+                            look,
+                            key,
+                            element,
+                            heading.text(),
+                            index + 1 < entries.size() && entries.get(index + 1) instanceof SettingsSection.LayerRow
+                                    ? ""
+                                    : headingCount(entries, index),
+                            commands);
                 case SettingsSection.Row row -> buildRow(key, section, row, index, commands, events);
+                case SettingsSection.LayerRow row ->
+                    SettingRows.layer(look, key, section, row, element, commands, events);
             }
         }
     }
@@ -276,6 +286,18 @@ final class SettingRowEditor {
             }
             case SettingRows.UNDO -> {
                 undoChange(key, section, action);
+                return;
+            }
+            case SettingRows.LAYER_SAVE, SettingRows.LAYER_RESET -> {
+                Result<SettingSnapshot> result = SettingRows.LAYER_SAVE.equals(name)
+                        ? section.saveLayer(action.id, action.item, action.value)
+                        : section.resetLayer(action.id, action.item);
+                UICommandBuilder update = new UICommandBuilder();
+                footer(update, result.fold(section::saved, tr::error));
+                if (result.isSuccess()) {
+                    host.rebuild();
+                }
+                host.send(update);
                 return;
             }
             case SettingRows.PICK_KEYS -> {

@@ -272,6 +272,12 @@ final class SectionSearch {
                     heading = index;
                     visible[index] = !filtered && host.headingInScope(key, entries, index);
                 }
+                case SettingsSection.LayerRow row -> {
+                    visible[index] = !filtered && host.inScope(key, row.id());
+                    if (visible[index] && heading >= 0) {
+                        visible[heading] = true;
+                    }
+                }
                 case SettingsSection.Row row -> {
                     rows++;
                     SettingSnapshot snapshot = state.latestOr(row.snapshot());

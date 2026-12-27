@@ -43,6 +43,7 @@ import net.ofatech.controlcore.domain.model.history.HistoryView;
 import net.ofatech.controlcore.domain.model.history.ModEntry;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 import net.ofatech.controlcore.domain.model.settings.SettingRights;
 import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
 import net.ofatech.controlcore.domain.model.text.Names;
@@ -309,6 +310,7 @@ public final class HistoryEditor {
                                                     record.target().substring(SettingPermissionPolicy.SETTING.length());
                                             return mayView(settings, id, viewer) || mayView(serverConfig, id, viewer);
                                         });
+                            case LAYER -> mayView(settings, layerTargetId(record.target()), viewer);
                             default -> true;
                         })
                 .toList();
@@ -512,6 +514,7 @@ public final class HistoryEditor {
         String old = record.oldValue();
         return switch (record.kind()) {
             case SETTING -> write(settings, record.target(), old, who);
+            case LAYER -> applyLayer(record, who);
             case SERVER_CONFIG -> write(serverConfig, record.target(), old, who);
             case SERVER_KEYS ->
                 admin(who)
@@ -576,6 +579,34 @@ public final class HistoryEditor {
 
     private Result<?> write(SettingsEditor editor, String target, String value, Optional<PlayerId> who) {
         return SettingId.parse(target).flatMap(id -> policy.editor(editor, who).write(id, Optional.empty(), value));
+    }
+
+    /**
+     * Restores one layer exactly: writes back the old value, or removes the layer when the entry held no value.
+     * The same admin-or-console permission check applies as when the change was made.
+     */
+    private Result<?> applyLayer(ChangeRecord record, Optional<PlayerId> who) {
+        Result<Void> may = policy.mayChangeLayer(who);
+        if (may.isFailure()) {
+            return may;
+        }
+        String[] parts = record.target().split(HistoryModule.LAYER_SEPARATOR, -1);
+        SettingId id = SettingId.of(parts[0]);
+        SettingLayer layer = SettingLayer.valueOf(parts[1]);
+        String world = parts.length > 2 ? parts[2] : null;
+        if (record.oldValue().isEmpty()) {
+            // Had no value: remove the layer.
+            return layer == SettingLayer.SERVER ? settings.resetServerDefault(id) : settings.resetWorld(id, world);
+        }
+        return layer == SettingLayer.SERVER
+                ? settings.writeServerDefault(id, record.oldValue())
+                : settings.writeWorld(id, world, record.oldValue());
+    }
+
+    /** The setting id part of a layered history target. */
+    private static String layerTargetId(String target) {
+        int sep = target.indexOf(HistoryModule.LAYER_SEPARATOR);
+        return sep < 0 ? target : target.substring(0, sep);
     }
 
     private Result<Boolean> admin(Optional<PlayerId> who) {
@@ -696,6 +727,11 @@ public final class HistoryEditor {
             case TIME -> tr.t("controlcore.history.what.time", "world", target);
             case WEATHER -> tr.t("controlcore.history.what.weather", "world", target);
             case MOD_ACTION -> target;
+            case LAYER -> {
+                String[] parts = target.split(HistoryModule.LAYER_SEPARATOR, -1);
+                yield settingName(settings, parts[0], tr) + " · "
+                        + (parts.length > 2 ? parts[2] : tr.t("controlcore.panel.layer.server_label"));
+            }
             case FREQUENCY -> frequencies.what(target, tr);
             case SLOWDOWN ->
                 target.startsWith("spawning:")

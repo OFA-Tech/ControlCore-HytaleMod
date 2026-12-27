@@ -122,6 +122,24 @@ public final class SettingPermissionPolicy {
         return permissions.hasOwn(player, SettingsPermissions.ADMIN) || permissions.hasOwn(player, "admin");
     }
 
+    /**
+     * Whether the viewer may change a world or server layer: the console, or an admin. A player who merely holds
+     * the setting's edit permission may not change these layers.
+     *
+     * @param viewer the console when empty, else the player whose rights apply
+     * @return success when the change is allowed, {@code Settings.Forbidden} otherwise
+     */
+    public Result<Void> mayChangeLayer(Optional<PlayerId> viewer) {
+        if (viewer.isEmpty() || isAdmin(viewer.get())) {
+            return Result.success();
+        }
+        return Result.failure(Error.forbidden(
+                "Settings.Forbidden",
+                Text.key(
+                        "controlcore.errors.settings.forbidden_layer",
+                        "Only admins can change world or server defaults.")));
+    }
+
     public Map<String, SettingPermission> rules() {
         return store.all();
     }

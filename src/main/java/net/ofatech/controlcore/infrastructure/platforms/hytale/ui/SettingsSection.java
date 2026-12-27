@@ -7,9 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.application.settings.GatedSettingsEditor;
+import net.ofatech.controlcore.application.settings.LayeredEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -41,7 +44,7 @@ final class SettingsSection {
         INFO
     }
 
-    sealed interface Entry permits Heading, Row {}
+    sealed interface Entry permits Heading, Row, LayerRow {}
 
     record Heading(String text) implements Entry {}
 
@@ -56,6 +59,15 @@ final class SettingsSection {
         }
     }
 
+    /** One layer of a layered setting an admin can change; {@code world} is empty for the server default. */
+    record LayerRow(SettingSnapshot snapshot, String world, Optional<String> value, boolean unknown, boolean invalid)
+            implements Entry {
+
+        SettingId id() {
+            return snapshot.id();
+        }
+    }
+
     private final SettingsEditor settings;
     private final SettingScope scope;
     private final Optional<PlayerId> player;
@@ -63,6 +75,8 @@ final class SettingsSection {
     private final boolean keys;
     private final Translator tr;
     private final BooleanSupplier allKeys;
+    private final Optional<PlayerId> viewer;
+    private List<String> worlds = List.of();
 
     SettingsSection(
             SettingsEditor settings, SettingScope scope, Optional<PlayerId> player, String emptyText, Translator tr) {
@@ -84,6 +98,13 @@ final class SettingsSection {
         this.keys = keys;
         this.tr = tr;
         this.allKeys = allKeys;
+        this.viewer = player;
+    }
+
+    /** The loaded worlds, each of which can be given its own default. */
+    SettingsSection worlds(List<String> loaded) {
+        worlds = List.copyOf(loaded);
+        return this;
     }
 
     static SettingsSection keymaps(
@@ -130,7 +151,29 @@ final class SettingsSection {
                                 "controlcore.panel.row_default",
                                 "value",
                                 keys ? definition.formattedDefault() : shown(definition.formattedDefault(), snapshot));
+        String source = layerText(snapshot);
+        details = source.isEmpty() ? details : details + " · " + source;
         return text.isBlank() ? details : text + " · " + details;
+    }
+
+    /** Where the value of a layered setting comes from, shown beside the value, or empty when there is none. */
+    private String layerText(SettingSnapshot snapshot) {
+        if (!(settings instanceof LayeredEditor layered)
+                || !snapshot.definition().isLayered()) {
+            return "";
+        }
+        return layered.source(snapshot.id(), player)
+                .map(read -> switch (read.layer()) {
+                    case PLAYER -> tr.t("controlcore.panel.layer.yours");
+                    case WORLD ->
+                        tr.t(
+                                "controlcore.panel.layer.world",
+                                "world",
+                                read.world().orElse(""));
+                    case SERVER -> tr.t("controlcore.panel.layer.server_default");
+                    case DEFAULT -> "";
+                })
+                .orElse("");
     }
 
     SettingScope scope() {
@@ -145,6 +188,7 @@ final class SettingsSection {
                     settings instanceof GatedSettingsEditor gated
                             ? gated.closed().map(tr::translate).orElse(emptyText)
                             : emptyText));
+            addLayers(entries);
             return entries;
         }
         Map<SettingId, SettingSnapshot> byId = new HashMap<>();
@@ -162,7 +206,69 @@ final class SettingsSection {
             }
             entries.add(new Row(kind(snapshot), snapshot, inlineColor(snapshot, byId)));
         }
+        addLayers(entries);
         return entries;
+    }
+
+    private Optional<LayeredEditor.Layers> layers() {
+        return settings instanceof LayeredEditor layered ? layered.layers() : Optional.empty();
+    }
+
+    private void addLayers(List<Entry> entries) {
+        Optional<LayeredEditor.Layers> layers = layers();
+        if (scope != SettingScope.SERVER || keys || layers.isEmpty()) {
+            return;
+        }
+        for (SettingSnapshot snapshot : settings.snapshot(SettingScope.PLAYER, viewer)) {
+            if (!snapshot.definition().isLayered()) {
+                continue;
+            }
+            entries.add(new Heading(tr.t("controlcore.panel.layer.heading", "name", name(snapshot))));
+            entries.add(layerRow(snapshot, "", layers.get().serverDefault(snapshot.id())));
+            Map<String, String> values = layers.get().worldValues(snapshot.id());
+            Set<String> names = new TreeSet<>(worlds);
+            names.addAll(values.keySet());
+            names.forEach(world -> entries.add(layerRow(snapshot, world, Optional.ofNullable(values.get(world)))));
+        }
+    }
+
+    private LayerRow layerRow(SettingSnapshot snapshot, String world, Optional<String> value) {
+        return new LayerRow(
+                snapshot,
+                world,
+                value,
+                !world.isEmpty() && !worlds.isEmpty() && !worlds.contains(world),
+                value.filter(text -> snapshot.definition().type().parse(text).isFailure())
+                        .isPresent());
+    }
+
+    Result<SettingSnapshot> saveLayer(String idText, String world, String value) {
+        String text = value == null ? "" : value;
+        return onLayers(
+                idText,
+                (layers, id) -> world == null || world.isBlank()
+                        ? layers.writeServerDefault(id, text)
+                        : layers.writeWorld(id, world, text));
+    }
+
+    Result<SettingSnapshot> resetLayer(String idText, String world) {
+        return onLayers(
+                idText,
+                (layers, id) -> world == null || world.isBlank()
+                        ? layers.resetServerDefault(id)
+                        : layers.resetWorld(id, world));
+    }
+
+    /** Asks for the layers at press time, so a right removed after the screen opened counts. */
+    private Result<SettingSnapshot> onLayers(
+            String idText, BiFunction<LayeredEditor.Layers, SettingId, Result<SettingSnapshot>> change) {
+        return id(idText)
+                .flatMap(id -> layers().map(layers -> change.apply(layers, id))
+                        .orElseGet(() -> Result.failure(Error.forbidden(
+                                "Settings.Forbidden",
+                                Text.key(
+                                        "controlcore.errors.settings.forbidden_layer",
+                                        "Only admins can change world or server defaults.")))));
     }
 
     /** One setting on its own; empty if this section does not have it or the viewer may not see it. */

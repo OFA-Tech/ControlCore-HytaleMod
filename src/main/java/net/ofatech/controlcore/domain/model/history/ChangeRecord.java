@@ -40,7 +40,9 @@ public record ChangeRecord(
         SPAWN,
         TIME,
         WEATHER,
-        MOD_ACTION
+        MOD_ACTION,
+        /** A world default or server default of a layered player setting was set or reset. */
+        LAYER
     }
 
     public enum Source {

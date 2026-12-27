@@ -40,6 +40,10 @@ does not search for both words.
 | `/cc-get <id>` | who may see it | name, description, value, default, type and scope of one setting or `config.json` key |
 | `/cc-set <id> <value>` | who may change it | change a server setting or `config.json` key; the value may contain spaces |
 | `/cc-reset <id>` | who may change it | put a server setting or `config.json` key back to its default |
+| `/cc-set-world <id> <world> <value>` | admins | set a world default for a layered player setting |
+| `/cc-reset-world <id> <world>` | admins | remove a world default for a layered player setting |
+| `/cc-set-server-default <id> <value>` | admins | set the server default for a layered player setting |
+| `/cc-reset-server-default <id>` | admins | remove the server default for a layered player setting |
 | `/cc-prefs` | any player | list your preferences |
 | `/cc-pref <id> <value>` | any player | change one of your preferences |
 | `/cc-pref-reset <id>` | any player | put a preference back to its default |

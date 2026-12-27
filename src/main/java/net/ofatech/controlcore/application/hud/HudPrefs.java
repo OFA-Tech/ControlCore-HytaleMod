@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.ofatech.controlcore.application.settings.GatedSettingsEditor;
+import net.ofatech.controlcore.application.settings.LayeredEditor;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.settings.LayeredRead;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
@@ -71,6 +73,16 @@ public final class HudPrefs {
             @Override
             public Result<SettingSnapshot> reset(SettingId id, Optional<PlayerId> player) {
                 return owns(id, player) ? write(id, player, "false") : inner.reset(id, player);
+            }
+
+            @Override
+            public Optional<Layers> layers() {
+                return inner instanceof LayeredEditor layered ? layered.layers() : Optional.empty();
+            }
+
+            @Override
+            public Optional<LayeredRead> source(SettingId id, Optional<PlayerId> player) {
+                return inner instanceof LayeredEditor layered ? layered.source(id, player) : Optional.empty();
             }
 
             @Override

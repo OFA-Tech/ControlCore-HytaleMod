@@ -32,11 +32,12 @@ final class PanelSections {
             sections.put(
                     PanelSection.SETTINGS,
                     new SettingsSection(
-                            content.settings(),
-                            SettingScope.SERVER,
-                            viewer,
-                            tr.t("controlcore.panel.empty.settings"),
-                            tr));
+                                    content.settings(),
+                                    SettingScope.SERVER,
+                                    viewer,
+                                    tr.t("controlcore.panel.empty.settings"),
+                                    tr)
+                            .worlds(content.worlds()));
         }
         if (shown.includePlayerPreferences()) {
             sections.put(

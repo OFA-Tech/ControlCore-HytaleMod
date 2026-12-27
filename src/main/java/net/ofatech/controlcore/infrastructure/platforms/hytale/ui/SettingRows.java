@@ -48,6 +48,8 @@ final class SettingRows {
     static final String PICK_KEYS = "PickKeys";
     static final String PICK_GAME_ACTION = "PickGameAction";
     static final String DETECT = "DetectKey";
+    static final String LAYER_SAVE = "LayerSave";
+    static final String LAYER_RESET = "LayerReset";
 
     private SettingRows() {}
 
@@ -357,6 +359,41 @@ final class SettingRows {
             return null;
         }
         return "#" + digits.substring(0, 6).toLowerCase(Locale.ROOT);
+    }
+
+    static void layer(
+            Look look,
+            PanelSection key,
+            SettingsSection section,
+            SettingsSection.LayerRow row,
+            String element,
+            UICommandBuilder commands,
+            UIEventBuilder events) {
+        Translator tr = section.translator();
+        String id = row.id().toString();
+        commands.append(key.list, look.layout(TEXT_ROW));
+        commands.set(
+                element + " #Label.Text",
+                row.world().isEmpty() ? tr.t("controlcore.panel.layer.server_label") : row.world());
+        commands.set(element + " #Input.Value", row.value().orElse(""));
+        commands.set(element + " #Input.PlaceholderText", section.placeholder(row.snapshot()));
+        String note = row.invalid()
+                ? tr.t("controlcore.panel.layer.invalid")
+                : row.value().isEmpty() ? tr.t("controlcore.panel.layer.not_set") : "";
+        if (row.unknown()) {
+            note = (tr.t("controlcore.panel.layer.unknown_world") + " " + note).strip();
+        }
+        commands.set(element + " #Description.Text", note);
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                element + " #Save",
+                event(LAYER_SAVE, key, id)
+                        .append(PanelAction.ITEM, row.world())
+                        .append(PanelAction.VALUE, element + " #Input.Value"));
+        events.addEventBinding(
+                CustomUIEventBindingType.Activating,
+                element + " #Reset",
+                event(LAYER_RESET, key, id).append(PanelAction.ITEM, row.world()));
     }
 
     static EventData event(String name, PanelSection key, String id) {

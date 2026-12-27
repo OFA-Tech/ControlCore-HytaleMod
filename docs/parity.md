@@ -320,7 +320,7 @@ the API acts with full rights or a player's through `actingFor`.
 | Chat filter: blocked words and phrases, whole words or anywhere | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-words` and `controlcore:chat-filter-anywhere` |
 | Refusal message for blocked chat and private messages | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-message` |
 | Anti-spam: lines per window and repeated-text limits | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-spam-*` |
-| Set a world default or the server default for everyone | none yet | none yet | `settings().layers` |
+| Set a world default or the server default for everyone | Mod Settings: under "World defaults", a Server default row and one row per world, each with Save and Default | `/cc-set-world <id> <world> <value>`, `/cc-reset-world <id> <world>`, `/cc-set-server-default <id> <value>`, `/cc-reset-server-default <id>` | `settings().layers()` |
 
 ## Bans
 

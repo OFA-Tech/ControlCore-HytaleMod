@@ -7,19 +7,26 @@ import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
 import net.ofatech.controlcore.application.event.DomainEventBus;
+import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.settings.ModNames;
+import net.ofatech.controlcore.application.settings.PermittedSettingsEditor;
+import net.ofatech.controlcore.application.settings.SettingPermissionPolicy;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.event.SettingChanged;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.settings.SettingSnapshot;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
+import net.ofatech.controlcore.domain.model.settings.SettingsEditor;
+import net.ofatech.controlcore.domain.ports.game.Permissions;
 import net.ofatech.controlcore.fakes.FakePlayerContext;
 import net.ofatech.controlcore.fakes.FakePlayerData;
 import net.ofatech.controlcore.fakes.FakePlayers;
 import net.ofatech.controlcore.fakes.FakeSettingLayers;
+import net.ofatech.controlcore.fakes.FakeSettingPermissionStore;
 import net.ofatech.controlcore.fakes.FakeSettingStore;
 import net.ofatech.controlcore.fakes.RecordingLog;
 import net.ofatech.controlcore.fakes.TestTexts;
@@ -29,6 +36,8 @@ class SettingsSectionTest {
 
     private final RecordingLog log = new RecordingLog();
     private final DomainEventBus bus = new DomainEventBus(log);
+    private final FakePlayerContext worlds = new FakePlayerContext();
+    private final FakeSettingLayers layers = new FakeSettingLayers();
     private final SettingsRegistry registry = new SettingsRegistry(
             new FakeSettingStore(),
             new FakePlayerData(),
@@ -36,9 +45,9 @@ class SettingsSectionTest {
             bus,
             log,
             new ModNames(),
-            new FakePlayerContext(),
+            worlds,
             new FakePlayers(),
-            new FakeSettingLayers());
+            layers);
     private final PlayerId viewer = PlayerId.of(UUID.randomUUID());
 
     private SettingsSection section(SettingScope scope) {
@@ -60,6 +69,7 @@ class SettingsSectionTest {
                 .extracting(entry -> switch (entry) {
                     case SettingsSection.Heading heading -> "# " + heading.text();
                     case SettingsSection.Row row -> row.kind() + " " + row.id();
+                    case SettingsSection.LayerRow row -> "LAYER " + row.id();
                 })
                 .containsExactly(
                         "# Chat", "CHOICE chat:mode", "# Homes: Limits", "INTEGER homes:max", "TOGGLE homes:pvp");
@@ -206,5 +216,119 @@ class SettingsSectionTest {
         assertThat(rows).extracting(row -> row.id().toString()).containsExactly("homes:greeting", "homes:other-color");
         assertThat(rows.get(0).color()).map(color -> color.id().toString()).contains("homes:greeting-color");
         assertThat(rows.get(1).color()).isEmpty();
+    }
+
+    private static final SettingId HINTS = SettingId.of("homes:show-hints");
+
+    private void layeredHints() {
+        registry.register(SettingDefinition.player("homes", "show-hints", SettingType.bool(), true)
+                        .layered())
+                .value();
+    }
+
+    private static java.util.List<SettingsSection.LayerRow> layerRows(SettingsSection section) {
+        return section.entries().stream()
+                .filter(SettingsSection.LayerRow.class::isInstance)
+                .map(SettingsSection.LayerRow.class::cast)
+                .toList();
+    }
+
+    private SettingsSection admin(SettingsEditor editor, PlayerId who, Permissions permissions) {
+        var policy = new SettingPermissionPolicy(
+                new FakeSettingPermissionStore(), permissions, registry, ChangeRecorder.NONE);
+        return new SettingsSection(
+                new PermittedSettingsEditor(editor, policy, Optional.of(who)),
+                SettingScope.SERVER,
+                Optional.of(who),
+                "Nothing here.",
+                TestTexts.english());
+    }
+
+    @Test
+    void theAdminScreenOffersTheServerDefaultAndEveryWorld() {
+        layeredHints();
+        layers.put(HINTS, SettingLayer.WORLD, "mordor", "false");
+
+        var rows = layerRows(section(SettingScope.SERVER).worlds(java.util.List.of("default", "nether")));
+
+        // The server default and each loaded world are there with nothing set; an unknown world stays by name.
+        assertThat(rows)
+                .extracting(row -> row.world() + "=" + row.value().orElse("-") + (row.unknown() ? "?" : ""))
+                .containsExactly("=-", "default=-", "mordor=false?", "nether=-");
+    }
+
+    @Test
+    void aStoredValueThatIsNoLongerValidIsMarked() {
+        layeredHints();
+        layers.put(HINTS, SettingLayer.WORLD, "nether", "maybe");
+
+        assertThat(layerRows(section(SettingScope.SERVER)))
+                .filteredOn(SettingsSection.LayerRow::invalid)
+                .extracting(SettingsSection.LayerRow::world)
+                .containsExactly("nether");
+    }
+
+    @Test
+    void savingAndResettingARowChangesThatLayerOnly() {
+        layeredHints();
+        var section = section(SettingScope.SERVER);
+
+        assertThat(section.saveLayer("homes:show-hints", "", "false").isSuccess())
+                .isTrue();
+        assertThat(section.saveLayer("homes:show-hints", "my nether", "true").isSuccess())
+                .isTrue();
+        assertThat(section.resetLayer("homes:show-hints", "").isSuccess()).isTrue();
+
+        assertThat(layers.get(HINTS, SettingLayer.SERVER, null)).isEmpty();
+        assertThat(layers.get(HINTS, SettingLayer.WORLD, "my nether")).contains("true");
+        assertThat(section.resetLayer("homes:show-hints", "my nether").isSuccess())
+                .isTrue();
+        assertThat(layers.get(HINTS, SettingLayer.WORLD, "my nether")).isEmpty();
+    }
+
+    @Test
+    void aPlayersOwnScreenNamesTheWorldAndOffersNoLayerRows() {
+        layeredHints();
+        worlds.world(viewer, "nether");
+        layers.put(HINTS, SettingLayer.WORLD, "nether", "false");
+        var section = section(SettingScope.PLAYER);
+
+        var row = (SettingsSection.Row) section.entries().stream()
+                .filter(SettingsSection.Row.class::isInstance)
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(section.description(row.snapshot())).contains("nether (world default)");
+        assertThat(layerRows(section)).isEmpty();
+    }
+
+    @Test
+    void aRightTakenAwayAfterTheScreenOpenedStopsTheNextPress() {
+        layeredHints();
+        var allowed = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var section = admin(registry, viewer, (player, node) -> allowed.get());
+        assertThat(layerRows(section)).isNotEmpty();
+
+        allowed.set(false);
+
+        assertThat(section.saveLayer("homes:show-hints", "", "false").error().code())
+                .isEqualTo("Settings.Forbidden");
+        assertThat(layers.values).isEmpty();
+    }
+
+    @Test
+    void anEditRightWithoutAdminShowsNoLayersAndChangesNone() {
+        registry.register(SettingDefinition.player("homes", "editor-right", SettingType.bool(), true)
+                        .layered()
+                        .editPermission("homes.editor"))
+                .value();
+        var section = admin(registry, viewer, (player, node) -> "homes.editor".equals(node));
+
+        assertThat(layerRows(section)).isEmpty();
+        assertThat(section.saveLayer("homes:editor-right", "", "false").error().code())
+                .isEqualTo("Settings.Forbidden");
+        assertThat(section.resetLayer("homes:editor-right", "nether").isFailure())
+                .isTrue();
+        assertThat(layers.values).isEmpty();
     }
 }

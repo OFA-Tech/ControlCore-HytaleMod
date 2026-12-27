@@ -151,3 +151,35 @@ definition and keeps the saved values. A different type or scope fails with `Set
 Server values go to `SettingValues.json` immediately; preferences to `players.json` (every 5 minutes and at
 shutdown). A saved value that no longer fits (say you narrowed a range) falls back to the default with one warning in
 the log.
+
+## Layers (API 2.23.0)
+
+A player setting can opt into layers with `SettingDefinition.player(…).layered()`. The value in force for a player
+is, in order: the player's own value, then a value for the world the player is in, then the server default, then the
+definition's default. Only `PLAYER` settings can be layered; a `SERVER` setting keeps one value.
+
+```java
+SettingsApi settings = ControlCoreApi.get().settings();
+
+Setting<Boolean> showHints = settings
+        .register(SettingDefinition.player("homes", "show-hints", SettingType.bool(), true).layered())
+        .value();
+
+// The effective value and where it comes from.
+LayeredRead read = settings
+        .layers()
+        .read(SettingId.of("homes:show-hints"), Optional.of(playerId), Optional.empty());
+
+// World and server layers are changed with the full rights of the console: a player never writes them.
+settings.layers().writeWorld(SettingId.of("homes:show-hints"), "nether", "false");
+settings.layers().writeServerDefault(SettingId.of("homes:show-hints"), "true");
+settings.layers().resetWorld(SettingId.of("homes:show-hints"), "nether");
+settings.layers().resetServerDefault(SettingId.of("homes:show-hints"));
+```
+
+A layered change publishes `SettingLayerChanged`, and when the value in force for a player changes it also publishes
+the usual `SettingChanged`. A stored value that no longer fits the type is skipped to the next layer, logged once,
+and kept in the file. A world that is deleted or renamed keeps its value, shown as an unknown world, and can be
+removed by its old name (a copy of the file is kept first). World and server layers may only be changed by the
+server console or by an admin (`ofatech.controlcore.settings` or `ofatech.controlcore.admin`): holding a setting's
+edit permission alone is not enough, and this single check is used by the commands, the screen and History rollback.

@@ -35,7 +35,7 @@ API 2.23.0, additions only.
 
 ### Added
 
-- Mods can give a player setting layers (`layered()`): a player's own value, then one for their world, then a server default, through `settings().layers()`. There is no screen or command for it yet, and snapshots and profiles do not include these values yet.
+- Mods can give a player setting layers (`layered()`): a player's own value, then one for their world, then a server default, through `settings().layers()`. A player's own screen shows where a value comes from, naming the world. In Mod Settings an admin sets and removes the server default and each world's value of a layered setting; values of worlds that are not loaded stay listed. The commands `/cc-set-world`, `/cc-reset-world`, `/cc-set-server-default` and `/cc-reset-server-default` do the same. History records each of these changes and can roll it back. Only the console and admins may change these two layers. Snapshots and profiles do not include these values yet.
 
 - Player reports and staff inbox (CC-150/151). Report a player from **People** or `/cc-report`, with an optional
   explanation and up to five copied public chat lines. Staff with **Reports** get a toast and a Home card and can

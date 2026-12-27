@@ -8,9 +8,13 @@ import net.ofatech.controlcore.application.component.ModuleContext;
 import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
+import net.ofatech.controlcore.domain.event.SettingLayerChanged;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord.Source;
 import net.ofatech.controlcore.domain.model.settings.SettingAccess;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingLayer;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
 
@@ -19,6 +23,8 @@ public final class HistoryModule implements FeatureModule {
 
     static final String DAYS_ID = "controlcore:history-days";
     static final int DEFAULT_DAYS = 90;
+    /** Separates id, layer and world in a layered history target. */
+    static final String LAYER_SEPARATOR = "\u001f";
 
     private final SettingsRegistry settings;
     private final ServerConfigEditor serverConfig;
@@ -50,6 +56,7 @@ public final class HistoryModule implements FeatureModule {
                 history.record(Kind.SETTING, change.id().toString(), change.oldValue(), change.newValue(), false);
             }
         });
+        settings.onLayerChange(change -> recordLayerChange(history, change));
         serverConfig.onAnyChange(change -> history.record(
                 Kind.SERVER_CONFIG,
                 change.id().toString(),
@@ -64,5 +71,25 @@ public final class HistoryModule implements FeatureModule {
                 history.record(Kind.SERVER_KEYS, change.id().toString(), change.oldValue(), change.newValue(), false);
             }
         });
+    }
+
+    /** Encodes id, layer and world into one history target string. */
+    public static String encodeLayerTarget(SettingId id, SettingLayer layer, Optional<String> world) {
+        StringBuilder b = new StringBuilder(id.toString());
+        b.append(LAYER_SEPARATOR).append(layer);
+        world.ifPresent(w -> b.append(LAYER_SEPARATOR).append(w));
+        return b.toString();
+    }
+
+    /** Records one world/server layer change in History, exactly as {@link #start(ModuleContext)} wires it. */
+    public static void recordLayerChange(ChangeHistory history, SettingLayerChanged change) {
+        if (change.player().isEmpty() && ChangeContext.current().source() != Source.SNAPSHOT) {
+            history.record(
+                    Kind.LAYER,
+                    encodeLayerTarget(change.id(), change.layer(), change.world()),
+                    change.oldValue(),
+                    change.newValue(),
+                    false);
+        }
     }
 }
