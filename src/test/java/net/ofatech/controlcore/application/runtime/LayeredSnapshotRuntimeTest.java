@@ -360,6 +360,27 @@ class LayeredSnapshotRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aVanillaProfileRemovesLayeredServerAndWorldValuesButKeepsPlayerValues() {
+        registerLimit();
+        writeLayers("4", "5");
+        playerValue(6);
+        save("before-vanilla", "settings:homes");
+
+        command(admin, "cc-profile", Map.of("profile", "@vanilla"));
+
+        assertThat(platform.settingLayers.get(LIMIT, SettingLayer.SERVER, null)).isEmpty();
+        assertThat(platform.settingLayers.get(LIMIT, SettingLayer.WORLD, UNKNOWN_WORLD))
+                .isEmpty();
+        assertThat(settings.read(LIMIT, Optional.of(admin.id())).value().value())
+                .isEqualTo("6");
+
+        assertThat(restore("before-vanilla")).contains("2 change(s), 0 failed");
+        assertLayers("4", "5");
+        assertThat(settings.read(LIMIT, Optional.of(admin.id())).value().value())
+                .isEqualTo("6");
+    }
+
+    @Test
     void aSnapshotRestoresAnEmptyTextListAsAnOverride() {
         SettingId list = SettingId.of("homes:list");
         settings.register(SettingDefinition.player("homes", "list", SettingType.textList(5, 30), List.of("usual"))
