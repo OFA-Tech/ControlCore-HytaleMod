@@ -152,6 +152,12 @@ API 2.23.0, additions only.
   breaker, with a History entry and one notice to the online admins. A `{message}` or `{word}` placeholder can no longer be saved in a command, setting or mod
   action, except on `mod-trigger` rules; rules already saved still run. Death rules live in a second file,
   `AutomationEventRules.json`, that older ControlCore versions never open; the two files are presented as one list.
+- Automation gains the **player-chats** trigger (CC-113): a rule runs when a player's public line reaches everyone,
+  with `{player}`, `{world}`, `{message}` and `{word}`, default cooldown 5 s per rule and player. Its value is up to
+  10 whole words, empty for every line. A cooldown under 1 second is refused, and there can be at most 20 chat
+  rules (`Automation.TooManyForTrigger`). Muted, filtered or cancelled lines, private messages and commands never
+  fire it, and the chat text never reaches the log or History. Chat rules live in `AutomationEventRules.json` beside
+  the death rules.
 
 ## Unreleased: 0.28.0
 

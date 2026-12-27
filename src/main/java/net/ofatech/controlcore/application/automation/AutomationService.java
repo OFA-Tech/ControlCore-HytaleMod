@@ -11,8 +11,10 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +26,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.ActionContext;
 import net.ofatech.controlcore.api.AutomationAction;
 import net.ofatech.controlcore.application.backups.BackupService;
@@ -54,6 +57,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
+import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
@@ -68,6 +72,9 @@ import net.ofatech.controlcore.domain.result.Result;
 public final class AutomationService {
 
     static final int MAX_RULES = 100;
+    /** At most 20 rules may watch chat (of the 100), so a chat line never costs much. */
+    static final int MAX_CHAT_RULES = 20;
+
     static final int MAX_NAME = 40;
     static final int MAX_TEXT = 256;
     static final int MAX_COOLDOWN = 86_400;
@@ -146,6 +153,7 @@ public final class AutomationService {
     private final BackupService backups;
     private final RestartService restart;
     private final Scheduler scheduler;
+    private final ChatGate chatGate;
     private final DeathGate deathGate;
 
     /** Timed rules that fell due and have not started, each once. */
@@ -170,12 +178,33 @@ public final class AutomationService {
     private static final int DEATH_QUEUE = 100;
 
     private final ArrayDeque<DeathGate.DeathEvent> deathQueue = new ArrayDeque<>();
-    /** When the queue-full warning was last told, at most once a minute. */
+    /** When the death queue-full warning was last told, at most once a minute. */
     private volatile Instant lastQueueWarning;
     /** The enabled player-dies rules, rebuilt on every write: the world thread must not wait on the store. */
     private volatile List<Rule> deathRules = List.of();
     /** Unique keys for death events queued to {@link #waiting}. */
     private final AtomicLong deathSequence = new AtomicLong();
+    /** Chat lines from the chat thread, bounded; drained by the automation worker, never blocking the chat thread. */
+    private static final int CHAT_QUEUE = 100;
+
+    private final ArrayDeque<ChatEvent> chatQueue = new ArrayDeque<>();
+    /** When the chat queue-full warning was last told, at most once a minute. */
+    private volatile Instant lastChatQueueWarning;
+    /** A chat rule with the words it watches, ready for the chat thread to match without the store. */
+    private record ChatRule(Rule rule, Set<String> words) {}
+
+    /** A chat rule that matched a line, with the word that matched it, ready for the worker to run. */
+    private record MatchedRule(Rule rule, String word) {}
+
+    /** A line the chat thread saw, with the rules it matched and the line's words (matched before the line is
+     *  cut to 200 characters), ready for the worker to run. */
+    private record ChatEvent(
+            PlayerId player, String name, String text, Set<String> words, List<MatchedRule> matching) {}
+
+    /** The enabled player-chats rules, rebuilt on every write: the chat thread must not wait on the store. */
+    private volatile List<ChatRule> chatRules = List.of();
+    /** Unique keys for chat events queued to {@link #waiting}. */
+    private final AtomicLong chatSequence = new AtomicLong();
 
     private record Below(String rule, String world) {}
 
@@ -206,6 +235,7 @@ public final class AutomationService {
             BackupService backups,
             RestartService restart,
             Scheduler scheduler,
+            ChatGate chatGate,
             DeathGate deathGate) {
         this.scheduler = scheduler;
         this.backups = backups;
@@ -231,8 +261,10 @@ public final class AutomationService {
         this.clock = clock;
         this.texts = texts;
         this.log = log;
+        this.chatGate = chatGate;
         this.deathGate = deathGate;
         deathGate.observe(this::death);
+        chatGate.observe(this::chat);
         actions.listen((id, fired) -> fire(
                 Trigger.MOD_TRIGGER,
                 fired.player().flatMap(players::find),
@@ -255,13 +287,26 @@ public final class AutomationService {
                 fire(Trigger.SERVER_STOPPING, Optional.empty(), Optional.empty(), Map.of(), "");
             }
         });
-        rebuildDeathRules();
+        rebuildEventRules();
     }
 
     private void rebuildDeathRules() {
         deathRules = store.all().stream()
                 .filter(rule -> rule.enabled() && rule.trigger() == Trigger.PLAYER_DIES)
                 .toList();
+    }
+
+    /** The enabled chat rules with their words pre-split, so the chat thread never touches the store. */
+    private void rebuildChatRules() {
+        chatRules = store.all().stream()
+                .filter(rule -> rule.enabled() && rule.trigger() == Trigger.PLAYER_CHATS)
+                .map(rule -> new ChatRule(rule, wordsOf(rule.triggerValue())))
+                .toList();
+    }
+
+    private void rebuildEventRules() {
+        rebuildDeathRules();
+        rebuildChatRules();
     }
 
     public boolean mayManage(Optional<PlayerId> who) {
@@ -322,6 +367,9 @@ public final class AutomationService {
             }
             for (Due due : working ? List.<Due>of() : drainDeaths()) {
                 waiting.putIfAbsent(deathKey(due), due);
+            }
+            for (Due due : working ? List.<Due>of() : drainChats()) {
+                waiting.putIfAbsent(chatKey(due), due);
             }
             warnIfStuck();
             begin = !working && !waiting.isEmpty();
@@ -564,6 +612,120 @@ public final class AutomationService {
         return due.rule().id() + "@death@" + deathSequence.incrementAndGet();
     }
 
+    /** The chat thread just saw a public line: match it against the enabled rules on the full text, then enqueue
+     *  only matches; the stored line is cut only for what {message} shows. */
+    public void chat(PlayerId sender, String name, String text) {
+        if (chatRules.isEmpty()) {
+            return;
+        }
+        Set<String> words = wordsOf(text);
+        List<MatchedRule> matching = new ArrayList<>();
+        for (ChatRule rule : chatRules) {
+            if (tripped.contains(rule.rule().id()) || onCooldown(rule.rule(), sender)) {
+                continue;
+            }
+            String word = matchedWord(rule.words(), words);
+            if (word == null && !rule.rule().triggerValue().isBlank()) {
+                continue;
+            }
+            matching.add(new MatchedRule(rule.rule(), word == null ? "" : word));
+        }
+        if (matching.isEmpty()) {
+            return;
+        }
+        String line = cutToTwoHundred(text);
+        synchronized (chatQueue) {
+            if (chatQueue.size() >= CHAT_QUEUE) {
+                chatQueue.removeFirst();
+                Instant now = clock.now();
+                if (lastChatQueueWarning == null || now.isAfter(lastChatQueueWarning.plusSeconds(60))) {
+                    lastChatQueueWarning = now;
+                    log.warn("Automation chat queue is full; older lines are dropped.");
+                }
+            }
+            chatQueue.addLast(new ChatEvent(sender, name, line, words, matching));
+        }
+    }
+
+    /** Drains chat lines the chat thread observed and returns worker dues for the rules as they are now. */
+    private List<Due> drainChats() {
+        List<ChatEvent> events = new ArrayList<>();
+        synchronized (chatQueue) {
+            ChatEvent event;
+            while ((event = chatQueue.pollFirst()) != null) {
+                events.add(event);
+            }
+        }
+        if (events.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Rule> current = store.all().stream()
+                .filter(rule -> rule.trigger() == Trigger.PLAYER_CHATS)
+                .collect(Collectors.toMap(
+                        Rule::id, rule -> rule, (existing, replacement) -> replacement, LinkedHashMap::new));
+        List<Due> dues = new ArrayList<>();
+        for (ChatEvent event : events) {
+            Optional<PlayerInfo> player = players.find(event.player());
+            Optional<String> world = sessions.world(event.player());
+            Map<String, String> base = new HashMap<>();
+            base.put("player", event.name());
+            base.put("world", world.orElse(""));
+            base.put("message", event.text());
+            Set<String> words = event.words();
+            for (MatchedRule matched : event.matching()) {
+                // Look the rule up again: deleted, switched off, tripped or changed since it was queued.
+                Rule rule = current.get(matched.rule().id());
+                if (rule == null || !rule.enabled() || tripped.contains(rule.id())) {
+                    continue;
+                }
+                String word = matchedWord(wordsOf(rule.triggerValue()), words);
+                if (word == null && !rule.triggerValue().isBlank()) {
+                    continue; // edited so it no longer matches this line
+                }
+                Map<String, String> ruleVariables = new HashMap<>(base);
+                ruleVariables.put("word", word == null ? "" : word);
+                dues.add(new Due(rule, new Fired(player, world, ruleVariables)));
+            }
+        }
+        return dues;
+    }
+
+    private String chatKey(Due due) {
+        return due.rule().id() + "@chat@" + chatSequence.incrementAndGet();
+    }
+
+    /** Cut a line to 200 characters without splitting a surrogate pair, so an emoji at the cut stays whole. */
+    private static String cutToTwoHundred(String text) {
+        int limit = NotificationService.MAX_TEXT;
+        if (text.length() <= limit) {
+            return text;
+        }
+        if (Character.isHighSurrogate(text.charAt(limit - 1))) {
+            limit--;
+        }
+        return text.substring(0, limit);
+    }
+
+    /** The words of a line, lower-cased once, split on any white space or comma, with surrounding punctuation
+     *  stripped so "help!" matches "help" and "olá" keeps its accented letters. Order is kept so {word} is the
+     *  first match in the line. */
+    private static Set<String> wordsOf(String text) {
+        return Arrays.stream(text.toLowerCase(Locale.ROOT).split("[\\s,]+"))
+                .map(word -> word.replaceAll("^[^\\p{L}\\p{M}\\p{N}]+|[^\\p{L}\\p{M}\\p{N}]+$", ""))
+                .filter(word -> !word.isEmpty())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** The first word of the line the rule wants, in line order, or null when the rule wants words and none matched. */
+    private static String matchedWord(Set<String> ruleWords, Set<String> words) {
+        for (String word : words) {
+            if (ruleWords.contains(word)) {
+                return word;
+            }
+        }
+        return null;
+    }
+
     private void startWork() {
         boolean started = false;
         try {
@@ -625,7 +787,7 @@ public final class AutomationService {
             if (!store.saveAll(rules)) {
                 log.warn("Loop breaker turned off rule " + rule.name() + " but could not save it.");
             }
-            rebuildDeathRules();
+            rebuildEventRules();
         }
         history.record(Kind.AUTOMATION, rule.id(), "on", "turned off by the loop breaker", false);
         notifications.toAdmins(texts.forServer().t("controlcore.automation.breaker", "name", rule.name()));
@@ -657,7 +819,8 @@ public final class AutomationService {
     }
 
     private static boolean playerLeft(Rule rule, Fired fired) {
-        return rule.trigger() == Trigger.PLAYER_DIES && fired.player().isEmpty();
+        return fired.player().isEmpty()
+                && (rule.trigger() == Trigger.PLAYER_DIES || rule.trigger() == Trigger.PLAYER_CHATS);
     }
 
     /** Two threads never both get past the cooldown. A hand-edited cooldown under 1 for a new trigger counts as 1. */
@@ -667,14 +830,11 @@ public final class AutomationService {
         if (isNewTrigger(rule.trigger()) && cooldown < 1) {
             cooldown = 1;
         }
-        String cooldownKey =
-                rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
+        String cooldownKey = playerLeft(rule, fired)
+                ? rule.id() + ":left:" + fired.variables().get("player")
+                : rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
         Instant last = lastRun.get(cooldownKey);
-        if (!test
-                && !playerLeft(rule, fired)
-                && cooldown > 0
-                && last != null
-                && now.isBefore(last.plusSeconds(cooldown))) {
+        if (!test && cooldown > 0 && last != null && now.isBefore(last.plusSeconds(cooldown))) {
             return false;
         }
         lastRun.put(cooldownKey, now);
@@ -1133,6 +1293,10 @@ public final class AutomationService {
         } else {
             rules.add(rule);
         }
+        Result<Boolean> tooMany = tooManyChatRules(editing.flatMap(this::find), rule, rules);
+        if (tooMany.isFailure()) {
+            return Result.failure(tooMany.error());
+        }
         if (!store.saveAll(rules)) {
             return Result.failure(CommonErrors.notSaved());
         }
@@ -1143,6 +1307,7 @@ public final class AutomationService {
             breakerReset(rule.id());
         }
         rebuildDeathRules();
+        rebuildChatRules();
         log.info(ChangeContext.current().actor().name() + " saved the automation rule " + rule.name());
         return Result.success(tr.t("controlcore.automation.saved", "name", rule.name()));
     }
@@ -1246,6 +1411,27 @@ public final class AutomationService {
                                     texts.forServer()
                                             .t("controlcore.automation.trigger."
                                                     + trigger.get().id())));
+        }
+        if (trigger.get() == Trigger.PLAYER_CHATS) {
+            Set<String> ruleWords = wordsOf(triggerValue);
+            if (!triggerValue.isBlank() && ruleWords.isEmpty()) {
+                return failure(
+                        "Automation.InvalidTriggerValue",
+                        Text.key(
+                                        "controlcore.errors.automation.invalid_trigger_value",
+                                        "'{value}' does not fit: {hint}")
+                                .with("value", triggerValue)
+                                .with("hint", hint("trigger", trigger.get().id(), texts.forServer())));
+            }
+            if (ruleWords.size() > 10) {
+                return failure(
+                        "Automation.InvalidTriggerValue",
+                        Text.key(
+                                        "controlcore.errors.automation.invalid_trigger_value",
+                                        "'{value}' does not fit: {hint}")
+                                .with("value", triggerValue)
+                                .with("hint", hint("trigger", trigger.get().id(), texts.forServer())));
+            }
         }
         String id = existing.map(Rule::id).orElseGet(() -> freeId(name));
         long order = existing.map(Rule::order).orElse(0L);
@@ -1371,6 +1557,7 @@ public final class AutomationService {
             breakerReset(updated.id());
         }
         rebuildDeathRules();
+        rebuildChatRules();
         return Result.success(tr.t(
                 updated.enabled() ? "controlcore.automation.turned_on" : "controlcore.automation.turned_off",
                 "name",
@@ -1408,6 +1595,7 @@ public final class AutomationService {
         }
         breakerReset(found.get().id());
         rebuildDeathRules();
+        rebuildChatRules();
         log.info("Automation rule removed: " + found.get().name());
         return Result.success(
                 tr.t("controlcore.automation.removed", "name", found.get().name()));
@@ -1506,9 +1694,34 @@ public final class AutomationService {
         return found.find() ? found.group() : "";
     }
 
-    /** The triggers whose rules live in the second rules file ({@code AutomationEventRules.json}). Only player-dies yet. */
+    /** Refuses a new chat rule when there are already 20. */
+    private Result<Boolean> tooManyChatRules(Optional<Rule> existing, Rule rule, List<Rule> allRules) {
+        if (rule.trigger() != Trigger.PLAYER_CHATS
+                || existing.map(Rule::trigger).orElse(null) == Trigger.PLAYER_CHATS) {
+            return Result.success(true);
+        }
+        long others = allRules.stream()
+                .filter(r -> r.trigger() == Trigger.PLAYER_CHATS && !r.id().equals(rule.id()))
+                .count();
+        if (others >= MAX_CHAT_RULES) {
+            return failure(
+                    "Automation.TooManyForTrigger",
+                    Text.key(
+                                    "controlcore.errors.automation.too_many_for_trigger",
+                                    "There can be at most {max} {trigger} rules.")
+                            .with("max", MAX_CHAT_RULES)
+                            .with(
+                                    "trigger",
+                                    texts.forServer()
+                                            .t("controlcore.automation.trigger."
+                                                    + rule.trigger().id())));
+        }
+        return Result.success(true);
+    }
+
+    /** The triggers whose rules live in the second rules file ({@code AutomationEventRules.json}). */
     public static boolean isNewTrigger(Trigger trigger) {
-        return trigger == Trigger.PLAYER_DIES;
+        return trigger == Trigger.PLAYER_DIES || trigger == Trigger.PLAYER_CHATS;
     }
 
     private static <T> Result<T> failure(String code, Text message) {

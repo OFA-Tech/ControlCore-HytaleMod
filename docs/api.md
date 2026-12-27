@@ -438,6 +438,14 @@ The `player-dies` trigger (default cooldown 30 s, per rule and player) runs when
 a History entry and one notice to the online admins. These refusals and the 100-rule limit hold for `api.rules()` as
 well as the panel and the commands.
 
+The `player-chats` trigger (default cooldown 5 s, per rule and player) runs when a player's public line reaches
+everyone, with `{player}`, `{world}`, `{message}` and `{word}` (the first matching word, empty when the rule has no
+words). Its value is up to 10 words, separated by a space or a comma; the rule runs when the line holds one of them
+as a whole word, ignoring case, and an empty value matches every line. Saving it with a cooldown under 1 second fails
+with `Automation.CooldownTooLow`. There can be at most 20 chat rules, switched on or off (`Automation.TooManyForTrigger`). A muted,
+filtered (chat filter or anti-spam) or cancelled message, a private message, and a command starting with `/` never
+fire it. Chat text never reaches the log or History.
+
 `{message}` and `{word}` are text a player typed. A rule cannot be saved with either one in a `command-server`,
 `command-player`, `set-setting` or `mod-action` action (`Automation.UnsafePlaceholder`). Two exceptions remain. A rule
 saved earlier still loads, runs and stays in its file. A `mod-trigger` rule is not checked, because the mod supplies

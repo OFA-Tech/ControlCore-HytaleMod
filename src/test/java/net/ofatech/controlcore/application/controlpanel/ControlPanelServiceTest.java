@@ -499,6 +499,7 @@ class ControlPanelServiceTest {
                 backups,
                 restart,
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
+                net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
                 net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);

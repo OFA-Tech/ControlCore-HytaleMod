@@ -46,6 +46,7 @@ as `/cc-rules`.
 | A restart countdown starts | - (adds `{seconds}` and `{reason}`) |
 | The server is stopping | - (any stop, also Hytale's `/stop`, before players are disconnected) |
 | A mod's trigger | `mod:trigger`, listed by `/cc-rules` |
+| A player writes in chat | up to 10 words, whole words only, separated by a space or a comma; empty matches every line |
 
 ### If
 
@@ -74,8 +75,11 @@ as `/cc-rules`.
 | Make a backup | nothing (needs a backup directory, see [Backups and restarts](Backups-And-Restarts)) |
 | Restart the server | the countdown in seconds or like `5m`; empty for the Restart countdown setting |
 
-Placeholders work in every value: `{player}`, `{world}`, `{online}`, `{max}`, `{tps}`, `{time}`, `{rule}`, plus
-`{setting}`, `{old}` and `{value}` for "A setting changes" and whatever a mod's trigger adds.
+Placeholders `{player}`, `{world}`, `{online}`, `{max}`, `{tps}`, `{time}` and `{rule}` work in every value.
+`{message}` and `{word}` (text a player typed) work in message, title and toast actions, but are refused in
+`command-server`, `command-player`, `set-setting` and `mod-action` actions (`Automation.UnsafePlaceholder`), because
+a player's free text must never become a command or a setting. `{setting}`, `{old}` and `{value}` are for "A setting
+changes"; whatever a mod's trigger adds is for that trigger's rules only.
 
 A mod's action that fails, with an exception or an error, stops only its own rule: the rule counts as failed
 (`/cc-rule-test` shows it), the server log names the action and the other rules still run. Running out of memory is
