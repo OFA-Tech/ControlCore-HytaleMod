@@ -1,6 +1,8 @@
 package net.ofatech.controlcore.application.hub;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;
@@ -37,7 +39,9 @@ public final class HubLater {
     /** {@code joined} changes when the player leaves, so an old answer is told apart from a new one. */
     private record Waiting(Key key, ModCode code, Translator tr, String notice, Object joined) {}
 
-    private record Late(String page, HubReply reply) {}
+    private record Answer(Waiting entry, HubReply reply) {}
+
+    private record Late(String page, List<Answer> answers) {}
 
     private static final ThreadLocal<Call> CALL = new ThreadLocal<>();
 
@@ -146,10 +150,19 @@ public final class HubLater {
             return;
         }
         if (isShowing(player, entry.key().page())) {
-            late.put(player, new Late(entry.key().page(), reply));
+            late.compute(player, (id, held) -> {
+                List<Answer> answers = new ArrayList<>(held == null ? List.of() : held.answers());
+                answers.add(new Answer(entry, reply));
+                return new Late(entry.key().page(), answers);
+            });
             view.refresh(player);
             return;
         }
+        chat(entry, reply);
+    }
+
+    private void chat(Waiting entry, HubReply reply) {
+        PlayerId player = entry.key().player();
         String notice = entry.tr().translate(reply.notice());
         if (!notice.isEmpty()) {
             messenger.send(player, notice);
@@ -177,20 +190,20 @@ public final class HubLater {
                 .findFirst();
     }
 
-    /** The answer for the page about to be drawn, once. */
-    Optional<HubReply> take(PlayerId player, String page) {
-        Late answer = late.get(player);
-        return answer != null && answer.page().equals(page) && late.remove(player, answer)
-                ? Optional.of(answer.reply())
-                : Optional.empty();
+    /** The answers for the page about to be drawn, oldest first, once. */
+    List<HubReply> take(PlayerId player, String page) {
+        Late held = late.get(player);
+        return held != null && held.page().equals(page) && late.remove(player, held)
+                ? held.answers().stream().map(Answer::reply).toList()
+                : List.of();
     }
 
     /** The page the player has in front of them; empty when the panel is closed. */
     public void showing(PlayerId player, String page) {
         showing.put(player, page);
-        Late answer = late.get(player);
-        if (answer != null && !isShowing(player, answer.page())) {
-            late.remove(player, answer);
+        Late held = late.get(player);
+        if (held != null && !isShowing(player, held.page()) && late.remove(player, held)) {
+            held.answers().forEach(answer -> chat(answer.entry(), answer.reply()));
         }
     }
 

@@ -1078,7 +1078,7 @@ page.onClick(click -> {
 });
 ```
 
-The returned notice is the waiting line ("Working..." if empty) and the pressed control waits. The answer's notice and
+The returned notice is the waiting line ("Working..." if empty) and the pressed control waits (buttons and a field's Save look disabled; toggles, sliders and dropdowns do not, but a second use does not call the handler). The answer's notice and
 `openPage` apply if the player is still on the page; otherwise the notice goes to chat, and it is dropped if the
 player left or the page was unregistered. A failed or `null` answer shows the usual failure notice. A second `later`
 for one click, or one outside its handler, is refused and logged. A mod acting for a player can only answer that

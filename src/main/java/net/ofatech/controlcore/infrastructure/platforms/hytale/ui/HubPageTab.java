@@ -334,6 +334,7 @@ final class HubPageTab {
             case HubElement.Field field -> {
                 commands.set(row + " #Label.Text", tr.translate(field.label()));
                 commands.set(row + " #Input.Value", field.value());
+                commands.set(row + " #Save.Disabled", hub.pending(field.id()));
                 field.submitLabel().ifPresent(label -> commands.set(row + " #Save.Text", tr.translate(label)));
                 events.addEventBinding(
                         CustomUIEventBindingType.Activating,

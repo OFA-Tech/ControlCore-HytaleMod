@@ -3,10 +3,13 @@ package net.ofatech.controlcore.application.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.application.hub.HomePage;
@@ -19,10 +22,13 @@ import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HomeCard;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Buttons;
+import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
+import net.ofatech.controlcore.domain.model.hub.HubExtension;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.hub.HubView.View;
@@ -37,7 +43,9 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
     private static final String CLAN = "vampires:clan";
     private static final Text TEXT = Text.of("Save");
 
-    private final List<HubElement> elements = List.of(Buttons.of("row", HubButton.of("save", TEXT)));
+    private final Deque<CompletableFuture<HubReply>> answers = new ArrayDeque<>();
+    private List<HubElement> elements =
+            List.of(Buttons.of("row", HubButton.of("save", TEXT), HubButton.of("load", TEXT)));
     private final CompletableFuture<HubReply> answer = new CompletableFuture<>();
     private final AtomicInteger calls = new AtomicInteger();
     private HubReply waiting = HubReply.of(Text.of("Saving..."));
@@ -45,6 +53,7 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
     private PlayerId actingFor;
     private CompletableFuture<HubReply> second;
     private PlayerInfo player;
+    private boolean copiesClick;
     private HubPages pages;
     private Subscription registration;
     private HubSession session;
@@ -59,7 +68,10 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
                 "vampires", 0, HubPage.of(CLAN, TEXT, who -> elements).onClick(click -> {
                     calls.incrementAndGet();
                     HubApi hub = ControlCoreApi.get().hub();
-                    (actingFor == null ? hub : hub.actingFor(actingFor)).later(click, answer);
+                    (actingFor == null ? hub : hub.actingFor(actingFor))
+                            .later(
+                                    copiesClick ? HubClick.of(player.id(), CLAN, "save") : click,
+                                    answers.isEmpty() ? answer : answers.pop());
                     if (second != null) {
                         ControlCoreApi.get().hub().later(click, second);
                     }
@@ -68,24 +80,7 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
                     }
                     return waiting;
                 }));
-        session = new HubSession(
-                player.id(),
-                pages,
-                (HomePage) ControlCoreApi.get().hub().home(),
-                (ProfileFactsService) ControlCoreApi.get().hub().profile(),
-                null,
-                null,
-                null,
-                null,
-                tab -> false,
-                ControlCoreApi.get().settings(),
-                TestTexts.english(),
-                new EventPublisher() {
-                    @Override
-                    public <E extends DomainEvent> E publish(E event) {
-                        return event;
-                    }
-                });
+        session = sessionFor(player);
         session.open(CLAN);
         pages.later().showing(player.id(), CLAN);
     }
@@ -235,6 +230,144 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
         assertThat(session.pending("save")).isTrue();
         answer.complete(HubReply.of(Text.of("Saved")));
         assertThat(session.current().notice()).isEqualTo("Saved");
+    }
+
+    @Test
+    void twoAnswersBeforeOneRedrawShowBothNotices() {
+        CompletableFuture<HubReply> other = new CompletableFuture<>();
+        press();
+        answers.add(other);
+        session.click(CLAN, "", "load", Optional.empty());
+
+        answer.complete(HubReply.of(Text.of("Could not save.")));
+        other.complete(HubReply.of(Text.of("Loaded.")));
+
+        assertThat(session.current().notice()).isEqualTo("Could not save. Loaded.");
+    }
+
+    @Test
+    void anAnswerNotYetDrawnGoesToChatWhenThePageChanges() {
+        press();
+        answer.complete(HubReply.of(Text.of("Could not save.")));
+
+        pages.later().showing(player.id(), "vampires:other");
+
+        assertThat(platform.messenger.textsTo(player.id())).containsExactly("Could not save.");
+        pages.later().showing(player.id(), CLAN);
+        assertThat(session.current().notice()).isEmpty();
+    }
+
+    @Test
+    void oneAnswerDoesNotReachAnotherPlayer() {
+        press();
+        PlayerInfo other = platform.players.join("Other");
+        HubSession second = sessionFor(other);
+
+        assertThat(second.pending("save")).isFalse();
+        answer.complete(HubReply.of(Text.of("Saved")));
+
+        assertThat(second.current().notice()).isEmpty();
+        assertThat(platform.messenger.textsTo(other.id())).isEmpty();
+        assertThat(session.current().notice()).isEqualTo("Saved");
+    }
+
+    @Test
+    void aDangerousButtonWaitsOnlyAfterTheSecondPress() {
+        elements = List.of(Buttons.of("row", HubButton.of("save", TEXT).dangerous()));
+
+        press();
+        assertThat(calls).hasValue(0);
+        assertThat(session.pending("save")).isFalse();
+
+        assertThat(press().notice()).isEqualTo("Saving...");
+        assertThat(session.pending("save")).isTrue();
+    }
+
+    private HubSession sessionFor(PlayerInfo who) {
+        HubSession made = new HubSession(
+                who.id(),
+                pages,
+                (HomePage) ControlCoreApi.get().hub().home(),
+                (ProfileFactsService) ControlCoreApi.get().hub().profile(),
+                null,
+                null,
+                null,
+                null,
+                tab -> false,
+                ControlCoreApi.get().settings(),
+                TestTexts.english(),
+                new EventPublisher() {
+                    @Override
+                    public <E extends DomainEvent> E publish(E event) {
+                        return event;
+                    }
+                });
+        made.open(CLAN);
+        return made;
+    }
+
+    @Test
+    void anExtensionButtonCanAnswerLater() {
+        ControlCoreApi.get()
+                .hub()
+                .extensions()
+                .register(
+                        "wolves",
+                        0,
+                        HubExtension.of("wolves:change", CLAN)
+                                .replacing("row", Buttons.of("row", HubButton.of("feed", TEXT)))
+                                .onClick(this::answerLater));
+
+        session.click(CLAN, "", "feed", Optional.empty());
+
+        assertThat(session.pending("feed")).isTrue();
+        answer.complete(HubReply.of(Text.of("Fed")));
+        assertThat(session.current().notice()).isEqualTo("Fed");
+    }
+
+    @Test
+    void aHomeCardButtonCanAnswerLater() {
+        ControlCoreApi.get()
+                .hub()
+                .home()
+                .register(
+                        "wolves",
+                        0,
+                        HomeCard.of(
+                                        "wolves:moon",
+                                        who -> Card.of("moon", TEXT, TEXT).withButton(HubButton.of("howl", TEXT)))
+                                .onClick(this::answerLater));
+        String home = "controlcore:home";
+        session.open(home);
+        pages.later().showing(player.id(), home);
+        String button = session.current().elements().stream()
+                .flatMap(element -> element instanceof HubElement.CardGrid grid
+                        ? grid.cards().stream()
+                        : element instanceof Card card ? Stream.of(card) : Stream.empty())
+                .flatMap(card -> card.button().stream())
+                .map(HubButton::id)
+                .filter(id -> id.contains("howl"))
+                .findFirst()
+                .orElseThrow();
+
+        session.click(home, "", button, Optional.empty());
+
+        assertThat(session.pending(button)).isTrue();
+        answer.complete(HubReply.of(Text.of("Howled")));
+        assertThat(session.current().notice()).isEqualTo("Howled");
+    }
+
+    @Test
+    void laterWithACopyOfTheClickIsRefused() {
+        copiesClick = true;
+        press();
+
+        assertThat(session.pending("save")).isFalse();
+    }
+
+    private HubReply answerLater(HubClick click) {
+        ControlCoreApi.get().hub().later(click, answer);
+        return waiting;
     }
 
     private View press() {

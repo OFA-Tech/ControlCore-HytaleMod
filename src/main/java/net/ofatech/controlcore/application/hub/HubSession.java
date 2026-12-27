@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.hub.HubPages.Added;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -100,10 +101,7 @@ public final class HubSession implements HubView {
 
     @Override
     public View current() {
-        return pages.later()
-                .take(player, pageId)
-                .map(this::answered)
-                .orElseGet(
+        return late().orElseGet(
                         () -> view(pages.later().waitingNotice(player, pageId).orElse("")));
     }
 
@@ -394,7 +392,24 @@ public final class HubSession implements HubView {
         }
         View shown = follow(reply, waiting.get());
         // The stage may have been complete already.
-        return pages.later().take(player, pageId).map(this::answered).orElse(shown);
+        return late().orElse(shown);
+    }
+
+    /** All notices of the answers not yet drawn; the last page asked for wins. */
+    private Optional<View> late() {
+        List<HubReply> replies = pages.later().take(player, pageId);
+        if (replies.isEmpty()) {
+            return Optional.empty();
+        }
+        String notice = replies.stream()
+                .map(reply -> tr.translate(reply.notice()))
+                .filter(text -> !text.isEmpty())
+                .collect(Collectors.joining(" "));
+        HubReply last = replies.stream()
+                .filter(reply -> reply.openPage().isPresent())
+                .reduce((first, next) -> next)
+                .orElse(replies.getLast());
+        return Optional.of(follow(last, notice));
     }
 
     private View answered(HubReply reply) {
