@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ModerationApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
@@ -177,6 +179,85 @@ class ModerationReportsRuntimeTest extends RuntimeTestBase {
 
     @Test
     void theReportsInboxHoldsTwoHundredOpenReports() {
+        fillReportsInbox();
+        assertThat(as(admin).reports().value()).hasSize(200);
+        platform.connectedPublisher.publish(new PlayerJoined(leo));
+        platform.connectedPublisher.publish(new PlayerJoined(admin));
+        assertThat(as(ana).report(ana.id(), leo.id(), "spam", "").error().code())
+                .isEqualTo("Moderation.InboxFull");
+        assertThat(platform.overlay.shown.get(admin.id()).toasts())
+                .extracting(Overlay.Line::text)
+                .anyMatch(text -> text.contains("200 reports"));
+        assertThat(platform.overlay.shown.get(leo.id()).toasts()).isEmpty();
+    }
+
+    @Test
+    void theFullInboxAlertHasOneServerWideTenMinuteCooldown() {
+        fillReportsInbox();
+        listenForInboxToast(admin);
+        assertInboxFull(ana, leo);
+        assertThat(platform.overlay.hytaleToasts).hasSize(1);
+
+        assertInboxFull(mia, npc1);
+        platform.clock.now = platform.clock.now.plusSeconds(599);
+        assertInboxFull(ana, leo);
+        assertThat(platform.overlay.hytaleToasts).hasSize(1);
+
+        platform.clock.now = platform.clock.now.plusSeconds(1);
+        assertInboxFull(mia, npc1);
+        assertThat(platform.overlay.hytaleToasts).hasSize(2);
+    }
+
+    @Test
+    void aRefusalWithOnlyTheReportedStaffMemberOnlineDoesNotConsumeTheCooldown() {
+        fillReportsInbox();
+        for (PlayerInfo other : List.of(admin, npc1, npc2, npc3)) {
+            platform.deniedNodesFor.put(other.id(), List.of("admin", "settings", "players.reports"));
+        }
+        listenForInboxToast(leo);
+        assertInboxFull(ana, leo);
+        assertThat(platform.overlay.hytaleToasts).isEmpty();
+
+        assertInboxFull(ana, mia);
+        assertThat(platform.overlay.hytaleToasts).singleElement().asString().contains("200 reports");
+    }
+
+    @Test
+    void staffCanReadTheInboxWhileAnInboxFullToastIsBeingSent() {
+        fillReportsInbox();
+        listenForInboxToast(admin);
+        ModerationApi staff = as(admin);
+        platform.overlay.onHytaleToast = () -> assertThat(
+                        CompletableFuture.supplyAsync(() -> staff.reports().value())
+                                .orTimeout(3, TimeUnit.SECONDS)
+                                .join())
+                .hasSize(200);
+
+        assertInboxFull(ana, leo);
+        assertThat(platform.overlay.hytaleToasts).hasSize(1);
+    }
+
+    private void listenForInboxToast(PlayerInfo staff) {
+        platform.connectedPublisher.publish(new PlayerJoined(staff));
+        assertThat(platform.commands
+                        .run(
+                                "cc-pref",
+                                staff,
+                                Map.of("id", "controlcore:toast-position", "value", "Hytale notifications"))
+                        .isSuccess())
+                .isTrue();
+        platform.overlay.hytaleToasts.clear();
+    }
+
+    private void assertInboxFull(PlayerInfo reporter, PlayerInfo reported) {
+        assertThat(as(reporter)
+                        .report(reporter.id(), reported.id(), "spam", "")
+                        .error()
+                        .code())
+                .isEqualTo("Moderation.InboxFull");
+    }
+
+    private void fillReportsInbox() {
         Instant now = platform.clock.now;
         List<PlayerReport> open = new ArrayList<>();
         for (int i = 0; i < 200; i++) {
@@ -194,15 +275,6 @@ class ModerationReportsRuntimeTest extends RuntimeTestBase {
                     List.of()));
         }
         platform.moderation.data = new ModerationData(List.of(), List.of(), List.of(), open);
-        assertThat(as(admin).reports().value()).hasSize(200);
-        platform.connectedPublisher.publish(new PlayerJoined(leo));
-        platform.connectedPublisher.publish(new PlayerJoined(admin));
-        assertThat(as(ana).report(ana.id(), leo.id(), "spam", "").error().code())
-                .isEqualTo("Moderation.InboxFull");
-        assertThat(platform.overlay.shown.get(admin.id()).toasts())
-                .extracting(Overlay.Line::text)
-                .anyMatch(text -> text.contains("200 reports"));
-        assertThat(platform.overlay.shown.get(leo.id()).toasts()).isEmpty();
     }
 
     @Test

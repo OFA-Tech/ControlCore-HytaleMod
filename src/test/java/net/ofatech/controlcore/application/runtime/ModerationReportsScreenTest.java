@@ -382,4 +382,67 @@ class ModerationReportsScreenTest extends RuntimeTestBase {
                 .extracting(PlayerReport::status)
                 .containsExactly(ReportStatus.CLOSED);
     }
+
+    @Test
+    void eachReportStatusIsLocalizedOnTheCardInDetailsAndInChat() {
+        String open = fileReport(guest, victim, "spam", "").value().id();
+        String closed = fileReport(staff, victim, "abuse", "").value().id();
+        PlayerInfo another = joinNonAdmin("Another");
+        String notNeeded = fileReport(guest, another, "griefing", "").value().id();
+        var moderation = ControlCoreApi.get().moderation().actingFor(admin.id());
+        assertThat(moderation.close(closed, false).isSuccess()).isTrue();
+        assertThat(moderation.close(notNeeded, true).isSuccess()).isTrue();
+
+        var languages = Map.of(
+                "en-US", List.of("Open", "Closed", "Closed as not needed"),
+                "pt-BR", List.of("Aberta", "Encerrada", "Encerrada como desnecessária"),
+                "es-ES", List.of("Abierta", "Cerrada", "Cerrada por innecesaria"));
+        var ids = List.of(open, closed, notNeeded);
+        for (var language : languages.entrySet()) {
+            platform.players.languages.put(staff.id(), language.getKey());
+            var tr = service(Texts.class).forPlayer(Optional.of(staff.id()));
+            CardGrid grid = inbox(staff);
+            String command = platform.commands
+                    .run("cc-reports", staff, Map.of())
+                    .value()
+                    .text()
+                    .orElseThrow();
+            for (int i = 0; i < ids.size(); i++) {
+                String id = ids.get(i);
+                String status = language.getValue().get(i);
+                Card card = grid.cards().stream()
+                        .filter(row -> row.id().equals(id))
+                        .findFirst()
+                        .orElseThrow();
+                assertThat(tr.translate(card.state())).isEqualTo(status);
+                assertThat(grid.details().get(id))
+                        .filteredOn(row -> row.id().equals("report:status:" + id))
+                        .singleElement()
+                        .satisfies(row -> assertThat(tr.translate(((HubElement.Fact) row).value()))
+                                .isEqualTo(status));
+                assertThat(command).contains("[" + status + "]");
+            }
+        }
+    }
+
+    @Test
+    void closingAReportHidesBothActionsAndRefusesAStalePress() {
+        String id = fileReport(guest, victim, "spam", "").value().id();
+        String close = "report:close:" + id;
+        String notNeeded = "report:close-not-needed:" + id;
+        var page = pages.visibleTo(staff.id()).stream()
+                .filter(candidate -> candidate.id().equals("controlcore:reports"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(openButtonIds(inbox(staff), id)).contains(close, notNeeded);
+        var moderation = ControlCoreApi.get().moderation().actingFor(admin.id());
+        assertThat(moderation.close(id, false).isSuccess()).isTrue();
+
+        var stale = page.onClick().apply(HubClick.of(staff.id(), page.id(), notNeeded));
+
+        assertThat(stale.notice().fallbackText()).isEqualTo("That report is already closed.");
+        assertThat(platform.moderation.data.reports().getFirst().closedBy()).contains(admin.id());
+        assertThat(moderation.close(id, true).error().code()).isEqualTo("Moderation.ReportAlreadyClosed");
+        assertThat(openButtonIds(inbox(staff), id)).doesNotContain(close, notNeeded);
+    }
 }

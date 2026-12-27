@@ -39,9 +39,13 @@ API 2.22.0, additions only.
   explanation and up to five copied public chat lines. Staff with **Reports** get a toast and a Home card and can
   review and close reports in **Reports**. **Open the player** opens the Players tab and names whom to select.
   Staff with **Warn** can issue a warning from the report, using their own reason or the report's reason.
-  `/cc-reports` lists the inbox in chat. Staff do not see reports about
+  Each report shows its status — **Open**, **Closed** or **Closed as not needed** — on its card, in its details
+  and in `/cc-reports`, in en-US, pt-BR and es-ES. Closed reports offer neither **Close** nor **Close as not needed**,
+  and `close()` still refuses a stale press. `/cc-reports` lists the inbox in chat. Staff do not see reports about
   themselves; ordinary reporters see only their own report IDs and open/closed status through the API. Closed
   reports are retained for 90 days. **Forget player** also removes reports naming the player and edited copies.
+  The staff inbox-full toast is sent at most once every 10 minutes for the whole server, never to the reported
+  player, and a refusal whose only eligible staff member is the reported player does not use up those 10 minutes.
 
 - Moderation warnings and automatic steps (CC-152). Warn from **People** or **Players**, or use `/cc-strike`.
   **Warn** is its own right. Players can see their own reasons, dates and steps in **People** without the staff

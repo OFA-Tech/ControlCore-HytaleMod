@@ -177,7 +177,7 @@ come first. A report shows the reported player's name, the reason, and up to fiv
 If you can see the **Players** tab, **Open the player** opens it and names the player to select. If you have
 **Warn**, enter a warning reason and press **Warn** on the report. Leave the reason blank to use the report's
 fixed reason. This uses the same warning count and automatic steps as warning from **People** or **Players**.
-Use **Close** or **Close as not needed** on an open report. You do not get a toast for a report about you, and
+Use **Close** or **Close as not needed** on an open report. A closed report shows its status — **Open**, **Closed** or **Closed as not needed** — on its card and in its details, and offers neither close button. You do not get a toast for a report about you, and
 reports about you never appear in your inbox or count.
 
 #### Death rules

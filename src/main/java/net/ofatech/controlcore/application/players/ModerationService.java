@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.event.PlayerWarned;
 import net.ofatech.controlcore.domain.event.ReportFiled;
 import net.ofatech.controlcore.domain.guard.Failures;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Kind;
 import net.ofatech.controlcore.domain.model.hud.ToastLevel;
 import net.ofatech.controlcore.domain.model.moderation.ModerationData;
@@ -64,6 +65,8 @@ public final class ModerationService implements ModerationApi {
     private static final Duration REPORT_PER_HOUR = Duration.ofHours(1);
     static final int REPORTS_PER_HOUR = 3;
     static final int OPEN_REPORTS_CAP = 200;
+    private static final Duration INBOX_FULL_ALERT_INTERVAL = Duration.ofMinutes(10);
+    private static final String INBOX_FULL = "Moderation.InboxFull";
     /** A closed report is deleted this long after it was closed. */
     static final Duration REPORT_RETENTION = Duration.ofDays(90);
 
@@ -86,11 +89,12 @@ public final class ModerationService implements ModerationApi {
     private final boolean console;
     private final Shared shared;
 
-    /** What every {@code actingFor} view shares: the loaded file. */
+    /** The loaded file and report alert cooldown are shared across all {@code actingFor} views. */
     private static final class Shared {
         // Players whose expired records may still be in a kept copy of the file.
         private final Set<PlayerId> uncleared = new HashSet<>();
         private ModerationData loaded;
+        private Instant nextInboxFullAlert = Instant.MIN;
     }
 
     public ModerationService(
@@ -486,7 +490,21 @@ public final class ModerationService implements ModerationApi {
                             "controlcore.errors.moderation.bad_report_text",
                             "The report text is up to 200 characters.")));
         }
-        PlayerReport report;
+        Result<PlayerReport> filed = saveReport(reporter, reported, name, cleanReason, cleanText);
+        if (filed.isFailure()) {
+            if (filed.error().code().equals(INBOX_FULL)) {
+                tellStaffInboxFull(reported);
+            }
+            return filed;
+        }
+        // Outside the lock: listeners of events are other mods' code. No text of the report leaves here.
+        PlayerReport report = filed.value();
+        events.publish(new ReportFiled(report.id(), reported));
+        return Result.success(reportReceipt(report));
+    }
+
+    private Result<PlayerReport> saveReport(
+            PlayerId reporter, PlayerId reported, String name, String reason, String text) {
         synchronized (shared) {
             Instant now = clock.now();
             ModerationData data = current();
@@ -517,9 +535,8 @@ public final class ModerationService implements ModerationApi {
                     .filter(found -> found.status() == ReportStatus.OPEN)
                     .count();
             if (open >= OPEN_REPORTS_CAP) {
-                tellStaffInboxFull(reported);
                 return Result.failure(Error.failure(
-                        "Moderation.InboxFull",
+                        INBOX_FULL,
                         Text.key(
                                 "controlcore.errors.moderation.inbox_full",
                                 "The reports inbox is full: 200 reports are open. Close some before filing another.")));
@@ -527,13 +544,13 @@ public final class ModerationService implements ModerationApi {
             List<PlayerReport.ReportLine> lines = chat.of(reported, REPORT_CHAT_LINES).stream()
                     .map(line -> new PlayerReport.ReportLine(line.player(), line.name(), line.text(), line.at()))
                     .toList();
-            report = new PlayerReport(
+            PlayerReport report = new PlayerReport(
                     "r-" + UUID.randomUUID().toString().substring(0, 8),
                     now,
                     reporter,
                     reported,
-                    cleanReason,
-                    cleanText,
+                    reason,
+                    text,
                     ReportStatus.OPEN,
                     Optional.empty(),
                     Optional.empty(),
@@ -543,10 +560,8 @@ public final class ModerationService implements ModerationApi {
             if (!save(new ModerationData(data.notes(), data.warnings(), data.steps(), next))) {
                 return Result.failure(notSaved());
             }
+            return Result.success(report);
         }
-        // Outside the lock: listeners of events are other mods' code. No text of the report leaves here.
-        events.publish(new ReportFiled(report.id(), reported));
-        return Result.success(reportReceipt(report));
     }
 
     Result<String> reportShown(Optional<PlayerId> reporter, PlayerId id, String reason, String text, Translator tr) {
@@ -860,18 +875,30 @@ public final class ModerationService implements ModerationApi {
     }
 
     private void tellStaffInboxFull(PlayerId reported) {
-        players.online().stream()
-                .filter(info -> !info.id().equals(reported))
-                .filter(info -> rights.mayReport(Optional.of(info.id())))
-                .forEach(info -> {
-                    Translator tr = texts.forPlayer(Optional.of(info.id()));
-                    notifications.toast(
-                            info.id(),
-                            tr.t("controlcore.moderation.reports"),
-                            tr.t("controlcore.errors.moderation.inbox_full"),
-                            ToastLevel.WARNING,
-                            10);
-                });
+        List<PlayerId> recipients = players.online().stream()
+                .map(PlayerInfo::id)
+                .filter(player -> !player.equals(reported))
+                .filter(player -> rights.mayReport(Optional.of(player)))
+                .toList();
+        if (recipients.isEmpty()) {
+            return;
+        }
+        synchronized (shared) {
+            Instant now = clock.now();
+            if (now.isBefore(shared.nextInboxFullAlert)) {
+                return;
+            }
+            shared.nextInboxFullAlert = now.plus(INBOX_FULL_ALERT_INTERVAL);
+        }
+        for (PlayerId player : recipients) {
+            Translator tr = texts.forPlayer(Optional.of(player));
+            notifications.toast(
+                    player,
+                    tr.t("controlcore.moderation.reports"),
+                    tr.t("controlcore.errors.moderation.inbox_full"),
+                    ToastLevel.WARNING,
+                    10);
+        }
     }
 
     private static Note shown(StaffNote note) {

@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Heading;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Paragraph;
 import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
+import net.ofatech.controlcore.domain.model.moderation.ReportStatus;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.result.Result;
@@ -75,14 +76,17 @@ final class ReportsPage {
 
     private Card reportCard(String id, PlayerReport report) {
         return Card.of(
-                id,
-                reportTitle(id),
-                Text.key("controlcore.moderation.report_summary", "{player} — {reason}")
-                        .with(
-                                "player",
-                                directory.nameOf(report.reported()),
-                                "reason",
-                                tr.translate(ReportTexts.reason(report.reason()))));
+                        id,
+                        reportTitle(id),
+                        Text.key("controlcore.moderation.report_summary", "{player} — {reason}")
+                                .with(
+                                        "player",
+                                        directory.nameOf(report.reported()),
+                                        "reason",
+                                        tr.translate(ReportTexts.reason(report.reason()))))
+                .withMark(
+                        report.status() == ReportStatus.OPEN ? HubElement.Mark.LIVE : HubElement.Mark.DONE,
+                        ReportTexts.status(report.status()));
     }
 
     private static Text reportTitle(String id) {
@@ -92,6 +96,10 @@ final class ReportsPage {
     private List<HubElement> reportDetails(String id, PlayerReport report, boolean showOpen, boolean showWarn) {
         List<HubElement> about = new ArrayList<>();
         about.add(Heading.of("report:name:" + id, reportTitle(id)));
+        about.add(new Fact(
+                "report:status:" + id,
+                Text.key("controlcore.moderation.report_status_field", "Status"),
+                ReportTexts.status(report.status())));
         about.add(new Fact(
                 "report:reporter:" + id,
                 Text.key("controlcore.moderation.report_reporter", "Reporter"),
@@ -120,11 +128,15 @@ final class ReportsPage {
             buttons.add(HubButton.of(
                     "report:open:" + id, Text.key("controlcore.moderation.report_open_player", "Open the player")));
         }
-        buttons.add(HubButton.of("report:close:" + id, Text.key("controlcore.moderation.close", "Close")));
-        buttons.add(HubButton.of(
-                "report:close-not-needed:" + id,
-                Text.key("controlcore.moderation.close_not_needed", "Close as not needed")));
-        about.add(HubElement.Buttons.of("report:actions:" + id, buttons.toArray(new HubButton[0])));
+        if (report.status() == ReportStatus.OPEN) {
+            buttons.add(HubButton.of("report:close:" + id, Text.key("controlcore.moderation.close", "Close")));
+            buttons.add(HubButton.of(
+                    "report:close-not-needed:" + id,
+                    Text.key("controlcore.moderation.close_not_needed", "Close as not needed")));
+        }
+        if (!buttons.isEmpty()) {
+            about.add(HubElement.Buttons.of("report:actions:" + id, buttons.toArray(new HubButton[0])));
+        }
         if (showWarn) {
             about.add(new HubElement.Field(
                     "report:warn:" + id,

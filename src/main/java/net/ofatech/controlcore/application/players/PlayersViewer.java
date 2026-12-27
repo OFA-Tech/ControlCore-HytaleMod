@@ -281,15 +281,17 @@ final class PlayersViewer implements PlayersView {
         StringBuilder out = new StringBuilder();
         for (PlayerReport report : reports) {
             out.append(report.at().toString().substring(0, 16)).append(' ');
-            out.append(tr.translate(
-                    Text.key("controlcore.moderation.report_line", "{reporter} reported {reported}: {reason}")
-                            .with(
-                                    "reporter",
-                                    listing.nameOf(report.reporter()),
-                                    "reported",
-                                    listing.nameOf(report.reported()),
-                                    "reason",
-                                    tr.translate(ReportTexts.reason(report.reason())))));
+            out.append(tr.translate(Text.key(
+                            "controlcore.moderation.report_line", "[{status}] {reporter} reported {reported}: {reason}")
+                    .with(
+                            "status",
+                            tr.translate(ReportTexts.status(report.status())),
+                            "reporter",
+                            listing.nameOf(report.reporter()),
+                            "reported",
+                            listing.nameOf(report.reported()),
+                            "reason",
+                            tr.translate(ReportTexts.reason(report.reason())))));
             if (!report.text().isBlank()) {
                 out.append(" — ").append(report.text());
             }

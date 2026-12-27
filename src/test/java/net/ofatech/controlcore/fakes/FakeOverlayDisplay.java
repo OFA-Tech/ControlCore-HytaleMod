@@ -15,6 +15,7 @@ public final class FakeOverlayDisplay implements OverlayDisplay {
 
     public final Map<PlayerId, Overlay> shown = new ConcurrentHashMap<>();
     public final List<String> hytaleToasts = new ArrayList<>();
+    public Runnable onHytaleToast = () -> {};
     public final List<String> everToasted = new ArrayList<>();
 
     public final Map<PlayerId, Optional<TrackedBox>> tracked = new ConcurrentHashMap<>();
@@ -44,6 +45,7 @@ public final class FakeOverlayDisplay implements OverlayDisplay {
 
     @Override
     public void hytaleToast(PlayerId player, String title, String text, ToastLevel level) {
+        onHytaleToast.run();
         hytaleToasts.add(level.id() + ":" + text);
     }
 }
