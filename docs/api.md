@@ -1108,14 +1108,18 @@ filter and the spam check run on every public chat line, spam first then the fil
 filter only; private messages keep their own limit of 5 in 10 seconds. A refused spam line is not counted again, so
 waiting the seconds told is enough.
 
-- **Chat filter:** `controlcore:chat-filter-words` (a comma-separated list, default empty) and
-  `controlcore:chat-filter-whole-word` (default on). Matching lower-cases the text, turns `0/o`, `1/i`, `3/e`, `@/a`,
-  `$/s` back, removes accents, and treats a run of n equal letters in a blocked entry as needing n or more of that
-  letter in the line — the same preparation is applied to the blocked list. Whole word by default, so any run of
-  non-letter/non-digit characters is a word boundary (blocked "bad" matches "bad!" but not "badword"); switch the
-  setting off to match any part. A blocked line is cancelled, its sender is told "it holds a blocked word" without the
+- **Chat filter:** `controlcore:chat-filter-words` (whole words) and `controlcore:chat-filter-anywhere` (any part of
+  the line, even inside another word): comma-separated lists, default empty, at most 200 entries of 64 characters
+  each. Matching lower-cases the text, turns `0/o`, `1/i`, `3/e`, `@/a`, `$/s` back, removes accents, and treats a run
+  of n equal letters in a blocked entry as needing n or more of that letter in the line — the same preparation is
+  applied to the blocked lists. Whole words match at word boundaries only (blocked "bad" matches "bad!" but not
+  "badword"); the anywhere list matches inside words too, so it can block innocent words that contain a blocked one. A
+  word in both lists blocks once. A blocked line is cancelled, its sender is told "it holds a blocked word" without the
   word being named, staff are told nothing, and the text is never logged or copied into a report. Only an in-memory
   count (shown on Health) is kept. A failing check lets the line through and logs without text.
+- **Refusal message:** `controlcore:chat-filter-message` (text, up to 256 characters, default empty). What a blocked
+  player is told in public chat and by `/cc-msg`. Empty means the translated sentence "Message not sent: it holds a
+  blocked word"; an admin's text is shown exactly as written, with no markup or placeholders interpreted.
 - **Anti-spam:** `controlcore:chat-spam-max-lines` (5), `controlcore:chat-spam-window-seconds` (10),
   `controlcore:chat-spam-max-same` (3), `controlcore:chat-spam-same-seconds` (30). More than the line limit in the
   window, or the same text that many times in the repeat window, is refused and the sender is told how long to wait.

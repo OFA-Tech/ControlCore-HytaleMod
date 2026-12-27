@@ -317,7 +317,8 @@ the API acts with full rights or a player's through `actingFor`.
 | Turn maintenance mode on (kicks who may not join) | Players, Whitelisted filter: message, MOTD, turn off after (any 30m, 2h, 1d, 1w), Maintenance on (press twice) | `/cc-maintenance on [--message=] [--motd=] [--for=]` | `server().setMaintenance` (`true`) |
 | Turn maintenance mode off | Players, Whitelisted filter: Maintenance off | `/cc-maintenance off` | `server().setMaintenance` (`false`) |
 | Make or remove an operator | + Player action: Make / Remove operator | `/cc-op <player>`, `/cc-deop <player>` | `players().operator` |
-| Chat filter: blocked words and phrases, whole-word switch | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-words` and `controlcore:chat-filter-whole-word` |
+| Chat filter: blocked words and phrases, whole words or anywhere | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-words` and `controlcore:chat-filter-anywhere` |
+| Refusal message for blocked chat and private messages | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-filter-message` |
 | Anti-spam: lines per window and repeated-text limits | Mod Settings > Moderation | none (a setting) | `settings().read` / `settings().write` for `controlcore:chat-spam-*` |
 | Set a world default or the server default for everyone | none yet | none yet | `settings().layers` |
 

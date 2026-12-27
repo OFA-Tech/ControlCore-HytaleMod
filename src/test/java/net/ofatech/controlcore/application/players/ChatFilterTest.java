@@ -95,12 +95,11 @@ class ChatFilterTest {
         return net.ofatech.controlcore.fakes.TestTexts.of(registry, players);
     }
 
-    private ChatFilter filter(boolean wholeWord) {
-        return filter(wholeWord, 5, 10, 3, 30);
+    private ChatFilter filter() {
+        return filter(5, 10, 3, 30);
     }
 
-    private ChatFilter filter(boolean wholeWord, int maxLines, int windowSeconds, int maxSame, int sameSeconds) {
-        store.values.put(SettingId.of("controlcore:chat-filter-whole-word"), Boolean.toString(wholeWord));
+    private ChatFilter filter(int maxLines, int windowSeconds, int maxSame, int sameSeconds) {
         store.values.put(SettingId.of("controlcore:chat-spam-max-lines"), Integer.toString(maxLines));
         store.values.put(SettingId.of("controlcore:chat-spam-window-seconds"), Integer.toString(windowSeconds));
         store.values.put(SettingId.of("controlcore:chat-spam-max-same"), Integer.toString(maxSame));
@@ -126,9 +125,17 @@ class ChatFilterTest {
         store.values.put(SettingId.of("controlcore:chat-filter-words"), String.join(", ", words));
     }
 
+    private void blockAnywhere(String... words) {
+        store.values.put(SettingId.of("controlcore:chat-filter-anywhere"), String.join(", ", words));
+    }
+
+    private void refusalMessage(String message) {
+        store.values.put(SettingId.of("controlcore:chat-filter-message"), message);
+    }
+
     @Test
     void wholeWordBlocksTheExactWord() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, "ass").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "ass").messageKey()).isEqualTo("controlcore.chat.filtered");
@@ -136,7 +143,7 @@ class ChatFilterTest {
 
     @Test
     void wholeWordBlocksWordSurroundedByPunctuation() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("bad");
         assertThat(filter.filterOnly(BOB, "bad!").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "bad,").allowed()).isFalse();
@@ -146,7 +153,7 @@ class ChatFilterTest {
 
     @Test
     void wholeWordDoesNotBlockWordJoinedToOtherLetters() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("bad");
         assertThat(filter.filterOnly(BOB, "badword").allowed()).isTrue();
         assertThat(filter.filterOnly(BOB, "wordbad").allowed()).isTrue();
@@ -154,7 +161,7 @@ class ChatFilterTest {
 
     @Test
     void wholeWordDoesNotBlockAnInnocentWordContainingTheBlockedOne() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, "assassin").allowed()).isTrue();
         assertThat(filter.filterOnly(BOB, "grass").allowed()).isTrue();
@@ -162,15 +169,15 @@ class ChatFilterTest {
     }
 
     @Test
-    void anyPartBlocksAnInnocentWordContainingTheBlockedOne() {
-        var filter = filter(false);
-        blockWords("ass");
+    void anywhereBlocksAnInnocentWordContainingTheBlockedOne() {
+        var filter = filter();
+        blockAnywhere("ass");
         assertThat(filter.filterOnly(BOB, "assassin").allowed()).isFalse();
     }
 
     @Test
     void repeatedLettersCollapseOnTheListTooWithoutAsMatchingAss() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, "assss").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "as").allowed()).isTrue();
@@ -179,15 +186,15 @@ class ChatFilterTest {
 
     @Test
     void repeatedLettersInBlockedWordMatchLongerRuns() {
-        var filter = filter(false);
-        blockWords("bad");
+        var filter = filter();
+        blockAnywhere("bad");
         assertThat(filter.filterOnly(BOB, "baaad!").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "bad").allowed()).isFalse();
     }
 
     @Test
     void repeatedLettersRequireEnoughCopies() {
-        var filter = filter(false);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, "asss").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "as").allowed()).isTrue();
@@ -195,7 +202,7 @@ class ChatFilterTest {
 
     @Test
     void accentsAreRemovedBeforeMatching() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("cafe");
         assertThat(filter.filterOnly(BOB, "café").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "CAFÉ").allowed()).isFalse();
@@ -203,7 +210,7 @@ class ChatFilterTest {
 
     @Test
     void symbolSwapsAreTurnedBack() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, "a$s$").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "a$$").allowed()).isFalse();
@@ -211,7 +218,7 @@ class ChatFilterTest {
 
     @Test
     void phrasesMatchConsecutiveWholeWords() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("bad phrase");
         assertThat(filter.filterOnly(BOB, "this is a bad phrase here").allowed())
                 .isFalse();
@@ -221,7 +228,7 @@ class ChatFilterTest {
 
     @Test
     void emptyAndBlankListEntriesBlockNothing() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass", "", "   ");
         assertThat(filter.filterOnly(BOB, "ass").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "hello").allowed()).isTrue();
@@ -229,7 +236,7 @@ class ChatFilterTest {
 
     @Test
     void lowerCaseMatching() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("Hello");
         assertThat(filter.filterOnly(BOB, "HELLO").allowed()).isFalse();
         assertThat(filter.filterOnly(BOB, "hello").allowed()).isFalse();
@@ -238,7 +245,7 @@ class ChatFilterTest {
     @Test
     void exemptPlayerIsNotFiltered() {
         exempt.add(EXEMPT);
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.check(EXEMPT, "ass").allowed()).isTrue();
         assertThat(filter.filterOnly(EXEMPT, "ass").allowed()).isTrue();
@@ -246,7 +253,7 @@ class ChatFilterTest {
 
     @Test
     void blockedCountIncrementsForFilterBlocks() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         filter.check(BOB, "ass");
         filter.filterOnly(BOB, "ass");
@@ -255,7 +262,7 @@ class ChatFilterTest {
 
     @Test
     void spamRefusalDoesNotIncrementBlockedCount() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         filter.refuse(BOB, ChatFilter.Check.spam(4));
         assertThat(filter.blockedCount()).isEqualTo(0);
@@ -263,7 +270,7 @@ class ChatFilterTest {
 
     @Test
     void moreThanMaxLinesInWindowIsRefused() {
-        var filter = filter(true, 5, 10, 3, 30);
+        var filter = filter(5, 10, 3, 30);
         for (int i = 0; i < 5; i++) {
             clock.now = clock.now().plus(Duration.ofSeconds(1));
             assertThat(filter.check(BOB, "line " + i).allowed()).isTrue();
@@ -274,7 +281,7 @@ class ChatFilterTest {
 
     @Test
     void sameTextThreeTimesInWindowIsRefused() {
-        var filter = filter(true, 100, 100, 3, 30);
+        var filter = filter(100, 100, 3, 30);
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         assertThat(filter.check(BOB, "repeat").allowed()).isTrue();
         clock.now = clock.now().plus(Duration.ofSeconds(1));
@@ -285,7 +292,7 @@ class ChatFilterTest {
 
     @Test
     void moreThanMaxLinesAboveSevenIsRefused() {
-        var filter = filter(true, 10, 100, 100, 100);
+        var filter = filter(10, 100, 100, 100);
         for (int i = 0; i < 10; i++) {
             clock.now = clock.now().plus(Duration.ofSeconds(1));
             assertThat(filter.check(BOB, "line " + i).allowed()).isTrue();
@@ -296,7 +303,7 @@ class ChatFilterTest {
 
     @Test
     void moreThanMaxSameAboveEightIsRefused() {
-        var filter = filter(true, 100, 100, 10, 30);
+        var filter = filter(100, 100, 10, 30);
         for (int i = 0; i < 9; i++) {
             clock.now = clock.now().plus(Duration.ofSeconds(1));
             assertThat(filter.check(BOB, "repeat").allowed()).isTrue();
@@ -307,7 +314,7 @@ class ChatFilterTest {
 
     @Test
     void spamTellsTheSenderHowLongToWait() {
-        var filter = filter(true, 5, 10, 100, 100);
+        var filter = filter(5, 10, 100, 100);
         for (int i = 0; i < 5; i++) {
             clock.now = clock.now().plus(Duration.ofSeconds(1));
             filter.check(BOB, "line " + i);
@@ -320,7 +327,7 @@ class ChatFilterTest {
 
     @Test
     void spamFirstThenFilter() {
-        var filter = filter(true, 1, 10, 100, 100);
+        var filter = filter(1, 10, 100, 100);
         blockWords("bad");
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         assertThat(filter.check(BOB, "line one").allowed()).isTrue();
@@ -332,21 +339,21 @@ class ChatFilterTest {
 
     @Test
     void failingCheckLetsTheLineThrough() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("ass");
         assertThat(filter.filterOnly(BOB, null).allowed()).isTrue();
     }
 
     @Test
     void failingSpamCheckLetsTheLineThrough() {
-        var filter = filter(true, 100, 100, 1, 100);
+        var filter = filter(100, 100, 1, 100);
         blockWords("ass");
         assertThat(filter.check(BOB, null).allowed()).isTrue();
     }
 
     @Test
     void perPlayerMemoryIsClearedOnLeave() {
-        var filter = filter(true, 5, 10, 3, 30);
+        var filter = filter(5, 10, 3, 30);
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         filter.check(BOB, "line");
         filter.left(BOB);
@@ -356,7 +363,7 @@ class ChatFilterTest {
 
     @Test
     void leaveClearsTheSpamMemorySoANewWindowStarts() {
-        var filter = filter(true, 2, 10, 100, 100);
+        var filter = filter(2, 10, 100, 100);
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         filter.check(BOB, "a");
         clock.now = clock.now().plus(Duration.ofSeconds(1));
@@ -369,7 +376,7 @@ class ChatFilterTest {
 
     @Test
     void threeRefusalsWithinAMinuteMuteForOneMinute() {
-        var filter = filter(true, 1, 10, 3, 60);
+        var filter = filter(1, 10, 3, 60);
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         filter.check(BOB, "x");
         clock.now = clock.now().plus(Duration.ofSeconds(1));
@@ -381,7 +388,7 @@ class ChatFilterTest {
 
     @Test
     void threeRefusalsWithinOneMinuteMuteEvenPastTheSpamWindow() {
-        var filter = filter(true, 2, 10, 100, 100);
+        var filter = filter(2, 10, 100, 100);
         clock.now = clock.now().plus(Duration.ofSeconds(1));
         filter.check(BOB, "a");
         clock.now = clock.now().plus(Duration.ofSeconds(1));
@@ -413,7 +420,7 @@ class ChatFilterTest {
 
     @Test
     void filterMessageDoesNotNameTheWord() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("hunter2");
         var refused = filter.filterOnly(BOB, "hunter2");
         assertThat(refused.messageKey()).isEqualTo("controlcore.chat.filtered");
@@ -421,7 +428,7 @@ class ChatFilterTest {
 
     @Test
     void settingsChangedAtRuntimeTakeEffectAtOnce() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("hunter2");
         assertThat(filter.filterOnly(BOB, "hunter2").allowed()).isFalse();
         blockWords("swordfish");
@@ -431,7 +438,7 @@ class ChatFilterTest {
 
     @Test
     void sameTextIsStillCountedAfterTheLineWindowHasPassed() {
-        var filter = filter(true);
+        var filter = filter();
         assertThat(filter.check(BOB, "hi").allowed()).isTrue();
         clock.now = clock.now().plus(Duration.ofSeconds(11));
         assertThat(filter.check(BOB, "hi").allowed()).isTrue();
@@ -441,7 +448,7 @@ class ChatFilterTest {
 
     @Test
     void waitingTheToldSecondsLetsTheNextLineThrough() {
-        var filter = filter(true);
+        var filter = filter();
         for (int i = 0; i < 5; i++) {
             assertThat(filter.check(BOB, "line " + i).allowed()).isTrue();
             clock.now = clock.now().plus(Duration.ofSeconds(1));
@@ -454,7 +461,7 @@ class ChatFilterTest {
 
     @Test
     void blockedWordsInOtherScriptsAreMatched() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("\u043f\u043b\u043e\u0445\u043e", "stra\u00dfe");
         assertThat(filter.filterOnly(BOB, "\u043f\u043b\u043e\u0445\u043e!").allowed())
                 .isFalse();
@@ -466,9 +473,71 @@ class ChatFilterTest {
 
     @Test
     void aBlockedPrivateMessageIsCountedToo() {
-        var filter = filter(true);
+        var filter = filter();
         blockWords("hunter2");
         filter.filterOnly(BOB, "hunter2");
         assertThat(filter.blockedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void theSameEntryInTheAnywhereListBlocksInsideWords() {
+        var filter = filter();
+        blockAnywhere("ass");
+        assertThat(filter.filterOnly(BOB, "assassin").allowed()).isFalse();
+        assertThat(filter.filterOnly(BOB, "grass").allowed()).isFalse();
+        assertThat(filter.filterOnly(BOB, "ass").allowed()).isFalse();
+    }
+
+    @Test
+    void aWordInBothListsCountsOnceOnHealth() {
+        var filter = filter();
+        blockWords("ass");
+        blockAnywhere("ass");
+        filter.filterOnly(BOB, "ass");
+        assertThat(filter.blockedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void changingEitherListWorksAtOnce() {
+        var filter = filter();
+        blockWords("hunter2");
+        assertThat(filter.filterOnly(BOB, "hunter2").allowed()).isFalse();
+        blockAnywhere("swordfish");
+        assertThat(filter.filterOnly(BOB, "swordfish").allowed()).isFalse();
+        blockWords();
+        assertThat(filter.filterOnly(BOB, "hunter2").allowed()).isTrue();
+        assertThat(filter.filterOnly(BOB, "swordfish").allowed()).isFalse();
+        blockAnywhere();
+        assertThat(filter.filterOnly(BOB, "swordfish").allowed()).isTrue();
+    }
+
+    @Test
+    void emptyRefusalMessageIsTheTranslatedSentence() {
+        var filter = filter();
+        refusalMessage("");
+        assertThat(filter.refusalMessage(texts().forPlayer(Optional.of(BOB))))
+                .isEqualTo("Message not sent: it holds a blocked word");
+    }
+
+    @Test
+    void blankRefusalMessageIsTheTranslatedSentence() {
+        var filter = filter();
+        refusalMessage("   ");
+        assertThat(filter.refusalMessage(texts().forPlayer(Optional.of(BOB))))
+                .isEqualTo("Message not sent: it holds a blocked word");
+    }
+
+    @Test
+    void markupInRefusalMessageIsLiteral() {
+        var filter = filter();
+        refusalMessage("<b>blocked</b>");
+        assertThat(filter.refusalMessage(texts().forPlayer(Optional.of(BOB)))).isEqualTo("<b>blocked</b>");
+    }
+
+    @Test
+    void secondsPlaceholderInRefusalMessageIsLiteral() {
+        var filter = filter();
+        refusalMessage("wait {seconds}");
+        assertThat(filter.refusalMessage(texts().forPlayer(Optional.of(BOB)))).isEqualTo("wait {seconds}");
     }
 }

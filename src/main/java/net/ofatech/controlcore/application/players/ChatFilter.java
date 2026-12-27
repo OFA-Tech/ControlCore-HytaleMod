@@ -42,11 +42,12 @@ public final class ChatFilter {
     // letters are no longer collapsed: each blocked entry compiles to one regex where a run of n
     // equal letters needs n or more of that letter in the line.
     private final Object compileLock = new Object();
-    /** Compiled patterns for the current blocked list and whole-word switch; rebuilt when either changes. */
-    private volatile Compiled compiled = new Compiled(List.of(), false, List.of());
+    /** Compiled patterns for the current two blocked lists; rebuilt when either list changes. */
+    private volatile Compiled compiled = new Compiled(List.of(), List.of(), List.of(), List.of());
 
     private final Setting<List<String>> filterWords;
-    private final Setting<Boolean> filterWholeWord;
+    private final Setting<List<String>> filterAnywhere;
+    private final Setting<String> filterMessage;
     private final Setting<Integer> spamMaxLines;
     private final Setting<Integer> spamWindowSeconds;
     private final Setting<Integer> spamMaxSame;
@@ -85,16 +86,25 @@ public final class ChatFilter {
                         .named(Text.key("controlcore.settings.chat_filter_words.name", "Blocked words"))
                         .describedAs(Text.key(
                                 "controlcore.settings.chat_filter_words.desc",
-                                "Comma-separated words and phrases blocked from chat. Whole word by default."))
+                                "Comma-separated words and phrases blocked from chat. Whole words only."))
                         .inCategory(category))
                 .value();
-        filterWholeWord = settings.register(
-                        SettingDefinition.server("controlcore", "chat-filter-whole-word", SettingType.bool(), true)
-                                .named(Text.key("controlcore.settings.chat_filter_whole_word.name", "Whole words only"))
-                                .describedAs(
-                                        Text.key(
-                                                "controlcore.settings.chat_filter_whole_word.desc",
-                                                "When on, a blocked word must match a whole word; when off, any part of a line matches."))
+        filterAnywhere = settings.register(SettingDefinition.server(
+                                "controlcore", "chat-filter-anywhere", SettingType.textList(200, 64), List.of())
+                        .named(Text.key("controlcore.settings.chat_filter_anywhere.name", "Blocked anywhere"))
+                        .describedAs(Text.key(
+                                "controlcore.settings.chat_filter_anywhere.desc",
+                                "Comma-separated words and phrases blocked from chat, anywhere in the line — even inside another word. "
+                                        + "That can block innocent words that contain a blocked one."))
+                        .inCategory(category))
+                .value();
+        filterMessage = settings.register(
+                        SettingDefinition.server("controlcore", "chat-filter-message", SettingType.text(256), "")
+                                .named(Text.key("controlcore.settings.chat_filter_message.name", "Refusal message"))
+                                .describedAs(Text.key(
+                                        "controlcore.settings.chat_filter_message.desc",
+                                        "Told to a player whose chat line or private message is blocked. Shown exactly as written, with no markup "
+                                                + "or placeholders interpreted. Empty means the translated sentence."))
                                 .inCategory(category))
                 .value();
         spamMaxLines = settings.register(SettingDefinition.server(
@@ -284,14 +294,16 @@ public final class ChatFilter {
 
     private Check filterCheck(String text) {
         List<String> words = filterWords.get();
-        boolean wholeWord = filterWholeWord.get();
+        List<String> anywhere = filterAnywhere.get();
         Compiled current = compiled;
-        if (!matches(current, words, wholeWord)) {
+        if (!matches(current, words, anywhere)) {
             Compiled rebuilt;
             synchronized (compileLock) {
                 current = compiled;
-                if (!matches(current, words, wholeWord)) {
-                    rebuilt = new Compiled(List.copyOf(words), wholeWord, compile(words, wholeWord));
+                if (!matches(current, words, anywhere)) {
+                    rebuilt = new Compiled(
+                            List.copyOf(words), List.copyOf(anywhere),
+                            compile(words, true), compile(anywhere, false));
                     compiled = rebuilt;
                 } else {
                     rebuilt = current;
@@ -300,7 +312,13 @@ public final class ChatFilter {
             current = rebuilt;
         }
         String normal = normalise(text);
-        for (Pattern pattern : current.patterns) {
+        for (Pattern pattern : current.wholeWordPatterns) {
+            if (pattern.matcher(normal).find()) {
+                blocked.incrementAndGet();
+                return Check.filtered();
+            }
+        }
+        for (Pattern pattern : current.anywherePatterns) {
             if (pattern.matcher(normal).find()) {
                 blocked.incrementAndGet();
                 return Check.filtered();
@@ -309,14 +327,14 @@ public final class ChatFilter {
         return Check.ok();
     }
 
-    private static boolean matches(Compiled compiled, List<String> words, boolean wholeWord) {
-        return compiled.wholeWord == wholeWord && compiled.words.equals(words);
+    private static boolean matches(Compiled compiled, List<String> words, List<String> anywhere) {
+        return compiled.words.equals(words) && compiled.anywhere.equals(anywhere);
     }
 
     /**
      * Compiles one regex per blocked entry. Entry text is literal (Pattern.quote): a run of n equal
      * letters needs n or more of that letter in the line, phrase words are separated by any run of
-     * non-letter/non-digit characters, and whole-word mode adds letter/digit boundaries.
+     * non-letter/non-digit characters, and the whole-word list adds letter/digit boundaries.
      */
     private static List<Pattern> compile(List<String> words, boolean wholeWord) {
         String start = wholeWord ? "(?<![\\p{L}\\p{N}])" : "";
@@ -383,11 +401,22 @@ public final class ChatFilter {
             Translator tr = texts.forPlayer(Optional.of(sender));
             String message = check.waitSeconds() > 0
                     ? tr.t(check.messageKey(), "seconds", String.valueOf(check.waitSeconds()))
-                    : tr.t(check.messageKey());
+                    : refusalMessage(tr);
             notices.message(sender, message);
         } catch (RuntimeException e) {
             log.error("Could not tell a player their chat was refused", Failures.withoutText(e));
         }
+    }
+
+    /** What a blocked sender is told: the admin's text exactly as written, or the translated sentence when the
+     * refusal message is empty or blank. No markup or placeholder (such as {@code {seconds}}) is ever filled in,
+     * in public chat and in private messages alike. */
+    String refusalMessage(Translator tr) {
+        String text = filterMessage.get();
+        if (text.isBlank()) {
+            return tr.t("controlcore.chat.filtered");
+        }
+        return text;
     }
 
     /** The number of lines blocked by the filter, in memory only, for Health. */
@@ -401,16 +430,22 @@ public final class ChatFilter {
         refusals.remove(player);
     }
 
-    /** Snapshot of the compiled blocked list; immutable once published to the volatile field. */
+    /** Snapshot of the compiled blocked lists; immutable once published to the volatile field. */
     private static final class Compiled {
         final List<String> words;
-        final boolean wholeWord;
-        final List<Pattern> patterns;
+        final List<String> anywhere;
+        final List<Pattern> wholeWordPatterns;
+        final List<Pattern> anywherePatterns;
 
-        Compiled(List<String> words, boolean wholeWord, List<Pattern> patterns) {
+        Compiled(
+                List<String> words,
+                List<String> anywhere,
+                List<Pattern> wholeWordPatterns,
+                List<Pattern> anywherePatterns) {
             this.words = words;
-            this.wholeWord = wholeWord;
-            this.patterns = patterns;
+            this.anywhere = anywhere;
+            this.wholeWordPatterns = wholeWordPatterns;
+            this.anywherePatterns = anywherePatterns;
         }
     }
 

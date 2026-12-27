@@ -125,8 +125,7 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         ChatFilter.Check refused = filter.filterOnly(from, text);
         if (!refused.allowed()) {
             Translator tr = texts.forPlayer(Optional.of(from));
-            String message = tr.t(refused.messageKey());
-            return Result.failure(Error.validation("Chat.Blocked", Text.of(message)));
+            return Result.failure(Error.validation("Chat.Blocked", Text.of(filter.refusalMessage(tr))));
         }
         if (reaches(from, to)) {
             replyTo.put(to, from);

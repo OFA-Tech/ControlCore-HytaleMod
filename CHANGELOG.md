@@ -135,9 +135,9 @@ API 2.23.0, additions only.
   `unlock` and `lock` for admins, and another player's keys are shown to admins only. Admins can switch one mod's chapters
   off with the setting `controlcore:guide-off-mods`. In English, Portuguese and Spanish.
 
-- Chat filter and anti-spam (CC-154/155). Admins set a list of blocked words and phrases (**Mod Settings**, under
-  **Moderation**), whole word by default. A blocked public line is cancelled and its sender is told it holds a blocked
-  word, without the word being named; `/cc-msg` is refused the same way. Blocked text is never logged or copied into a
+- Chat filter and anti-spam (CC-154/155). Admins set two lists of blocked words and phrases (**Mod Settings**, under
+  **Moderation**): one blocks whole words, the other blocks anywhere, even inside a word. Both start empty. A blocked public line is cancelled and its sender is told it holds a blocked
+  word, without the word being named, or an admin's own sentence shown exactly as written; `/cc-msg` is refused the same way. Blocked text is never logged or copied into a
   report, only an in-memory count for Health. Anti-spam refuses more than five lines in ten seconds or the same text
   three times in thirty seconds (both settings), tells the sender how long to wait, and mutes for one minute after
   three refusals in a minute, through the normal mute that `/cc-unmute` undoes. A spam mute never shortens a running
