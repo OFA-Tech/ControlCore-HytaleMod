@@ -71,8 +71,12 @@ public final class ProfileFactsService implements HubProfileApi {
         String mod = folded(Guard.notBlank(modId, "modId"));
         String id = Guard.notNull(facts, "facts").id();
         Owner owner = new Owner(mod, id);
-        Subscription entry = table.put(
-                modId, id, priority, new Added(mod, facts, new ModCode("Profile facts " + id, mod, modNames, log)));
+        ModCode code = new ModCode("Profile facts " + id, mod, modNames, log);
+        Subscription put = table.put(modId, id, priority, new Added(mod, facts, code));
+        Subscription entry = () -> {
+            code.stop();
+            put.close();
+        };
         registered.put(owner, entry);
         return () -> {
             registered.remove(owner, entry);

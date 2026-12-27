@@ -393,6 +393,7 @@ Banning and unbanning also appear in **Players & moderation** as buttons on the 
 | Open the hub, or one page of it | Ctrl + F; the menu on the left | `/cc-hub [--page=<page>]` | `hub().open` |
 | See which page a player has open | - | - | `hub().openPage` |
 | Draw a player's page again | - | - | `hub().refresh` |
+| Answer a click on a mod's page later | - | - (mods do this, on the player's own click) | `hub().later` |
 | Close the hub | Close | - | `hub().close` |
 | Add a page, see all of them, hide, pin or move one | Mod Hub: Open, Pin to menu; Mod Settings: ControlCore, the page's name (hide, pin, place) | `/cc-set controlcore:hub-page.<mod>.<key>.enabled <value>` (also `.pinned`, `.order`) | `hub().pages` |
 | List the pages mods add, and what mods add to other pages | Mod Hub (pages); Mod Settings: ControlCore, Additions to hub pages | `/cc-hub-pages` | `hub().pages`, `hub().extensions` |

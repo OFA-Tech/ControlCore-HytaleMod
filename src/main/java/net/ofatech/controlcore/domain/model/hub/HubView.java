@@ -40,6 +40,16 @@ public interface HubView {
     /** What is open now, read again. */
     View current();
 
+    /** Whether this control is waiting for a mod's answer. */
+    default boolean pending(String elementId) {
+        return false;
+    }
+
+    /** Goes to a page without drawing it, so it is first built on the thread that draws. False if it is not there. */
+    default boolean go(String pageId) {
+        return !open(pageId).closed();
+    }
+
     /**
      * Opens a mod's page, the Mod Hub itself, or what mods add to a built-in page. Closed if the player may not see it.
      */

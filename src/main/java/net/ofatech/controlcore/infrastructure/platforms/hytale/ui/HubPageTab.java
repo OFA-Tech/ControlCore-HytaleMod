@@ -380,7 +380,7 @@ final class HubPageTab {
             HubView.View view, HubButton button, String element, UICommandBuilder commands, UIEventBuilder events) {
         commands.set(element + " #Act.Visible", true);
         commands.set(element + " #Act.Text", tr.translate(button.label()));
-        commands.set(element + " #Act.Disabled", button.unavailable().isPresent());
+        commands.set(element + " #Act.Disabled", button.unavailable().isPresent() || hub.pending(button.id()));
         commands.set(element + " #Why.Visible", button.unavailable().isPresent());
         button.unavailable().ifPresent(why -> commands.set(element + " #Why.Text", tr.translate(why)));
         if (button.unavailable().isEmpty()) {

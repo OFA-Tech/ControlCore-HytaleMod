@@ -1,7 +1,10 @@
 package net.ofatech.controlcore.api;
 
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.result.Result;
 
 /**
@@ -39,6 +42,16 @@ public interface HubApi {
      *     {@code ControlPanel.PlayerNotFound}
      */
     Result<Void> open(PlayerId player, String pageId);
+
+    /**
+     * Answers a click later, for work that cannot finish inside the click handler. Call it from that handler with
+     * the click it was given.
+     *
+     * @param click the click being handled
+     * @param answer the reply, which may complete on any thread
+     * @since API 2.26.0
+     */
+    void later(HubClick click, CompletionStage<HubReply> answer);
 
     /**
      * Draws the open page again with the latest values. Text the player typed but did not save is lost.

@@ -720,6 +720,11 @@ class ControlPanelServiceTest {
                                 new net.ofatech.controlcore.application.hub.HubExtensions(
                                         clashes, registry, modNames, log, null),
                                 log,
+                                new net.ofatech.controlcore.application.hub.HubLater(
+                                        new net.ofatech.controlcore.fakes.FakeScheduler(),
+                                        new net.ofatech.controlcore.fakes.FakeMessenger(),
+                                        new net.ofatech.controlcore.fakes.RecordingControlPanelView(),
+                                        log),
                                 null),
                         home,
                         new net.ofatech.controlcore.application.hub.ProfileFactsService(

@@ -100,7 +100,26 @@ public final class HubSession implements HubView {
 
     @Override
     public View current() {
-        return view("");
+        return pages.later()
+                .take(player, pageId)
+                .map(this::answered)
+                .orElseGet(
+                        () -> view(pages.later().waitingNotice(player, pageId).orElse("")));
+    }
+
+    @Override
+    public boolean pending(String elementId) {
+        return pages.later().isWaiting(player, pageId, elementId);
+    }
+
+    @Override
+    public boolean go(String id) {
+        if (pages.find(player, id).isEmpty()) {
+            return !open(id).closed();
+        }
+        cameFromModHub = false;
+        show(pages.find(player, id).get().page().id());
+        return true;
     }
 
     @Override
@@ -279,6 +298,10 @@ public final class HubSession implements HubView {
     }
 
     private View click(String elementId, Optional<String> value) {
+        if (pending(elementId)) {
+            confirm.disarm();
+            return view(tr.t("controlcore.hub.still_working"));
+        }
         Optional<Page> page = page();
         if (page.isEmpty()) {
             return leave(gone());
@@ -354,10 +377,31 @@ public final class HubSession implements HubView {
 
     private View run(Function<HubClick, HubReply> onClick, String elementId, Optional<String> value, boolean told) {
         String clicked = pageId;
-        HubReply reply = onClick.apply(new HubClick(player, clicked, elementId, value));
+        HubClick click = new HubClick(player, clicked, elementId, value);
+        HubLater.Call call = HubLater.begin(click);
+        HubReply reply;
+        try {
+            reply = onClick.apply(click);
+        } finally {
+            HubLater.end();
+        }
         if (told) {
             publisher.publish(new HubButtonPressed(player, clicked, elementId));
         }
+        Optional<String> waiting = pages.later().await(call, clicked, elementId, tr, reply);
+        if (waiting.isEmpty()) {
+            return answered(reply);
+        }
+        View shown = follow(reply, waiting.get());
+        // The stage may have been complete already.
+        return pages.later().take(player, pageId).map(this::answered).orElse(shown);
+    }
+
+    private View answered(HubReply reply) {
+        return follow(reply, tr.translate(reply.notice()));
+    }
+
+    private View follow(HubReply reply, String notice) {
         Optional<ControlPanelTab> builtIn = reply.openPage()
                 .flatMap(HubMenu::tab)
                 .filter(tab -> tab == ControlPanelTab.LAND
@@ -366,13 +410,13 @@ public final class HubSession implements HubView {
                         || mayOpen.test(tab));
         if (builtIn.filter(HubSession::isDrawnHere).isPresent()) {
             open(HubMenu.id(builtIn.get()));
-            return view(tr.translate(reply.notice()));
+            return view(notice);
         }
         if (builtIn.isPresent()) {
-            return goTo(builtIn.get(), tr.translate(reply.notice()));
+            return goTo(builtIn.get(), notice);
         }
         reply.openPage().filter(next -> pages.find(player, next).isPresent()).ifPresent(this::show);
-        return view(tr.translate(reply.notice()));
+        return view(notice);
     }
 
     private void show(String id) {

@@ -2,6 +2,7 @@ package net.ofatech.controlcore.application.hub;
 
 import com.google.auto.service.AutoService;
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.HubFavouritesApi;
@@ -17,6 +18,8 @@ import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.result.Error;
@@ -75,6 +78,15 @@ public final class HubApiService implements HubApi {
     @Override
     public Result<Void> open(PlayerId player, String pageId) {
         return panel.openPage(Guard.notNull(player, "player"), Guard.notNull(pageId, "pageId"));
+    }
+
+    @Override
+    public void later(HubClick click, CompletionStage<HubReply> answer) {
+        pages.later().later(click, answer);
+    }
+
+    void refuseLater() {
+        pages.later().refuse("the click is another player's");
     }
 
     @Override

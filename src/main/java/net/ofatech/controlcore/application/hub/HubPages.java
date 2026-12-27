@@ -50,6 +50,7 @@ public final class HubPages implements HubPagesApi {
     private final ModNames modNames;
     private final HubExtensions extensions;
     private final Log log;
+    private final HubLater later;
     private final Map<String, Switches> switches = new ConcurrentHashMap<>();
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
@@ -61,7 +62,9 @@ public final class HubPages implements HubPagesApi {
             ModNames modNames,
             HubExtensions extensions,
             Log log,
+            HubLater later,
             ActingPlayers acting) {
+        this.later = later;
         this.acting = acting;
         this.table = clashes.table("controlcore:hub-pages", Text.key("controlcore.hub.pages", "Hub pages"));
         this.settings = settings;
@@ -80,8 +83,12 @@ public final class HubPages implements HubPagesApi {
         Owner owner =
                 new Owner(folded(Guard.notBlank(modId, "modId")), page(page).id());
         define(owner.modId(), page);
-        Subscription entry =
-                table.put(modId, page.id(), priority, new Added(owner.modId(), page, code(owner.modId(), page)));
+        ModCode code = code(owner.modId(), page);
+        Subscription put = table.put(modId, page.id(), priority, new Added(owner.modId(), page, code));
+        Subscription entry = () -> {
+            code.stop();
+            put.close();
+        };
         registered.put(owner, entry);
         defineWinner(page.id());
         return () -> {
@@ -128,6 +135,10 @@ public final class HubPages implements HubPagesApi {
 
     Text nameOf(String modId) {
         return modNames.of(modId);
+    }
+
+    public HubLater later() {
+        return later;
     }
 
     HubExtensions extensions() {

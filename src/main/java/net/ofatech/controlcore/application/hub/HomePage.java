@@ -104,8 +104,12 @@ public final class HomePage implements HubHomeApi {
         String mod = folded(Guard.notBlank(modId, "modId"));
         String id = Guard.notNull(card, "card").id();
         Owner owner = new Owner(mod, id);
-        Subscription entry = table.put(
-                modId, id, priority, new Added(mod, card, new ModCode("Home card " + id, mod, modNames, log)));
+        ModCode code = new ModCode("Home card " + id, mod, modNames, log);
+        Subscription put = table.put(modId, id, priority, new Added(mod, card, code));
+        Subscription entry = () -> {
+            code.stop();
+            put.close();
+        };
         registered.put(owner, entry);
         return () -> {
             registered.remove(owner, entry);
@@ -260,6 +264,7 @@ public final class HomePage implements HubHomeApi {
     }
 
     private static HubReply press(Added added, HubClick click) {
+        HubLater.handed(click);
         return added.code()
                 .ask("onClick", () -> added.card().onClick().apply(click))
                 .orElseGet(() -> HubReply.of(added.code().problem()));

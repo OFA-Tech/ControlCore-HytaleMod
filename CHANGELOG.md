@@ -6,6 +6,8 @@ API 2.26.0, additions only.
 
 ### Added
 
+- `hub().later(click, answer)`: a click handler can answer later, for saving or waiting for a world. The button
+  waits up to 30 seconds; the answer shows on the page, or in chat if the player moved on.
 - Key actions get an optional release callback: `KeyAction.onRelease((player, cancelled) -> …)` runs when the
   keys are let go, with the player and whether the client cancelled the hold (charge value -2). It runs on a
   virtual thread with the same permission checks as the press and only reaches the action whose press started

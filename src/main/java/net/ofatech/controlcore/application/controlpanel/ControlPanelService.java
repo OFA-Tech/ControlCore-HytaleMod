@@ -242,7 +242,7 @@ public final class ControlPanelService implements ControlPanelApi {
         if (builtIn.isPresent()) {
             return builtIn.filter(pages::contains);
         }
-        return hub.open(pageId).closed() ? Optional.empty() : Optional.of(ControlPanelTab.MOD_HUB);
+        return hub.go(pageId) ? Optional.of(ControlPanelTab.MOD_HUB) : Optional.empty();
     }
 
     // Home, Land and "last page used" are about the hub. A command for one part of it opens that part.

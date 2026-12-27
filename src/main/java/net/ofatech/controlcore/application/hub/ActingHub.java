@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.hub;
 
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 import net.ofatech.controlcore.api.HubApi;
 import net.ofatech.controlcore.api.HubExtensionsApi;
 import net.ofatech.controlcore.api.HubFavouritesApi;
@@ -14,6 +15,8 @@ import net.ofatech.controlcore.api.HubWaitingApi;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.ActingPlayers.Acting;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.HubClick;
+import net.ofatech.controlcore.domain.model.hub.HubReply;
 import net.ofatech.controlcore.domain.result.Result;
 
 /** The hub with one player's rights; every section it hands out has them too. */
@@ -27,6 +30,15 @@ record ActingHub(HubApiService hub, Acting who) implements HubApi {
     @Override
     public Result<Void> open(PlayerId player, String pageId) {
         return who.ownOrAdmin(player) ? hub.open(player, pageId) : forbidden();
+    }
+
+    @Override
+    public void later(HubClick click, CompletionStage<HubReply> answer) {
+        if (who.ownOrAdmin(click.player())) {
+            hub.later(click, answer);
+        } else {
+            hub.refuseLater();
+        }
     }
 
     @Override

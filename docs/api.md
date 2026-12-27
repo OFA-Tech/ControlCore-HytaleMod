@@ -51,6 +51,7 @@ answers empty (`Optional.empty()`, an empty list or `false`). Changes are in His
 | `hub().favourites()` | own only |
 | `hub().waiting()` | `of`, `answer`: own; `post`, `update`, `withdraw`: admins |
 | `hub().tracking()` | `of`, `end`: own; `track`, `update`: admins |
+| `hub().later` | own clicks; admins |
 | `hub().upcoming()` (2.15.0) | `of`: own; `post`, `withdraw`: admins |
 | `guide()` (2.16.0) | `unlocked`, `bookmarks`, `lastRead`, `search`: own (`unlocked` also another player's, for admins; `search` for another player finds nothing); `bookmark`, `unbookmark`, `open`: own; `register`, `unregister`, `unlock`, `lock`: admins |
 
@@ -1064,6 +1065,26 @@ if (blocks.prepareBreak(drill, at) instanceof Result.Success<BlockBreak> ready
   must answer at once. `null` or an error refuses.
 - `current()` tells your block event listener that a change is a machine's, not the player's own work, so it should earn
   no quest progress or experience.
+
+### Answering a click later (API 2.26.0)
+
+`onClick` must return at once. For work that takes longer, hand ControlCore the answer as a stage, from inside the
+handler and with the click it was given:
+
+```java
+page.onClick(click -> {
+    api.hub().later(click, saveAsync(click));   // may complete on any thread
+    return HubReply.of(Text.key("acme.saving", "Saving..."));
+});
+```
+
+The returned notice is the waiting line ("Working..." if empty) and the pressed control waits. The answer's notice and
+`openPage` apply if the player is still on the page; otherwise the notice goes to chat, and it is dropped if the
+player left or the page was unregistered. A failed or `null` answer shows the usual failure notice. A second `later`
+for one click, or one outside its handler, is refused and logged. A mod acting for a player can only answer that
+player's clicks unless it is an admin.
+
+After 30 seconds the control works again, but **the first action may still finish**. Handlers must be safe to run twice.
 
 ## Private messages (API 2.11.0)
 

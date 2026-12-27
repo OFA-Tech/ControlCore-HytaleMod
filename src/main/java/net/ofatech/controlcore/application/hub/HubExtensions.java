@@ -92,7 +92,10 @@ public final class HubExtensions implements HubExtensionsApi {
                 .replace()
                 .forEach((element, instead) ->
                         entries.add(replacements.put(mod, extension.pageId() + "/" + element, priority, instead)));
-        Subscription entry = () -> entries.forEach(Subscription::close);
+        Subscription entry = () -> {
+            code.stop();
+            entries.forEach(Subscription::close);
+        };
         Owner owner = new Owner(mod, id);
         Subscription before = registered.put(owner, entry);
         if (before != null) {

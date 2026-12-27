@@ -157,6 +157,7 @@ public final class HubSessions {
 
     public void forget(PlayerId player) {
         end(player, null);
+        pages.later().forget(player);
     }
 
     private void show(PlayerId player, Shown now) {
@@ -164,6 +165,7 @@ public final class HubSessions {
         synchronized (this) {
             before = open.put(player, now);
         }
+        pages.later().showing(player, now.page());
         if (before != null && before.page().equals(now.page())) {
             return;
         }
@@ -183,6 +185,7 @@ public final class HubSessions {
             }
             open.remove(player);
         }
+        pages.later().showing(player, "");
         publisher.publish(new HubPageClosed(player, before.page()));
     }
 }
