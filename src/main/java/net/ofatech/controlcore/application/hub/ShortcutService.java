@@ -126,7 +126,7 @@ public final class ShortcutService {
 
     /** Only admins reach here and an admin is never stopped; the check keeps it so if shortcuts ever open to others. */
     private Result<Void> runAs(PlayerId player, String command) {
-        if (!checks.mayRun(player, command)) {
+        if (!checks.mayRunFromControl(player, command)) {
             return Result.failure(forbidden());
         }
         commands.runAs(player, command);

@@ -446,6 +446,19 @@ with `Automation.CooldownTooLow`. There can be at most 20 chat rules, switched o
 filtered (chat filter or anti-spam) or cancelled message, a private message, and a command starting with `/` never
 fire it. Chat text never reaches the log or History.
 
+API 2.24.0 adds `command-run` and `api.actions().keepPrivate(modId, command)`. The trigger watches a known,
+permitted command submitted in chat or through a ControlCore player key bind or shortcut. A parent path matches its
+subcommands, aliases resolve to their registered names, and `{command}` contains only that canonical path. ControlCore
+does not capture arguments, and does not observe commands invoked by automation, the server console, `/sudo`, or other
+mods directly. This observes a submission that passes the permission check, before the game executes it. It does not
+change what Hytale's own command dispatcher logs.
+
+`keepPrivate` takes a loaded mod id (qualified or an unambiguous plugin name) and a registered command path without
+arguments. It protects that path and its subcommands until the mod stops. `/cc-msg` and `/cc-reply` are always
+protected. A protected path cannot be saved as a trigger (`Automation.PrivateCommand`) or fire a queued or hand-edited
+rule. There are at most 20 command rules, including disabled ones; the cooldown defaults to 5 seconds and has a
+minimum of 1 second. Command rules use the same loop breaker and event rules file as chat rules.
+
 `{message}` and `{word}` are text a player typed. A rule cannot be saved with either one in a `command-server`,
 `command-player`, `set-setting` or `mod-action` action (`Automation.UnsafePlaceholder`). Two exceptions remain. A rule
 saved earlier still loads, runs and stays in its file. A `mod-trigger` rule is not checked, because the mod supplies

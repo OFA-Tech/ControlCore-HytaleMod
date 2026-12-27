@@ -7,6 +7,18 @@ public interface CommandGate {
 
     void listen(Rules rules);
 
+    void observe(Observer observer);
+
+    /** A key or shortcut passed the same check as a typed command; it has no packet to observe. */
+    void controlled(PlayerId player, String command);
+
+    interface Observer {
+        boolean watching();
+
+        /** Receives only the canonical path of a known, authorized command. */
+        void ran(PlayerId player, String name, String path);
+    }
+
     interface Rules {
 
         /**

@@ -25,7 +25,8 @@ public final class TestRuleCommand implements ModCommand {
     public CommandSpec spec() {
         return CommandSpec.named("cc-rule-test")
                 .description("Run an automation rule once now, ignoring its trigger, conditions and cooldown")
-                .arg("rule", ArgType.STRING, "The rule's id (see /cc-rules)");
+                .arg("rule", ArgType.STRING, "The rule's id (see /cc-rules)")
+                .optionalArg("command", ArgType.STRING, "A command-run sample path without arguments");
     }
 
     @Override
@@ -35,7 +36,8 @@ public final class TestRuleCommand implements ModCommand {
                         context.string("rule"),
                         context.sender().player(),
                         context.sender().player().map(PlayerInfo::id),
-                        texts.forSender(context.sender()))
+                        texts.forSender(context.sender()),
+                        context.arg("command").map(String.class::cast))
                 .map(Reply::of);
     }
 }

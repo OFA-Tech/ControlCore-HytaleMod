@@ -12,6 +12,8 @@ import java.util.function.BiConsumer;
 import net.ofatech.controlcore.api.ActionsApi;
 import net.ofatech.controlcore.api.AutomationAction;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.ports.game.CommandPaths;
+import net.ofatech.controlcore.domain.ports.mods.ModLookup;
 
 @AutoService(ActionsApi.class)
 public final class ActionRegistry implements ActionsApi {
@@ -20,7 +22,17 @@ public final class ActionRegistry implements ActionsApi {
 
     private final Map<String, AutomationAction> actions = new ConcurrentHashMap<>();
     private final Map<String, String> triggers = new ConcurrentHashMap<>();
+    private final Map<PrivateCommand, Object> privateCommands = new ConcurrentHashMap<>();
+    private final CommandPaths paths;
+    private final ModLookup mods;
     private volatile BiConsumer<String, Fired> listener = (id, fired) -> {};
+
+    private record PrivateCommand(String mod, String path) {}
+
+    public ActionRegistry(CommandPaths paths, ModLookup mods) {
+        this.paths = paths;
+        this.mods = mods;
+    }
 
     @Override
     public void register(AutomationAction action) {
@@ -57,6 +69,39 @@ public final class ActionRegistry implements ActionsApi {
     @Override
     public Map<String, String> triggers() {
         return new TreeMap<>(triggers);
+    }
+
+    @Override
+    public synchronized void keepPrivate(String modId, String command) {
+        String mod = modId == null ? "" : modId.strip().toLowerCase(Locale.ROOT);
+        if (!mod.matches("[a-z0-9][a-z0-9_.-]*(?::[a-z0-9][a-z0-9_.-]*)?")) {
+            throw new IllegalArgumentException("Invalid automation mod id");
+        }
+        String path = paths.namedPath(command)
+                .orElseThrow(
+                        () -> new IllegalArgumentException("Expected a registered command path without arguments"));
+        PrivateCommand entry = new PrivateCommand(mod, path);
+        Object registration = new Object();
+        if (privateCommands.putIfAbsent(entry, registration) != null) {
+            return;
+        }
+        boolean registered = false;
+        try {
+            registered = mods.onStop(mod, () -> privateCommands.remove(entry, registration));
+            if (!registered) {
+                throw new IllegalArgumentException("Expected a loaded, unambiguous mod id");
+            }
+        } finally {
+            if (!registered) {
+                privateCommands.remove(entry, registration);
+            }
+        }
+    }
+
+    boolean privateCommand(String path) {
+        return CommandPaths.covers("cc-msg", path)
+                || CommandPaths.covers("cc-reply", path)
+                || privateCommands.keySet().stream().anyMatch(entry -> CommandPaths.covers(entry.path(), path));
     }
 
     public Optional<AutomationAction> action(String id) {

@@ -185,7 +185,7 @@ Also in the panel's **Automation** tab (see [Automation](Automation)). Admins on
 |---|---|
 | `/cc-rules` | list the rules, and the actions and triggers mods offer |
 | `/cc-rule-toggle <id>` | turn a rule on or off |
-| `/cc-rule-test <id>` | run a rule once now, ignoring its trigger, condition and cooldown |
+| `/cc-rule-test <id> [--command=<path>]` | run a rule once now, ignoring its trigger, condition and cooldown; optionally supply a command-run sample path without arguments |
 | `/cc-rule-remove <id>` | delete a rule |
 | `/cc-rule-add <fields>` | create a rule, with the same checks as the panel |
 | `/cc-rule-edit <id> <fields>` | change a rule; fields you leave out stay as they are, any `do=` replaces all actions |

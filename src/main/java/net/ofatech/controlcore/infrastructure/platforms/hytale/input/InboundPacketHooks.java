@@ -22,6 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -52,7 +54,12 @@ public final class InboundPacketHooks {
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private boolean subHandlerRegistered;
     private PacketFilter fallback;
+    private volatile Field handlersField;
     private volatile boolean nativeLookupFailed;
+    private volatile ChatObservation chatObservation;
+    private final AtomicBoolean chatWarning = new AtomicBoolean();
+
+    private record ChatObservation(BooleanSupplier watching, BiConsumer<PlayerRef, ChatMessage> accept) {}
 
     public InboundPacketHooks(Log log) {
         this.log = log;
@@ -71,6 +78,10 @@ public final class InboundPacketHooks {
             filters.addFirst(filter);
         }
         hook();
+    }
+
+    void observeAcceptedChat(BooleanSupplier watching, BiConsumer<PlayerRef, ChatMessage> observer) {
+        chatObservation = new ChatObservation(watching, observer);
     }
 
     private void hook() {
@@ -104,9 +115,13 @@ public final class InboundPacketHooks {
     }
 
     private void hook(GamePacketHandler game, int packetId, Consumer<ToServerPacket> builtIn) {
-        Consumer<ToServerPacket> next = current(game, packetId).orElse(builtIn);
+        Optional<Consumer<ToServerPacket>> original = current(game, packetId);
+        Consumer<ToServerPacket> next = original.orElse(builtIn);
+        // A replacement may consume or rewrite the packet. The fallback filter also runs before other adapters.
+        boolean nativeHandler = original.isPresent() && next.getClass().getNestHost() == GamePacketHandler.class;
         game.registerHandler(packetId, packet -> {
             if (!filtered(game.getPlayerRef(), packet)) {
+                observeChat(game.getPlayerRef(), packet, nativeHandler);
                 next.accept(packet);
             }
         });
@@ -118,8 +133,12 @@ public final class InboundPacketHooks {
             return Optional.empty();
         }
         try {
-            Field field = GenericPacketHandler.class.getDeclaredField("handlers");
-            field.setAccessible(true);
+            Field field = handlersField;
+            if (field == null) {
+                field = GenericPacketHandler.class.getDeclaredField("handlers");
+                field.setAccessible(true);
+                handlersField = field;
+            }
             Consumer<ToServerPacket>[] handlers = (Consumer<ToServerPacket>[]) field.get(game);
             return handlers != null && packetId < handlers.length
                     ? Optional.ofNullable(handlers[packetId])
@@ -132,10 +151,55 @@ public final class InboundPacketHooks {
     }
 
     private boolean fallback(PacketHandler handler, Packet packet) {
-        if (!watched(packet) || hooked.contains(handler) || !(handler instanceof GamePacketHandler game)) {
+        if (!watched(packet) || !(handler instanceof GamePacketHandler game)) {
             return false;
         }
-        return filtered(game.getPlayerRef(), packet);
+        if (hooked.contains(handler)) {
+            // A later sub-handler can replace our wrapper during registration.
+            if (!chatWarning.get()
+                    && chatObserver(packet) != null
+                    && current(game, ChatMessage.PACKET_ID)
+                            .filter(next -> next.getClass().getNestHost() == InboundPacketHooks.class)
+                            .isEmpty()) {
+                warnUnobservable();
+            }
+            return false;
+        }
+        boolean blocked = filtered(game.getPlayerRef(), packet);
+        if (!blocked) {
+            observeChat(game.getPlayerRef(), packet, false);
+        }
+        return blocked;
+    }
+
+    void observeChat(PlayerRef player, Packet packet, boolean nativeHandler) {
+        ChatObservation observer = chatObserver(packet);
+        if (observer == null) {
+            return;
+        }
+        if (nativeHandler) {
+            observer.accept().accept(player, (ChatMessage) packet);
+        } else {
+            warnUnobservable();
+        }
+    }
+
+    private ChatObservation chatObserver(Packet packet) {
+        ChatObservation observer = chatObservation;
+        if (!(packet instanceof ChatMessage chat)
+                || chat.message == null
+                || !chat.message.startsWith("/")
+                || observer == null
+                || !observer.watching().getAsBoolean()) {
+            return null;
+        }
+        return observer;
+    }
+
+    private void warnUnobservable() {
+        if (chatWarning.compareAndSet(false, true)) {
+            log.warn("Command automation cannot observe typed commands without Hytale's native chat handler.");
+        }
     }
 
     private boolean filtered(PlayerRef player, Packet packet) {

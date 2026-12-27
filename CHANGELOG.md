@@ -2,7 +2,7 @@
 
 ## Unreleased: 0.29.0
 
-API 2.23.0, additions only.
+API 2.24.0, additions only.
 
 ### Changed
 
@@ -158,6 +158,11 @@ API 2.23.0, additions only.
   rules (`Automation.TooManyForTrigger`). Muted, filtered or cancelled lines, private messages and commands never
   fire it, and the chat text never reaches the log or History. Chat rules live in `AutomationEventRules.json` beside
   the death rules.
+- Automation gains **command-run** (CC-114) for permitted commands typed in chat or run from a ControlCore player
+  key bind or shortcut. A parent path also watches its subcommands; `{command}` contains the canonical path and
+  never the arguments. `/cc-msg`, `/cc-reply` and paths marked with `actions().keepPrivate` never trigger rules.
+  Command rules live in `AutomationEventRules.json`, with a default cooldown of 5 seconds, a minimum of 1 second,
+  and a limit of 20 including disabled rules.
 
 ## Unreleased: 0.28.0
 

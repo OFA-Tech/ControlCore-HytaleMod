@@ -100,6 +100,31 @@ class SplitAutomationRuleStoreTest {
     }
 
     @Test
+    void commandRuleUsesEventFileAndDoesNotRewriteLegacyFile() throws IOException {
+        Path oldPath = folder.resolve("AutomationRules.json");
+        var old = new JsonAutomationRuleStore(oldPath, log);
+        Rule legacy = oldRule("old", "Legacy");
+        assertThat(old.saveAll(List.of(legacy))).isTrue();
+        byte[] before = Files.readAllBytes(oldPath);
+        Rule command = new Rule(
+                "home",
+                "Home",
+                false,
+                Trigger.COMMAND_RUN,
+                "home set",
+                List.of(),
+                List.of(new Rule.Action(ActionKind.MESSAGE_ALL, "{command}")),
+                5,
+                1);
+
+        assertThat(store().saveAll(List.of(legacy, command))).isTrue();
+        assertThat(Files.readAllBytes(oldPath)).isEqualTo(before);
+        assertThat(store().all()).containsExactly(legacy, command);
+        assertThat(new JsonAutomationRuleStore(folder.resolve("AutomationEventRules.json"), log).all())
+                .containsExactly(command);
+    }
+
+    @Test
     void aDamagedEventFileDoesNotHideTheOldFilesRules() throws IOException {
         Files.writeString(folder.resolve("AutomationEventRules.json"), "{ broken");
         var store = store();

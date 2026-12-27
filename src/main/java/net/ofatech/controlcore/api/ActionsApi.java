@@ -65,4 +65,15 @@ public interface ActionsApi {
      * @return every registered trigger
      */
     Map<String, String> triggers();
+
+    /**
+     * Keeps a command and its subcommands out of command-run automation until the declaring mod stops.
+     * Use a registered path without arguments; aliases resolve to their canonical names.
+     *
+     * @param modId your loaded mod's id (a qualified Hytale id or an unambiguous plugin name)
+     * @param command the command path, for example {@code whisper} or {@code mail send}
+     * @throws IllegalArgumentException if the mod or command path cannot be identified
+     * @since API 2.24.0
+     */
+    void keepPrivate(String modId, String command);
 }

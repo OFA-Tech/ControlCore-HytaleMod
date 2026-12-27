@@ -11,4 +11,8 @@ public interface CommandChecks {
      * @param command the text the game would run, without the leading slash
      */
     boolean mayRun(PlayerId player, String command);
+
+    default boolean mayRunFromControl(PlayerId player, String command) {
+        return mayRun(player, command);
+    }
 }

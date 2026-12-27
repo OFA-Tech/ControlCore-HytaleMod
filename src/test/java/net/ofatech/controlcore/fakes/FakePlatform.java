@@ -123,8 +123,8 @@ public final class FakePlatform implements Platform {
     public final FakeChatGate chat = new FakeChatGate();
     public final FakeDeathGate deaths = new FakeDeathGate();
     public final FakeLandGate land = new FakeLandGate();
-    public final FakeCommandGate commandGate = new FakeCommandGate();
     public final FakeCommandPaths commandPaths = new FakeCommandPaths();
+    public final FakeCommandGate commandGate = new FakeCommandGate(players, commandPaths);
     public final FakeWorldBlocks blocks = new FakeWorldBlocks();
     public final FakeJoinGate joins = new FakeJoinGate();
     public final FakeMaintenanceStore maintenance = new FakeMaintenanceStore();

@@ -58,6 +58,8 @@ import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.domain.ports.config.AutomationRuleStore;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
+import net.ofatech.controlcore.domain.ports.game.CommandGate;
+import net.ofatech.controlcore.domain.ports.game.CommandPaths;
 import net.ofatech.controlcore.domain.ports.game.CommandRunner;
 import net.ofatech.controlcore.domain.ports.game.DeathGate;
 import net.ofatech.controlcore.domain.ports.game.Permissions;
@@ -69,11 +71,11 @@ import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
 
-public final class AutomationService {
+public final class AutomationService implements CommandGate.Observer {
 
     static final int MAX_RULES = 100;
     /** At most 20 rules may watch chat (of the 100), so a chat line never costs much. */
-    static final int MAX_CHAT_RULES = 20;
+    static final int MAX_RULES_PER_INPUT_TRIGGER = 20;
 
     static final int MAX_NAME = 40;
     static final int MAX_TEXT = 256;
@@ -122,7 +124,15 @@ public final class AutomationService {
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final ThreadLocal<Boolean> RUNNING = ThreadLocal.withInitial(() -> false);
 
-    public record Fired(Optional<PlayerInfo> player, Optional<String> world, Map<String, String> variables) {
+    public record Fired(
+            Optional<PlayerInfo> player,
+            Optional<String> world,
+            Map<String, String> variables,
+            Optional<PlayerId> commandSender) {
+
+        public Fired(Optional<PlayerInfo> player, Optional<String> world, Map<String, String> variables) {
+            this(player, world, variables, Optional.empty());
+        }
 
         static Fired none() {
             return new Fired(Optional.empty(), Optional.empty(), Map.of());
@@ -136,6 +146,7 @@ public final class AutomationService {
     private final NotificationService notifications;
     private final ChangeRecorder history;
     private final CommandRunner commands;
+    private final CommandPaths commandPaths;
     private final ProfileService profiles;
     private final SettingsRegistry registry;
     private final ServerConfigEditor serverConfig;
@@ -160,7 +171,7 @@ public final class AutomationService {
     private final Map<String, Due> waiting = new LinkedHashMap<>();
 
     private boolean working;
-    private boolean stopped;
+    private volatile boolean stopped;
     private volatile Step step;
 
     private static final Duration STUCK_AFTER = Duration.ofSeconds(10);
@@ -206,6 +217,16 @@ public final class AutomationService {
     /** Unique keys for chat events queued to {@link #waiting}. */
     private final AtomicLong chatSequence = new AtomicLong();
 
+    private static final int COMMAND_QUEUE = 100;
+    private final ArrayDeque<CommandEvent> commandQueue = new ArrayDeque<>();
+    private volatile List<Rule> commandRules = List.of();
+    private boolean commandQueueOverflow;
+    private Instant lastCommandQueueWarning;
+    private long commandSequence;
+
+    private record CommandEvent(
+            PlayerId sender, String name, Optional<String> world, String path, List<String> rules) {}
+
     private record Below(String rule, String world) {}
 
     private int previousOnline = -1;
@@ -236,7 +257,9 @@ public final class AutomationService {
             RestartService restart,
             Scheduler scheduler,
             ChatGate chatGate,
-            DeathGate deathGate) {
+            DeathGate deathGate,
+            CommandGate commandGate,
+            CommandPaths commandPaths) {
         this.scheduler = scheduler;
         this.backups = backups;
         this.restart = restart;
@@ -263,8 +286,10 @@ public final class AutomationService {
         this.log = log;
         this.chatGate = chatGate;
         this.deathGate = deathGate;
+        this.commandPaths = commandPaths;
         deathGate.observe(this::death);
         chatGate.observe(this::chat);
+        commandGate.observe(this);
         actions.listen((id, fired) -> fire(
                 Trigger.MOD_TRIGGER,
                 fired.player().flatMap(players::find),
@@ -307,6 +332,10 @@ public final class AutomationService {
     private void rebuildEventRules() {
         rebuildDeathRules();
         rebuildChatRules();
+        commandRules = store.all().stream()
+                .filter(rule -> rule.enabled() && rule.trigger() == Trigger.COMMAND_RUN)
+                .limit(MAX_RULES_PER_INPUT_TRIGGER)
+                .toList();
     }
 
     public boolean mayManage(Optional<PlayerId> who) {
@@ -371,6 +400,10 @@ public final class AutomationService {
             for (Due due : working ? List.<Due>of() : drainChats()) {
                 waiting.putIfAbsent(chatKey(due), due);
             }
+            for (Due due : working ? List.<Due>of() : drainCommands()) {
+                waiting.put(due.rule().id() + "@command@" + ++commandSequence, due);
+            }
+            warnCommandQueueOverflow();
             warnIfStuck();
             begin = !working && !waiting.isEmpty();
             working |= begin;
@@ -383,6 +416,9 @@ public final class AutomationService {
     public synchronized void stop() {
         stopped = true;
         waiting.clear();
+        synchronized (commandQueue) {
+            commandQueue.clear();
+        }
     }
 
     private void work() {
@@ -407,12 +443,26 @@ public final class AutomationService {
         while (!stopped && settings.on() && next.hasNext()) {
             Due due = next.next();
             next.remove();
+            boolean command = due.rule().trigger() == Trigger.COMMAND_RUN;
+            String path = due.fired().variables().get("command");
             for (Rule rule : store.all()) {
                 if (rule.id().equals(due.rule().id())
                         && rule.enabled()
                         && rule.trigger() == due.rule().trigger()
-                        && rule.triggerValue().equals(due.rule().triggerValue())) {
-                    return new Due(rule, due.fired());
+                        && (command
+                                ? matchesCommand(rule, path)
+                                : rule.triggerValue().equals(due.rule().triggerValue()))) {
+                    if (!command) {
+                        return new Due(rule, due.fired());
+                    }
+                    Fired fired = due.fired();
+                    return new Due(
+                            rule,
+                            new Fired(
+                                    fired.commandSender().flatMap(players::find),
+                                    fired.world(),
+                                    fired.variables(),
+                                    fired.commandSender()));
                 }
             }
         }
@@ -694,6 +744,84 @@ public final class AutomationService {
         return due.rule().id() + "@chat@" + chatSequence.incrementAndGet();
     }
 
+    @Override
+    public boolean watching() {
+        return !stopped && !RUNNING.get() && !commandRules.isEmpty();
+    }
+
+    @Override
+    public void ran(PlayerId sender, String name, String path) {
+        if (!watching() || actions.privateCommand(path)) {
+            return;
+        }
+        List<String> matching = commandRules.stream()
+                .filter(rule -> CommandPaths.covers(rule.triggerValue(), path)
+                        && !tripped.contains(rule.id())
+                        && !onCooldown(rule, sender))
+                .map(Rule::id)
+                .toList();
+        if (matching.isEmpty()) {
+            return;
+        }
+        CommandEvent event = new CommandEvent(sender, name, sessions.world(sender), path, matching);
+        synchronized (commandQueue) {
+            if (stopped) {
+                return;
+            }
+            if (commandQueue.size() == COMMAND_QUEUE) {
+                commandQueue.removeFirst();
+                commandQueueOverflow = true;
+            }
+            commandQueue.addLast(event);
+        }
+    }
+
+    private void warnCommandQueueOverflow() {
+        synchronized (commandQueue) {
+            if (!commandQueueOverflow) {
+                return;
+            }
+            commandQueueOverflow = false;
+        }
+        Instant now = clock.now();
+        if (lastCommandQueueWarning == null || !now.isBefore(lastCommandQueueWarning.plusSeconds(60))) {
+            lastCommandQueueWarning = now;
+            log.warn("Automation command queue is full; older entries are dropped.");
+        }
+    }
+
+    private List<Due> drainCommands() {
+        List<CommandEvent> events;
+        synchronized (commandQueue) {
+            if (commandQueue.isEmpty()) {
+                return List.of();
+            }
+            events = List.copyOf(commandQueue);
+            commandQueue.clear();
+        }
+        List<Rule> current = commandRules;
+        List<Due> dues = new ArrayList<>();
+        for (CommandEvent event : events) {
+            Fired fired = new Fired(
+                    Optional.empty(),
+                    event.world(),
+                    Map.of("player", event.name(), "world", event.world().orElse(""), "command", event.path()),
+                    Optional.of(event.sender()));
+            for (Rule rule : current) {
+                if (event.rules().contains(rule.id()) && matchesCommand(rule, event.path())) {
+                    dues.add(new Due(rule, fired));
+                }
+            }
+        }
+        return dues;
+    }
+
+    private boolean matchesCommand(Rule rule, String path) {
+        return !tripped.contains(rule.id())
+                && !actions.privateCommand(path)
+                && CommandPaths.covers(rule.triggerValue(), path);
+    }
+
     /** Cut a line to 200 characters without splitting a surrogate pair, so an emoji at the cut stays whole. */
     private static String cutToTwoHundred(String text) {
         int limit = NotificationService.MAX_TEXT;
@@ -819,8 +947,7 @@ public final class AutomationService {
     }
 
     private static boolean playerLeft(Rule rule, Fired fired) {
-        return fired.player().isEmpty()
-                && (rule.trigger() == Trigger.PLAYER_DIES || rule.trigger() == Trigger.PLAYER_CHATS);
+        return fired.player().isEmpty() && isNewTrigger(rule.trigger());
     }
 
     /** Two threads never both get past the cooldown. A hand-edited cooldown under 1 for a new trigger counts as 1. */
@@ -830,9 +957,13 @@ public final class AutomationService {
         if (isNewTrigger(rule.trigger()) && cooldown < 1) {
             cooldown = 1;
         }
-        String cooldownKey = playerLeft(rule, fired)
-                ? rule.id() + ":left:" + fired.variables().get("player")
-                : rule.id() + fired.player().map(player -> ":" + player.id()).orElse("");
+        String cooldownKey = rule.id()
+                + fired.commandSender()
+                        .or(() -> fired.player().map(PlayerInfo::id))
+                        .map(player -> ":" + player)
+                        .orElseGet(() -> playerLeft(rule, fired)
+                                ? ":left:" + fired.variables().get("player")
+                                : "");
         Instant last = lastRun.get(cooldownKey);
         if (!test && cooldown > 0 && last != null && now.isBefore(last.plusSeconds(cooldown))) {
             return false;
@@ -1029,12 +1160,14 @@ public final class AutomationService {
         String value = condition.value();
         return switch (condition.kind()) {
             case HAS_PERMISSION ->
-                fired.player()
-                        .map(player -> permissions.has(player.id(), value))
+                fired.commandSender()
+                        .or(() -> fired.player().map(PlayerInfo::id))
+                        .map(player -> permissions.has(player, value))
                         .orElse(false);
             case LACKS_PERMISSION ->
-                fired.player()
-                        .map(player -> !permissions.has(player.id(), value))
+                fired.commandSender()
+                        .or(() -> fired.player().map(PlayerInfo::id))
+                        .map(player -> !permissions.has(player, value))
                         .orElse(false);
             case IN_WORLD -> fired.world().map(value::equalsIgnoreCase).orElse(false);
             case ONLINE_BETWEEN ->
@@ -1293,7 +1426,7 @@ public final class AutomationService {
         } else {
             rules.add(rule);
         }
-        Result<Boolean> tooMany = tooManyChatRules(editing.flatMap(this::find), rule, rules);
+        Result<Boolean> tooMany = tooManyInputRules(editing.flatMap(this::find), rule, rules);
         if (tooMany.isFailure()) {
             return Result.failure(tooMany.error());
         }
@@ -1306,8 +1439,7 @@ public final class AutomationService {
         if (rule.enabled()) {
             breakerReset(rule.id());
         }
-        rebuildDeathRules();
-        rebuildChatRules();
+        rebuildEventRules();
         log.info(ChangeContext.current().actor().name() + " saved the automation rule " + rule.name());
         return Result.success(tr.t("controlcore.automation.saved", "name", rule.name()));
     }
@@ -1330,6 +1462,16 @@ public final class AutomationService {
         }
         String triggerValue =
                 form.triggerValue() == null ? "" : form.triggerValue().strip();
+        if (trigger.get() == Trigger.COMMAND_RUN) {
+            Optional<String> path = commandPath(triggerValue);
+            if (path.isEmpty()) {
+                return invalidCommandPath();
+            }
+            triggerValue = path.get();
+            if (actions.privateCommand(triggerValue)) {
+                return privateCommandError();
+            }
+        }
         Result<Boolean> triggerOk = checkTrigger(trigger.get(), triggerValue);
         if (triggerOk.isFailure()) {
             return Result.failure(triggerOk.error());
@@ -1556,8 +1698,7 @@ public final class AutomationService {
         if (updated.enabled()) {
             breakerReset(updated.id());
         }
-        rebuildDeathRules();
-        rebuildChatRules();
+        rebuildEventRules();
         return Result.success(tr.t(
                 updated.enabled() ? "controlcore.automation.turned_on" : "controlcore.automation.turned_off",
                 "name",
@@ -1565,6 +1706,11 @@ public final class AutomationService {
     }
 
     public Result<String> test(String id, Optional<PlayerInfo> tester, Optional<PlayerId> who, Translator tr) {
+        return test(id, tester, who, tr, Optional.empty());
+    }
+
+    Result<String> test(
+            String id, Optional<PlayerInfo> tester, Optional<PlayerId> who, Translator tr, Optional<String> command) {
         if (!mayManage(who)) {
             return forbidden();
         }
@@ -1573,8 +1719,22 @@ public final class AutomationService {
             return unknown(id);
         }
         Rule rule = found.get();
+        Map<String, String> variables = Map.of();
+        if (rule.trigger() == Trigger.COMMAND_RUN) {
+            Optional<String> path = commandPath(command.orElse(rule.triggerValue()));
+            if (path.isEmpty()) {
+                return invalidCommandPath();
+            }
+            if (actions.privateCommand(path.get())
+                    || commandPath(rule.triggerValue())
+                            .filter(actions::privateCommand)
+                            .isPresent()) {
+                return privateCommandError();
+            }
+            variables = Map.of("command", path.get());
+        }
         Result<String> result =
-                run(rule, new Fired(tester, tester.flatMap(player -> sessions.world(player.id())), Map.of()), true);
+                run(rule, new Fired(tester, tester.flatMap(player -> sessions.world(player.id())), variables), true);
         String[] parts = result.value().split(" ", 2);
         return Result.success(tr.t("controlcore.automation.tested", "name", rule.name(), "done", parts[0])
                 + (parts.length > 1 ? " " + parts[1] : ""));
@@ -1594,8 +1754,7 @@ public final class AutomationService {
             return Result.failure(CommonErrors.notSaved());
         }
         breakerReset(found.get().id());
-        rebuildDeathRules();
-        rebuildChatRules();
+        rebuildEventRules();
         log.info("Automation rule removed: " + found.get().name());
         return Result.success(
                 tr.t("controlcore.automation.removed", "name", found.get().name()));
@@ -1694,22 +1853,23 @@ public final class AutomationService {
         return found.find() ? found.group() : "";
     }
 
-    /** Refuses a new chat rule when there are already 20. */
-    private Result<Boolean> tooManyChatRules(Optional<Rule> existing, Rule rule, List<Rule> allRules) {
-        if (rule.trigger() != Trigger.PLAYER_CHATS
-                || existing.map(Rule::trigger).orElse(null) == Trigger.PLAYER_CHATS) {
+    /** Refuses a new chat or command rule when there are already 20 of that trigger. */
+    private Result<Boolean> tooManyInputRules(Optional<Rule> existing, Rule rule, List<Rule> allRules) {
+        Trigger trigger = rule.trigger();
+        if ((trigger != Trigger.PLAYER_CHATS && trigger != Trigger.COMMAND_RUN)
+                || existing.map(Rule::trigger).orElse(null) == trigger) {
             return Result.success(true);
         }
         long others = allRules.stream()
-                .filter(r -> r.trigger() == Trigger.PLAYER_CHATS && !r.id().equals(rule.id()))
+                .filter(r -> r.trigger() == trigger && !r.id().equals(rule.id()))
                 .count();
-        if (others >= MAX_CHAT_RULES) {
+        if (others >= MAX_RULES_PER_INPUT_TRIGGER) {
             return failure(
                     "Automation.TooManyForTrigger",
                     Text.key(
                                     "controlcore.errors.automation.too_many_for_trigger",
                                     "There can be at most {max} {trigger} rules.")
-                            .with("max", MAX_CHAT_RULES)
+                            .with("max", MAX_RULES_PER_INPUT_TRIGGER)
                             .with(
                                     "trigger",
                                     texts.forServer()
@@ -1721,7 +1881,30 @@ public final class AutomationService {
 
     /** The triggers whose rules live in the second rules file ({@code AutomationEventRules.json}). */
     public static boolean isNewTrigger(Trigger trigger) {
-        return trigger == Trigger.PLAYER_DIES || trigger == Trigger.PLAYER_CHATS;
+        return trigger == Trigger.PLAYER_DIES || trigger == Trigger.PLAYER_CHATS || trigger == Trigger.COMMAND_RUN;
+    }
+
+    private Optional<String> commandPath(String value) {
+        try {
+            return commandPaths.namedPath(value);
+        } catch (RuntimeException | LinkageError ignored) {
+            return Optional.empty();
+        }
+    }
+
+    private static <T> Result<T> privateCommandError() {
+        return failure(
+                "Automation.PrivateCommand",
+                Text.key(
+                        "controlcore.errors.automation.private_command",
+                        "Private commands cannot trigger automation."));
+    }
+
+    private static <T> Result<T> invalidCommandPath() {
+        return failure(
+                "Automation.InvalidTriggerValue",
+                Text.key(
+                        "controlcore.errors.automation.command_path", "Enter a known command path without arguments."));
     }
 
     private static <T> Result<T> failure(String code, Text message) {

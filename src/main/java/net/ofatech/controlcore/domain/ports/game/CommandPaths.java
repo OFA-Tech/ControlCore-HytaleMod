@@ -1,9 +1,26 @@
 package net.ofatech.controlcore.domain.ports.game;
 
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /** Which command the game would run for a text. */
 public interface CommandPaths {
+
+    Pattern PATH = Pattern.compile("[a-z0-9_?:-]+(?: +[a-z0-9_?:-]+)*", Pattern.CASE_INSENSITIVE);
+
+    /** Resolves a path written in a rule or privacy declaration, without accepting trailing arguments. */
+    default Optional<String> namedPath(String text) {
+        if (text == null || !PATH.matcher(text.strip()).matches()) {
+            return Optional.empty();
+        }
+        String input = text.strip().replaceAll(" +", " ");
+        int words = input.split(" ").length;
+        return resolve(input).filter(path -> path.split(" ").length == words);
+    }
+
+    static boolean covers(String parent, String path) {
+        return path.equals(parent) || path.startsWith(parent + " ");
+    }
 
     /**
      * The command and the subcommands the game would reach, each by its own name, in lower case and with aliases

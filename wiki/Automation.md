@@ -47,6 +47,7 @@ as `/cc-rules`.
 | The server is stopping | - (any stop, also Hytale's `/stop`, before players are disconnected) |
 | A mod's trigger | `mod:trigger`, listed by `/cc-rules` |
 | A player writes in chat | up to 10 words, whole words only, separated by a space or a comma; empty matches every line |
+| A player runs a command | a known path without arguments, such as `home`; also watches `home set` and resolves aliases |
 
 ### If
 
@@ -80,6 +81,17 @@ Placeholders `{player}`, `{world}`, `{online}`, `{max}`, `{tps}`, `{time}` and `
 `command-server`, `command-player`, `set-setting` and `mod-action` actions (`Automation.UnsafePlaceholder`), because
 a player's free text must never become a command or a setting. `{setting}`, `{old}` and `{value}` are for "A setting
 changes"; whatever a mod's trigger adds is for that trigger's rules only.
+
+`{command}` is the registered command path without arguments. The command trigger watches permitted slash commands
+typed in chat and ControlCore's player key binds and shortcuts. Cancelled packets, blocked or unknown commands,
+automation actions and console commands do not trigger it. `/cc-msg` and `/cc-reply` are private; mods can protect
+their own paths using [`keepPrivate`](Automation-API). Command rules have a 5-second default cooldown (at least
+1 second) and a limit of 20, including disabled rules.
+
+The trigger means a permitted command was submitted. An invalid argument value, too many arguments, or a failure
+inside the command can still count; Hytale provides no completion event. Commands that require Hytale's `--confirm`
+flag count only with that flag. If ControlCore cannot observe the native chat handler (for example another mod
+replaced it), typed commands are skipped and the server warns once while a command rule is enabled.
 
 A mod's action that fails, with an exception or an error, stops only its own rule: the rule counts as failed
 (`/cc-rule-test` shows it), the server log names the action and the other rules still run. Running out of memory is

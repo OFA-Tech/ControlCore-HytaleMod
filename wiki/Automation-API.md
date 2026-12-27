@@ -68,3 +68,7 @@ api.actions().fire("arena", "match-won", Optional.of(winner), Map.of("arena", "L
 ```
 
 Rules can then use `{arena}`. `/cc-rules` lists every registered action and trigger.
+
+With API 2.24.0, `api.actions().keepPrivate("acme:arena", "whisper")` keeps a registered command path and its
+subcommands out of `command-run` automation until your mod stops. Pass your loaded plugin id and the path without
+arguments. Aliases are resolved when you register it. ControlCore always protects `cc-msg` and `cc-reply`.

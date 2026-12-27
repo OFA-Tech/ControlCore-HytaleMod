@@ -20,6 +20,7 @@ import net.ofatech.controlcore.domain.ports.system.Log;
 public final class PlayerActChecks implements CommandChecks, CommandGate.Rules {
 
     private final PlayerActService acts;
+    private final CommandGate gate;
     private final PlayerActSettings settings;
     private final PlayerActNotice notice;
     private final CommandPaths paths;
@@ -34,11 +35,21 @@ public final class PlayerActChecks implements CommandChecks, CommandGate.Rules {
             CommandPaths paths,
             Log log) {
         this.acts = acts;
+        this.gate = gate;
         this.settings = settings;
         this.notice = notice;
         this.paths = paths;
         this.log = log;
         gate.listen(this);
+    }
+
+    @Override
+    public boolean mayRunFromControl(PlayerId player, String command) {
+        if (!mayRun(player, command)) {
+            return false;
+        }
+        gate.controlled(player, command);
+        return true;
     }
 
     @Override

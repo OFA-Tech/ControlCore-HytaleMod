@@ -474,10 +474,11 @@ class ControlPanelServiceTest {
                 announcements);
         var profiles = new ProfileService(
                 snapshots, serverConfig, new FakeActiveProfileStore(), TestTexts.of(registry, players), log);
+        var paths = new net.ofatech.controlcore.fakes.FakeCommandPaths();
         var automation = new AutomationService(
                 new FakeAutomationRuleStore(),
                 new AutomationSettings(registry),
-                new ActionRegistry(),
+                new ActionRegistry(paths, new net.ofatech.controlcore.fakes.FakeModLookup()),
                 sessions,
                 notifications,
                 new RecordingChangeRecorder(),
@@ -500,7 +501,9 @@ class ControlPanelServiceTest {
                 restart,
                 new net.ofatech.controlcore.fakes.FakeScheduler(),
                 net.ofatech.controlcore.domain.ports.game.ChatGate.NONE,
-                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE);
+                net.ofatech.controlcore.domain.ports.game.DeathGate.NONE,
+                new net.ofatech.controlcore.fakes.FakeCommandGate(players, paths),
+                paths);
         var keymaps = new KeymapsEditor(keyRegistry, TestTexts.of(registry, players), modNames);
         var permissionRules = new PermissionsEditor(registry, serverConfig, policy);
         var clashes = new net.ofatech.controlcore.application.clashes.ClashesService(

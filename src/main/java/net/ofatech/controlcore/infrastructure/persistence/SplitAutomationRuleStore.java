@@ -273,7 +273,7 @@ public final class SplitAutomationRuleStore implements AutomationRuleStore {
     }
 
     private static boolean isEventTrigger(Trigger trigger) {
-        return trigger == Trigger.PLAYER_DIES || trigger == Trigger.PLAYER_CHATS;
+        return trigger == Trigger.PLAYER_DIES || trigger == Trigger.PLAYER_CHATS || trigger == Trigger.COMMAND_RUN;
     }
 
     /** True when the two lists hold the same rules in the same order with the same content. */
