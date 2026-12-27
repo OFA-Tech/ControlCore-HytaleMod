@@ -17,7 +17,10 @@ import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.PlayerLeft;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.automation.ActionKind;
 import net.ofatech.controlcore.domain.model.automation.AutomationView;
+import net.ofatech.controlcore.domain.model.automation.Rule;
+import net.ofatech.controlcore.domain.model.automation.Trigger;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.command.Reply;
@@ -353,6 +356,106 @@ class AutomationRuntimeTest extends RuntimeTestBase {
                         .error()
                         .code())
                 .isEqualTo("Automation.InvalidTriggerValue");
+    }
+
+    @Test
+    void aMessagePlaceholderInAServerCommandIsRefused() {
+        assertThat(view().save(
+                                Optional.empty(),
+                                form("X", "join", "", "none", "", "command-server", "say {message}", "none", "", ""))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.UnsafePlaceholder");
+    }
+
+    @Test
+    void aWordPlaceholderInAPlayerCommandIsRefused() {
+        assertThat(view().save(
+                                Optional.empty(),
+                                form("X", "join", "", "none", "", "command-player", "tell {word}", "none", "", ""))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.UnsafePlaceholder");
+    }
+
+    @Test
+    void aMessagePlaceholderInASetSettingIsRefused() {
+        assertThat(view().save(
+                                Optional.empty(),
+                                form(
+                                        "X",
+                                        "join",
+                                        "",
+                                        "none",
+                                        "",
+                                        "set-setting",
+                                        "server:motd={message}",
+                                        "none",
+                                        "",
+                                        ""))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.UnsafePlaceholder");
+    }
+
+    @Test
+    void aWordPlaceholderInAModActionIsRefused() {
+        assertThat(view().save(
+                                Optional.empty(),
+                                form("X", "join", "", "none", "", "mod-action", "arena:reward {word}", "none", "", ""))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.UnsafePlaceholder");
+    }
+
+    @Test
+    void aModTriggerRuleMayUseAPlayerPlaceholderInACommand() {
+        ControlCoreApi.get().actions().registerTrigger("arena", "won", "A match is won");
+        assertThat(view().save(
+                                Optional.empty(),
+                                form(
+                                        "X",
+                                        "mod-trigger",
+                                        "arena:won",
+                                        "none",
+                                        "",
+                                        "command-server",
+                                        "say {message}",
+                                        "none",
+                                        "",
+                                        ""))
+                        .isSuccess())
+                .isTrue();
+    }
+
+    @Test
+    void anOldRuleWithAnUnsafePlaceholderStillLoadsAndRunsButCannotBeSavedAgain() {
+        // An older version saved this rule; the store does not re-validate on read.
+        platform.automationRules.rules.add(new Rule(
+                "old",
+                "Old",
+                true,
+                Trigger.JOIN,
+                "",
+                List.of(),
+                List.of(new Rule.Action(ActionKind.COMMAND_SERVER, "say {message}")),
+                0));
+        PlayerInfo bob = platform.players.join("Bob");
+        platform.connectedPublisher.publish(new PlayerJoined(bob));
+
+        assertThat(platform.commandRunner.runs).extracting(run -> run.command()).contains("say {message}");
+
+        // Saving any other rule keeps the old one in the file.
+        save(form("New", "join", "", "none", "", "message-all", "hi", "none", "", ""));
+        assertThat(platform.automationRules.rules).extracting(rule -> rule.id()).contains("old", "new");
+
+        // The old rule cannot be saved again: editing it refuses.
+        assertThat(view().save(
+                                Optional.of("old"),
+                                form("Old", "join", "", "none", "", "command-server", "say {message}", "none", "", ""))
+                        .error()
+                        .code())
+                .isEqualTo("Automation.UnsafePlaceholder");
     }
 
     @Test

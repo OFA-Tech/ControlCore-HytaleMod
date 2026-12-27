@@ -1015,6 +1015,10 @@ public final class AutomationService {
             if (ok.isFailure()) {
                 return Result.failure(ok.error());
             }
+            Result<Boolean> unsafe = unsafePlaceholder(kind.get(), value, trigger.get());
+            if (unsafe.isFailure()) {
+                return Result.failure(unsafe.error());
+            }
             if (kind.get().needsPlayer() && !trigger.get().playerBased() && trigger.get() != Trigger.MOD_TRIGGER) {
                 Translator tr = texts.forServer();
                 return failure(
@@ -1271,6 +1275,39 @@ public final class AutomationService {
         return from.isPresent() && to.isPresent() && !from.get().equals(to.get())
                 ? Optional.of(new LocalTime[] {from.get(), to.get()})
                 : Optional.empty();
+    }
+
+    /** {message} and {word} hold text a player typed; they may not be re-filled into an action that runs for others. */
+    private static final Pattern UNSAFE_PLACEHOLDER = Pattern.compile("\\{(message|word)}");
+
+    private Result<Boolean> unsafePlaceholder(ActionKind kind, String value, Trigger trigger) {
+        if (trigger == Trigger.MOD_TRIGGER) {
+            // Mods pass their own variables there; existing mod-trigger rules may use them. Decided later.
+            return Result.success(true);
+        }
+        boolean bad = switch (kind) {
+            case COMMAND_SERVER, COMMAND_PLAYER, SET_SETTING, MOD_ACTION ->
+                UNSAFE_PLACEHOLDER.matcher(value).find();
+            default -> false;
+        };
+        return bad
+                ? Result.failure(Error.validation(
+                        "Automation.UnsafePlaceholder",
+                        Text.key(
+                                        "controlcore.errors.automation.unsafe_placeholder",
+                                        "{placeholder} may not be used in a {action} action; text a player typed is "
+                                                + "filled into it again, so a player could slip a command into it.")
+                                .with(
+                                        "placeholder",
+                                        placeholderOf(value),
+                                        "action",
+                                        texts.forServer().t("controlcore.automation.action." + kind.id()))))
+                : Result.success(true);
+    }
+
+    private static String placeholderOf(String value) {
+        var found = UNSAFE_PLACEHOLDER.matcher(value);
+        return found.find() ? found.group() : "";
     }
 
     private static <T> Result<T> failure(String code, Text message) {

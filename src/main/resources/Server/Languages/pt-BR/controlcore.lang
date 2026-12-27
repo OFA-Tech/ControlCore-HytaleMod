@@ -972,6 +972,7 @@ panel.automation.step = {number}.
 automation.next_run = próxima vez {when}
 errors.automation.needs_player = "{action}" precisa de um jogador, mas "{trigger}" não tem. Use mensagem ou título para todos, ou um gatilho de jogador.
 errors.automation.too_many_actions = Uma regra pode fazer no máximo {max} coisas.
+errors.automation.unsafe_placeholder = {placeholder} não pode ser usada em uma ação {action}; o texto digitado por um jogador é preenchido nela de novo, então um jogador poderia colocar um comando nela.
 # ---- 0.17.0: mod dependencies ----
 panel.mods_filter.problems = Com problemas
 panel.mods.badge.missing = Faltam {count}

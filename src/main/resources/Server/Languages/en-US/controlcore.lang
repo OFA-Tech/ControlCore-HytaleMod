@@ -972,6 +972,7 @@ panel.automation.step = {number}.
 automation.next_run = next run {when}
 errors.automation.needs_player = "{action}" needs a player, but "{trigger}" has none. Use a message or title for everyone, or a player trigger.
 errors.automation.too_many_actions = A rule can do at most {max} things.
+errors.automation.unsafe_placeholder = {placeholder} may not be used in a {action} action; text a player typed is filled into it again, so a player could slip a command into it.
 # ---- 0.17.0: mod dependencies ----
 panel.mods_filter.problems = Has problems
 panel.mods.badge.missing = Missing {count}
