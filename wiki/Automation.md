@@ -89,8 +89,9 @@ their own paths using [`keepPrivate`](Automation-API). Command rules have a 5-se
 1 second) and a limit of 20, including disabled rules.
 
 The trigger means a permitted command was submitted. An invalid argument value, too many arguments, or a failure
-inside the command can still count; Hytale provides no completion event. Commands that require Hytale's `--confirm`
-flag count only with that flag. If ControlCore cannot observe the native chat handler (for example another mod
+inside the command can still count; Hytale provides no completion event. A command that Hytale refuses because of its
+"extra arguments" or "single player" limit can also still start a rule, because ControlCore cannot read those two
+limits. Commands that require Hytale's `--confirm` flag count only with that flag. If ControlCore cannot observe the native chat handler (for example another mod
 replaced it), typed commands are skipped and the server warns once while a command rule is enabled.
 
 A mod's action that fails, with an exception or an error, stops only its own rule: the rule counts as failed
