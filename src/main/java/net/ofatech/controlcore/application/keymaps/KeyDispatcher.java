@@ -66,8 +66,9 @@ public final class KeyDispatcher implements PlayerInput.Listener {
         }
         // A press that never got an end (instant key, or an item answered it) must not be released by a later one.
         Map<KeySignal, Map<KeyAction, CompletableFuture<Void>>> open = openHolds.get(player);
-        if (open != null && open.containsKey(signal)) {
-            open.get(signal).keySet().retainAll(best);
+        Map<KeyAction, CompletableFuture<Void>> stale = open == null ? null : open.get(signal);
+        if (stale != null) {
+            stale.keySet().retainAll(best);
         }
         boolean block = false;
         for (KeyAction action : best) {
