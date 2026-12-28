@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 /** Measures the fixed texts in every language with the letter widths of Hytale 0.8.3's own font. */
 class TextsFitTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final Path PAGES =
             Path.of("src/main/java/net/ofatech/controlcore/infrastructure/platforms/hytale/ui");
     private static final Path LANGUAGES = Path.of("src/main/resources/Server/Languages");
@@ -162,12 +161,12 @@ class TextsFitTest {
 
     private static List<Leaf> leaves() throws IOException {
         List<Leaf> leaves = new ArrayList<>();
-        for (Path file : files(LAYOUTS, ".ui")) {
+        for (Path file : Layouts.all()) {
             Matcher leaf = LEAF.matcher(Files.readString(file));
             while (leaf.find()) {
                 Matcher width = WIDTH.matcher(leaf.group(3));
                 leaves.add(new Leaf(
-                        file.getFileName().toString(),
+                        file.toString(),
                         leaf.group(1),
                         leaf.group(2),
                         leaf.group(3),

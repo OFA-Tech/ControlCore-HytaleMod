@@ -13,13 +13,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Adds up the fixed widths in each row. Text without a width is not measured, so it still needs a look in game. */
 class RowsFitTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final int WINDOW = 1318;
     private static final int MENU = 170;
     private static final int BODY_PADDING = 32;
@@ -39,7 +37,7 @@ class RowsFitTest {
     @Test
     void everyRowFitsBesideTheMenu() throws IOException {
         List<String> tooWide = new ArrayList<>();
-        for (Path file : layouts()) {
+        for (Path file : Layouts.all()) {
             String name = file.getFileName().toString();
             if (OWN_WINDOW.contains(name)) {
                 continue;
@@ -53,16 +51,19 @@ class RowsFitTest {
 
     @Test
     void everyBarOfThePanelFitsBesideTheMenu() throws IOException {
-        Element panel = parse(LAYOUTS.resolve("ControlPanel.ui"));
         List<String> tooWide = new ArrayList<>();
-        Element tabs = find(panel, "Tabs");
-        for (Element tab : tabs.children) {
-            check("ControlPanel.ui", tab, PAGE, tooWide);
+        for (Path file : Layouts.all()) {
+            if (!file.endsWith("ControlPanel.ui")) {
+                continue;
+            }
+            Element panel = parse(file);
+            for (Element tab : find(panel, "Tabs").children) {
+                check("ControlPanel.ui", tab, PAGE, tooWide);
+            }
+            for (String id : BESIDE_THE_LEGEND) {
+                check("ControlPanel.ui", find(panel, id), PAGE - LEGEND, tooWide);
+            }
         }
-        for (String id : BESIDE_THE_LEGEND) {
-            check("ControlPanel.ui", find(panel, id), PAGE - LEGEND, tooWide);
-        }
-
         assertThat(tooWide).isEmpty();
     }
 
@@ -161,13 +162,5 @@ class RowsFitTest {
         }
         assertThat(open).as(file + " closes every element").hasSize(1);
         return root;
-    }
-
-    private static List<Path> layouts() throws IOException {
-        try (Stream<Path> files = Files.list(LAYOUTS)) {
-            return files.filter(path -> path.toString().endsWith(".ui"))
-                    .sorted()
-                    .toList();
-        }
     }
 }
