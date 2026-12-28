@@ -88,6 +88,10 @@ public final class ChangeHistory implements ChangeRecorder {
         }
     }
 
+    synchronized void flush() {
+        store.flush();
+    }
+
     public synchronized void keepDays(int days) {
         keepDays = days;
         Instant from = cutoff();

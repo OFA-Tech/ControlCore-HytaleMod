@@ -10,6 +10,9 @@ public interface ChangeLogStore {
 
     void append(ChangeRecord record);
 
+    /** Writes what an earlier failure left waiting. */
+    default void flush() {}
+
     void deleteBefore(Instant before);
 
     Removed deleteRecordsBefore(Instant before);
