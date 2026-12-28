@@ -214,22 +214,44 @@ final class HubPageTab {
         boolean boxes = home && !look.equals(Look.SLATE);
         String boxed = "";
         String box = "";
+        String squares = "";
+        int square = 0;
         for (int index = 0; index < view.elements().size(); index++) {
             HubElement element = view.elements().get(index);
             String place = home ? view.placeOf(element.id()) : "";
             String list = home ? LIST + "[0] #" + (place.isEmpty() ? "More" : place) : LIST;
-            if (!boxed.isEmpty() && element.id().startsWith(boxed + "/")) {
+            if (!boxed.isEmpty() && element.id().startsWith(boxed)) {
                 drawIntoBox(view, element, box, commands, events);
                 continue;
             }
             String row = list + "[" + (drawn.merge(list, 1, Integer::sum) - 1) + "]";
             rows.place(index, row);
             if (boxes && place.equals("Waiting") && element instanceof HubElement.Card card) {
-                boxed = card.id();
+                boxed = card.id() + "/";
                 box = row;
                 drawBox(card, list, row, commands);
+            } else if (boxes && place.equals("Tracked") && element instanceof HubElement.CardGrid grid) {
+                boxed = "tracked/progress";
+                box = row;
+                drawTracked(view, grid.cards().getFirst(), list, row, commands, events);
+            } else if (boxes && place.equals("ComingUp") && element instanceof HubElement.CardGrid grid) {
+                // The only element of its place, so its several rows shift nothing after it.
+                drawComingUp(view, grid, list, drawn.get(list) - 1, commands, events);
+            } else if (boxes && place.equals("People") && element instanceof HubElement.Person person) {
+                if (squares.isEmpty()) {
+                    squares = row;
+                    commands.append(list, look.layout("HomeSquares.ui"));
+                } else {
+                    // Every further person goes into the same row of the list.
+                    drawn.merge(list, -1, Integer::sum);
+                }
+                drawSquare(person, squares, square++, commands);
             } else {
                 draw(view, element, index, list, row, commands, events);
+            }
+            if (boxes && element.id().equals("waiting")) {
+                commands.set(row + " #Count.Visible", true);
+                commands.set(row + " #Count.Text", number(waitingItems(view)));
             }
             if (left.containsKey(element.id())) {
                 times.put(element.id(), new TimeLeft(row, left.get(element.id())));
@@ -251,10 +273,76 @@ final class HubPageTab {
         commands.set(box + " #State.Text", tr.translate(card.state()));
     }
 
-    /** The bar, the sender and the answers of the waiting item whose box this is. */
+    private static long waitingItems(HubView.View view) {
+        return view.elements().stream()
+                .filter(element -> element instanceof HubElement.Card
+                        && view.placeOf(element.id()).equals("Waiting"))
+                .count();
+    }
+
+    private void drawTracked(
+            HubView.View view,
+            HubElement.Card card,
+            String list,
+            String box,
+            UICommandBuilder commands,
+            UIEventBuilder events) {
+        commands.append(list, look.layout("HomeTracked.ui"));
+        commands.set(box + " #Title.Text", tr.translate(card.title()));
+        commands.set(box + " #Body.Text", tr.translate(card.body()));
+        card.button().ifPresent(button -> {
+            commands.append(box + " #Answers", look.layout("HubButton.ui"));
+            drawButton(view, button, box + " #Answers[0]", commands, events);
+        });
+    }
+
+    /** The heading, the next three with their times on the right, and the way to the whole list. */
+    private void drawComingUp(
+            HubView.View view,
+            HubElement.CardGrid grid,
+            String list,
+            int first,
+            UICommandBuilder commands,
+            UIEventBuilder events) {
+        HubElement.Card all = grid.cards().getFirst();
+        commands.append(list, look.layout("HubHeading.ui"));
+        commands.set(list + "[" + first + "] #Text.Text", tr.translate(all.title()));
+        int at = first + 1;
+        for (HubElement entry : soon(grid)) {
+            HubElement.Card line = (HubElement.Card) entry;
+            commands.append(list, look.layout("HomeLine.ui"));
+            commands.set(list + "[" + at + "] #Text.Text", tr.translate(line.title()));
+            commands.set(list + "[" + at + "] #Value.Text", tr.translate(line.corner()));
+            at++;
+        }
+        commands.append(list, look.layout("HomeOpen.ui"));
+        events.addEventBinding(CustomUIEventBindingType.Activating, list + "[" + at + "] #Open", click(view, all.id()));
+    }
+
+    private static List<HubElement> soon(HubElement.CardGrid grid) {
+        List<HubElement> all = grid.details().get(grid.cards().getFirst().id());
+        return all.subList(0, Math.min(3, all.size()));
+    }
+
+    private void drawSquare(HubElement.Person person, String squares, int at, UICommandBuilder commands) {
+        commands.append(squares + " #Squares", look.layout("HomeSquare.ui"));
+        String square = squares + " #Squares[" + at + "]";
+        commands.set(square + " #Square.TooltipText", person.player().name());
+        drawPerson(person, square, commands);
+    }
+
+    /** The bar, the sender and the answers of the box that is being filled. */
     private void drawIntoBox(
             HubView.View view, HubElement element, String box, UICommandBuilder commands, UIEventBuilder events) {
         switch (element) {
+            case HubElement.Progress goal
+            when !goal.id().endsWith("//time") -> {
+                commands.set(
+                        box + " #Value.Text",
+                        tr.t("controlcore.hub.tracking.of", "done", number(goal.value()), "total", number(goal.max())));
+                commands.set(box + " #Bar.Visible", true);
+                commands.setObject(box + " #Fill.Anchor", bar(barWidth(goal, HOME_BAR_WIDTH)));
+            }
             case HubElement.Progress time -> {
                 boolean urgent = time.value() <= URGENT_MILLIS;
                 commands.set(box + " #Bar.Visible", true);
@@ -276,7 +364,7 @@ final class HubPageTab {
                     drawButton(view, answers.buttons().get(button), place, commands, events);
                 }
             }
-            default -> throw new IllegalStateException("Not part of a waiting item: " + element.id());
+            default -> throw new IllegalStateException("Not part of a box: " + element.id());
         }
     }
 

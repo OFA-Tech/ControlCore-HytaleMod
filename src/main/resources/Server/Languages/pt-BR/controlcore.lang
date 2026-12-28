@@ -2250,6 +2250,7 @@ commands.cc-untrack.desc = Parar de acompanhar o objetivo mostrado na tela
 errors.hub.nothing_tracked = Você não está acompanhando nada.
 hub.tracking.stopped = Acompanhamento parado.
 hub.tracking.stop = Parar de acompanhar
+hub.tracking.of = {done} de {total}
 hub.tracking.title = Na sua tela
 tabs.world = Mundo
 world.warps = Warps

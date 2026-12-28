@@ -1,0 +1,17 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 24);
+
+  Label #Text {
+    FlexWeight: 1;
+    Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Ink, VerticalAlignment: Center);
+  }
+
+  Label #Value {
+    Anchor: (Width: 130, Left: 8);
+    Style: $K.@CountStyle;
+  }
+}

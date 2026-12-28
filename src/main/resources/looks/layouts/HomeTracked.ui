@@ -1,0 +1,42 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+// The goal on the screen: its name, how far it is, its bar and the way to stop.
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 6);
+
+  Group {
+    LayoutMode: Left;
+
+    Label #Title {
+      FlexWeight: 1;
+      Style: $K.@CardTitle;
+    }
+
+    Label #Value {
+      Anchor: (Width: 90, Left: 8);
+      Style: $K.@CountStyle;
+    }
+  }
+
+  Label #Body {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
+  }
+
+  Group #Bar {
+    Visible: false;
+    Anchor: (Width: 220, Height: 8, Top: 6, Left: 0);
+    Background: $K.@Well;
+
+    Group #Fill {
+      Anchor: (Left: 0, Top: 0, Width: 0, Height: 8);
+      Background: $K.@BarInfo;
+    }
+  }
+
+  Group #Answers {
+    LayoutMode: LeftCenterWrap;
+    Anchor: (Top: 6);
+  }
+}

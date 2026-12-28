@@ -1,0 +1,13 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 36, Top: 4, Bottom: 6);
+
+  $C.@SmallTertiaryTextButton #Open {
+    @Text = %controlcore.ui.hub.open;
+    Style: $K.@TertiaryButton;
+    Anchor: (Width: 110, Height: 32);
+  }
+}

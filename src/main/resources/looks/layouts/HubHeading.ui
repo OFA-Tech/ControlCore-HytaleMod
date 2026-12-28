@@ -5,8 +5,20 @@ Group {
   LayoutMode: Top;
   Anchor: (Top: 10, Bottom: 6);
 
-  Label #Text {
-    Style: (...$C.@DefaultLabelStyle, FontSize: 17, TextColor: $K.@HeadingInk, RenderBold: true, Wrap: true);
+  Group {
+    LayoutMode: Left;
+    Anchor: (Height: 24);
+
+    Label #Text {
+      FlexWeight: 1;
+      Style: (...$C.@DefaultLabelStyle, FontSize: 17, TextColor: $K.@HeadingInk, RenderBold: true, Wrap: true);
+    }
+
+    Label #Count {
+      Visible: false;
+      Anchor: (Width: 40);
+      Style: $K.@CountStyle;
+    }
   }
 
   Group {

@@ -2250,6 +2250,7 @@ commands.cc-untrack.desc = Stop tracking the goal shown on your screen
 errors.hub.nothing_tracked = You are not tracking anything.
 hub.tracking.stopped = Stopped tracking.
 hub.tracking.stop = Stop tracking
+hub.tracking.of = {done} of {total}
 hub.tracking.title = On your screen
 tabs.world = World
 world.warps = Warps

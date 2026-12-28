@@ -21,6 +21,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.Tracked;
+import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -41,6 +42,7 @@ class HubPageDrawTest {
     private final ModRuntime runtime = new ModRuntime(platform, HubPageDrawTest.class.getClassLoader());
     private final List<UICommandBuilder> sent = new ArrayList<>();
     private PlayerInfo ana;
+    private UIEventBuilder bound;
 
     @BeforeEach
     void start() {
@@ -219,6 +221,58 @@ class HubPageDrawTest {
                         "#HubList[0] #Waiting[2] #Answers[0] #Act.Text");
     }
 
+    @Test
+    void aLookOtherThanSlateDrawsTheGoalPeopleAndWaitingCountAsDrawn() {
+        post(Duration.ofMinutes(5));
+        platform.players.join("Bob");
+        platform.players.join("Cy");
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .track(
+                        ana.id(),
+                        Tracked.of("vampires:trunks", Text.of("Trunks"), Text.of("Cut"))
+                                .withProgress(14, 20));
+        HubPageTab tab = tab("controlcore:home", new Look("Grimoire"));
+
+        tab.redraw("");
+
+        Map<String, String> set = lastSent();
+        assertThat(set.entrySet())
+                .anyMatch(e -> e.getKey().endsWith("#Tracked[1] #Value.Text")
+                        && e.getValue().contains("14 of 20"))
+                .anyMatch(e -> e.getKey().endsWith("#Waiting[0] #Count.Text")
+                        && e.getValue().contains("1"))
+                .anyMatch(e -> e.getKey().endsWith("#Squares[1] #Square.TooltipText")
+                        && e.getValue().contains("Cy"));
+        assertThat(set.keySet()).anyMatch(key -> key.endsWith("#Waiting[0] #Count.Visible"));
+        assertThat(set.keySet()).anyMatch(key -> key.endsWith("#Tracked[1] #Answers[0] #Act.Text"));
+    }
+
+    @Test
+    void comingUpIsRowsWithTheirTimesAndStillOpensTheWholeList() {
+        ControlCoreApi.get()
+                .hub()
+                .upcoming()
+                .post(Upcoming.of("vampires:moon", Text.of("Moon"), platform.clock.now.plus(Duration.ofMinutes(40))));
+        HubPageTab tab = tab("controlcore:home", new Look("Grimoire"));
+
+        tab.redraw("");
+
+        assertThat(lastSent().entrySet())
+                .anyMatch(e -> e.getKey().endsWith("#ComingUp[1] #Text.Text")
+                        && e.getValue().contains("Moon"))
+                .anyMatch(e -> e.getKey().endsWith("#ComingUp[1] #Value.Text")
+                        && e.getValue().contains("40"));
+        assertThat(Arrays.stream(bound.getEvents()))
+                .anyMatch(
+                        event -> event.selector.endsWith("#ComingUp[2] #Open") && event.data.contains("upcoming/list"));
+        PanelAction open = click("upcoming/list", "");
+        open.section = "controlcore:home";
+        tab.handle(open);
+        assertThat(lastSent().values()).anyMatch(data -> data.contains("Track"));
+    }
+
     private void post(Duration left) {
         ControlCoreApi.get()
                 .hub()
@@ -236,7 +290,8 @@ class HubPageDrawTest {
     private HubPageTab tab(String page, Look look) {
         platform.commands.run("cc-hub", ana, Map.of("page", page));
         HubPageTab tab = new HubPageTab(look, platform.controlPanel.lastContent, ana.id(), host(), platform.log);
-        tab.build(new UICommandBuilder(), new UIEventBuilder());
+        bound = new UIEventBuilder();
+        tab.build(new UICommandBuilder(), bound);
         return tab;
     }
 
