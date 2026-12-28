@@ -474,6 +474,8 @@ public record KeyAction(
     /**
      * Sets code that runs when the keys are let go, with the player and whether the client cancelled the hold.
      *
+     * <p>An ability key bound to an action with release code blocks attack, right click and use while it is held.
+     *
      * @param action runs with the player who pressed the keys, on a virtual thread; move world work to the
      *     world's thread
      * @return a copy with the new release code

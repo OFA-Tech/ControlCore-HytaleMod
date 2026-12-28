@@ -462,6 +462,24 @@ class KeyDispatcherTest {
     }
 
     @Test
+    void aNewPressForgetsAPressThatNeverEnded() {
+        List<Boolean> cancelled = new ArrayList<>();
+        keymaps.register(KeyAction.of("test", "charge")
+                .command("charge {player}")
+                .onRelease((player, wasCancelled) -> cancelled.add(wasCancelled))
+                .defaultKeys(Key.CTRL, Key.Q));
+        keymaps.register(KeyAction.of("test", "plain").command("plain").defaultKeys(Key.Q));
+
+        dispatcher.held(caio, Set.of(KeySignal.CROUCHING));
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.held(caio, Set.of());
+        input.press(caio, KeySignal.ABILITY_1);
+        dispatcher.released(caio, KeySignal.ABILITY_1, false);
+
+        assertThat(cancelled).isEmpty();
+    }
+
+    @Test
     void aPlayerLeavingWhileHoldingGetsNoLaterRelease() {
         List<Boolean> cancelled = new ArrayList<>();
         keymaps.register(KeyAction.of("test", "charge")

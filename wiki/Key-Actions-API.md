@@ -54,9 +54,11 @@ work: `Key.CTRL, Key.R` or `Key.ALT, Key.NUM_3` are good choices; `Key.H` is not
 - A 250 ms cooldown stops repeats.
 - `.onRelease((player, cancelled) -> …)` runs your code when the keys are let go, with the player and whether
   the client cancelled the hold (charge value -2); since API 2.26.0. It runs on a virtual thread with the same
-  permission checks as the press and only reaches the action whose press started the hold. ControlCore fires it
-  for its charging action on ability keys 1 to 4 while **Report every key with an empty hand** is on; Dodge,
-  right click and every other reported key behave as today.
+  permission checks as the press and only reaches the action whose press started the hold. An ability key
+  (1 to 4) charges only for a player who can use a bound action with `onRelease` on that key, under any modifier,
+  and only while **Report every key with an empty hand** is on. An item with its own action on the key wins.
+  **A charging key blocks attack, right click and use while it is held**, so add `onRelease` only when you need it.
+  While `/cc-input-probe` is on for a player, all four charge for that player. Other keys end at once.
 - When several actions match a press, the one with the most held keys wins (Ctrl+F over F); equal ones all run.
 - The pressed key's own game action (ability, interact, attack, game mode switch) is cancelled unless you call
   `.keepGameAction()`. Hotbar changes are never cancelled. Server owners can keep the game action for every

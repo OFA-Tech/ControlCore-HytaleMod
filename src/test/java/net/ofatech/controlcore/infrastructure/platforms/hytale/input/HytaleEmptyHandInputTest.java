@@ -17,13 +17,13 @@ class HytaleEmptyHandInputTest {
 
         // Ability keys 1 to 4 get the charging action, Secondary and Dodge keep the report action,
         // unless the game already answers the key.
-        assertThat(empty).containsEntry(InteractionType.Ability1, HytaleEmptyHandInput.CHARGE);
-        assertThat(empty).containsEntry(InteractionType.Ability2, HytaleEmptyHandInput.CHARGE);
-        assertThat(empty).containsEntry(InteractionType.Ability4, HytaleEmptyHandInput.CHARGE);
+        assertThat(empty).containsEntry(InteractionType.Ability1, HytaleEmptyHandInput.REPORT);
+        assertThat(empty).containsEntry(InteractionType.Ability2, HytaleEmptyHandInput.REPORT);
+        assertThat(empty).containsEntry(InteractionType.Ability4, HytaleEmptyHandInput.REPORT);
         assertThat(empty).containsEntry(InteractionType.Secondary, HytaleEmptyHandInput.REPORT);
         assertThat(empty).containsEntry(InteractionType.Dodge, HytaleEmptyHandInput.REPORT);
         assertThat(empty).containsEntry(InteractionType.Primary, "Punch");
-        assertThat(empty).containsEntry(InteractionType.Ability3, HytaleEmptyHandInput.CHARGE);
+        assertThat(empty).containsEntry(InteractionType.Ability3, HytaleEmptyHandInput.REPORT);
     }
 
     @Test
@@ -33,7 +33,7 @@ class HytaleEmptyHandInputTest {
 
         assertThat(block)
                 .containsEntry(InteractionType.Ability1, "Block_Action")
-                .containsEntry(InteractionType.Ability4, HytaleEmptyHandInput.CHARGE)
+                .containsEntry(InteractionType.Ability4, HytaleEmptyHandInput.REPORT)
                 .doesNotContainKey(InteractionType.Secondary);
     }
 }

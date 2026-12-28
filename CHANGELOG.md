@@ -15,11 +15,10 @@ API 2.26.0, additions only.
   virtual thread with the same permission checks as the press and only reaches the action whose press started
   the hold. Existing constructors and factories keep working. A release
   runs after its own press has finished. The input probe (`/cc-input-probe`) shows when a hold is released or
-  cancelled. On ability keys 1 to 4, ControlCore's no-op action
-  becomes a `Charging` action (`AllowIndefiniteHold`, no progress, no cancel-on-other-click, one do-nothing step
-  at 0) while **Report every key with an empty hand** is on, so the client reports the end of the hold and the
-  release callback fires. Dodge, right click and every other reported key keep `ControlCore_ReportKey`, and an
-  item with its own ability action still wins. Nothing was tried in game; every case is untested
+  cancelled. An ability key (1 to 4) charges only for a player who
+  can use a bound action with `onRelease` on it, while **Report every key with an empty hand** is on; every other
+  key ends at once. A charging key blocks attack, right click and use while held. An item with its own ability
+  action still wins. Nothing was tried in game; every case is untested
   (docs/in-game-checks.md).
 
 ## 0.29.0 - 2026-12-27

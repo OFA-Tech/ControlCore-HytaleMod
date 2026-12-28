@@ -11,11 +11,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiPredicate;
 import net.ofatech.controlcore.api.ControlCoreEvents;
 import net.ofatech.controlcore.domain.event.DomainEvent;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.ServerSettings;
 import net.ofatech.controlcore.domain.model.hud.HudPart;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
 import net.ofatech.controlcore.domain.ports.command.CommandRegistrar;
 import net.ofatech.controlcore.domain.ports.config.ActiveProfileStore;
@@ -146,6 +148,8 @@ public final class FakePlatform implements Platform {
     public final FakePlayerTuning tuning = new FakePlayerTuning();
     public final FakeBans bans = new FakeBans();
     public volatile Boolean emptyHandKeys;
+    public volatile BiPredicate<PlayerId, KeySignal> charges;
+    public InputProbe probe;
 
     public final FakeModCatalog modCatalog = new FakeModCatalog();
     public final java.nio.file.Path shortcutFile =
@@ -275,7 +279,17 @@ public final class FakePlatform implements Platform {
         binder.bind(Worlds.class, worlds);
         binder.bind(PlayerTuning.class, tuning);
         binder.bind(Bans.class, bans);
-        binder.bind(EmptyHandInput.class, on -> emptyHandKeys = on);
+        binder.bind(EmptyHandInput.class, new EmptyHandInput() {
+            @Override
+            public void reportAllKeys(boolean on) {
+                emptyHandKeys = on;
+            }
+
+            @Override
+            public void chargeWhen(BiPredicate<PlayerId, KeySignal> when) {
+                charges = when;
+            }
+        });
         binder.bind(HudDisplay.class, (player, hide, show) -> {
             if (hudOverflows.contains(player)) {
                 throw new StackOverflowError("hud");
@@ -334,22 +348,24 @@ public final class FakePlatform implements Platform {
                     player, net.ofatech.controlcore.domain.ports.game.PlayerContext.Context.UNKNOWN);
         });
         binder.bind(KeyCapture.class, keyCapture);
-        binder.bind(InputProbe.class, new InputProbe() {
-            @Override
-            public boolean toggle(PlayerId player) {
-                return probing.add(player) || !probing.remove(player);
-            }
+        binder.bind(
+                InputProbe.class,
+                probe = new InputProbe() {
+                    @Override
+                    public boolean toggle(PlayerId player) {
+                        return probing.add(player) || !probing.remove(player);
+                    }
 
-            @Override
-            public boolean isOn(PlayerId player) {
-                return probing.contains(player);
-            }
+                    @Override
+                    public boolean isOn(PlayerId player) {
+                        return probing.contains(player);
+                    }
 
-            @Override
-            public Result<Void> openKeyTest(PlayerId player, String target) {
-                return Result.success();
-            }
-        });
+                    @Override
+                    public Result<Void> openKeyTest(PlayerId player, String target) {
+                        return Result.success();
+                    }
+                });
     }
 
     @Override

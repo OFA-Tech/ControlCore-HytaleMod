@@ -20,6 +20,8 @@ import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.keys.GameActionMode;
 import net.ofatech.controlcore.domain.model.keys.KeyAction;
 import net.ofatech.controlcore.domain.model.keys.KeyBinds;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
+import net.ofatech.controlcore.domain.model.keys.KeyTrigger;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.settings.SettingScope;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -95,6 +97,16 @@ public final class KeymapRegistry {
 
     public List<KeyAction> actionsFor(PlayerId player) {
         return actions().stream().filter(action -> canUse(action, player)).toList();
+    }
+
+    /** Whether an action this player can use waits for the release of {@code signal}, under any modifier. */
+    public boolean waitsForRelease(PlayerId player, KeySignal signal) {
+        // shortcut: parses the binds of release actions every tick per player; cache if many mods register them.
+        return actions.values().stream()
+                .filter(action -> action.onRelease().isPresent() && canUse(action, player))
+                .anyMatch(action -> keysFor(action.id(), player).combos().stream()
+                        .anyMatch(combo -> combo.trigger().orElse(null) instanceof KeyTrigger trigger
+                                && trigger.press().filter(signal::equals).isPresent()));
     }
 
     public boolean canUse(KeyAction action, PlayerId player) {

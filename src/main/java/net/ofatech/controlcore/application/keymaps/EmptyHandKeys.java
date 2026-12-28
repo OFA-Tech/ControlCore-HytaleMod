@@ -5,10 +5,13 @@ import net.ofatech.controlcore.api.Setting;
 import net.ofatech.controlcore.application.component.FeatureModule;
 import net.ofatech.controlcore.application.component.ModuleContext;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
 import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
 import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.game.EmptyHandInput;
+import net.ofatech.controlcore.domain.ports.game.InputProbe;
 
 @AutoService(FeatureModule.class)
 public final class EmptyHandKeys implements FeatureModule {
@@ -18,8 +21,13 @@ public final class EmptyHandKeys implements FeatureModule {
     private final Setting<Boolean> enabled;
     private final EmptyHandInput input;
 
-    public EmptyHandKeys(SettingsRegistry settings, EmptyHandInput input) {
+    private final KeymapRegistry keymaps;
+    private final InputProbe probe;
+
+    public EmptyHandKeys(SettingsRegistry settings, EmptyHandInput input, KeymapRegistry keymaps, InputProbe probe) {
         this.input = input;
+        this.keymaps = keymaps;
+        this.probe = probe;
         this.enabled = settings.register(SettingDefinition.server(
                                 "controlcore", "empty-hand-keys", SettingType.bool(), true)
                         .named(Text.key(
@@ -32,8 +40,18 @@ public final class EmptyHandKeys implements FeatureModule {
                 .value();
     }
 
+    /** A charging key blocks attack and use while held, so only one that is waited for charges. */
+    private boolean charges(PlayerId player, KeySignal signal) {
+        return switch (signal) {
+            case ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4 ->
+                probe.isOn(player) || keymaps.waitsForRelease(player, signal);
+            default -> false;
+        };
+    }
+
     @Override
     public void start(ModuleContext context) {
+        input.chargeWhen(this::charges);
         input.reportAllKeys(enabled.get());
         enabled.onChange(event -> input.reportAllKeys(enabled.get()));
     }

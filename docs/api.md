@@ -363,9 +363,11 @@ api.keymaps().register(KeyAction.of("admintools", "announce")
   cooldown stops repeats.
 - **Release:** `.onRelease((player, cancelled) -> …)` runs your code when the keys are let go, with the
   player and whether the client cancelled the hold (charge value -2). It runs on a virtual thread with the
-  same permission checks as the press, and only reaches the action whose press started the hold. It is
-  fired for ControlCore's charging action on ability keys 1 to 4 while **Report every key with an empty hand**
-  is on; other keys behave as today.
+  same permission checks as the press, and only reaches the action whose press started the hold. An
+  ability key (1 to 4) charges only for a player who can use a bound action with `onRelease` on that key, under
+  any modifier, and only while **Report every key with an empty hand** is on; with it off nothing charges. An
+  item with its own action on the key wins. **A charging key blocks attack, right click and use while it is
+  held.** While `/cc-input-probe` is on for a player, all four charge for that player. Other keys end at once.
 - Server keys are saved to `KeyBinds.json`; players' keys go to `players.json` (key `keybind:<id>`).
 - **Who can use it:** `.permission(node)` (a full node) limits an action to players who have it; they are
   the only ones who see it in Keymaps and `/cc-keys`, and its keys do nothing for others. `.runAsServer()`

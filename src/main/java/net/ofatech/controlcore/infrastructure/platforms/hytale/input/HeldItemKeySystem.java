@@ -12,12 +12,17 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.interaction.Interactions;
 import com.hypixel.hytale.server.core.modules.interaction.components.CarriedBlock;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.UnarmedInteractions;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.keys.KeySignal;
 
 /**
  * Items copy the unarmed interactions when they load, before ControlCore changes them, and Hytale 0.8 resolves
@@ -35,9 +40,11 @@ final class HeldItemKeySystem extends EntityTickingSystem<EntityStore> {
             InteractionType.Dodge);
 
     private final BooleanSupplier on;
+    private final BiPredicate<PlayerId, KeySignal> charges;
 
-    HeldItemKeySystem(BooleanSupplier on) {
+    HeldItemKeySystem(BooleanSupplier on, BiPredicate<PlayerId, KeySignal> charges) {
         this.on = on;
+        this.charges = charges;
     }
 
     @Override
@@ -59,25 +66,26 @@ final class HeldItemKeySystem extends EntityTickingSystem<EntityStore> {
             CommandBuffer<EntityStore> commands) {
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
         Interactions current = chunk.getComponent(index, Interactions.getComponentType());
-        Set<InteractionType> unanswered = unanswered(ref, store);
-        if (KEYS.stream().noneMatch(key -> differs(current, key, unanswered.contains(key)))) {
+        PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
+        Map<InteractionType, String> wanted = wanted(ref, store, PlayerId.of(player.getUuid()));
+        if (KEYS.stream().noneMatch(key -> differs(current, key, wanted.get(key)))) {
             return;
         }
         commands.run(later -> {
             if (ref.isValid()) {
-                apply(ref, later, unanswered);
+                apply(ref, later, wanted);
             }
         });
     }
 
-    private static void apply(Ref<EntityStore> ref, Store<EntityStore> store, Set<InteractionType> unanswered) {
+    private static void apply(Ref<EntityStore> ref, Store<EntityStore> store, Map<InteractionType, String> wanted) {
         Interactions interactions = store.getComponent(ref, Interactions.getComponentType());
         boolean added = interactions == null;
         if (added) {
             interactions = new Interactions();
         }
         for (InteractionType key : KEYS) {
-            update(interactions, key, unanswered.contains(key));
+            update(interactions, key, wanted.get(key));
         }
         if (interactions.isEmpty()) {
             store.tryRemoveComponent(ref, Interactions.getComponentType());
@@ -86,44 +94,77 @@ final class HeldItemKeySystem extends EntityTickingSystem<EntityStore> {
         }
     }
 
-    /** Whether the report interaction must be added or taken away; other mods' and the game's own overrides stay. */
-    static boolean differs(Interactions interactions, InteractionType type, boolean wanted) {
+    /** Whether our interaction must be added, changed or taken away; other mods' and the game's own stay. */
+    static boolean differs(Interactions interactions, InteractionType type, String wanted) {
         String id = interactions == null ? null : interactions.getInteractionId(type);
-        boolean ours = HytaleEmptyHandInput.interactionId(type).equals(id);
-        boolean blocked = interactions != null && interactions.isOverrideAll();
-        return wanted && !blocked ? id == null : ours;
+        boolean ours = HytaleEmptyHandInput.REPORT.equals(id) || HytaleEmptyHandInput.CHARGE.equals(id);
+        if (wanted == null || (interactions != null && interactions.isOverrideAll())) {
+            return ours;
+        }
+        return id == null || (ours && !id.equals(wanted));
     }
 
-    static void update(Interactions interactions, InteractionType type, boolean wanted) {
+    static void update(Interactions interactions, InteractionType type, String wanted) {
         if (!differs(interactions, type, wanted)) {
             return;
         }
-        if (interactions.getInteractionId(type) == null) {
-            interactions.setInteractionId(type, HytaleEmptyHandInput.interactionId(type));
-        } else {
+        if (wanted == null || interactions.isOverrideAll()) {
             interactions.removeInteractionId(type);
+        } else {
+            interactions.setInteractionId(type, wanted);
         }
     }
 
-    private Set<InteractionType> unanswered(Ref<EntityStore> ref, Store<EntityStore> store) {
-        Set<InteractionType> keys = EnumSet.noneOf(InteractionType.class);
+    /**
+     * The override a key needs, or {@code null} for none. An empty hand is answered by the unarmed map, which ends at
+     * once, so a charging key needs an override there too, but only where that map holds our own action.
+     */
+    static String override(boolean unanswered, boolean emptyHandIsOurs, boolean charging) {
+        if (charging && (unanswered || emptyHandIsOurs)) {
+            return HytaleEmptyHandInput.CHARGE;
+        }
+        return unanswered ? HytaleEmptyHandInput.REPORT : null;
+    }
+
+    private Map<InteractionType, String> wanted(Ref<EntityStore> ref, Store<EntityStore> store, PlayerId player) {
+        Map<InteractionType, String> wanted = new EnumMap<>(InteractionType.class);
         InventoryComponent.Tool tool = store.getComponent(ref, InventoryComponent.Tool.getComponentType());
         if (!on.getAsBoolean()
                 || store.getComponent(ref, CarriedBlock.getComponentType()) != null
                 || (tool != null && tool.isUsingToolsItem())) {
-            return keys;
+            return wanted;
         }
         for (InteractionType key : KEYS) {
             InteractionContext context = InteractionContext.forInteraction(null, ref, key, store);
             Item item = context.getOriginalItemType();
             boolean rune = context.getHeldItemSectionId() == InventoryComponent.ABILITIES_SECTION_ID;
-            if (unanswered(key, rune, item != null, item == null ? Map.of() : item.getInteractions())) {
-                keys.add(key);
+            KeySignal signal = ability(key);
+            String id = override(
+                    unanswered(key, rune, item != null, item == null ? Map.of() : item.getInteractions()),
+                    !rune && item == null && unarmedIsOurs(key),
+                    signal != null && charges.test(player, signal));
+            if (id != null) {
+                wanted.put(key, id);
             }
         }
-        return keys;
+        return wanted;
     }
 
+    private static KeySignal ability(InteractionType key) {
+        return switch (key) {
+            case Ability1 -> KeySignal.ABILITY_1;
+            case Ability2 -> KeySignal.ABILITY_2;
+            case Ability3 -> KeySignal.ABILITY_3;
+            case Ability4 -> KeySignal.ABILITY_4;
+            default -> null;
+        };
+    }
+
+    private static boolean unarmedIsOurs(InteractionType key) {
+        UnarmedInteractions empty = UnarmedInteractions.getAssetMap().getAsset(UnarmedInteractions.DEFAULT_UNARMED_ID);
+        return empty != null
+                && HytaleEmptyHandInput.REPORT.equals(empty.getInteractions().get(key));
+    }
     /** {@code present} is false for an empty hand, which the unarmed interactions answer, or an unusable rune. */
     static boolean unanswered(
             InteractionType key, boolean rune, boolean present, Map<InteractionType, String> interactions) {
