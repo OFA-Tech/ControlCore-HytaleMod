@@ -2,6 +2,7 @@ package net.ofatech.controlcore.fakes;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.MonitorInfo;
+import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +79,7 @@ public final class FakePlatform implements Platform {
             beforeSettingsRead = file -> {};
     public final List<net.ofatech.controlcore.domain.ports.config.OwnFiles.Problem> ownFileProblems =
             new java.util.concurrent.CopyOnWriteArrayList<>();
+    public final List<Path> unsavedFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
     public final BundledTranslations translations = new BundledTranslations();
     public volatile java.util.function.Consumer<String> onTranslationLookup = key -> {};
     public final FakeMessenger messenger = new FakeMessenger();
@@ -255,7 +257,19 @@ public final class FakePlatform implements Platform {
         binder.bind(
                 net.ofatech.controlcore.domain.ports.config.FrequencyFile.class,
                 new net.ofatech.controlcore.infrastructure.persistence.GsonFrequencyFile(frequencyFile));
-        binder.bind(net.ofatech.controlcore.domain.ports.config.OwnFiles.class, () -> List.copyOf(ownFileProblems));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.OwnFiles.class,
+                new net.ofatech.controlcore.domain.ports.config.OwnFiles() {
+                    @Override
+                    public List<Problem> problems() {
+                        return List.copyOf(ownFileProblems);
+                    }
+
+                    @Override
+                    public List<Path> unsaved() {
+                        return List.copyOf(unsavedFiles);
+                    }
+                });
         binder.bind(SettingStore.class, settingStore);
         binder.bind(SettingLayers.class, settingLayers);
         binder.bind(LagSpikeStore.class, lagSpikeStore);

@@ -121,6 +121,11 @@ public final class SavesService {
         return List.copyOf(found);
     }
 
+    /** ControlCore's and mods' files whose last write failed. */
+    public List<String> unsaved() {
+        return ownFiles.unsaved().stream().map(SavesService::slashed).toList();
+    }
+
     public List<DamagedSave> damagedSaves() {
         List<DamagedSave> found = new ArrayList<>();
         for (OwnFiles.Problem problem : ownFiles.problems()) {

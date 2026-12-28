@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale;
 
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.ofatech.controlcore.domain.ports.capability.ControlPanelView;
@@ -97,6 +98,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
+import net.ofatech.controlcore.infrastructure.persistence.SafeFile;
 import net.ofatech.controlcore.infrastructure.persistence.SplitAutomationRuleStore;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.blocks.HytaleWorldBlocks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
@@ -170,9 +172,19 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 FrequencyFile.class,
                 new GsonFrequencyFile(plugin.getDataDirectory().resolve("frequencies.json")));
-        binder.bind(
-                OwnFiles.class,
-                () -> ownFiles.stream().flatMap(file -> file.problem().stream()).toList());
+        binder.bind(OwnFiles.class, new OwnFiles() {
+            @Override
+            public List<Problem> problems() {
+                return ownFiles.stream()
+                        .flatMap(file -> file.problem().stream())
+                        .toList();
+            }
+
+            @Override
+            public List<Path> unsaved() {
+                return SafeFile.unsaved();
+            }
+        });
         binder.bind(Log.class, log);
         binder.bind(RecentProblems.class, log);
         binder.bind(ServerHealth.class, new HytaleServerHealth());

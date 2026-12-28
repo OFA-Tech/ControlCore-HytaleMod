@@ -1384,6 +1384,7 @@ maintenance.turned_off_meanwhile = El modo mantenimiento se desactivó mientras 
 maintenance.turned_off = Modo mantenimiento desactivado. Todos pueden entrar de nuevo.
 maintenance.timer = Temporizador de mantenimiento
 saves.not_saved_yet = Aún sin guardar, se reintenta.
+saves.failing_line = No se pudo guardar {save}. El registro del servidor indica el motivo.
 maintenance.motd_failed = No se pudo cambiar el MOTD.
 maintenance.motd_not_put_back = No se pudo restaurar el MOTD anterior.
 maintenance.label = Mantenimiento

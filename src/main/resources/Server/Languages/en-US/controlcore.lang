@@ -1384,6 +1384,7 @@ maintenance.turned_off_meanwhile = Maintenance mode was turned off while players
 maintenance.turned_off = Maintenance mode is off. Everyone can join again.
 maintenance.timer = Maintenance timer
 saves.not_saved_yet = Not saved yet, tried again.
+saves.failing_line = {save} could not be saved. The server log says why.
 maintenance.motd_failed = The MOTD could not be set.
 maintenance.motd_not_put_back = The old MOTD could not be put back.
 maintenance.label = Maintenance

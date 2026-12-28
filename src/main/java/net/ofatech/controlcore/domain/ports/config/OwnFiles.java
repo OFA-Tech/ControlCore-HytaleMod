@@ -10,6 +10,11 @@ public interface OwnFiles {
 
     List<Problem> problems();
 
+    /** Files whose last write failed, so what the server holds for them is newer than the disk. */
+    default List<Path> unsaved() {
+        return List.of();
+    }
+
     /**
      * One file with a problem.
      *

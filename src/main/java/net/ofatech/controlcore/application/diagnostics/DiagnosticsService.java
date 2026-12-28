@@ -494,6 +494,9 @@ public final class DiagnosticsService {
         for (ProtectedSave save : saves.protectedSaves(Optional.empty())) {
             lines.add(new Line(save.modId(), saves.describe(save, fileName(save.save()), tr), true));
         }
+        for (String file : saves.unsaved(Optional.empty())) {
+            lines.add(line(tr, "saves", tr.t("controlcore.saves.failing_line", "save", fileName(file)), true));
+        }
         for (DamagedSave save : saves.damagedSaves(Optional.empty())) {
             lines.add(new Line(
                     save.modId(), saves.describe(save, fileName(save.save()), fileName(save.keptAs()), tr), true));

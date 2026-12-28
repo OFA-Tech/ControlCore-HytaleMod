@@ -64,7 +64,9 @@ public final class JsonLinesChangeLog implements ChangeLogStore {
                     StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE,
                     StandardOpenOption.APPEND);
+            SafeFile.written(file);
         } catch (IOException e) {
+            SafeFile.failed(file);
             log.error("Could not add change #" + record.id() + " to " + file, e);
         }
     }

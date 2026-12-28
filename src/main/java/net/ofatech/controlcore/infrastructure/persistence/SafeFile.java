@@ -5,18 +5,46 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-final class SafeFile {
+public final class SafeFile {
+
+    private static final Set<Path> FAILED = ConcurrentHashMap.newKeySet();
 
     private SafeFile() {}
 
+    /** Files whose last write failed. */
+    public static List<Path> unsaved() {
+        return FAILED.stream().sorted().toList();
+    }
+
+    static void failed(Path file) {
+        FAILED.add(file);
+    }
+
+    static void written(Path file) {
+        FAILED.remove(file);
+    }
+
     static void write(Path file, Body body) throws IOException {
-        Files.createDirectories(file.toAbsolutePath().getParent());
-        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-        try (Writer writer = Files.newBufferedWriter(temporary)) {
-            body.writeTo(writer);
+        boolean done = false;
+        try {
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+            try (Writer writer = Files.newBufferedWriter(temporary)) {
+                body.writeTo(writer);
+            }
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            done = true;
+        } finally {
+            if (done) {
+                written(file);
+            } else {
+                failed(file);
+            }
         }
-        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     static Path moveAside(Path file) throws IOException {
