@@ -357,10 +357,10 @@ class SpawnUndoRuntimeTest extends RuntimeTestBase {
     void anUndoToTheDefaultNeedsHytalesDefaultPermissionAndNotTheSetOne() {
         ok(trusted.set(admin.id()).join());
         long id = last().id();
-        platform.commandPermissions.set(undoer.id(), "spawn set default", false);
+        platform.commandPermissions.set(undoer.id(), "spawn default", false);
         assertThat(code(undo.rollback(id))).isEqualTo("Spawn.Forbidden");
         assertThat(platform.spawns.providers).containsKey("default");
-        platform.commandPermissions.set(undoer.id(), "spawn set default", true);
+        platform.commandPermissions.set(undoer.id(), "spawn default", true);
         platform.commandPermissions.set(undoer.id(), "spawn set", false);
         ok(undo.rollback(id));
         assertThat(platform.spawns.providers).doesNotContainKey("default");

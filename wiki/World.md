@@ -20,7 +20,7 @@ Hytale command permission (the permission of the command is shown by Hytale; Con
 | **Go to spawn** | `/spawn` | Takes you to the spawn of the world picked under **World**. `/back` returns you |
 | **Send to spawn** | `/spawn <player>` | Takes the player picked under **Player to send** to the spawn of the picked world |
 | **Set spawn here** | `/spawn set` | Makes where you stand the spawn of the world you are in |
-| **Back to default** | `/spawn set default` | Clears the spawn of the picked world so its default is used |
+| **Back to default** | `/spawn default` | Clears the spawn of the picked world so its default is used |
 | **Set time** (with **Hour (0 to 24)**) | `/time <hour>` | Sets the time of day of the picked world |
 | **Dawn**, **Midday**, **Dusk**, **Midnight** | `/time Dawn`, `/time Midday`, `/time Dusk`, `/time Midnight` | Sets the time of day of the picked world to that time |
 | **Pause** and **Resume** | `/time pause` | Stops or restarts the time of the picked world |
@@ -67,7 +67,7 @@ needs the same permission as `/spawn`.
 - **Set spawn here** always sets the spawn of the world you are in, whatever **World** shows. It replaces whatever spawn
   the world had, including one with several points, as `/spawn set` does. Press it twice: the first press says "Set the
   spawn of <world> here? Press the button again to confirm."
-- **Back to default** clears the spawn of the world shown under **World**. Hytale's own `/spawn set default` forgets to
+- **Back to default** clears the spawn of the world shown under **World**. Hytale's own `/spawn default` forgets to
   tell the server that the world changed, so the change may not be saved; the screen does tell it. Press it twice: the
   first press says "Press Back to default again to confirm."
 - Hytale's `/spawn` can take a spawn number, for a world with several points. The screen does not: it goes to the spawn
@@ -140,7 +140,7 @@ An admin can press **Roll back** on the History row (or use `/cc-rollback <numbe
 - **Weather:** the forced weather and the saved weather each come back as they were, also when they differed.
 
 **Who may:** someone who may roll back in History **and** has Hytale's own permission for the matching command
-(`/warp set` or `/warp remove`, `/spawn set` or `/spawn set default`, `/weather set` or `/weather reset`). Both are
+(`/warp set` or `/warp remove`, `/spawn set` or `/spawn default`, `/weather set` or `/weather reset`). Both are
 asked again when you press. If ControlCore cannot tell whether Hytale allows it, it says no.
 
 **When it says no:**
