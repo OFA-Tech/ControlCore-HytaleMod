@@ -1,0 +1,8 @@
+{
+  "saveVersion": {
+    "version": 1
+  },
+  "setting:controlcore:welcome-message": {
+    "view": "everyone"
+  }
+}

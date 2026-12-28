@@ -46,6 +46,10 @@ Things to know:
 if a command is missing, or if ControlCore logs a `SEVERE` line. It skips when the server jar or assets are not
 on this machine. It opens no screen and has no player, so it replaces no row of [in-game-checks.md](in-game-checks.md).
 
+A second run starts the jar over the data in `src/smokeTest/resources/previous-release/`, made by the released
+0.29.0 jar, and fails if one of those files is no longer read. A run waits while another one holds
+`build/smoke.lock`.
+
 ## Debugging
 
 - **Server log:** the `runServer` console, and `run/logs/`.

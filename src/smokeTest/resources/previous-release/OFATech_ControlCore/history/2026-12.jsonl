@@ -1,0 +1,6 @@
+{"id":1,"at":"2026-12-28T06:07:09.804649100Z","by":"Console","source":"COMMAND","kind":"SETTING","target":"controlcore:history-days","before":"90","after":"3650","restart":false,"undoes":0,"adminOnly":false}
+{"id":2,"at":"2026-12-28T06:07:09.816162500Z","by":"Console","source":"COMMAND","kind":"SETTING","target":"controlcore:welcome-message","before":"","after":"Kept from the previous release","restart":false,"undoes":0,"adminOnly":false}
+{"id":3,"at":"2026-12-28T06:07:09.818671Z","by":"Console","source":"COMMAND","kind":"PERMISSION","target":"setting:controlcore:welcome-message","before":"","after":"everyone\u001f","restart":false,"undoes":0,"adminOnly":false}
+{"id":4,"at":"2026-12-28T06:07:09.822179500Z","by":"Console","source":"COMMAND","kind":"CUSTOM_BIND","target":"custom:oldkey","before":"","after":"CTRL + O\u001fsay old key kept\u001ftrue","restart":false,"undoes":0,"adminOnly":false}
+{"id":5,"at":"2026-12-28T06:07:09.834055900Z","by":"Console","source":"COMMAND","kind":"ANNOUNCEMENT","target":"item:1","before":"","after":"on|Old announcement kept","restart":false,"undoes":0,"adminOnly":false}
+{"id":6,"at":"2026-12-28T06:07:09.882342100Z","by":"Console","source":"COMMAND","kind":"MAINTENANCE","target":"maintenance","before":"off","after":"on","restart":false,"undoes":0,"adminOnly":false}

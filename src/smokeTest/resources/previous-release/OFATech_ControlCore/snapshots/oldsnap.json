@@ -1,0 +1,120 @@
+{
+  "format": 2,
+  "createdAt": "2026-12-28T06:07:09.875332900Z",
+  "createdBy": "Console",
+  "parts": [
+    "config",
+    "worlds",
+    "settings",
+    "keys",
+    "permissions",
+    "mods",
+    "announcements"
+  ],
+  "mods": [
+    "controlcore"
+  ],
+  "config": {
+    "server:backup.archive-max-count": "5",
+    "server:backup.directory": "",
+    "server:backup.enabled": "false",
+    "server:backup.frequency-minutes": "30",
+    "server:backup.max-count": "5",
+    "server:connection-timeouts.auth-grant-timeout": "30",
+    "server:connection-timeouts.auth-server-exchange-timeout": "15",
+    "server:connection-timeouts.auth-timeout": "30",
+    "server:connection-timeouts.auth-token-timeout": "30",
+    "server:connection-timeouts.aux-stream-pending-timeout": "5",
+    "server:connection-timeouts.initial-timeout": "20",
+    "server:connection-timeouts.password-timeout": "45",
+    "server:connection-timeouts.play-timeout": "60",
+    "server:connection-timeouts.setup-add-to-universe": "60",
+    "server:connection-timeouts.setup-assets-request": "120",
+    "server:connection-timeouts.setup-send-assets": "120",
+    "server:connection-timeouts.setup-world-settings": "15",
+    "server:death-gear-wear": "10",
+    "server:death-items-lost": "50",
+    "server:death-rule": "default",
+    "server:defaults.game-mode": "Adventure",
+    "server:defaults.hardcore-mode": "None",
+    "server:defaults.world": "default",
+    "server:display-tmp-tags-in-strings": "false",
+    "server:max-players": "100",
+    "server:max-view-radius": "32",
+    "server:motd": "",
+    "server:rate-limit.burst-capacity": "500",
+    "server:rate-limit.enabled": "true",
+    "server:rate-limit.packets-per-second": "2000",
+    "server:require-join-permission": "false",
+    "server:server-name": "Hytale Server",
+    "server:update.auto-apply-delay-minutes": "30",
+    "server:update.auto-apply-mode": "Disabled",
+    "server:update.backup-config-before-update": "true",
+    "server:update.check-interval-seconds": "3600",
+    "server:update.enabled": "true",
+    "server:update.notify-players-on-available": "true",
+    "server:update.patchline": "",
+    "server:update.run-backup-before-update": "true",
+    "server:world-map.view-radius-max": "512",
+    "server:world-map.view-radius-min": "1",
+    "world:default.death-gear-wear": "10",
+    "world:default.death-items-lost": "50",
+    "world:default.death-rule": "default",
+    "world:default.game-mode": "Adventure",
+    "world:default.is-all-npc-frozen": "false",
+    "world:default.is-block-ticking": "true",
+    "world:default.is-compass-updating": "true",
+    "world:default.is-fall-damage-enabled": "true",
+    "world:default.is-game-time-paused": "false",
+    "world:default.is-objective-markers-enabled": "true",
+    "world:default.is-pvp-enabled": "false",
+    "world:default.is-saving-chunks": "true",
+    "world:default.is-saving-players": "true",
+    "world:default.is-spawn-markers-enabled": "true",
+    "world:default.is-spawning-npc": "true",
+    "world:default.is-ticking": "true",
+    "world:default.is-unloading-chunks": "true",
+    "world:default.jump-percent": "0",
+    "world:default.save-new-chunks": "true",
+    "world:default.speed-percent": "0",
+    "world:default.tps": "30"
+  },
+  "settings": {
+    "controlcore:history-days": "3650",
+    "controlcore:welcome-message": "Kept from the previous release"
+  },
+  "settingLayers": {},
+  "serverKeys": {},
+  "customBinds": [
+    {
+      "name": "oldkey",
+      "keys": "CTRL + O",
+      "command": "say old key kept",
+      "runAsServer": true
+    }
+  ],
+  "gameActions": {},
+  "permissions": {
+    "setting:controlcore:welcome-message": {
+      "view": "everyone"
+    }
+  },
+  "modsEnabled": {},
+  "players": {},
+  "announcements": {
+    "enabled": false,
+    "intervalMinutes": 10,
+    "order": "in-turn",
+    "channel": "chat",
+    "minPlayers": 0,
+    "items": [
+      {
+        "id": "1",
+        "text": "Old announcement kept",
+        "enabled": true
+      }
+    ]
+  },
+  "profile": false,
+  "partial": false
+}

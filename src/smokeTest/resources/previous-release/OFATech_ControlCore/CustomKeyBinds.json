@@ -1,0 +1,7 @@
+{
+  "oldkey": {
+    "keys": "CTRL + O",
+    "command": "say old key kept",
+    "runAsServer": true
+  }
+}
