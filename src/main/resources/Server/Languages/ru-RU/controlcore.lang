@@ -1388,6 +1388,7 @@ maintenance.turned_off_meanwhile = Режим обслуживания был в
 maintenance.turned_off = Режим обслуживания выключен. Все снова могут заходить.
 maintenance.timer = Таймер обслуживания
 saves.not_saved_yet = Еще не сохранено, попытка повторена.
+saves.failing_line = Не удалось сохранить {save}. Причина указана в журнале сервера.
 maintenance.motd_failed = MOTD не удалось установить.
 maintenance.motd_not_put_back = Старый MOTD не удалось вернуть.
 maintenance.label = Обслуживание

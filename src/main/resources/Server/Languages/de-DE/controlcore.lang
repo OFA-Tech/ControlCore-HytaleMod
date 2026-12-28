@@ -1388,6 +1388,7 @@ maintenance.turned_off_meanwhile = Wartungsmodus wurde aus, während Spieler weg
 maintenance.turned_off = Wartungsmodus ist aus. Alle können wieder beitreten.
 maintenance.timer = Wartungs-Timer
 saves.not_saved_yet = Noch nicht gespeichert, erneut versucht.
+saves.failing_line = {save} konnte nicht gespeichert werden. Den Grund nennt das Serverprotokoll.
 maintenance.motd_failed = Der MOTD konnte nicht gesetzt werden.
 maintenance.motd_not_put_back = Der alte MOTD konnte nicht wiederhergestellt werden.
 maintenance.label = Wartung

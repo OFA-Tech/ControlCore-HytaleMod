@@ -1388,6 +1388,7 @@ maintenance.turned_off_meanwhile = Le mode maintenance a été désactivé penda
 maintenance.turned_off = Le mode maintenance est désactivé. Tout le monde peut rejoindre à nouveau.
 maintenance.timer = Minuterie de maintenance
 saves.not_saved_yet = Pas encore enregistré, nouvelle tentative.
+saves.failing_line = Impossible d’enregistrer {save}. Le journal du serveur indique la raison.
 maintenance.motd_failed = Le MOTD n'a pas pu être défini.
 maintenance.motd_not_put_back = L'ancien MOTD n'a pas pu être remis.
 maintenance.label = Maintenance
