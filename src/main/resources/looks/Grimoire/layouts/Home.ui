@@ -1,4 +1,4 @@
-// Two pages of a book; favourites need more than one page of width.
+// Two pages of a book.
 Group {
   LayoutMode: Top;
 
@@ -36,13 +36,13 @@ Group {
         LayoutMode: Top;
         Anchor: (Bottom: 8);
       }
+      Group #Favourites {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
     }
   }
 
-  Group #Favourites {
-    LayoutMode: Top;
-    Anchor: (Bottom: 8);
-  }
   Group #Shortcuts {
     LayoutMode: Top;
     Anchor: (Bottom: 8);

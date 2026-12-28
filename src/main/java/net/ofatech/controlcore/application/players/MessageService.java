@@ -82,11 +82,11 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         chat.hearing(this::hears);
     }
 
-    /** An online player by name or UUID. */
     boolean hidden(PlayerId viewer, PlayerId other) {
         return directory.hidden(viewer, other);
     }
 
+    /** An online player by name or UUID. */
     public Optional<PlayerId> online(String nameOrId) {
         return directory.onlineNamed(nameOrId);
     }

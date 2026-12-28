@@ -201,8 +201,9 @@ public final class HomePage implements HubHomeApi {
                 tracking.stop(player);
                 return HubReply.of(Text.key("controlcore.hub.tracking.stopped", "Stopped tracking."));
             });
-            Card card = Card.of("tracked/goal", what.title(), what.line())
-                    .withCorner(Text.key("controlcore.hub.tracking.title", "On your screen"));
+            elements.add(HubElement.Heading.of(
+                    "tracked-title", Text.key("controlcore.hub.tracking.title", "On your screen")));
+            Card card = Card.of("tracked/goal", what.title(), what.line());
             elements.add(HubElement.CardGrid.of(
                     "tracked",
                     List.of(new Card(
@@ -265,17 +266,22 @@ public final class HomePage implements HubHomeApi {
     private void addPlain(HomeCard.Place place, PlayerId player, List<HubElement> elements) {
         switch (place) {
             case YOU ->
-                players.find(player).ifPresent(me -> elements.add(HubElement.Person.of("you", me, Text.of(me.name()))));
+                players.find(player).ifPresent(me -> {
+                    elements.add(HubElement.Heading.of("you-title", Text.key("controlcore.hub.home.you", "You")));
+                    elements.add(HubElement.Person.of("you", me, Text.of(me.name())));
+                });
             case WHERE ->
-                tuning.worldOf(player)
-                        .ifPresent(world -> elements.add(HubElement.Fact.of(
-                                "where", Text.key("controlcore.hub.home.where", "Where you are"), Text.of(world))));
+                tuning.worldOf(player).ifPresent(world -> {
+                    elements.add(HubElement.Heading.of(
+                            "where-title", Text.key("controlcore.hub.home.where", "Where you are")));
+                    elements.add(HubElement.Paragraph.of("where", Text.of(world)));
+                });
             case PEOPLE -> {
                 List<PlayerInfo> others = players.online().stream()
                         .filter(other -> !other.id().equals(player) && !players.hidden(player, other.id()))
                         .sorted(Comparator.comparing(PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
                         .toList();
-                elements.add(HubElement.Heading.of("people", Text.key("controlcore.hub.home.people", "People online")));
+                elements.add(HubElement.Heading.of("people", Text.key("controlcore.hub.home.people", "People")));
                 others.stream()
                         .limit(PEOPLE_SHOWN)
                         .forEach(other -> elements.add(

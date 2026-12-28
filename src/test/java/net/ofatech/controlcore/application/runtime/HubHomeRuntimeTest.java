@@ -289,7 +289,13 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
 
         List<HubElement> elements = open(guest).current().elements();
 
-        assertThat(elements).extracting(HubElement::id).startsWith("you", "where", "people", "person:" + admin.id());
+        assertThat(elements)
+                .extracting(HubElement::id)
+                .startsWith("you-title", "you", "where-title", "where", "people", "person:" + admin.id());
+        assertThat(elements)
+                .filteredOn(HubElement.Heading.class::isInstance)
+                .extracting(element -> ((HubElement.Heading) element).text().fallback())
+                .contains("You", "Where you are", "People");
         assertThat(elements)
                 .filteredOn(HubElement.Person.class::isInstance)
                 .extracting(element -> ((HubElement.Person) element).player().name())
