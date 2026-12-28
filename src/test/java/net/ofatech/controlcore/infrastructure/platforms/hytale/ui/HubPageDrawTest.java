@@ -20,6 +20,7 @@ import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
+import net.ofatech.controlcore.domain.model.hub.Tracked;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
@@ -103,6 +104,24 @@ class HubPageDrawTest {
                 .contains("#HubList", "#HubList[0] #Favourites")
                 .filteredOn("#HubList"::equals)
                 .hasSize(1);
+    }
+
+    @Test
+    void aTrackedGoalOnHomeUsesTheNarrowProgressRow() {
+        ControlCoreApi.get()
+                .hub()
+                .tracking()
+                .track(
+                        ana.id(),
+                        Tracked.of("vampires:trunks", Text.of("Trunks"), Text.of("Cut"))
+                                .withProgress(14, 20));
+        HubPageTab tab = tab("controlcore:home");
+
+        tab.redraw("");
+
+        assertThat(Arrays.stream(sent.getLast().getCommands()).map(command -> command.text == null ? "" : command.text))
+                .anyMatch(text -> text.endsWith("HomeProgress.ui"))
+                .noneMatch(text -> text.endsWith("HubProgress.ui"));
     }
 
     @Test

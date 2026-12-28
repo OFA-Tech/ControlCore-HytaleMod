@@ -1,0 +1,33 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+// The bar under its label, narrow enough for a column of Home.
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 4);
+
+  Label #Label {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 15, TextColor: $K.@Ink, RenderBold: true, Wrap: true);
+  }
+
+  Group {
+    LayoutMode: Left;
+    Anchor: (Height: 22);
+
+    Group {
+      Anchor: (Width: 220, Height: 14, Top: 4);
+      Background: $K.@Well;
+
+      Group #Fill {
+        Anchor: (Left: 0, Top: 0, Width: 0, Height: 14);
+        Background: $K.@BarInfo;
+      }
+    }
+
+    Label #Value {
+      FlexWeight: 1;
+      Anchor: (Left: 8);
+      Style: (...$C.@DefaultLabelStyle, FontSize: 14, TextColor: $K.@Soft, VerticalAlignment: Center);
+    }
+  }
+}

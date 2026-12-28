@@ -214,6 +214,9 @@ public final class HomePage implements HubHomeApi {
                             card.state(),
                             card.accent(),
                             Optional.of(stop)))));
+            what.progress()
+                    .ifPresent(progress -> elements.add(HubElement.Progress.of(
+                            "tracked/progress", Text.of(""), progress.done(), progress.total())));
         });
         mark(places, elements, tracked, "Tracked");
         int commandsFrom = elements.size();

@@ -47,6 +47,7 @@ final class HubPageTab {
     private static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
     private static final Text GONE = Text.key("controlcore.hub.gone", "That is no longer available.");
     private static final int BAR_WIDTH = 400;
+    private static final int HOME_BAR_WIDTH = 220;
     private static final int BAR_HEIGHT = 14;
 
     interface Host {
@@ -260,7 +261,8 @@ final class HubPageTab {
         if (element instanceof HubElement.SettingRow setting && drawSetting(setting, index, commands, events)) {
             return;
         }
-        commands.append(list, look.layout(layoutOf(element)));
+        boolean narrow = view.pageId().equals(HOME) && element instanceof HubElement.Progress;
+        commands.append(list, look.layout(narrow ? "HomeProgress.ui" : layoutOf(element)));
         switch (element) {
             case HubElement.Heading heading -> commands.set(row + " #Text.Text", tr.translate(heading.text()));
             case HubElement.Paragraph paragraph -> commands.set(row + " #Text.Text", tr.translate(paragraph.text()));
@@ -279,7 +281,7 @@ final class HubPageTab {
             case HubElement.Progress progress -> {
                 commands.set(row + " #Label.Text", tr.translate(progress.label()));
                 commands.set(row + " #Value.Text", number(progress.value()) + " / " + number(progress.max()));
-                commands.setObject(row + " #Fill.Anchor", bar(barWidth(progress, BAR_WIDTH)));
+                commands.setObject(row + " #Fill.Anchor", bar(barWidth(progress, narrow ? HOME_BAR_WIDTH : BAR_WIDTH)));
             }
             case HubElement.Person person -> drawPerson(person, row, commands);
             case HubElement.Card card -> drawCard(view, card, false, row, commands, events);

@@ -1,0 +1,58 @@
+// Two pages of a book; favourites need more than one page of width.
+Group {
+  LayoutMode: Top;
+
+  Group {
+    LayoutMode: Left;
+    Group {
+      LayoutMode: Top;
+      FlexWeight: 1;
+      Group #You {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+      Group #Tracked {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+      Group #Where {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+      Group #ComingUp {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+    }
+    Group {
+      LayoutMode: Top;
+      FlexWeight: 1;
+      Anchor: (Left: 24);
+      Group #Waiting {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+      Group #People {
+        LayoutMode: Top;
+        Anchor: (Bottom: 8);
+      }
+    }
+  }
+
+  Group #Favourites {
+    LayoutMode: Top;
+    Anchor: (Bottom: 8);
+  }
+  Group #Shortcuts {
+    LayoutMode: Top;
+    Anchor: (Bottom: 8);
+  }
+  Group #Cards {
+    LayoutMode: Top;
+    Anchor: (Bottom: 8);
+  }
+  Group #More {
+    LayoutMode: Top;
+    Anchor: (Bottom: 8);
+  }
+}
