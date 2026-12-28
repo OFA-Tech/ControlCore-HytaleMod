@@ -92,6 +92,35 @@ public interface SnapshotsApi {
      */
     Result<String> deleteAll();
 
+    /**
+     * Writes a snapshot to a file in the {@code exports} folder, for another server. No player data, names or
+     * passwords go in it. Admins only. Since API 2.27.0.
+     *
+     * @param name the snapshot
+     * @param parts what to include; empty for everything it holds but players
+     * @param mods the mods whose settings go in; required when settings do
+     * @return the file's name, or a failure
+     */
+    Result<String> export(String name, Set<Part> parts, Set<String> mods);
+
+    /**
+     * What a file in the {@code imports} folder would change. Changes nothing. Admins only. Since API 2.27.0.
+     *
+     * @param file the file's name, never a path
+     * @return the preview, or why the file is refused
+     */
+    Result<Preview> previewImport(String file);
+
+    /**
+     * Saves a file of the {@code imports} folder as a new snapshot, leaving out permissions, mods, player data and
+     * keys that run as the server. Nothing is restored. Admins only. Since API 2.27.0.
+     *
+     * @param file the file's name, never a path
+     * @param newName the new snapshot's name; blank for the file's
+     * @return the snapshot's name, or a failure
+     */
+    Result<String> importFile(String file, String newName);
+
     /** A part of the server's settings a snapshot can hold. */
     enum Part {
         /** The {@code config.json} keys. */

@@ -85,6 +85,9 @@ class ParityRuntimeTest {
             assertThat(registered).as("registered commands").isSubsetOf(documented);
         }
 
+        /** Approved as commands only; a new control needs an approved drawing first (CC-250). */
+        private static final Set<String> SCREEN_WAITS = Set.of("cc-snapshot-export", "cc-snapshot-import");
+
         @Test
         void everyRegisteredCommandHasAScreenInTheDoc() throws IOException {
             runtime.setup();
@@ -109,7 +112,7 @@ class ParityRuntimeTest {
             assertThat(platform.commands.commands.keySet())
                     .as("commands with a screen in docs/parity.md")
                     .isNotEmpty()
-                    .allMatch(withScreen::contains);
+                    .allMatch(name -> withScreen.contains(name) || SCREEN_WAITS.contains(name));
         }
 
         @Test

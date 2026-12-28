@@ -214,7 +214,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
         }
     }
 
-    private static final class FileForm {
+    static final class FileForm {
         private int format = Snapshot.FORMAT;
         private String createdAt;
         private String createdBy;

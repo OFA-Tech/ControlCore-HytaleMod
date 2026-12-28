@@ -6,6 +6,8 @@ API 2.27.0, additions only.
 
 ### Added
 
+- `/cc-snapshot-export` and `/cc-snapshot-import` (admins), and `snapshots().export`, `previewImport` and
+  `importFile`: move a snapshot to another server as a checked file. An import only saves a new snapshot.
 - `avatars()`: a mod asks ControlCore for a player's head or full body, turned in steps of 45 degrees, and gets a
   texture path to draw, also as a bust, in grey or as a silhouette. ControlCore's own pages use the same pictures, limits and `controlcore:player-heads` switch.
 - Home shows you, the world you are in and up to five players online. Players the game hides from you are left out.

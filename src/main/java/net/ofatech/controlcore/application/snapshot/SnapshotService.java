@@ -151,7 +151,7 @@ public final class SnapshotService {
         }
     }
 
-    private boolean isAdmin(Optional<PlayerId> who) {
+    boolean isAdmin(Optional<PlayerId> who) {
         return who.isEmpty() || policy.isAdmin(who.get());
     }
 
@@ -583,7 +583,7 @@ public final class SnapshotService {
         return store.refused(name).map(refused -> Error.conflict(refused.code(), refused.text()));
     }
 
-    private Result<Snapshot> find(String rawName) {
+    Result<Snapshot> find(String rawName) {
         return Snapshot.validName(rawName)
                 .flatMap(name -> store.find(name)
                         .<Result<Snapshot>>map(Result::success)

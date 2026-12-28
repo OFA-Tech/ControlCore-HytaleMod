@@ -144,6 +144,10 @@ public final class FakePlatform implements Platform {
     public final FakeSettingPermissionStore settingPermissions = new FakeSettingPermissionStore();
     public final FakeChangeLogStore changeLog = new FakeChangeLogStore();
     public final FakeSnapshotStore snapshots = new FakeSnapshotStore();
+    /** Exports and imports are real files; each platform has its own folder under build. */
+    public final java.nio.file.Path templates = java.nio.file.Path.of(
+            "build", "test-templates", java.util.UUID.randomUUID().toString());
+
     public final FakeWorlds worlds = new FakeWorlds().add("default");
     public final FakePlayerTuning tuning = new FakePlayerTuning();
     public final FakeBans bans = new FakeBans();
@@ -275,6 +279,9 @@ public final class FakePlatform implements Platform {
         binder.bind(SettingPermissionStore.class, settingPermissions);
         binder.bind(ChangeLogStore.class, changeLog);
         binder.bind(SnapshotStore.class, snapshots);
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.SnapshotTemplates.class,
+                new net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotTemplates(templates, log));
         binder.bind(ActiveProfileStore.class, activeProfile);
         binder.bind(AutomationRuleStore.class, automationRules);
         binder.bind(Worlds.class, worlds);

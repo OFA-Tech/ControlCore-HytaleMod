@@ -28,6 +28,7 @@ import net.ofatech.controlcore.domain.ports.config.SettingsFiles;
 import net.ofatech.controlcore.domain.ports.config.SettingsProvider;
 import net.ofatech.controlcore.domain.ports.config.ShortcutFile;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
+import net.ofatech.controlcore.domain.ports.config.SnapshotTemplates;
 import net.ofatech.controlcore.domain.ports.config.WaitingText;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.AccessLists;
@@ -97,6 +98,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingsFiles;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
+import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotTemplates;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
 import net.ofatech.controlcore.infrastructure.persistence.SplitAutomationRuleStore;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.avatar.HytaleAvatarPictures;
@@ -322,6 +324,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 SnapshotStore.class,
                 new JsonSnapshotStore(plugin.getDataDirectory().resolve("snapshots"), log));
+        binder.bind(SnapshotTemplates.class, new JsonSnapshotTemplates(plugin.getDataDirectory(), log));
         binder.bind(
                 ChangeLogStore.class,
                 new JsonLinesChangeLog(plugin.getDataDirectory().resolve("history"), log));

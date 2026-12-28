@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.SnapshotsApi;
 import net.ofatech.controlcore.application.players.PlayerDirectory;
 import net.ofatech.controlcore.application.snapshot.SnapshotService;
+import net.ofatech.controlcore.application.snapshot.TemplateService;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
@@ -22,12 +23,20 @@ public final class SnapshotsApiService implements SnapshotsApi {
     private final Texts texts;
     private final PlayerDirectory directory;
     private final ApiActor actor;
+    private final TemplateService templates;
 
-    public SnapshotsApiService(SnapshotService snapshots, Texts texts, PlayerDirectory directory) {
-        this(snapshots, texts, directory, ApiActor.MOD);
+    public SnapshotsApiService(
+            SnapshotService snapshots, TemplateService templates, Texts texts, PlayerDirectory directory) {
+        this(snapshots, templates, texts, directory, ApiActor.MOD);
     }
 
-    private SnapshotsApiService(SnapshotService snapshots, Texts texts, PlayerDirectory directory, ApiActor actor) {
+    private SnapshotsApiService(
+            SnapshotService snapshots,
+            TemplateService templates,
+            Texts texts,
+            PlayerDirectory directory,
+            ApiActor actor) {
+        this.templates = templates;
         this.snapshots = snapshots;
         this.texts = texts;
         this.directory = directory;
@@ -36,7 +45,7 @@ public final class SnapshotsApiService implements SnapshotsApi {
 
     @Override
     public SnapshotsApi actingFor(PlayerId player) {
-        return new SnapshotsApiService(snapshots, texts, directory, ApiActor.of(player, directory));
+        return new SnapshotsApiService(snapshots, templates, texts, directory, ApiActor.of(player, directory));
     }
 
     @Override
@@ -97,6 +106,27 @@ public final class SnapshotsApiService implements SnapshotsApi {
     @Override
     public Result<String> deleteAll() {
         return snapshots.deleteAll(actor.who()).map(count -> snapshots.deletedText(count, actor.who(), tr()));
+    }
+
+    @Override
+    public Result<String> export(String name, Set<SnapshotsApi.Part> parts, Set<String> mods) {
+        Set<net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part> wanted =
+                EnumSet.noneOf(net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part.class);
+        if (parts != null) {
+            parts.forEach(part ->
+                    wanted.add(net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part.valueOf(part.name())));
+        }
+        return templates.export(name, wanted, mods == null ? Set.of() : mods, actor.who(), actor.actor());
+    }
+
+    @Override
+    public Result<Preview> previewImport(String file) {
+        return templates.preview(file, actor.who(), tr()).map(SnapshotsApiService::preview);
+    }
+
+    @Override
+    public Result<String> importFile(String file, String newName) {
+        return templates.importFile(file, newName, actor.who(), actor.actor());
     }
 
     static Preview preview(SnapshotsView.Preview preview) {

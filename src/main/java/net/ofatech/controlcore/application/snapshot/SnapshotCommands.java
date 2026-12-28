@@ -15,7 +15,9 @@ import net.ofatech.controlcore.domain.result.Result;
 
 final class SnapshotCommands {
 
-    record Selection(Set<Part> parts, Set<String> mods) {}
+    record Selection(Set<Part> parts, Set<String> mods) {
+        static final Selection NONE = new Selection(Set.of(), Set.of());
+    }
 
     private SnapshotCommands() {}
 

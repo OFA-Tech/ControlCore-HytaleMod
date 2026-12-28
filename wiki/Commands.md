@@ -170,6 +170,13 @@ Also in the panel: **History** → **Snapshots**. All need admins or `ofatech.co
 | `/cc-profile-mark <snapshot>` | mark a snapshot as a profile |
 | `/cc-profile-unmark <profile>` | turn a profile back into a plain snapshot; only admins change a snapshot once it is a profile |
 
+Moving a snapshot to another server:
+
+| Command | Who | Does |
+|---|---|---|
+| `/cc-snapshot-export <name> [--parts=...]` | admins | write it to `exports/<name>.cc-template.json` in ControlCore's folder. Settings need their mods (`settings:<mod>/<mod>`). No player data, names or passwords go in; read the file before you share it |
+| `/cc-snapshot-import <file> [--name=...] [--confirm=yes]` | admins | put the file in `imports/`, see what it would change, then `--confirm=yes` saves it as a new snapshot. Permissions, mods, player data and keys that run as the server are left out. Nothing changes until you restore it |
+
 ```
 /cc-snapshot-save pvp-weekend --parts=config+settings+keys
 /cc-snapshot-save homes-only --parts=settings:homes

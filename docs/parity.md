@@ -110,6 +110,8 @@ restore them; player overrides still use **Players**. A pre-layer file leaves la
 |---|---|---|---|
 | Save a snapshot | History -> Snapshots: New snapshot (mods field: `a/b`) | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
 | List the snapshots | History -> Snapshots | `/cc-snapshots` | `snapshots().list` |
+| Write a snapshot to a file (admins) | - (waits for a drawing) | `/cc-snapshot-export <name> --parts=...` | `snapshots().export` |
+| Save a file from the imports folder as a snapshot (admins) | - (waits for a drawing) | `/cc-snapshot-import <file> --name=... --confirm=yes` | `snapshots().previewImport`, `snapshots().importFile` |
 | Preview a restore | Snapshots row: Preview restore | `/cc-snapshot-diff <name>` | `snapshots().preview` |
 | Restore | Snapshots preview: Restore | `/cc-snapshot-restore <name>` | `snapshots().restore` |
 | Save the current state, then restore | Snapshots preview: Save current state, then restore | `/cc-snapshot-restore-safe <name>` | `snapshots().restoreSafe` |
