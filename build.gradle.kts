@@ -75,6 +75,12 @@ dependencies {
     testAnnotationProcessor("com.google.auto.service:auto-service:1.1.1")
 }
 
+// A real server start, run by hand before a release: ./gradlew smokeTest. It is not part of build.
+val smokeTest: SourceSet = sourceSets.create("smokeTest")
+
+configurations["smokeTestImplementation"].extendsFrom(configurations.testImplementation.get())
+configurations["smokeTestRuntimeOnly"].extendsFrom(configurations.testRuntimeOnly.get())
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-processing"))
@@ -115,6 +121,28 @@ tasks.test {
     inputs.dir("docs").withPropertyName("docs").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+tasks.register<Test>("smokeTest") {
+    description = "Starts a real Hytale server with the built jar."
+    group = "verification"
+    testClassesDirs = smokeTest.output.classesDirs
+    classpath = smokeTest.runtimeClasspath
+    useJUnitPlatform()
+    outputs.upToDateWhen { false }
+    val jar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    inputs.file(jar)
+    val serverJars = configurations.testRuntimeClasspath.get()
+    val assets = findProperty("hytaleHomeOverride")?.toString()
+        ?: "${gradle.gradleUserHomeDir}/caches/hytale-assets/release-${prop("server_version")}-Assets.zip"
+    val run = layout.buildDirectory.dir("smoke")
+    doFirst {
+        systemProperty("smoke.jar", jar.get().asFile.absolutePath)
+        systemProperty("smoke.server", serverJars.first { it.name.startsWith("Server-") }.absolutePath)
+        systemProperty("smoke.assets", assets)
+        systemProperty("smoke.resources", file("src/main/resources").absolutePath)
+        systemProperty("smoke.notpackaged", runtimeDataFiles.joinToString(","))
+        systemProperty("smoke.dir", run.get().asFile.absolutePath)
+    }
+}
 // The run directory holds the server's log lock files (run/logs/*.lck), which Windows will not let Gradle
 // hash while a server runs or after one crashed. Tracking it gains nothing: the task must always run.
 tasks.matching { it.name == "prepareRunServer" }.configureEach {

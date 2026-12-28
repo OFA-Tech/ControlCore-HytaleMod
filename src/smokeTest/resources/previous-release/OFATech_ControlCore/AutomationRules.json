@@ -1,0 +1,18 @@
+[
+  {
+    "id": "oldrule",
+    "name": "OldRule",
+    "enabled": true,
+    "trigger": "join",
+    "triggerValue": "",
+    "conditions": [],
+    "actions": [
+      {
+        "kind": "message-player",
+        "value": "Old rule kept"
+      }
+    ],
+    "cooldownSeconds": 0,
+    "order": 0
+  }
+]
