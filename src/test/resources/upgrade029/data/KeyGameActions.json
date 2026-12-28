@@ -1,0 +1,6 @@
+{
+  "saveVersion": 1,
+  "controlcore:toggle-hud": "keep",
+  "upgmod:home": "keep",
+  "upgmod:spawn": "replace"
+}

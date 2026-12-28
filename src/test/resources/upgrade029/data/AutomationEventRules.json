@@ -1,0 +1,89 @@
+[
+  {
+    "id": "edge-player-dies",
+    "name": "Edge player-dies ünï",
+    "enabled": true,
+    "trigger": "player-dies",
+    "triggerValue": "",
+    "conditions": [
+      {
+        "kind": "time-between",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "has-permission",
+        "value": "value 1 ü"
+      },
+      {
+        "kind": "lacks-permission",
+        "value": "value 2 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "command-player",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééé"
+      },
+      {
+        "kind": "profile",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 50400,
+    "order": 16
+  },
+  {
+    "id": "edge-player-chats",
+    "name": "Edge player-chats ünï",
+    "enabled": false,
+    "trigger": "player-chats",
+    "triggerValue": "world ü",
+    "conditions": [
+      {
+        "kind": "has-permission",
+        "value": "value 0 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "set-setting",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééééé"
+      },
+      {
+        "kind": "mod-action",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – ééééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 54000,
+    "order": 17
+  },
+  {
+    "id": "edge-command-run",
+    "name": "Edge command-run ünï",
+    "enabled": true,
+    "trigger": "command-run",
+    "triggerValue": "mod:thing",
+    "conditions": [
+      {
+        "kind": "lacks-permission",
+        "value": "value 0 ü"
+      },
+      {
+        "kind": "in-world",
+        "value": "value 1 ü"
+      }
+    ],
+    "actions": [
+      {
+        "kind": "maintenance-on",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééééé"
+      },
+      {
+        "kind": "maintenance-off",
+        "value": "Olá, 世界 🌍 «ünï» – Olá, 世界 🌍 «ünï» – éééééééééééééééééé"
+      }
+    ],
+    "cooldownSeconds": 57600,
+    "order": 18
+  }
+]

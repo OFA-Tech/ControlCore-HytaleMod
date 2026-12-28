@@ -1,0 +1,8 @@
+{
+  "saveVersion": 1,
+  "controlcore:open-preferences": "CTRL + K | ALT + F9",
+  "controlcore:toggle-hud": "CTRL + K | ALT + F9",
+  "upgmod:home": "none",
+  "upgmod:spawn": "SHIFT + F5 | MOUSE_MIDDLE | CTRL + ALT + X",
+  "upgmod:warp": "CTRL + R | ALT + 3"
+}

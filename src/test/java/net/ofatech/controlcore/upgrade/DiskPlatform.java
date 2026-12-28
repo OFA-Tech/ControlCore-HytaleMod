@@ -35,6 +35,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonPlayerDataStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingPermissionStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSettingStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
+import net.ofatech.controlcore.infrastructure.persistence.SplitAutomationRuleStore;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
 
 /** The fake platform with the file stores of the real one, at the file names HytalePlatform gives them. */
@@ -48,7 +49,9 @@ final class DiskPlatform implements Platform {
     final JsonKeyBindStore keyBinds;
     final JsonCustomKeyBindStore customBinds;
     final JsonKeyGameActionStore gameActions;
-    final JsonAutomationRuleStore rules;
+    final JsonAutomationRuleStore oneTimeRules;
+    final JsonAutomationRuleStore eventRules;
+    final SplitAutomationRuleStore rules;
     final JsonMaintenanceStore maintenance;
     final JsonPendingRestoreStore pendingRestore;
     final JsonAnnouncementStore announcements;
@@ -68,7 +71,9 @@ final class DiskPlatform implements Platform {
         keyBinds = new JsonKeyBindStore(dir.resolve("KeyBinds.json"), log);
         customBinds = new JsonCustomKeyBindStore(dir.resolve("CustomKeyBinds.json"), log);
         gameActions = new JsonKeyGameActionStore(dir.resolve("KeyGameActions.json"), log);
-        rules = new JsonAutomationRuleStore(dir.resolve("AutomationRules.json"), log);
+        oneTimeRules = new JsonAutomationRuleStore(dir.resolve("AutomationRules.json"), log);
+        eventRules = new JsonAutomationRuleStore(dir.resolve("AutomationEventRules.json"), log);
+        rules = new SplitAutomationRuleStore(oneTimeRules, eventRules, log);
         maintenance = new JsonMaintenanceStore(dir.resolve("Maintenance.json"), log);
         pendingRestore =
                 new JsonPendingRestoreStore(dir.resolve("PendingRestore.json"), dir.resolve("pending-restore"), log);
@@ -89,7 +94,8 @@ final class DiskPlatform implements Platform {
                 keyBinds,
                 customBinds,
                 gameActions,
-                rules,
+                oneTimeRules,
+                eventRules,
                 maintenance,
                 pendingRestore,
                 announcements,
