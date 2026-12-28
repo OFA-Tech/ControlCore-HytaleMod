@@ -100,7 +100,7 @@ class SpawnRuntimeTest extends RuntimeTestBase {
         platform.commandPermissions.set(builder.id(), "spawn", false);
         platform.commandPermissions.set(builder.id(), "spawn <1>", false);
         platform.commandPermissions.set(builder.id(), "spawn set", false);
-        platform.commandPermissions.set(builder.id(), "spawn set default", false);
+        platform.commandPermissions.set(builder.id(), "spawn default", false);
         assertThat(asBuilder.list()).isEmpty();
     }
 
@@ -305,9 +305,9 @@ class SpawnRuntimeTest extends RuntimeTestBase {
 
     @Test
     void theSetPermissionIsNotTheDefaultPermission() {
-        platform.commandPermissions.set(builder.id(), "spawn set default", false);
+        platform.commandPermissions.set(builder.id(), "spawn default", false);
         ok(asBuilder.set(builder.id()).join());
-        platform.commandPermissions.set(builder.id(), "spawn set default", true);
+        platform.commandPermissions.set(builder.id(), "spawn default", true);
         platform.commandPermissions.set(builder.id(), "spawn set", false);
         assertThat(code(asBuilder.set(builder.id()).join())).isEqualTo("Spawn.Forbidden");
     }
@@ -357,7 +357,7 @@ class SpawnRuntimeTest extends RuntimeTestBase {
 
     @Test
     void resetIsRefusedWithoutHytalesDefaultPermission() {
-        platform.commandPermissions.set(builder.id(), "spawn set default", false);
+        platform.commandPermissions.set(builder.id(), "spawn default", false);
         assertThat(code(asBuilder.reset("default").join())).isEqualTo("Spawn.Forbidden");
         assertThat(platform.spawns.markedChanged).isEmpty();
         assertThat(spawnRecords()).isZero();

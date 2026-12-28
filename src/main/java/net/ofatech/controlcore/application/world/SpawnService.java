@@ -75,7 +75,7 @@ public final class SpawnService {
         GO("/spawn"),
         SEND("/spawn <player>"),
         SET("/spawn set"),
-        RESET("/spawn set default");
+        RESET("/spawn default");
 
         private final String shown;
 
@@ -89,7 +89,7 @@ public final class SpawnService {
             case GO -> rights.ask(who, List.of("spawn"));
             case SEND -> rights.askVariant(who, List.of("spawn"), 1);
             case SET -> rights.ask(who, List.of("spawn", "set"));
-            case RESET -> rights.ask(who, List.of("spawn", "set", "default"));
+            case RESET -> rights.ask(who, List.of("spawn", "default"));
         };
     }
 
@@ -159,7 +159,7 @@ public final class SpawnService {
     /** The players this one may send: those a press would not be refused for by Teleport's checks. */
     public List<PlayerInfo> sendable(PlayerId sender) {
         return players.online().stream()
-                .filter(player -> !player.id().equals(sender))
+                .filter(player -> !player.id().equals(sender) && !players.hidden(sender, player.id()))
                 .filter(player -> control.teleportRefusal(Optional.of(sender), player.id())
                         .isEmpty())
                 .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
@@ -319,7 +319,7 @@ public final class SpawnService {
 
     /**
      * Undoes one entry of History: puts the world's own spawn provider back as it was, or clears it so the default is
-     * used again. Needs Hytale's {@code spawn set} to put a provider back and {@code spawn set default} to clear it,
+     * used again. Needs Hytale's {@code spawn set} to put a provider back and {@code spawn default} to clear it,
      * asked now. Refuses if the world's own provider is no longer what the entry made it (changed since, by anyone,
      * including Hytale's own commands), if the world is gone, or if the old provider cannot be read back.
      */

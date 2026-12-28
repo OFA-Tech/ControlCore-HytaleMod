@@ -13,6 +13,7 @@ import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
+import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.game.Warps;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +96,16 @@ class WarpsScreenRuntimeTest extends RuntimeTestBase {
         platform.commands.run("cc-hub", player, Map.of());
         return HubMenu.tabs(platform.controlPanel.lastRequest, platform.controlPanel.lastContent)
                 .contains(ControlPanelTab.WORLD);
+    }
+
+    @Test
+    void theWarpSearchBoxSaysSearchNotSave() {
+        platform.commandPermissions.grantWarps(ana.id());
+        assertThat(open(ana).current().elements())
+                .filteredOn(e -> e.id().equals("warp-search"))
+                .singleElement()
+                .satisfies(e -> assertThat(((HubElement.Field) e).submitLabel().map(Text::fallback))
+                        .contains("Search"));
     }
 
     @Test

@@ -68,6 +68,45 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerTheGameHidesHasNoCard() {
+        platform.players.hidden.put(alice.id(), bob.id());
+
+        assertThat(cards(open(alice))).containsExactly("Admin");
+    }
+
+    @Test
+    void aMessageToAPlayerTheGameHidesAnswersAsIfTheyWereNotOnline() {
+        platform.players.hidden.put(alice.id(), bob.id());
+
+        var sent = ControlCoreApi.get().messages().send(alice.id(), bob.id(), "hello");
+
+        assertThat(sent.error().code()).isEqualTo("Messages.NotOnline");
+        assertThat(platform.messenger.textsTo(bob.id())).isEmpty();
+    }
+
+    @Test
+    void aPlayerMayAnswerAHiddenPlayerWhoWroteToThem() {
+        platform.players.hidden.put(alice.id(), bob.id());
+        ControlCoreApi.get().messages().send(bob.id(), alice.id(), "hello");
+
+        assertThat(ControlCoreApi.get()
+                        .messages()
+                        .send(alice.id(), bob.id(), "hi")
+                        .isSuccess())
+                .isTrue();
+    }
+
+    @Test
+    void aTeleportRequestToAPlayerTheGameHidesAnswersAsIfTheyWereNotOnline() {
+        platform.players.hidden.put(alice.id(), bob.id());
+
+        var asked = ControlCoreApi.get().teleportRequests().ask(alice.id(), bob.id(), false);
+
+        assertThat(asked.error().code()).isEqualTo("Teleport.NotOnline");
+        assertThat(ControlCoreApi.get().teleportRequests().open(bob.id())).isEmpty();
+    }
+
+    @Test
     void aMessageIsWrittenFromThePageWithoutTheLogNote() {
         HubView hub = open(alice);
         click(alice, hub, bob.id().toString(), null);

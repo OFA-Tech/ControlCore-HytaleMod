@@ -28,7 +28,7 @@ public final class FakeCommandPermissions implements CommandPermissions {
 
     /** What Hytale gives a world editor and an admin, and the permission to send others. */
     public void grantSpawn(PlayerId player) {
-        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn set default")) {
+        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn default")) {
             set(player, command, true);
         }
     }

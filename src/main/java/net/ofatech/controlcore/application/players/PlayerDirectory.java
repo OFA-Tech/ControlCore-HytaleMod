@@ -115,6 +115,10 @@ public final class PlayerDirectory {
                 || bans.knownName(id).isPresent();
     }
 
+    boolean hidden(PlayerId viewer, PlayerId other) {
+        return players.hidden(viewer, other);
+    }
+
     public boolean online(PlayerId id) {
         return players.find(id).isPresent();
     }

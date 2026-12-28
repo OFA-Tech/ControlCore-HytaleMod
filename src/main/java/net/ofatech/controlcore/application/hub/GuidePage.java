@@ -320,8 +320,12 @@ final class GuidePage {
 
     private void searchField(
             List<HubElement> elements, Map<String, Function<HubClick, HubReply>> actions, String value) {
-        elements.add(HubElement.Field.of(
-                "search", Text.key("controlcore.guide.search", "Search the Guide"), value, SEARCH_LENGTH));
+        elements.add(new HubElement.Field(
+                "search",
+                Text.key("controlcore.guide.search", "Search the Guide"),
+                value,
+                SEARCH_LENGTH,
+                Optional.of(Text.key("controlcore.hub.search_button", "Search"))));
         actions.put("search", click -> startSearch(click.value().orElse("").strip()));
     }
 

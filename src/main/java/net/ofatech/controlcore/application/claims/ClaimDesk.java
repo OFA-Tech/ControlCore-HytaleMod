@@ -113,7 +113,7 @@ public final class ClaimDesk {
                             ? claims.createServer(name.orElseGet(() -> freeName(owner, actor)), spot, actor)
                             : claims.create(who, name.orElseGet(() -> freeName(owner, actor)), spot, actor);
             return done.map(claim -> tr.t(
-                    "controlcore.claims.claimed",
+                    claim.chunks().size() == 1 ? "controlcore.claims.claimed_one" : "controlcore.claims.claimed",
                     "name",
                     claim.name(),
                     "chunks",
@@ -193,7 +193,7 @@ public final class ClaimDesk {
         }
         return claims.removeChunk(claim.id(), held.chunk(), actor)
                 .map(left -> tr.t(
-                        "controlcore.claims.given_up",
+                        left.chunks().size() == 1 ? "controlcore.claims.given_up_one" : "controlcore.claims.given_up",
                         "name",
                         left.name(),
                         "chunks",
@@ -365,12 +365,15 @@ public final class ClaimDesk {
         return directory.withPlayer(
                 player,
                 id -> CompletableFuture.completedFuture(claims.setLimit(id, chunks, actor)
-                        .map(done -> tr.t(
-                                "controlcore.claims.limit_set",
-                                "player",
-                                directory.nameOf(id),
-                                "chunks",
-                                claims.limit(id, actor)))));
+                        .map(done -> {
+                            int limit = claims.limit(id, actor);
+                            return tr.t(
+                                    limit == 1 ? "controlcore.claims.limit_set_one" : "controlcore.claims.limit_set",
+                                    "player",
+                                    directory.nameOf(id),
+                                    "chunks",
+                                    limit);
+                        })));
     }
 
     public String name(PlayerId player) {
@@ -399,7 +402,7 @@ public final class ClaimDesk {
 
     public String line(Claim claim, Translator tr) {
         return tr.t(
-                "controlcore.claims.line",
+                claim.chunks().size() == 1 ? "controlcore.claims.line_one" : "controlcore.claims.line",
                 "id",
                 shortId(claim),
                 "name",

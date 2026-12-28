@@ -142,7 +142,7 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
         platform.commandPermissions.set(ana.id(), "spawn set", true);
         assertThat(buttons(open(ana))).containsExactly("spawn-go", "spawn-set");
 
-        platform.commandPermissions.set(ana.id(), "spawn set default", true);
+        platform.commandPermissions.set(ana.id(), "spawn default", true);
         assertThat(buttons(open(ana))).containsExactly("spawn-go", "spawn-set", "spawn-reset");
 
         platform.commandPermissions.set(ana.id(), "spawn <1>", true);
@@ -161,7 +161,7 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
     void aPlayerWhoLosesEveryRightWhileTheTabIsOpenIsShutOutOfThePage() {
         platform.commandPermissions.grantSpawn(ana.id());
         HubView hub = open(ana);
-        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn set default")) {
+        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn default")) {
             platform.commandPermissions.set(ana.id(), command, false);
         }
         HubView.View now = hub.current();
@@ -349,6 +349,20 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
         assertThat(dropdown(hub, "spawn-player").options().values())
                 .extracting(text -> text.fallback())
                 .containsExactly("Ben");
+    }
+
+    @Test
+    void theSendListLeavesOutAPlayerTheGameHidesFromTheSender() {
+        platform.commandPermissions.grantSpawn(ana.id());
+        platform.players.hidden.put(ana.id(), ben.id());
+
+        assertThat(
+                        hasDropdown(open(ana), "spawn-player")
+                                ? dropdown(open(ana), "spawn-player").options().values().stream()
+                                        .map(text -> text.fallback())
+                                        .toList()
+                                : List.<String>of())
+                .doesNotContain("Ben");
     }
 
     @Test

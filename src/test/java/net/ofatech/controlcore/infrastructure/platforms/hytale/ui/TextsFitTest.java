@@ -69,6 +69,29 @@ class TextsFitTest {
         assertThat(tooLong).isEmpty();
     }
 
+    /** A shared-menu page's button is HubButton.ui: 230 wide whatever its words are. */
+    @Test
+    void everySharedPageButtonTextFitsItsButton() throws IOException {
+        Pattern button = Pattern.compile("(?:HubButton\\.of|\\bbutton)\\([^;]*?\"(controlcore\\.[\\w.]+)\"");
+        List<String> tooLong = new ArrayList<>();
+        int checked = 0;
+        for (Path file : files(Path.of("src/main/java/net/ofatech/controlcore/application/hub"), ".java")) {
+            Matcher found = button.matcher(Files.readString(file));
+            while (found.find()) {
+                checked++;
+                texts(found.group(1)).forEach((language, text) -> {
+                    double needed = width(text.toUpperCase(java.util.Locale.ROOT), BUTTON_SIZE, true);
+                    if (!text.contains("{") && needed > 230 - BUTTON_PADDING) {
+                        tooLong.add("%s %s '%s' needs %.0f".formatted(found.group(1), language, text, needed));
+                    }
+                });
+            }
+        }
+
+        assertThat(checked).isGreaterThan(30);
+        assertThat(tooLong).isEmpty();
+    }
+
     @Test
     void everyOneLineLabelFitsItsWidth() throws IOException {
         List<String> tooLong = new ArrayList<>();

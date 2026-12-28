@@ -188,7 +188,8 @@ public final class TeleportRequestService implements FeatureModule, ModEventHand
             return failure("Self");
         }
         if (messages.online(from.value().toString()).isEmpty()
-                || messages.online(to.value().toString()).isEmpty()) {
+                || messages.online(to.value().toString()).isEmpty()
+                || messages.hidden(from, to)) {
             return failure("NotOnline");
         }
         if (messages.ignored(from).contains(to)) {

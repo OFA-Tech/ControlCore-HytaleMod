@@ -134,8 +134,12 @@ final class LandPage {
             });
         }
 
-        elements.add(HubElement.Field.of(
-                "search", Text.key("controlcore.land.search", "Search by claim or owner"), search, NAME_LENGTH));
+        elements.add(new HubElement.Field(
+                "search",
+                Text.key("controlcore.land.search", "Search by claim or owner"),
+                search,
+                NAME_LENGTH,
+                Optional.of(Text.key("controlcore.hub.search_button", "Search"))));
         actions.put("search", click -> {
             search = click.value().orElse("").strip();
             return HubReply.none();
@@ -177,8 +181,7 @@ final class LandPage {
                 click -> reply(
                         claims().setAdminMode(player, click.value().orElse("").equals("true"), who)));
         elements.add(HubElement.Buttons.of(
-                "server-row",
-                button("server-claim", "controlcore.land.server_claim", "Claim this chunk for the server")));
+                "server-row", button("server-claim", "controlcore.land.server_claim", "Claim for the server")));
         actions.put("server-claim", click -> later(desk.claimHere(player, chosenName(), true, tr)));
         elements.add(HubElement.Field.of(
                 "limit-player",

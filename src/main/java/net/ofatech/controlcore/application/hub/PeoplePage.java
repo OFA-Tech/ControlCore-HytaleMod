@@ -81,8 +81,12 @@ final class PeoplePage {
                 return text.isBlank() ? HubReply.none() : echo(messages.reply(player, text), text);
             });
         });
-        elements.add(HubElement.Field.of(
-                "search", Text.key("controlcore.people.search", "Search by name"), search, SEARCH_LENGTH));
+        elements.add(new HubElement.Field(
+                "search",
+                Text.key("controlcore.people.search", "Search by name"),
+                search,
+                SEARCH_LENGTH,
+                Optional.of(Text.key("controlcore.hub.search_button", "Search"))));
         actions.put("search", click -> {
             search = click.value().orElse("").strip();
             return HubReply.none();
@@ -105,7 +109,7 @@ final class PeoplePage {
 
         String wanted = search.toLowerCase(Locale.ROOT);
         List<PlayerInfo> others = players.online().stream()
-                .filter(other -> !other.id().equals(player))
+                .filter(other -> !other.id().equals(player) && !players.hidden(player, other.id()))
                 .filter(other -> other.name().toLowerCase(Locale.ROOT).contains(wanted))
                 .sorted(Comparator.comparing(PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
