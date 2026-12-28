@@ -13,6 +13,10 @@ API 2.27.0, additions only.
 - Grimoire, Blood Moon and Azure each put the parts of Home in their own columns.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
 
+### Fixed
+
+- The People page no longer lists players the game hides from you.
+
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.

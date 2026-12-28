@@ -11,6 +11,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.api.ServerApi;
+import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
@@ -293,6 +294,21 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
                 .filteredOn(HubElement.Person.class::isInstance)
                 .extracting(element -> ((HubElement.Person) element).player().name())
                 .containsExactly("Guest", "Admin");
+    }
+
+    @Test
+    void theRestCountedOnHomeAreOnThePeoplePageForAGuest() {
+        PlayerInfo vanished = platform.players.join("Vanished");
+        platform.players.hidden.put(guest.id(), vanished.id());
+
+        HubView.View people = open(guest).open(HubMenu.id(ControlPanelTab.PEOPLE));
+
+        assertThat(people.elements())
+                .filteredOn(CardGrid.class::isInstance)
+                .flatExtracting(grid -> ((CardGrid) grid).cards())
+                .extracting(card -> card.title().toString())
+                .hasSize(1)
+                .noneMatch(name -> name.contains("Vanished"));
     }
 
     @Test
