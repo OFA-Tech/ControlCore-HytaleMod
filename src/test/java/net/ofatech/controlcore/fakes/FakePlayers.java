@@ -20,6 +20,13 @@ public final class FakePlayers implements Players {
         return Optional.ofNullable(languages.get(id));
     }
 
+    public final Map<PlayerId, PlayerId> hidden = new ConcurrentHashMap<>();
+
+    @Override
+    public boolean hidden(PlayerId viewer, PlayerId other) {
+        return other.equals(hidden.get(viewer));
+    }
+
     private final Map<PlayerId, Object> connections = new ConcurrentHashMap<>();
 
     @Override

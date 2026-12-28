@@ -22,6 +22,7 @@ import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HomeCard;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
@@ -33,6 +34,8 @@ import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
+import net.ofatech.controlcore.domain.ports.game.PlayerTuning;
+import net.ofatech.controlcore.domain.ports.game.Players;
 import net.ofatech.controlcore.domain.ports.system.Log;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -62,6 +65,10 @@ public final class HomePage implements HubHomeApi {
     private final FavouriteService favourites;
     private final TrackingService tracking;
     private final UpcomingService upcoming;
+    private static final int PEOPLE_SHOWN = 5;
+
+    private final Players players;
+    private final PlayerTuning tuning;
     private final Map<Owner, Subscription> registered = new ConcurrentHashMap<>();
 
     private final ActingPlayers acting;
@@ -78,7 +85,11 @@ public final class HomePage implements HubHomeApi {
             AdminCards adminCards,
             TrackingService tracking,
             UpcomingService upcoming,
-            ActingPlayers acting) {
+            ActingPlayers acting,
+            Players players,
+            PlayerTuning tuning) {
+        this.players = players;
+        this.tuning = tuning;
         this.upcoming = upcoming;
         this.acting = acting;
         this.tracking = tracking;
@@ -164,8 +175,11 @@ public final class HomePage implements HubHomeApi {
         List<HubElement> elements = new ArrayList<>();
         List<Added> seen = seenBy(player).toList();
         for (HomeCard.Place place : HomeCard.Place.values()) {
-            addGrid(place.name().toLowerCase(Locale.ROOT), Optional.of(place), seen, player, actions, elements);
+            addPlain(place, player, elements);
+            String grid = place.name().toLowerCase(Locale.ROOT) + "-cards";
+            addGrid(grid, Optional.of(place), seen, player, actions, elements);
         }
+        int beforeRest = elements.size();
         addGrid("cards", Optional.empty(), seen, player, actions, elements);
         comingUp(player, actions).ifPresent(elements::add);
         tracking.current(player).ifPresent(what -> {
@@ -208,7 +222,7 @@ public final class HomePage implements HubHomeApi {
             elements.add(HubElement.Heading.of("favourites", Text.key("controlcore.hub.favourites", "Favourites")));
             kept.forEach(id -> elements.add(HubElement.SettingRow.of("favourite:" + id, id)));
         }
-        if (elements.isEmpty()) {
+        if (elements.size() == beforeRest) {
             elements.add(HubElement.Empty.of(
                     "nothing", Text.key("controlcore.hub.home.empty", "Nothing here yet. The menu has your pages.")));
         }
@@ -217,6 +231,38 @@ public final class HomePage implements HubHomeApi {
                 click -> Optional.ofNullable(actions.get(click.elementId()))
                         .map(action -> action.apply(click))
                         .orElseGet(HubReply::none));
+    }
+
+    /** What ControlCore itself knows for a place; mods add their cards under it. */
+    private void addPlain(HomeCard.Place place, PlayerId player, List<HubElement> elements) {
+        switch (place) {
+            case YOU ->
+                players.find(player).ifPresent(me -> elements.add(HubElement.Person.of("you", me, Text.of(me.name()))));
+            case WHERE ->
+                tuning.worldOf(player)
+                        .ifPresent(world -> elements.add(HubElement.Fact.of(
+                                "where", Text.key("controlcore.hub.home.where", "Where you are"), Text.of(world))));
+            case PEOPLE -> {
+                List<PlayerInfo> others = players.online().stream()
+                        .filter(other -> !other.id().equals(player) && !players.hidden(player, other.id()))
+                        .sorted(Comparator.comparing(PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
+                        .toList();
+                elements.add(HubElement.Heading.of("people", Text.key("controlcore.hub.home.people", "People online")));
+                others.stream()
+                        .limit(PEOPLE_SHOWN)
+                        .forEach(other -> elements.add(
+                                HubElement.Person.of("person:" + other.id(), other, Text.of(other.name()))));
+                if (others.isEmpty()) {
+                    elements.add(HubElement.Paragraph.of(
+                            "people-none", Text.key("controlcore.hub.home.alone", "Nobody else is online.")));
+                } else if (others.size() > PEOPLE_SHOWN) {
+                    elements.add(HubElement.Paragraph.of(
+                            "people-more",
+                            Text.key("controlcore.hub.home.people_more", "{count} more on the People page.")
+                                    .with("count", others.size() - PEOPLE_SHOWN)));
+                }
+            }
+        }
     }
 
     private void addGrid(

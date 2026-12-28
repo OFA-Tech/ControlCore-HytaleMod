@@ -87,7 +87,7 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
                         "controlcore:pending-restarts",
                         "controlcore:maintenance-mode");
         assertThat(cardIds(open(guest))).isEmpty();
-        assertThat(open(guest).current().elements()).singleElement().isInstanceOf(HubElement.Empty.class);
+        assertThat(open(guest).current().elements()).last().isInstanceOf(HubElement.Empty.class);
     }
 
     @Test
@@ -258,10 +258,37 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
                 .map(CardGrid.class::cast)
                 .toList();
 
-        assertThat(grids).extracting(CardGrid::id).containsExactly("you", "people", "cards");
+        assertThat(grids).extracting(CardGrid::id).containsExactly("you-cards", "people-cards", "cards");
         assertThat(grids)
                 .extracting(grid -> grid.cards().getFirst().id())
                 .containsExactly("elves:kin", "wolves:pack", BLOOD);
+    }
+
+    @Test
+    void homeShowsYouYourWorldAndThePeopleTheViewerMaySee() {
+        platform.tuning.worlds.put(guest.id(), "meadow");
+        PlayerInfo vanished = platform.players.join("Vanished");
+        platform.players.hidden.put(guest.id(), vanished.id());
+
+        List<HubElement> elements = open(guest).current().elements();
+
+        assertThat(elements).extracting(HubElement::id).startsWith("you", "where", "people", "person:" + admin.id());
+        assertThat(elements)
+                .filteredOn(HubElement.Person.class::isInstance)
+                .extracting(element -> ((HubElement.Person) element).player().name())
+                .containsExactly("Guest", "Admin");
+    }
+
+    @Test
+    void onlyFivePeopleAreNamedAndTheRestCounted() {
+        for (int i = 0; i < 7; i++) {
+            platform.players.join("P" + i);
+        }
+
+        List<HubElement> elements = open(guest).current().elements();
+
+        assertThat(elements).filteredOn(HubElement.Person.class::isInstance).hasSize(6);
+        assertThat(elements).extracting(HubElement::id).contains("people-more");
     }
 
     private HomeCard blood() {

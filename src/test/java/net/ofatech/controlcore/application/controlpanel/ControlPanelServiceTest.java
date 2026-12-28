@@ -642,7 +642,9 @@ class ControlPanelServiceTest {
                         null),
                 new net.ofatech.controlcore.application.hub.UpcomingService(
                         restart, maintenance, new FakeClock(), null),
-                null);
+                null,
+                players,
+                new net.ofatech.controlcore.fakes.FakePlayerTuning());
         return new ControlPanelService(
                 panelSettings,
                 players,

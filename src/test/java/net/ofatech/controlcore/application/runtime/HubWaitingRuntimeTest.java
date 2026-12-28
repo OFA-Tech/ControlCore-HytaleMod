@@ -289,6 +289,8 @@ class HubWaitingRuntimeTest extends RuntimeTestBase {
     private static List<PlayerInfo> people(HubView hub) {
         return hub.current().elements().stream()
                 .filter(HubElement.Person.class::isInstance)
+                // Home's own You and People places are not senders.
+                .filter(person -> !person.id().equals("you") && !person.id().startsWith("person:"))
                 .map(person -> ((HubElement.Person) person).player())
                 .toList();
     }

@@ -19,6 +19,11 @@ public interface Players {
      */
     Optional<Object> connection(PlayerId id);
 
+    /** Whether the game hides {@code other} from {@code viewer}, as a vanish mod does. */
+    default boolean hidden(PlayerId viewer, PlayerId other) {
+        return false;
+    }
+
     default Optional<String> language(PlayerId id) {
         return Optional.empty();
     }
