@@ -32,6 +32,8 @@ owner uploads the jar to CurseForge (project 1757053) and posts in the Discord t
    (copies the checkout to `~/cc`, uses `~/jdk/jdk25`), and never tell the owner to merge while the PR's **Build**
    check is red. Check the jar: `manifest.json` version and `ServerVersion`, and no
    `history/`, `snapshots/`, `diagnostics/`, `*Rules.json`, `SettingValues.json`, `bans.json` or other runtime files.
+   Then `./gradlew smokeTest` on Windows: a real server must start and stop cleanly with the built jar. It replaces
+   no row of docs/in-game-checks.md.
 6. `git ls-files -ci --exclude-standard` must be empty, then commit `Release <version>`.
 
 ## Owner steps (give them exactly)

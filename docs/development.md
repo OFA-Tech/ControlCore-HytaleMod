@@ -39,6 +39,13 @@ Things to know:
 - Lots of `WARN`/`SEVERE` lines from Hytale's own assets (block sets, NPC animations, `Reallocate`)
   are normal on 0.7.x.
 
+## Smoke test before a release
+
+`./gradlew smokeTest` starts a real Hytale server with the built jar in `build/smoke/`, on a free port of
+`127.0.0.1`, twice over the same folder, with no login. It fails if the server does not boot and stop cleanly,
+if a command is missing, or if ControlCore logs a `SEVERE` line. It skips when the server jar or assets are not
+on this machine. It opens no screen and has no player, so it replaces no row of [in-game-checks.md](in-game-checks.md).
+
 ## Debugging
 
 - **Server log:** the `runServer` console, and `run/logs/`.

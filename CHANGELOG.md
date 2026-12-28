@@ -12,6 +12,7 @@ API 2.27.0, additions only.
 - Each of those blocks on Home has its own heading, with "Open People" and, if you may open the World page, "Open World". In Grimoire, favourites are on the right page.
 - `WaitingItem.since`: a mod can say when a wait began. With an end time too, Home shows a bar of the time left.
 - Grimoire, Blood Moon and Azure each put the parts of Home in their own columns.
+- The log says `ControlCore started: setup ok` once it has started.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
 
 ## Unreleased

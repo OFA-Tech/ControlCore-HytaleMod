@@ -142,6 +142,8 @@ public final class ModRuntime {
         for (Class<? extends ModTask> type : index.providers(ModTask.class)) {
             guarded("schedule task " + type.getSimpleName(), () -> schedule(injector.get(type), scheduler));
         }
+        // The smoke test waits for this line.
+        note(() -> log.info("ControlCore started: setup ok"));
     }
 
     public void shutdown() {
