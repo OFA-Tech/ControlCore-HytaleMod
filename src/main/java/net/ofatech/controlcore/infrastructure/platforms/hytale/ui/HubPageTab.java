@@ -49,6 +49,7 @@ final class HubPageTab {
     private static final int BAR_WIDTH = 400;
     private static final int HOME_BAR_WIDTH = 220;
     private static final int BAR_HEIGHT = 14;
+    private static final int URGENT_MILLIS = 30_000;
 
     interface Host {
         /** Sends what the tab drew, with the menu and the selected page brought up to date. */
@@ -209,13 +210,27 @@ final class HubPageTab {
             commands.append(LIST, look.layout("Home.ui"));
         }
         Map<String, Integer> drawn = new HashMap<>();
+        // Slate keeps its stacked rows; every other look puts one waiting item into one box.
+        boolean boxes = home && !look.equals(Look.SLATE);
+        String boxed = "";
+        String box = "";
         for (int index = 0; index < view.elements().size(); index++) {
             HubElement element = view.elements().get(index);
             String place = home ? view.placeOf(element.id()) : "";
             String list = home ? LIST + "[0] #" + (place.isEmpty() ? "More" : place) : LIST;
+            if (!boxed.isEmpty() && element.id().startsWith(boxed + "/")) {
+                drawIntoBox(view, element, box, commands, events);
+                continue;
+            }
             String row = list + "[" + (drawn.merge(list, 1, Integer::sum) - 1) + "]";
             rows.place(index, row);
-            draw(view, element, index, list, row, commands, events);
+            if (boxes && place.equals("Waiting") && element instanceof HubElement.Card card) {
+                boxed = card.id();
+                box = row;
+                drawBox(card, list, row, commands);
+            } else {
+                draw(view, element, index, list, row, commands, events);
+            }
             if (left.containsKey(element.id())) {
                 times.put(element.id(), new TimeLeft(row, left.get(element.id())));
             }
@@ -227,6 +242,42 @@ final class HubPageTab {
             commands.set(LIST + ".ScrollChildIndexIntoView", 0);
         }
         drawnPlace = place;
+    }
+
+    private void drawBox(HubElement.Card card, String list, String box, UICommandBuilder commands) {
+        commands.append(list, look.layout("HomeWaiting.ui"));
+        commands.set(box + " #Title.Text", tr.translate(card.title()));
+        commands.set(box + " #Body.Text", tr.translate(card.body()));
+        commands.set(box + " #State.Text", tr.translate(card.state()));
+    }
+
+    /** The bar, the sender and the answers of the waiting item whose box this is. */
+    private void drawIntoBox(
+            HubView.View view, HubElement element, String box, UICommandBuilder commands, UIEventBuilder events) {
+        switch (element) {
+            case HubElement.Progress time -> {
+                boolean urgent = time.value() <= URGENT_MILLIS;
+                commands.set(box + " #Bar.Visible", true);
+                commands.setObject(
+                        box + (urgent ? " #Late.Anchor" : " #Fill.Anchor"), bar(barWidth(time, HOME_BAR_WIDTH)));
+                if (urgent) {
+                    commands.set(box + " #State.Style", Value.ref(look.kit(), "CardTitleRed"));
+                }
+            }
+            case HubElement.Person sender -> {
+                commands.set(box + " #Picture.Visible", true);
+                commands.set(box + " #Text.Visible", true);
+                drawPerson(sender, box, commands);
+            }
+            case HubElement.Buttons answers -> {
+                for (int button = 0; button < answers.buttons().size(); button++) {
+                    commands.append(box + " #Answers", look.layout("HubButton.ui"));
+                    String place = box + " #Answers[" + button + "]";
+                    drawButton(view, answers.buttons().get(button), place, commands, events);
+                }
+            }
+            default -> throw new IllegalStateException("Not part of a waiting item: " + element.id());
+        }
     }
 
     private void drawPerson(HubElement.Person person, String row, UICommandBuilder commands) {

@@ -30,6 +30,7 @@ final class LookFiles {
             "HubGrid.ui",
             "Home.ui",
             "HomeProgress.ui",
+            "HomeWaiting.ui",
             "HubHeading.ui",
             "HubPerson.ui",
             "HubProgress.ui",

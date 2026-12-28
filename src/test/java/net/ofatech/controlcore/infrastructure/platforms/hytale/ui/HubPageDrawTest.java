@@ -177,6 +177,48 @@ class HubPageDrawTest {
         });
     }
 
+    @Test
+    void aLookOtherThanSlatePutsAWaitingItemIntoOneBoxAndMarksItWhenAlmostOver() {
+        ControlCoreApi.get()
+                .hub()
+                .waiting()
+                .post(
+                        ana.id(),
+                        WaitingItem.of("vampires:duel", "Someone:Vampires", Text.of("Duel"), Text.of(""))
+                                .since(platform.clock.now.minus(Duration.ofSeconds(40)))
+                                .until(platform.clock.now.plus(Duration.ofSeconds(20))));
+        ControlCoreApi.get()
+                .hub()
+                .waiting()
+                .post(
+                        ana.id(),
+                        WaitingItem.of("vampires:trade", "Someone:Vampires", Text.of("Trade"), Text.of("Near"))
+                                .from(ana)
+                                .withAnswer("yes", Text.of("Accept")));
+        HubPageTab tab = tab("controlcore:home", new Look("Grimoire"));
+
+        tab.redraw("");
+
+        List<String> appended = Arrays.stream(sent.getLast().getCommands())
+                .filter(command -> command.type == CustomUICommandType.Append && command.text != null)
+                .map(command -> command.text)
+                .toList();
+        assertThat(appended).filteredOn(text -> text.endsWith("HomeWaiting.ui")).hasSize(2);
+        assertThat(Arrays.stream(sent.getLast().getCommands())
+                        .filter(command -> command.type == CustomUICommandType.Append)
+                        .filter(command -> "#HubList[0] #Waiting".equals(command.selector))
+                        .map(command -> command.text))
+                .hasSize(3)
+                .noneMatch(text -> text.endsWith("HubCard.ui") || text.endsWith("HubPerson.ui"));
+        assertThat(lastSent().keySet())
+                .contains(
+                        "#HubList[0] #Waiting[1] #Late.Anchor",
+                        "#HubList[0] #Waiting[1] #State.Style",
+                        "#HubList[0] #Waiting[1] #Title.Text",
+                        "#HubList[0] #Waiting[2] #Picture.Visible",
+                        "#HubList[0] #Waiting[2] #Answers[0] #Act.Text");
+    }
+
     private void post(Duration left) {
         ControlCoreApi.get()
                 .hub()
@@ -188,8 +230,12 @@ class HubPageDrawTest {
     }
 
     private HubPageTab tab(String page) {
+        return tab(page, Look.SLATE);
+    }
+
+    private HubPageTab tab(String page, Look look) {
         platform.commands.run("cc-hub", ana, Map.of("page", page));
-        HubPageTab tab = new HubPageTab(Look.SLATE, platform.controlPanel.lastContent, ana.id(), host(), platform.log);
+        HubPageTab tab = new HubPageTab(look, platform.controlPanel.lastContent, ana.id(), host(), platform.log);
         tab.build(new UICommandBuilder(), new UIEventBuilder());
         return tab;
     }

@@ -1,0 +1,74 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+// One waiting item of Home: who and what, the time left, its bar and its answers.
+Group {
+  LayoutMode: Top;
+  Anchor: (Bottom: 10);
+  Padding: (Horizontal: 12, Vertical: 10);
+  Background: $K.@Inset;
+
+  Group {
+    LayoutMode: Left;
+
+    Group #Picture {
+      Visible: false;
+      Anchor: (Width: 36, Height: 36, Right: 12);
+      Background: $K.@Well;
+
+      Group #Head {
+        Anchor: (Full: 0);
+        Visible: false;
+      }
+
+      Label #Initial {
+        Anchor: (Full: 0);
+        Style: (...$C.@DefaultLabelStyle, FontSize: 18, TextColor: $K.@Ink, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+
+    Group {
+      LayoutMode: Top;
+      FlexWeight: 1;
+
+      Label #Title {
+        Style: $K.@CardTitle;
+      }
+
+      Label #Body {
+        Style: (...$C.@DefaultLabelStyle, FontSize: 13, TextColor: $K.@Soft, Wrap: true);
+      }
+
+      Label #Text {
+        Visible: false;
+        Style: $K.@NoteStyle;
+      }
+    }
+
+    Label #State {
+      Anchor: (Width: 120, Left: 8);
+      Style: $K.@CountStyle;
+    }
+  }
+
+  Group #Bar {
+    Visible: false;
+    Anchor: (Width: 220, Height: 8, Top: 8, Left: 0);
+    Background: $K.@Well;
+
+    Group #Fill {
+      Anchor: (Left: 0, Top: 0, Width: 0, Height: 8);
+      Background: $K.@BarInfo;
+    }
+
+    Group #Late {
+      Anchor: (Left: 0, Top: 0, Width: 0, Height: 8);
+      Background: $K.@BarError;
+    }
+  }
+
+  Group #Answers {
+    LayoutMode: LeftCenterWrap;
+    Anchor: (Top: 6);
+  }
+}
