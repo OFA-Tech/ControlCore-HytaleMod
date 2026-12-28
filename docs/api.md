@@ -69,9 +69,11 @@ is handled.
 sends a picture to the viewer's game and answers with its texture path, relative to `Common/UI/Custom`. `withSize`
 picks 64 or 256 pixels, `withAngle` one of eight turns. `Shot.BUST` is the full picture with `x`, `y`, `width` and
 `height` naming its upper part; show only that part (`PatchStyle` area). `withLook` gives `GREY` or `SILHOUETTE`; if
-that cannot be made, the answer is empty, never the coloured picture. The answer is empty when `controlcore:player-heads` is off, the
-viewer is offline, the player is not known or no place is free: draw an initial. A viewer holds at most 8 pictures, so
-`close()` each one you stop showing. The answer may come on another thread. `actingFor(player)` only sends to that
+that cannot be made, the answer is empty, never the coloured picture. The answer is empty
+when `controlcore:player-heads` is off, the
+viewer is offline, the player is not known or no place is free: draw an initial. All mods together hold at
+most 8 pictures for one viewer, at most 3 of them full bodies or busts, so `close()` each one you stop showing.
+The answer may come on another thread. `actingFor(player)` only sends to that
 player, unless the player is an admin. Pictures come from hyvatar.io, which gets the player's name and states no rate
 limit; they show the skin, not worn armour or a changed race body. Showing a mod's own page with the path is not tried
 in game.
