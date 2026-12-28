@@ -1369,7 +1369,7 @@ named next to it on the wiki page "World".
 ## World: Hytale's spawn (API 2.14.0)
 
 `world().spawn()` is the spawn of Hytale's worlds. ControlCore keeps nothing of its own: each world's config holds its
-spawn, and Hytale's commands (`/spawn`, `/spawn <player>`, `/spawn set`, `/spawn set default`) stay as they are. Each
+spawn, and Hytale's commands (`/spawn`, `/spawn <player>`, `/spawn set`, `/spawn default`) stay as they are. Each
 method is the same action as the command named next to it on the wiki page "World".
 
 - `available()` is false while Hytale's Teleport plugin is off; every call then answers `Spawn.Unavailable` and `list()`
@@ -1384,7 +1384,7 @@ method is the same action as the command named next to it on the wiki page "Worl
 - `set(player)` makes the place where the player stands, with the player's facing, the spawn of the world the player is
   in. This **replaces whatever provider the world had**, including one with several points, as `/spawn set` does; History
   keeps the old position and the number of points.
-- `reset(world)` clears the world's own spawn so its default is used. **Hytale's own `/spawn set default` does not tell
+- `reset(world)` clears the world's own spawn so its default is used. **Hytale's own `/spawn default` does not tell
   the server that the world's config changed, so the change may not be written to disk; this call does.** The "after" in
   History shows the "after" as "(default)", since the default's own position may not be worked out yet. Hytale writes a world's config only
   when it was marked changed and the world saves its config at all, so a temporary world's spawn is never written.
@@ -1405,7 +1405,7 @@ method is the same action as the command named next to it on the wiki page "Worl
   `rollback` and `rollbackLater`.
 - **`actingFor(player)`** on `world()` and on `spawn()` asks Hytale, at every call, whether the player may run the
   matching command, from the registered command itself, so the node names are Hytale's: `/spawn` to go, `/spawn <player>`
-  as well to move somebody else, `/spawn set` and `/spawn set default`. A permission that cannot be found or resolved
+  as well to move somebody else, `/spawn set` and `/spawn default`. A permission that cannot be found or resolved
   refuses the call (`Spawn.PermissionUnknown`), never allows it. `list()` is empty for a player who may use none of the
   four. `set` is only for the player acting (`Spawn.Forbidden` for anyone else).
 - Calls may come from any thread. Reading a player's place, changing the config and moving a player happen on the world's

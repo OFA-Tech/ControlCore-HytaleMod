@@ -142,7 +142,7 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
         platform.commandPermissions.set(ana.id(), "spawn set", true);
         assertThat(buttons(open(ana))).containsExactly("spawn-go", "spawn-set");
 
-        platform.commandPermissions.set(ana.id(), "spawn set default", true);
+        platform.commandPermissions.set(ana.id(), "spawn default", true);
         assertThat(buttons(open(ana))).containsExactly("spawn-go", "spawn-set", "spawn-reset");
 
         platform.commandPermissions.set(ana.id(), "spawn <1>", true);
@@ -161,7 +161,7 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
     void aPlayerWhoLosesEveryRightWhileTheTabIsOpenIsShutOutOfThePage() {
         platform.commandPermissions.grantSpawn(ana.id());
         HubView hub = open(ana);
-        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn set default")) {
+        for (String command : List.of("spawn", "spawn <1>", "spawn set", "spawn default")) {
             platform.commandPermissions.set(ana.id(), command, false);
         }
         HubView.View now = hub.current();

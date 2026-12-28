@@ -228,7 +228,7 @@ every press or call; a permission that cannot be found or resolved hides the but
 | Go to a spawn | World: Spawn, Go to spawn | Hytale's own: spawn | `world().spawn`, then `go` |
 | Send another player to the spawn | World: Spawn, Player to send, Send to spawn | Hytale's own: spawn (with a player) | `world().spawn`, then `go` |
 | Make where you stand the spawn | World: Spawn, Set spawn here | Hytale's own: spawn set | `world().spawn`, then `set` |
-| Clear a world's spawn | World: Spawn, Back to default | Hytale's own: spawn set default | `world().spawn`, then `reset` |
+| Clear a world's spawn | World: Spawn, Back to default | Hytale's own: spawn default | `world().spawn`, then `reset` |
 | See the time, day and pause of each world | World: Time | Hytale's own: time | `world().time`, then `list` |
 | Set the time of day | World: Time, hour field and Set time | Hytale's own: time (with an hour) | `world().time`, then `set` |
 | Set Dawn, Midday, Dusk or Midnight | World: Time, Dawn, Midday, Dusk, Midnight | Hytale's own: time Dawn (and the others) | `world().time`, then `set` |

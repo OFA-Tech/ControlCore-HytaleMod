@@ -12,7 +12,7 @@ import net.ofatech.controlcore.domain.result.Result;
  * commands or other mods make are not recorded.
  *
  * <p>With {@link #actingFor}, a player needs the permission of the matching Hytale command: {@code spawn} to go,
- * {@code spawn <player>} to send somebody else, {@code spawn set} and {@code spawn set default}; one that cannot be
+ * {@code spawn <player>} to send somebody else, {@code spawn set} and {@code spawn default}; one that cannot be
  * found or resolved refuses. Going yourself needs nothing else, not even the Teleport right. Moving another player also
  * needs the Teleport right of the Players page, and a player may not move an admin. Changes may be called from any
  * thread.
@@ -60,7 +60,7 @@ public interface SpawnApi {
 
     /**
      * Clears the world's own spawn so its default is used, and tells Hytale that the config changed, which Hytale's
-     * own {@code /spawn set default} does not.
+     * own {@code /spawn default} does not.
      *
      * @return the name of the world, or why not
      */

@@ -214,7 +214,7 @@ public final class HytaleSpawns implements Spawns {
             WorldConfig config = world.getWorldConfig();
             Spawn before = describe(world);
             String beforeProvider = providerText(config);
-            // What /spawn set default does, and markChanged as well, which it forgets.
+            // What /spawn default does, and markChanged as well, which it forgets.
             config.setSpawnProvider(null);
             config.markChanged();
             return Optional.of(new Changed(before, describe(world), beforeProvider, providerText(config)));

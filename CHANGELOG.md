@@ -72,6 +72,9 @@ Coming from 0.22.2:
 
 ### Fixed
 
+- **Back to default** for a world's spawn works again: ControlCore asked Hytale about a command that does not exist, so it was refused.
+- Button texts on the Land, Reports and World pages that were cut off are shorter.
+- Land messages say "1 chunk", not "1 chunks".
 - The search boxes on Land, People, World and Guide have a button that says Search, not Save.
 - Two mods adding a look with the same id no longer depend on load order: the mod id that comes first in the alphabet
   shows, whichever loads first, the other stays registered and takes over if the first look is removed while mods are
@@ -284,7 +287,7 @@ API 2.15.0, additions only.
   go (or send another player), set where you stand, and back to default. ControlCore keeps no spawn and adds no
   command; each button asks Hytale for the permission of `/spawn`, `/spawn <player>`, `/spawn set` or `/spawn set
   default`, an ordinary player sees nothing until it is granted, and one that cannot be resolved hides the button and
-  refuses the call. Hytale's `/spawn set default` does not mark the world's config changed, so the change may not be
+  refuses the call. Hytale's `/spawn default` does not mark the world's config changed, so the change may not be
   saved; ControlCore marks it. Going yourself needs only Hytale's permission; sending another player also uses ControlCore's Teleport checks. History records the spawn
   before and after for changes made on the screen or through the API (kind `SPAWN`).
 - The **World** tab also has Hytale's own time, and `world().time()` (`actingFor` as above): see each world's time, day

@@ -542,7 +542,7 @@ public final class ClaimService {
         }
         Claim claim = file.readClaim(value);
         return tr.t(
-                "controlcore.history.value.claim",
+                claim.chunks().size() == 1 ? "controlcore.history.value.claim_one" : "controlcore.history.value.claim",
                 "name",
                 claim.name(),
                 "owner",
@@ -641,7 +641,13 @@ public final class ClaimService {
         if (mine.stream().mapToInt(claim -> claim.chunks().size()).sum() >= limit) {
             return Optional.of(Error.conflict(
                     "Claims.ChunkLimit",
-                    Text.key("controlcore.errors.claims.chunk_limit", "No more land: the limit is {limit} chunks.")
+                    (limit == 1
+                                    ? Text.key(
+                                            "controlcore.errors.claims.chunk_limit_one",
+                                            "No more land: the limit is {limit} chunk.")
+                                    : Text.key(
+                                            "controlcore.errors.claims.chunk_limit",
+                                            "No more land: the limit is {limit} chunks."))
                             .with("limit", limit)));
         }
         return Optional.empty();

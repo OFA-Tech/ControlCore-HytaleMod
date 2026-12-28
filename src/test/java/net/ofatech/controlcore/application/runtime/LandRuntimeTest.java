@@ -53,7 +53,7 @@ class LandRuntimeTest extends RuntimeTestBase {
 
     @Test
     void aClaimGrowsWithTheChunkNextToIt() {
-        assertThat(run("cc-claim", owner)).contains("claim-1");
+        assertThat(run("cc-claim", owner)).contains("claim-1 now has 1 chunk.");
         standIn(owner, 1, 0);
         assertThat(run("cc-claim", owner)).contains("claim-1", "2");
         standIn(owner, 9, 9);
