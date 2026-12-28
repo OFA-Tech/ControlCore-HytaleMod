@@ -51,7 +51,9 @@ git branch -D release/<version> <feature-branch>
 ## After the tag
 
 1. Check `https://api.github.com/repos/OFA-Tech/ControlCore-HytaleMod/releases/tags/v<version>` (pre-release, jar
-   attached) and that the `Release`, `Build` and `Wiki` workflow runs succeeded.
+   attached) and that the `Release`, `Build` and `Wiki` workflow runs succeeded. Open the published wiki's links to
+   `blob/main`: the three API guide links on Mod Author Quick Start (hub, History, Guide) work only from the merge that
+   brings their headings to `main`.
 2. CurseForge form: display name `ControlCore <version> (beta)`, game `0.8`, release type **Beta**, changelog in
    Markdown starting with the beta line (Hytale range, tested version, no migration, back up
    `mods/OFATech_ControlCore/`), grouped by feature, ending with the API note and the full changelog link.

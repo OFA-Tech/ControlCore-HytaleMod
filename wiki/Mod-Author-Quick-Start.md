@@ -115,7 +115,7 @@ ControlCoreApi.find().ifPresent(api -> {
   choice (`homes`). `history().record` takes your plugin's `Group:Name` (`Acme:Homes`), and only from `start()` or
   later.
 - **Your own permission nodes:** name one yourself (`acme.homes.use`) and ask `api.permissions().has(player, node)`.
-  Server owners grant it with Hytale's permissions; operators have every node.
+  Server owners grant it with Hytale's permissions; operators have every node that isn't denied to them.
 - Calls that can fail return a `Result`: check `isSuccess()`, or use `value()`, `onFailure(...)`, `orElse(...)`.
   Expected failures never throw.
 
