@@ -123,6 +123,26 @@ class ServerSmokeTest {
         assertThat(files).allSatisfy(file -> assertThat(data.resolve(file)).exists());
     }
 
+    // The only proof that the real server hands failed writes to /cc-saves: the unit tests use a fake platform.
+    @Test
+    void saysWhichFileCouldNotBeSaved() throws Exception {
+        Path jar = Path.of(System.getProperty("smoke.jar"));
+        Path server = Path.of(System.getProperty("smoke.server"));
+        Path assets = Path.of(System.getProperty("smoke.assets"));
+        Path run = Path.of(System.getProperty("smoke.dir") + "-failed-save");
+        assumeTrue(Files.isRegularFile(server) && Files.isRegularFile(assets), "No Hytale server or assets here");
+
+        install(jar, run);
+        // A folder where the temporary file goes makes every write of that file fail.
+        Files.createDirectories(run.resolve("mods/OFATech_ControlCore/Maintenance.json.tmp"));
+
+        String log = boot(server, assets, run, "failed-save.log", "cc-maintenance on,cc-saves,stop");
+
+        assertThat(reply(log, "cc-saves"))
+                .contains("Maintenance.json could not be saved")
+                .doesNotContain("Every save is being kept");
+    }
+
     /** What the console printed between one boot command and the next. */
     private static String reply(String log, String command) {
         String marker = "Console executed command: ";
@@ -138,6 +158,16 @@ class ServerSmokeTest {
     }
 
     private static String start(Path server, Path assets, Path run, String name, String commands) throws Exception {
+        String output = boot(server, assets, run, name, commands);
+        // The end of setup, and a line a module writes while it starts.
+        assertThat(output).contains("Hytale Server Booted!", "Set up on Hytale:", "Control panel is ");
+        assertThat(output).doesNotContain("Command not found", "at net.ofatech.controlcore");
+        // Hytale logs SEVERE lines about its own assets, so only ours count.
+        assertThat(output.lines()).noneMatch(line -> line.contains("SEVERE") && line.contains("ControlCore"));
+        return output;
+    }
+
+    private static String boot(Path server, Path assets, Path run, String name, String commands) throws Exception {
         int port;
         try (DatagramSocket free = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0))) {
             port = free.getLocalPort();
@@ -168,11 +198,6 @@ class ServerSmokeTest {
         String output = Files.readString(log, StandardCharsets.ISO_8859_1).replaceAll("\u001B\\[[;\\d]*m", "");
         assertThat(ended).as("stopped by itself, see %s", log).isTrue();
         assertThat(process.exitValue()).as("exit code, see %s", log).isZero();
-        // The end of setup, and a line a module writes while it starts.
-        assertThat(output).contains("Hytale Server Booted!", "Set up on Hytale:", "Control panel is ");
-        assertThat(output).doesNotContain("Command not found", "at net.ofatech.controlcore");
-        // Hytale logs SEVERE lines about its own assets, so only ours count.
-        assertThat(output.lines()).noneMatch(line -> line.contains("SEVERE") && line.contains("ControlCore"));
         return output;
     }
 
