@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.Clash;
@@ -49,6 +50,8 @@ public final class DiagnosticsService {
     static final int PROBLEMS_SHOWN = 10;
     static final double MEMORY_WARNING = 0.85;
     static final int SPIKES_SHOWN = 10;
+    private static final String BARS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
+    private static final int SAMPLES_PER_BAR = 3;
     static final int SPIKES_AT_MOST = 50;
     static final String SPIKES_MORE = "spikes-more";
 
@@ -314,6 +317,7 @@ public final class DiagnosticsService {
     private Section worlds(Translator tr) {
         List<Line> lines = new ArrayList<>();
         int warning = entityHealth.warning();
+        Map<String, List<Double>> recent = spikeMonitor.recentTps();
         for (ServerHealth.WorldHealth world : health.worlds()) {
             double budget = 1000.0 / Math.max(1, world.targetTps());
             boolean behind = world.tickMillis() > budget;
@@ -363,12 +367,44 @@ public final class DiagnosticsService {
                     (behind && world.ticking())
                             || !world.ticking()
                             || (world.entities() >= 0 && world.entities() > warning)));
+            if (spikeMonitor.historyOn()) {
+                lines.add(tpsHistory(tr, world, recent.getOrDefault(world.name(), List.of())));
+            }
         }
         if (lines.isEmpty()) {
             lines.add(new Line(
                     tr.t("controlcore.diagnostics.label.worlds"), tr.t("controlcore.diagnostics.value.none"), false));
         }
         return new Section(tr.t("controlcore.diagnostics.section.worlds"), lines);
+    }
+
+    private static Line tpsHistory(Translator tr, ServerHealth.WorldHealth world, List<Double> samples) {
+        String label = tr.t("controlcore.diagnostics.label.tps_history", "world", world.name());
+        if (samples.isEmpty()) {
+            return new Line(label, tr.t("controlcore.diagnostics.value.tps_no_data"), false);
+        }
+        StringBuilder bars = new StringBuilder();
+        // One bar a minute, the newest last; the oldest bar may hold less than a minute.
+        for (int end = samples.size(); end > 0; end -= SAMPLES_PER_BAR) {
+            double minute = samples.subList(Math.max(0, end - SAMPLES_PER_BAR), end).stream()
+                    .mapToDouble(Double::doubleValue)
+                    .average()
+                    .orElse(0);
+            int level = (int) Math.round(minute / Math.max(1, world.targetTps()) * (BARS.length() - 1));
+            bars.insert(0, BARS.charAt(Math.clamp(level, 0, BARS.length() - 1)));
+        }
+        var stats = samples.stream().mapToDouble(Double::doubleValue).summaryStatistics();
+        return new Line(
+                label,
+                tr.t(
+                        "controlcore.diagnostics.value.tps_history",
+                        "bars",
+                        bars.toString(),
+                        "low",
+                        Math.round(stats.getMin()),
+                        "average",
+                        Math.round(stats.getAverage())),
+                false);
     }
 
     private Section lagSpikes(Translator tr, int limit, boolean button) {

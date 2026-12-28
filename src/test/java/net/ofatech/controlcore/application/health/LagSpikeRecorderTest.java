@@ -41,6 +41,22 @@ final class LagSpikeRecorderTest {
     }
 
     @Test
+    void keepsAnHourOfTpsForEachWorldThatIsStillThere() {
+        var platform = new Platform();
+        platform.lag();
+        platform.recorder.run();
+        platform.healthy();
+        for (int i = 0; i < 200; i++) {
+            platform.recorder.run();
+        }
+        assertThat(platform.recorder.recentTps().get("default")).hasSize(180).doesNotContain(10.0);
+
+        platform.health.worlds.clear();
+        platform.recorder.run();
+        assertThat(platform.recorder.recentTps()).isEmpty();
+    }
+
+    @Test
     void readingSpikesTwiceChangesNothingAndSavesNothing() {
         var platform = new Platform();
         platform.lag();

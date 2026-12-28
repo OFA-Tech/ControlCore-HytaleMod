@@ -3,8 +3,10 @@ package net.ofatech.controlcore.application.health;
 import com.google.auto.service.AutoService;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ public final class LagSpikeRecorder implements ModTask {
 
     static final int MAX_SPIKES = 200;
     static final Duration MAX_AGE = Duration.ofDays(30);
+    static final int TPS_SAMPLES = (int) (Duration.ofHours(1).toSeconds() / LagSpikeTask.PERIOD.toSeconds());
 
     private final ServerHealth health;
     private final LagSpikeStore store;
@@ -33,6 +36,8 @@ public final class LagSpikeRecorder implements ModTask {
 
     private final Map<String, LagSpike> open = new HashMap<>();
     private final Map<String, Instant> lastSeen = new HashMap<>();
+    private final Map<String, Deque<Double>> tpsSamples = new HashMap<>();
+    private volatile Map<String, List<Double>> recentTps = Map.of();
     private List<LagSpike> history = new ArrayList<>();
     /** Published by each run, so that the Health tab never waits for a file write. */
     private volatile List<LagSpike> snapshot;
@@ -71,6 +76,8 @@ public final class LagSpikeRecorder implements ModTask {
     public synchronized void run() {
         load();
         if (!settings.historyOn()) {
+            tpsSamples.clear();
+            recentTps = Map.of();
             for (String world : List.copyOf(open.keySet())) {
                 close(world, lastSeen.getOrDefault(world, clock.now()));
             }
@@ -102,7 +109,12 @@ public final class LagSpikeRecorder implements ModTask {
             present.put(world.name(), true);
             lastSeen.put(world.name(), now);
             sample(world, now, during);
+            keepTps(world);
         }
+        tpsSamples.keySet().retainAll(present.keySet());
+        Map<String, List<Double>> published = new HashMap<>();
+        tpsSamples.forEach((world, samples) -> published.put(world, List.copyOf(samples)));
+        recentTps = Map.copyOf(published);
         List<String> gone = new ArrayList<>();
         for (String world : open.keySet()) {
             if (!present.containsKey(world)) {
@@ -141,6 +153,23 @@ public final class LagSpikeRecorder implements ModTask {
             snapshot = List.copyOf(closedHistory());
         }
         return snapshot;
+    }
+
+    /** The last hour of TPS samples of each world, oldest first. Kept in memory only. */
+    public Map<String, List<Double>> recentTps() {
+        return settings.historyOn() ? recentTps : Map.of();
+    }
+
+    private void keepTps(WorldHealth world) {
+        double tps = LagSpikeRule.tps(world.tickMillis());
+        if (tps < 0 || !world.ticking() || world.paused()) {
+            return;
+        }
+        Deque<Double> samples = tpsSamples.computeIfAbsent(world.name(), name -> new ArrayDeque<>());
+        samples.addLast(Math.min(tps, world.targetTps()));
+        if (samples.size() > TPS_SAMPLES) {
+            samples.removeFirst();
+        }
     }
 
     private void sample(WorldHealth world, Instant at, String during) {

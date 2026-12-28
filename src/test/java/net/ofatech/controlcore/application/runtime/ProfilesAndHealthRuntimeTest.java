@@ -10,6 +10,7 @@ import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.ports.command.Reply;
 import net.ofatech.controlcore.domain.ports.system.RecentProblems;
+import net.ofatech.controlcore.domain.ports.system.ServerHealth;
 import net.ofatech.controlcore.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,21 @@ class ProfilesAndHealthRuntimeTest extends RuntimeTestBase {
         runtime.setup();
         runtime.start();
         admin = platform.players.join("Admin");
+    }
+
+    @Test
+    void healthDrawsAWorldsTpsAsOneBarAMinute() {
+        platform.health.worlds.clear();
+        platform.health.worlds.add(new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 100.0, 100.0, true, false, 0));
+        for (int i = 0; i < 3; i++) {
+            platform.scheduler.runAll();
+        }
+        platform.health.worlds.set(0, new ServerHealth.WorldHealth("dungeon", 0, 10, 30, 33.0, 33.0, true, false, 0));
+        for (int i = 0; i < 3; i++) {
+            platform.scheduler.runAll();
+        }
+
+        assertThat(reply("cc-diagnostics", Map.of())).contains("▃█ lowest 10, average 20 TPS");
     }
 
     @Test
