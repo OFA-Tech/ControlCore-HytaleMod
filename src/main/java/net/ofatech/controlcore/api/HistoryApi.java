@@ -283,13 +283,13 @@ public interface HistoryApi {
         /**
          * An automation rule switched off by the loop breaker. Cannot be rolled back.
          *
-         * @since API 2.27.0
+         * @since API 2.26.0
          */
         AUTOMATION,
         /**
          * A world default or server default of a layered player setting.
          *
-         * @since API 2.27.0
+         * @since API 2.26.0
          */
         LAYER
     }

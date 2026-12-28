@@ -20,7 +20,6 @@ API 2.27.0, additions only.
 
 ### Fixed
 
-- `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.
 
 ## Unreleased
 
@@ -48,6 +47,10 @@ API 2.26.0, additions only.
   key ends at once. A charging key blocks attack, right click and use while held. An item with its own ability
   action still wins. Nothing was tried in game; every case is untested
   (docs/in-game-checks.md).
+
+### Fixed
+
+- `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.
 
 ## 0.29.0 - 2026-12-27
 
