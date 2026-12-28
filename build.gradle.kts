@@ -61,9 +61,7 @@ dependencies {
     compileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
     annotationProcessor("com.google.auto.service:auto-service:1.1.1")
 
-    // Shipped by the Hytale server, so it is not bundled.
-    compileOnly("com.google.code.gson:gson:2.14.0")
-    testImplementation("com.google.code.gson:gson:2.14.0")
+    // Gson, BSON and JOML come from the server jar. Do not add a copy of any of them: the server's is the one that runs.
     testImplementation("com.hypixel.hytale:Server:${prop("hytale_version")}")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
