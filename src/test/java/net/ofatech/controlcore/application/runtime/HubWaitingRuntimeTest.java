@@ -326,6 +326,15 @@ class HubWaitingRuntimeTest extends RuntimeTestBase {
                 .orElseThrow();
     }
 
+    @Test
+    void theStartTimeOfAWaitIsKept() {
+        WaitingItem item = invite().since(platform.clock.now).until(platform.clock.now.plusSeconds(60));
+
+        waiting.post(ana.id(), item);
+
+        assertThat(waiting.of(ana.id())).containsExactly(item);
+    }
+
     private static WaitingItem invite() {
         return WaitingItem.of(
                         INVITE,

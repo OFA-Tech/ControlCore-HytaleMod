@@ -42,7 +42,7 @@ public final class GsonWaitingText implements WaitingText {
         }
     }
 
-    /** @param from null in items saved without a sender */
+    /** @param from null in items saved without a sender; {@code since} null without a start time */
     private record SavedItem(
             String id,
             String modId,
@@ -50,7 +50,8 @@ public final class GsonWaitingText implements WaitingText {
             SavedText body,
             Map<String, SavedText> answers,
             String until,
-            SavedPlayer from) {
+            SavedPlayer from,
+            String since) {
 
         static SavedItem of(WaitingItem item) {
             Map<String, SavedText> answers = new LinkedHashMap<>();
@@ -64,7 +65,8 @@ public final class GsonWaitingText implements WaitingText {
                     item.until().map(Instant::toString).orElse(null),
                     item.from()
                             .map(player -> new SavedPlayer(player.id().toString(), player.name()))
-                            .orElse(null));
+                            .orElse(null),
+                    item.since().map(Instant::toString).orElse(null));
         }
 
         WaitingItem item() {
@@ -77,7 +79,8 @@ public final class GsonWaitingText implements WaitingText {
                     body.text(),
                     labels,
                     Optional.ofNullable(until).map(Instant::parse),
-                    Optional.ofNullable(from).map(SavedPlayer::player));
+                    Optional.ofNullable(from).map(SavedPlayer::player),
+                    Optional.ofNullable(since).map(Instant::parse));
         }
     }
 

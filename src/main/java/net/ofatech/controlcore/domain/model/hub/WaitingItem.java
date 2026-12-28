@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.model.text.Text;
  *     item stays until it runs out or the mod withdraws it
  * @param until when it runs out; empty never does
  * @param from the player who caused it, such as the one who sent an invitation; empty if nobody did
+ * @param since when the wait began, for a bar of the time left; empty shows the time as text only. Since API 2.27.0
  * @since API 2.8.0
  */
 public record WaitingItem(
@@ -31,7 +32,8 @@ public record WaitingItem(
         Text body,
         Map<String, Text> answers,
         Optional<Instant> until,
-        Optional<PlayerInfo> from) {
+        Optional<PlayerInfo> from,
+        Optional<Instant> since) {
 
     /** Checks the values. */
     public WaitingItem {
@@ -49,6 +51,29 @@ public record WaitingItem(
         answers = Collections.unmodifiableMap(new LinkedHashMap<>(answers));
         Guard.notNull(until, "until");
         Guard.notNull(from, "from");
+        Guard.notNull(since, "since");
+    }
+
+    /**
+     * An item without a start time, as before API 2.27.0.
+     *
+     * @param id the item's id
+     * @param modId the mod's full id
+     * @param title the first line
+     * @param body what it is about
+     * @param answers what the player can choose
+     * @param until when it runs out
+     * @param from the player who caused it
+     */
+    public WaitingItem(
+            String id,
+            String modId,
+            Text title,
+            Text body,
+            Map<String, Text> answers,
+            Optional<Instant> until,
+            Optional<PlayerInfo> from) {
+        this(id, modId, title, body, answers, until, from, Optional.empty());
     }
 
     /**
@@ -61,7 +86,7 @@ public record WaitingItem(
      * @return the item
      */
     public static WaitingItem of(String id, String modId, Text title, Text body) {
-        return new WaitingItem(id, modId, title, body, Map.of(), Optional.empty(), Optional.empty());
+        return new WaitingItem(id, modId, title, body, Map.of(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /**
@@ -74,7 +99,7 @@ public record WaitingItem(
     public WaitingItem withAnswer(String answer, Text label) {
         Map<String, Text> more = new LinkedHashMap<>(answers);
         more.put(Guard.notBlank(answer, "answer"), Guard.notNull(label, "label"));
-        return new WaitingItem(id, modId, title, body, more, until, from);
+        return new WaitingItem(id, modId, title, body, more, until, from, since);
     }
 
     /**
@@ -84,7 +109,7 @@ public record WaitingItem(
      * @return the new item
      */
     public WaitingItem until(Instant end) {
-        return new WaitingItem(id, modId, title, body, answers, Optional.of(end), from);
+        return new WaitingItem(id, modId, title, body, answers, Optional.of(end), from, since);
     }
 
     /**
@@ -94,6 +119,17 @@ public record WaitingItem(
      * @return the new item
      */
     public WaitingItem from(PlayerInfo player) {
-        return new WaitingItem(id, modId, title, body, answers, until, Optional.of(player));
+        return new WaitingItem(id, modId, title, body, answers, until, Optional.of(player), since);
+    }
+
+    /**
+     * The same item, waiting since a moment. With {@link #until(Instant)} the hub can show how much of the time is left.
+     *
+     * @param start when the wait began
+     * @return the new item
+     * @since API 2.27.0
+     */
+    public WaitingItem since(Instant start) {
+        return new WaitingItem(id, modId, title, body, answers, until, from, Optional.of(start));
     }
 }
