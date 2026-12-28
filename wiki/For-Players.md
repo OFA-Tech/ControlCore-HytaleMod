@@ -16,7 +16,7 @@ Each row shows a mark for its state (changed, default, not saved, ...), explaine
 **Undo** puts back your last change and **Default** the default. Keys are picked from two dropdowns, or press **Detect key** and then the key you want (see [Key binds](Key-Binds#detect-key)). Every list
 has a search box.
 
-The panel and messages follow your game language (English, Portuguese and Spanish are included; from 0.31.0, not released yet, also Russian, machine-made and not checked).
+The panel and messages follow your game language (English, Portuguese and Spanish are included; from 0.31.0, not released yet, also Russian, German and French, machine-made and not checked).
 
 ## Changing keys
 

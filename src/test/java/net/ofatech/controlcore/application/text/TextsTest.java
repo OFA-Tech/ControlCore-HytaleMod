@@ -70,7 +70,7 @@ class TextsTest {
         assertThat(texts.forPlayer(Optional.of(players.join("Bo").id())).t("controlcore.ui.close"))
                 .as("players whose game language is unknown read English")
                 .isEqualTo("Close");
-        players.languages.put(ana.id(), "fr-FR");
+        players.languages.put(ana.id(), "it-IT");
         assertThat(forAna.t("controlcore.ui.close"))
                 .as("a language ControlCore lacks")
                 .isEqualTo("Close");

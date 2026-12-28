@@ -17,7 +17,7 @@ class SnapshotAdminLangTest {
     @Nested
     class PreviewsAndErrors {
 
-        private static final List<String> LANGUAGES = List.of("en-US", "es-ES", "pt-BR", "ru-RU");
+        private static final List<String> LANGUAGES = List.of("en-US", "es-ES", "pt-BR", "ru-RU", "de-DE", "fr-FR");
         private static final Map<String, Set<String>> KEYS = Map.of(
                 "controlcore.snapshots.preview.admin_only", Set.of("count"),
                 "controlcore.snapshots.preview.only_admin", Set.of("name"),
@@ -77,7 +77,7 @@ class SnapshotAdminLangTest {
     @Nested
     class AdminOnlyMods {
 
-        private static final List<String> LANGUAGES = List.of("en-US", "es-ES", "pt-BR", "ru-RU");
+        private static final List<String> LANGUAGES = List.of("en-US", "es-ES", "pt-BR", "ru-RU", "de-DE", "fr-FR");
         private static final Map<String, Set<String>> KEYS = Map.of(
                 "controlcore.snapshots.kept_for_admins", Set.of("count"),
                 "controlcore.snapshots.replaced", Set.of("name", "parts"),
@@ -104,7 +104,8 @@ class SnapshotAdminLangTest {
 
         @Test
         void everyAdminOnlyMessageMentionsMods() {
-            Map<String, String> words = Map.of("en-US", "mod", "es-ES", "mod", "pt-BR", "mod", "ru-RU", "мод");
+            Map<String, String> words = Map.of(
+                    "en-US", "mod", "es-ES", "mod", "pt-BR", "mod", "ru-RU", "мод", "de-DE", "mod", "fr-FR", "mod");
             List<String> keys = List.of(
                     "controlcore.snapshots.kept_for_admins",
                     "controlcore.profiles.status.admin_only",

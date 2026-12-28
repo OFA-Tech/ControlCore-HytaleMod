@@ -274,7 +274,7 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
     void theEntryAndTheClearingReadInThreeLanguages() {
         ok(record(ECLIPSE, Optional.of(bob), "a", false));
         List<String> who = new ArrayList<>();
-        for (String language : List.of("en-US", "es-ES", "pt-BR", "ru-RU")) {
+        for (String language : List.of("en-US", "es-ES", "pt-BR", "ru-RU", "de-DE", "fr-FR")) {
             platform.players.languages.put(bob.id(), language);
             who.add(modEntries(history().actingFor(bob.id())).get(0).who());
         }
@@ -284,7 +284,9 @@ class ModHistoryRuntimeTest extends RuntimeTestBase {
                         ECLIPSE_SHOWN + ", for Bob",
                         ECLIPSE_SHOWN + ", para Bob",
                         ECLIPSE_SHOWN + ", para Bob",
-                        ECLIPSE_SHOWN + ", для Bob");
+                        ECLIPSE_SHOWN + ", для Bob",
+                        ECLIPSE_SHOWN + ", für Bob",
+                        ECLIPSE_SHOWN + ", pour Bob");
         platform.players.languages.put(admin.id(), "es-ES");
         assertThat(history().actingFor(admin.id()).clearAll().value()).endsWith("1 de ellos los anotaron mods.");
     }

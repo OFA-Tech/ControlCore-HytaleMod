@@ -222,7 +222,7 @@ class TextsFitTest {
                 found.put(language, texts.get(key));
             }
         });
-        assertThat(found).as(key).hasSize(4);
+        assertThat(found).as(key).hasSize(6);
         return found;
     }
 
@@ -230,7 +230,7 @@ class TextsFitTest {
 
     private static Map<String, Map<String, String>> languages() {
         if (LOADED.isEmpty()) {
-            for (String language : List.of("en-US", "pt-BR", "es-ES", "ru-RU")) {
+            for (String language : List.of("en-US", "pt-BR", "es-ES", "ru-RU", "de-DE", "fr-FR")) {
                 Map<String, String> texts = new HashMap<>();
                 for (String line : read(LANGUAGES.resolve(language).resolve("controlcore.lang"))) {
                     int split = line.indexOf(" = ");

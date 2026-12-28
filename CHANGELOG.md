@@ -19,7 +19,7 @@ API 2.27.0, additions only.
 - The Health tab draws each world's TPS of the last hour, one bar a minute, with the lowest and the average. Kept in memory only, and off with `controlcore:health-history`.
 - The log says `ControlCore started: setup ok` once it has started.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
-- Russian texts, a machine translation not yet checked by a native speaker.
+- Russian, German and French texts, machine translations not yet checked by a native speaker.
 
 ## Unreleased
 

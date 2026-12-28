@@ -74,7 +74,7 @@ filter and equals / starts with / contains / ends with (for example `mod:control
 **For server owners and players**
 
 - **Translations**: everything ControlCore shows follows each player's game language (English, Brazilian
-  Portuguese, Spanish; from 0.31.0, not released yet, also Russian, machine-made and not checked), with English as
+  Portuguese, Spanish; from 0.31.0, not released yet, also Russian, German and French, machine-made and not checked), with English as
   fallback. See [docs/api.md](docs/api.md#translations-api-150).
 - **Settings commands**: admins use `/cc-settings`, `/cc-get`, `/cc-set`, `/cc-reset` (also on `config.json`
   keys such as `server:motd`); players use `/cc-prefs`,

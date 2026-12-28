@@ -13,7 +13,7 @@ import net.ofatech.controlcore.domain.ports.system.Translations;
 public final class Texts {
 
     public static final String ENGLISH = "en-US";
-    public static final String[] LANGUAGES = {ENGLISH, "pt-BR", "es-ES", "ru-RU"};
+    public static final String[] LANGUAGES = {ENGLISH, "pt-BR", "es-ES", "ru-RU", "de-DE", "fr-FR"};
 
     private final Translations translations;
     private final Players players;
