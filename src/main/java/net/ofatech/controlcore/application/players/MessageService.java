@@ -83,6 +83,10 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
     }
 
     /** An online player by name or UUID. */
+    boolean hidden(PlayerId viewer, PlayerId other) {
+        return directory.hidden(viewer, other);
+    }
+
     public Optional<PlayerId> online(String nameOrId) {
         return directory.onlineNamed(nameOrId);
     }
@@ -107,7 +111,10 @@ public final class MessageService implements ModEventHandler<PlayerLeft> {
         if (from.equals(to)) {
             return failure("Self");
         }
-        if (!directory.online(from) || !directory.online(to)) {
+        // Somebody who wrote to this player has shown they are here, so they can still be answered.
+        if (!directory.online(from)
+                || !directory.online(to)
+                || directory.hidden(from, to) && !to.equals(replyTo.get(from))) {
             return failure("NotOnline");
         }
         if (moderation.activeMute(from).isPresent()) {

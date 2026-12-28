@@ -352,6 +352,20 @@ class SpawnScreenRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theSendListLeavesOutAPlayerTheGameHidesFromTheSender() {
+        platform.commandPermissions.grantSpawn(ana.id());
+        platform.players.hidden.put(ana.id(), ben.id());
+
+        assertThat(
+                        hasDropdown(open(ana), "spawn-player")
+                                ? dropdown(open(ana), "spawn-player").options().values().stream()
+                                        .map(text -> text.fallback())
+                                        .toList()
+                                : List.<String>of())
+                .doesNotContain("Ben");
+    }
+
+    @Test
     void sendingAPickedPlayerMovesThemAndSaysWho() {
         platform.commandPermissions.grantSpawn(ana.id());
         HubView hub = open(ana);

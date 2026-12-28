@@ -159,7 +159,7 @@ public final class SpawnService {
     /** The players this one may send: those a press would not be refused for by Teleport's checks. */
     public List<PlayerInfo> sendable(PlayerId sender) {
         return players.online().stream()
-                .filter(player -> !player.id().equals(sender))
+                .filter(player -> !player.id().equals(sender) && !players.hidden(sender, player.id()))
                 .filter(player -> control.teleportRefusal(Optional.of(sender), player.id())
                         .isEmpty())
                 .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
