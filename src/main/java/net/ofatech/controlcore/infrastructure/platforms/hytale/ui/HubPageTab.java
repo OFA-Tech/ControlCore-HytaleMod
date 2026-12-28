@@ -331,12 +331,17 @@ final class HubPageTab {
         drawPerson(person, square, commands);
     }
 
+    // Only Home has places, and the only bars ControlCore puts among its waiting items are their time bars.
+    private static boolean isTimeBar(HubView.View view, HubElement.Progress bar) {
+        return view.placeOf(bar.id()).equals("Waiting");
+    }
+
     /** The bar, the sender and the answers of the box that is being filled. */
     private void drawIntoBox(
             HubView.View view, HubElement element, String box, UICommandBuilder commands, UIEventBuilder events) {
         switch (element) {
             case HubElement.Progress goal
-            when !goal.id().endsWith("//time") -> {
+            when !isTimeBar(view, goal) -> {
                 commands.set(
                         box + " #Value.Text",
                         tr.t("controlcore.hub.tracking.of", "done", number(goal.value()), "total", number(goal.max())));
@@ -420,7 +425,7 @@ final class HubPageTab {
             case HubElement.Progress progress -> {
                 commands.set(row + " #Label.Text", tr.translate(progress.label()));
                 // A waiting item's bar is time; its card already says how much is left.
-                boolean time = progress.id().endsWith("//time");
+                boolean time = isTimeBar(view, progress);
                 commands.set(
                         row + " #Value.Text", time ? "" : number(progress.value()) + " / " + number(progress.max()));
                 commands.setObject(row + " #Fill.Anchor", bar(barWidth(progress, narrow ? HOME_BAR_WIDTH : BAR_WIDTH)));

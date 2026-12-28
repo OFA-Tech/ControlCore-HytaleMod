@@ -273,6 +273,28 @@ class HubPageDrawTest {
         assertThat(lastSent().values()).anyMatch(data -> data.contains("Track"));
     }
 
+    @Test
+    void aModsBarShowsItsNumbersWhateverItsId() {
+        ControlCoreApi.get()
+                .hub()
+                .pages()
+                .register(
+                        "vampires",
+                        0,
+                        HubPage.of(
+                                "vampires:blood",
+                                Text.of("Blood"),
+                                who -> List.of(new net.ofatech.controlcore.domain.model.hub.HubElement.Progress(
+                                        "blood//time", Text.of("Blood"), 3, 10))));
+        HubPageTab tab = tab("vampires:blood");
+
+        tab.redraw("");
+
+        assertThat(lastSent().entrySet())
+                .anyMatch(
+                        e -> e.getKey().endsWith("#Value.Text") && e.getValue().contains("3 / 10"));
+    }
+
     private void post(Duration left) {
         ControlCoreApi.get()
                 .hub()
