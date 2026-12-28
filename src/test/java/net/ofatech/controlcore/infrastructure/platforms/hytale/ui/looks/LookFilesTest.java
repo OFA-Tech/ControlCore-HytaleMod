@@ -113,6 +113,43 @@ class LookFilesTest {
         return ELEMENT.matcher(layout).results().map(found -> found.group(1)).collect(Collectors.toSet());
     }
 
+    /** The client reads a key up to the first other character and then lets nobody into a world. */
+    @Test
+    void noTextKeyThatIsSentHoldsAnythingButLettersDigitsAndDots() throws IOException {
+        List<String> faults = new ArrayList<>();
+        List<Path> looks;
+        try (Stream<Path> folders = Files.list(Path.of("src/main/resources/looks"))) {
+            looks = folders.filter(folder -> Files.exists(folder.resolve("Kit.ui")))
+                    .toList();
+        }
+        for (Path look : looks) {
+            LookFiles.load(new Look(look.getFileName().toString())).forEach((name, bytes) -> {
+                if (name.endsWith(".ui")) {
+                    badKeys(new String(bytes, UTF_8)).forEach(key -> faults.add(name + ": " + key));
+                }
+            });
+        }
+
+        assertThat(looks).hasSizeGreaterThan(3);
+        assertThat(faults).isEmpty();
+    }
+
+    @Test
+    void aBadTextKeyIsNamed() {
+        assertThat(badKeys("Text: %a.b1; @Text = %a.b_c; // %x_y\nText: \"5%_\"; Text: %a-b;"))
+                .containsExactly("%a.b_c", "%a-b");
+    }
+
+    private static List<String> badKeys(String layout) {
+        String code = layout.replaceAll("\"[^\"\\n]*\"|//[^\\n]*", "");
+        return Pattern.compile("%[A-Za-z][^\\s;,(){}]*")
+                .matcher(code)
+                .results()
+                .map(java.util.regex.MatchResult::group)
+                .filter(key -> !key.matches("%[A-Za-z0-9.]+"))
+                .toList();
+    }
+
     @Test
     void noLayoutIsLeftInTheAssetPack() throws IOException {
         assertThat(names(PACK)).isEmpty();
