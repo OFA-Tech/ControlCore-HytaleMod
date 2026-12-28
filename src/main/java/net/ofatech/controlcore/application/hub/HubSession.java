@@ -277,7 +277,7 @@ public final class HubSession implements HubView {
             return Optional.of(new Page(nameOf(ControlPanelTab.MOD_HUB), Result.success(content), CLICK_NOTHING));
         }
         if (pageId.equals(HOME)) {
-            HomePage.Shown shown = home.read(player);
+            HomePage.Shown shown = home.read(player, () -> world.mayOpen());
             HubContent content = pages.extensions().apply(player, HOME, shown.elements());
             return Optional.of(
                     new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick(), shown.places()));

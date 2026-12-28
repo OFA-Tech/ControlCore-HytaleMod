@@ -231,6 +231,7 @@ class HubShortcutsRuntimeTest extends RuntimeTestBase {
     private static List<HubButton> buttons(HubView hub) {
         return hub.current().elements().stream()
                 .filter(Buttons.class::isInstance)
+                .filter(row -> !row.id().equals("people-open"))
                 .flatMap(row -> ((Buttons) row).buttons().stream())
                 .toList();
     }

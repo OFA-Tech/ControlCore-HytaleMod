@@ -228,6 +228,7 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
         Buttons answers = hub.current().elements().stream()
                 .filter(Buttons.class::isInstance)
                 .map(Buttons.class::cast)
+                .filter(row -> row.id().startsWith("waiting:"))
                 .findFirst()
                 .orElseThrow();
         assertThat(answers.buttons())
@@ -238,7 +239,7 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
 
         assertThat(answered).containsExactly(new WaitingAnswered(guest.id(), INVITE, "yes"));
         assertThat(hub.waiting()).isZero();
-        assertThat(hub.current().elements()).noneMatch(Buttons.class::isInstance);
+        assertThat(hub.current().elements()).noneMatch(element -> element.id().startsWith("waiting:"));
     }
 
     @Test
@@ -300,6 +301,23 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
                 .filteredOn(HubElement.Person.class::isInstance)
                 .extracting(element -> ((HubElement.Person) element).player().name())
                 .containsExactly("Guest", "Admin");
+    }
+
+    @Test
+    void homeOpensThePeoplePageAndTheWorldPageOnlyWhenTheViewerMayOpenIt() {
+        platform.tuning.worlds.put(guest.id(), "meadow");
+        HubView hub = open(guest);
+
+        assertThat(hub.current().elements())
+                .extracting(HubElement::id)
+                .contains("people-open")
+                .doesNotContain("where-open");
+        assertThat(click(hub, "people-open").pageId()).isEqualTo("controlcore:people");
+
+        platform.commandPermissions.grantSpawn(guest.id());
+        hub = open(guest);
+
+        assertThat(click(hub, "where-open").pageId()).isEqualTo("controlcore:world");
     }
 
     @Test

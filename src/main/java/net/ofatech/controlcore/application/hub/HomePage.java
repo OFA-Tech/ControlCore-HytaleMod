@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.ofatech.controlcore.api.AddonTable;
@@ -21,6 +22,7 @@ import net.ofatech.controlcore.application.settings.ModNames;
 import net.ofatech.controlcore.application.text.Texts;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.guard.Guard;
+import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.hub.HomeCard;
@@ -175,14 +177,14 @@ public final class HomePage implements HubHomeApi {
     }
 
     /** Two cards may use the same button id, so on the page a button's id has its card or item in front. */
-    Shown read(PlayerId player) {
+    Shown read(PlayerId player, BooleanSupplier mayOpenWorld) {
         Map<String, Function<HubClick, HubReply>> actions = new HashMap<>();
         List<HubElement> elements = new ArrayList<>();
         List<Added> seen = seenBy(player).toList();
         Map<String, String> places = new HashMap<>();
         for (HomeCard.Place place : HomeCard.Place.values()) {
             int from = elements.size();
-            addPlain(place, player, elements);
+            addPlain(place, player, mayOpenWorld, actions, elements);
             String grid = place.name().toLowerCase(Locale.ROOT) + "-cards";
             addGrid(grid, Optional.of(place), seen, player, actions, elements);
             String name = place.name().charAt(0) + place.name().substring(1).toLowerCase(Locale.ROOT);
@@ -263,7 +265,12 @@ public final class HomePage implements HubHomeApi {
     }
 
     /** What ControlCore itself knows for a place; mods add their cards under it. */
-    private void addPlain(HomeCard.Place place, PlayerId player, List<HubElement> elements) {
+    private void addPlain(
+            HomeCard.Place place,
+            PlayerId player,
+            BooleanSupplier mayOpenWorld,
+            Map<String, Function<HubClick, HubReply>> actions,
+            List<HubElement> elements) {
         switch (place) {
             case YOU ->
                 players.find(player).ifPresent(me -> {
@@ -275,6 +282,14 @@ public final class HomePage implements HubHomeApi {
                     elements.add(HubElement.Heading.of(
                             "where-title", Text.key("controlcore.hub.home.where", "Where you are")));
                     elements.add(HubElement.Paragraph.of("where", Text.of(world)));
+                    if (mayOpenWorld.getAsBoolean()) {
+                        open(
+                                "where-open",
+                                Text.key("controlcore.hub.home.open_world", "Open World"),
+                                ControlPanelTab.WORLD,
+                                actions,
+                                elements);
+                    }
                 });
             case PEOPLE -> {
                 List<PlayerInfo> others = players.online().stream()
@@ -295,8 +310,24 @@ public final class HomePage implements HubHomeApi {
                             Text.key("controlcore.hub.home.people_more", "{count} more on the People page.")
                                     .with("count", others.size() - PEOPLE_SHOWN)));
                 }
+                open(
+                        "people-open",
+                        Text.key("controlcore.hub.home.open_people", "Open People"),
+                        ControlPanelTab.PEOPLE,
+                        actions,
+                        elements);
             }
         }
+    }
+
+    private static void open(
+            String id,
+            Text label,
+            ControlPanelTab page,
+            Map<String, Function<HubClick, HubReply>> actions,
+            List<HubElement> elements) {
+        actions.put(id, click -> HubReply.none().opening(HubMenu.id(page)));
+        elements.add(HubElement.Buttons.of(id, HubButton.of(id, label)));
     }
 
     private void addGrid(
