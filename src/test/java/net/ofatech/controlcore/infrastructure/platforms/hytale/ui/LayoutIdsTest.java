@@ -16,20 +16,22 @@ import org.junit.jupiter.api.Test;
 
 class LayoutIdsTest {
 
-    private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
+    private static final Path LOOKS = Path.of("src/main/resources/looks");
     private static final Pattern ELEMENT = Pattern.compile("(?m)^\\s*[$\\w.@]+\\s+#(\\w+)\\s*\\{");
 
     @Test
     void everyElementIdIsUsedOncePerLayout() throws IOException {
         List<String> duplicates = new ArrayList<>();
-        try (Stream<Path> files = Files.list(LAYOUTS)) {
-            for (Path file :
-                    files.filter(path -> path.toString().endsWith(".ui")).toList()) {
+        // The shared layouts and every look's own copies.
+        try (Stream<Path> files = Files.walk(LOOKS)) {
+            for (Path file : files.filter(path ->
+                            path.toString().endsWith(".ui") && path.getParent().endsWith("layouts"))
+                    .toList()) {
                 Set<String> seen = new HashSet<>();
                 Matcher matcher = ELEMENT.matcher(Files.readString(file));
                 while (matcher.find()) {
                     if (!seen.add(matcher.group(1))) {
-                        duplicates.add(file.getFileName() + " #" + matcher.group(1));
+                        duplicates.add(LOOKS.relativize(file) + " #" + matcher.group(1));
                     }
                 }
             }

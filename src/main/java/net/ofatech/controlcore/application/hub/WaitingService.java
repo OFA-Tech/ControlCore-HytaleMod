@@ -18,6 +18,7 @@ import net.ofatech.controlcore.domain.event.WaitingRanOut;
 import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.ports.config.WaitingText;
@@ -125,6 +126,16 @@ public final class WaitingService implements HubWaitingApi {
         }
         ranOut.forEach(item -> publisher.publish(new WaitingRanOut(player, item.id())));
         return List.copyOf(left);
+    }
+
+    /** For a bar of the time left, which needs a start before the end; empty without both. */
+    Optional<HubElement.Progress> timeBar(String id, WaitingItem item) {
+        return item.since()
+                .flatMap(since -> item.until().filter(since::isBefore).map(end -> {
+                    double whole = Duration.between(since, end).toMillis();
+                    double left = Duration.between(clock.now(), end).toMillis();
+                    return HubElement.Progress.of(id, Text.of(""), Math.clamp(left, 0, whole), whole);
+                }));
     }
 
     /** In words, rounded down; empty for an item that never runs out. */

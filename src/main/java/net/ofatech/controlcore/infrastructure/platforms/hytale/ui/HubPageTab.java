@@ -211,7 +211,7 @@ final class HubPageTab {
         Map<String, Integer> drawn = new HashMap<>();
         for (int index = 0; index < view.elements().size(); index++) {
             HubElement element = view.elements().get(index);
-            String place = home ? hub.placeOf(element.id()) : "";
+            String place = home ? view.placeOf(element.id()) : "";
             String list = home ? LIST + "[0] #" + (place.isEmpty() ? "More" : place) : LIST;
             String row = list + "[" + (drawn.merge(list, 1, Integer::sum) - 1) + "]";
             rows.place(index, row);
@@ -280,7 +280,10 @@ final class HubPageTab {
             }
             case HubElement.Progress progress -> {
                 commands.set(row + " #Label.Text", tr.translate(progress.label()));
-                commands.set(row + " #Value.Text", number(progress.value()) + " / " + number(progress.max()));
+                // A waiting item's bar is time; its card already says how much is left.
+                boolean time = progress.id().endsWith("//time");
+                commands.set(
+                        row + " #Value.Text", time ? "" : number(progress.value()) + " / " + number(progress.max()));
                 commands.setObject(row + " #Fill.Anchor", bar(barWidth(progress, narrow ? HOME_BAR_WIDTH : BAR_WIDTH)));
             }
             case HubElement.Person person -> drawPerson(person, row, commands);

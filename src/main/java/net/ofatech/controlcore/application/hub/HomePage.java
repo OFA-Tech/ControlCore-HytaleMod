@@ -392,6 +392,7 @@ public final class HomePage implements HubHomeApi {
         List<HubElement> elements = new ArrayList<>();
         elements.add(Card.of(id, item.title(), item.body())
                 .withMark(HubElement.Mark.PLAIN, waiting.timeLeft(item).orElse(Text.of(""))));
+        waiting.timeBar(id + "//time", item).ifPresent(elements::add);
         item.from()
                 .ifPresent(sender ->
                         elements.add(HubElement.Person.of(id + "//from", sender, WaitingService.sentBy(sender))));

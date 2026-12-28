@@ -327,6 +327,22 @@ class HubWaitingRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aWaitWithAStartAndAnEndShowsABarOfTheTimeLeft() {
+        waiting.post(ana.id(), invite().until(platform.clock.now.plusSeconds(60)));
+        assertThat(open(ana).current().elements()).noneMatch(HubElement.Progress.class::isInstance);
+
+        waiting.post(
+                ana.id(),
+                invite().since(platform.clock.now.minusSeconds(20)).until(platform.clock.now.plusSeconds(60)));
+
+        assertThat(open(ana).current().elements())
+                .filteredOn(HubElement.Progress.class::isInstance)
+                .singleElement()
+                .satisfies(element ->
+                        assertThat(((HubElement.Progress) element).fraction()).isEqualTo(0.75));
+    }
+
+    @Test
     void theStartTimeOfAWaitIsKept() {
         WaitingItem item = invite().since(platform.clock.now).until(platform.clock.now.plusSeconds(60));
 

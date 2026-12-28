@@ -52,9 +52,13 @@ public final class HubSession implements HubView {
      *
      * @param onClick for what no extension put there
      */
-    private Map<String, String> places = Map.of();
+    private record Page(
+            Text name, Result<HubContent> content, Function<HubClick, HubReply> onClick, Map<String, String> places) {
 
-    private record Page(Text name, Result<HubContent> content, Function<HubClick, HubReply> onClick) {}
+        private Page(Text name, Result<HubContent> content, Function<HubClick, HubReply> onClick) {
+            this(name, content, onClick, Map.of());
+        }
+    }
 
     private final PlayerId player;
     private final HubPages pages;
@@ -274,9 +278,9 @@ public final class HubSession implements HubView {
         }
         if (pageId.equals(HOME)) {
             HomePage.Shown shown = home.read(player);
-            places = shown.places();
             HubContent content = pages.extensions().apply(player, HOME, shown.elements());
-            return Optional.of(new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick()));
+            return Optional.of(
+                    new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick(), shown.places()));
         }
         if (pageId.equals(LAND)) {
             HomePage.Shown shown = land.read();
@@ -522,11 +526,6 @@ public final class HubSession implements HubView {
         return new View("", "", Text.of(""), List.of(), notice, Optional.empty(), false);
     }
 
-    @Override
-    public synchronized String placeOf(String elementId) {
-        return places.getOrDefault(elementId, "");
-    }
-
     private View view(String notice) {
         Optional<Page> page = page();
         if (page.isEmpty()) {
@@ -544,7 +543,15 @@ public final class HubSession implements HubView {
         }
         drawn = shown(content.value().elements());
         List<HubElement> elements = drawn.stream().map(this::keepTyped).toList();
-        return new View(pageId, openCard(), name, elements, notice, Optional.empty(), canGoBack());
+        return new View(
+                pageId,
+                openCard(),
+                name,
+                elements,
+                notice,
+                Optional.empty(),
+                canGoBack(),
+                page.get().places());
     }
 
     private boolean canGoBack() {

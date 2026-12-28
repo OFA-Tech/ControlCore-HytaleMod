@@ -11,6 +11,7 @@ import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.HubHomeApi;
 import net.ofatech.controlcore.api.ServerApi;
+import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.event.WaitingAnswered;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -262,6 +263,21 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
         assertThat(grids)
                 .extracting(grid -> grid.cards().getFirst().id())
                 .containsExactly("elves:kin", "wolves:pack", BLOOD);
+    }
+
+    @Test
+    void aViewKeepsItsPlacesWhenHomeIsReadAgain() {
+        Subscription kin = home.register(
+                "elves",
+                0,
+                HomeCard.of("elves:kin", who -> Card.of("any", TEXT, TEXT)).withPlace(HomeCard.Place.YOU));
+        HubView hub = open(guest);
+        HubView.View first = hub.current();
+        kin.close();
+
+        hub.current();
+
+        assertThat(first.placeOf("you-cards")).isEqualTo("You");
     }
 
     @Test

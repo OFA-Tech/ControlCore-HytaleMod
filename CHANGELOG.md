@@ -9,7 +9,7 @@ API 2.27.0, additions only.
 - `avatars()`: a mod asks ControlCore for a player's head or full body, turned in steps of 45 degrees, and gets a
   texture path to draw, also as a bust, in grey or as a silhouette. ControlCore's own pages use the same pictures, limits and `controlcore:player-heads` switch.
 - Home shows you, the world you are in and up to five players online. Players the game hides from you are left out.
-- `WaitingItem.since`: a mod can say when a wait began.
+- `WaitingItem.since`: a mod can say when a wait began. With an end time too, Home shows a bar of the time left.
 - Grimoire, Blood Moon and Azure each put the parts of Home in their own columns.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
 

@@ -23,6 +23,7 @@ public interface HubView {
      * @param notice the answer to the last click; may be empty
      * @param builtIn the built-in page to go to instead
      * @param canGoBack whether {@link HubView#back()} leads somewhere
+     * @param places the named place of each element that has one, from the same read as the elements
      */
     record View(
             String pageId,
@@ -31,7 +32,24 @@ public interface HubView {
             List<HubElement> elements,
             String notice,
             Optional<ControlPanelTab> builtIn,
-            boolean canGoBack) {
+            boolean canGoBack,
+            Map<String, String> places) {
+
+        public View(
+                String pageId,
+                String cardId,
+                Text title,
+                List<HubElement> elements,
+                String notice,
+                Optional<ControlPanelTab> builtIn,
+                boolean canGoBack) {
+            this(pageId, cardId, title, elements, notice, builtIn, canGoBack, Map.of());
+        }
+
+        /** The named place on Home an element belongs to; empty for one without a place. */
+        public String placeOf(String elementId) {
+            return places.getOrDefault(elementId, "");
+        }
 
         public boolean closed() {
             return pageId.isEmpty();
@@ -43,11 +61,6 @@ public interface HubView {
 
     /** What is open now, read again. */
     View current();
-
-    /** The named place on Home an element belongs to; empty for one without a place. */
-    default String placeOf(String elementId) {
-        return "";
-    }
 
     /** Whether this control is waiting for a mod's answer. */
     default boolean pending(String elementId) {
