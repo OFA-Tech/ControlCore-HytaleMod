@@ -11,7 +11,7 @@ API 2.27.0, additions only.
 - Command aliases (admins): `/cc-alias-add`, `/cc-alias-remove`, `/cc-aliases` and `aliases()` make short names for
   commands. Each player needs the rights of the command itself. `controlcore:aliases-max` (default 50) sets the limit.
 - `Save.notMade()`: a mod that cannot turn its data into text says so, and the save shows on `/cc-saves` and the Health
-  page until a write of it works.
+  page until a write of it works. A `write` refused because the text is not JSON now shows there too.
 - `avatars()`: a mod asks ControlCore for a player's head or full body, turned in steps of 45 degrees, and gets a
   texture path to draw, also as a bust, in grey or as a silhouette. ControlCore's own pages use the same pictures, limits and `controlcore:player-heads` switch.
 - Home shows you, the world you are in and up to five players online. Players the game hides from you are left out.

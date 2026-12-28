@@ -414,6 +414,66 @@ class SavesRuntimeTest extends RuntimeTestBase {
                 .doesNotContain("could not be saved");
     }
 
+    @Test
+    void aTextThatIsNotJsonIsShownUntilAWriteWorks() throws IOException {
+        platform.diskFolder = folder;
+        Save file = saves.file("helixcore", folder.resolve("groups.json"), V1);
+        Save player = saves.player(admin.id(), "helixcore", "skills", V1);
+        assertThat(file.write("[1]").isSuccess()).isTrue();
+        assertThat(player.write("[1]").isSuccess()).isTrue();
+        String old = Files.readString(folder.resolve("groups.json"));
+
+        assertThat(file.write("not json").error().code()).isEqualTo("Saves.NotJson");
+        assertThat(player.write(null).error().code()).isEqualTo("Saves.NotJson");
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("groups.json could not be saved")
+                .contains("helixcore: skills could not be saved");
+        assertThat(file.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(player.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(folder.resolve("groups.json")).hasContent(old);
+        assertThat(player.read()).contains("[1]");
+
+        assertThat(file.write("[2]").isSuccess()).isTrue();
+        assertThat(player.write("[2]").isSuccess()).isTrue();
+
+        assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
+    }
+
+    @Test
+    void aTextThatIsNotJsonForAProtectedSaveIsNotListedTwice() throws IOException {
+        platform.diskFolder = folder;
+        Save save = saves.file("helixcore", Files.writeString(folder.resolve("newer.json"), NEWER), V1);
+
+        assertThat(save.write("not json").error().code()).isEqualTo("Saves.NotJson");
+
+        assertThat(reply("cc-saves", Map.of())).doesNotContain("could not be saved");
+    }
+
+    @Test
+    void aSaveItsModCouldNotMakeIsOnTheHealthPageAndInTheReport() {
+        platform.diskFolder = folder;
+        saves.file("helixcore", folder.resolve("groups.json"), V1).notMade();
+        saves.player(admin.id(), "helixcore", "skills", V1).notMade();
+
+        HealthApi.Section section = ControlCoreApi.get().health().sections().stream()
+                .filter(one -> one.title().equals("Saves"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(section.lines())
+                .hasSize(2)
+                .allSatisfy(line -> assertThat(line.warning()).isTrue())
+                .extracting(HealthApi.Line::value)
+                .containsExactlyInAnyOrder(
+                        "groups.json could not be saved. The server log says why.",
+                        "helixcore: skills could not be saved. The server log says why.");
+
+        assertThat(ControlCoreApi.get().health().writeReport().isSuccess()).isTrue();
+        assertThat(platform.reports.files.values().iterator().next())
+                .contains("groups.json could not be saved")
+                .contains("helixcore: skills could not be saved");
+    }
+
     private void file(String name, String text, SaveFormat format) throws IOException {
         saves.file("helixcore", Files.writeString(folder.resolve(name), text), format)
                 .read();

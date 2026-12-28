@@ -553,6 +553,8 @@ If your mod cannot turn its data into text (your own code throws before you have
 the diagnostics report until a later `write` of it works. Without it the old content stays and nobody is told. For a
 player save the list shows the mod and key, not the player, and is forgotten at a restart.
 
+A `write` refused with `Saves.NotJson` counts the same way, so you do not need to call `notMade()` for it.
+
 `saves().player(player, modId, key, format)` does the same for a value of `playerData()`. Before an upgrade a copy is kept
 (`groups.json.v1`). A save that is newer than your mod, can't be opened or fails to upgrade is left untouched: `write`
 fails with `Saves.Protected`, so tell the player that nothing is being kept.

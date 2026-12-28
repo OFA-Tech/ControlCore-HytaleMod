@@ -21,6 +21,8 @@ public interface Save {
      * player data, at the latest 5 minutes later or when the server stops normally. A crash before that loses it, so
      * call {@link #flush()} after a change that must survive one.
      *
+     * <p>A text refused with {@code Saves.NotJson} counts as not saved, as after {@link #notMade()} (API 2.27.0).
+     *
      * @param json the whole new content, as JSON
      * @return a failure with the code {@code Saves.Protected} if the save must not be written over, so tell the player
      *     that nothing is being kept; {@code Saves.NotJson} if it is not JSON; or {@code Saves.Failed} if the file could

@@ -74,6 +74,7 @@ final class StoredSave implements Save {
         String wrapped = saveText.wrap(format.current(), json);
         // The wrapper adds a level, so JSON at the reader's depth limit would be written but never read again.
         if (!saveText.isJson(json) || !saveText.isJson(wrapped)) {
+            notWritten("the new content is not JSON that can be read back");
             return Result.failure(Error.validation(
                     "Saves.NotJson", Text.key("controlcore.errors.saves.not_json", "Only JSON can be saved.")));
         }
@@ -93,6 +94,10 @@ final class StoredSave implements Save {
 
     @Override
     public synchronized void notMade() {
+        notWritten("its mod could not turn the new content into text");
+    }
+
+    private void notWritten(String why) {
         if (state == null) {
             read();
         }
@@ -100,7 +105,7 @@ final class StoredSave implements Save {
             return;
         }
         if (!lastWriteFailed) {
-            log.warn(label + " was not written: its mod could not turn the new content into text.");
+            log.warn(label + " was not written: " + why + ".");
         }
         lastWriteFailed = true;
         slot.notMade();
