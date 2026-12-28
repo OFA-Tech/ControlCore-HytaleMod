@@ -1895,6 +1895,7 @@ land.not_covered = A claim does not protect against fighting, creatures, items o
 land.nothing_readable = claims.json could not be read, so nobody knows whose land is whose.
 land.open = Everybody may use blocks here
 land.owner = Owner
+hub.search_button = Search
 land.search = Search by claim or owner
 land.server_claim = Claim this chunk for the server
 land.unclaim_here = Give up this chunk

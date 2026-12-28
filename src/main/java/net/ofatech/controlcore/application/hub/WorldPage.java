@@ -120,8 +120,12 @@ final class WorldPage {
         boolean remove = warps.mayRemove(who);
         List<Warps.Warp> all = warps.list(who);
         if (list) {
-            elements.add(HubElement.Field.of(
-                    "warp-search", Text.key("controlcore.world.search", "Search by name"), search, SEARCH_LENGTH));
+            elements.add(new HubElement.Field(
+                    "warp-search",
+                    Text.key("controlcore.world.search", "Search by name"),
+                    search,
+                    SEARCH_LENGTH,
+                    Optional.of(Text.key("controlcore.hub.search_button", "Search"))));
             actions.put("warp-search", click -> {
                 search = click.value().orElse("").strip();
                 return HubReply.none();

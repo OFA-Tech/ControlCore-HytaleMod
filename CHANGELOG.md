@@ -88,6 +88,7 @@ Coming from 0.22.2:
 
 ### Fixed
 
+- The search boxes on Land, People, World and Guide have a button that says Search, not Save.
 - Two mods adding a look with the same id no longer depend on load order: the mod id that comes first in the alphabet
   shows, whichever loads first, the other stays registered and takes over if the first look is removed while mods are
   being set up (after the server has started it shows after the next start: Hytale would resend the files to online

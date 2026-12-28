@@ -134,8 +134,12 @@ final class LandPage {
             });
         }
 
-        elements.add(HubElement.Field.of(
-                "search", Text.key("controlcore.land.search", "Search by claim or owner"), search, NAME_LENGTH));
+        elements.add(new HubElement.Field(
+                "search",
+                Text.key("controlcore.land.search", "Search by claim or owner"),
+                search,
+                NAME_LENGTH,
+                Optional.of(Text.key("controlcore.hub.search_button", "Search"))));
         actions.put("search", click -> {
             search = click.value().orElse("").strip();
             return HubReply.none();

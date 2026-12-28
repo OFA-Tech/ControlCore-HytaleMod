@@ -1895,6 +1895,7 @@ land.not_covered = Un terreno no protege contra peleas, criaturas, objetos en el
 land.nothing_readable = No se pudo leer claims.json, así que no se sabe de quién es cada terreno.
 land.open = Todos pueden usar bloques aquí
 land.owner = Dueño
+hub.search_button = Buscar
 land.search = Buscar por terreno o dueño
 land.server_claim = Reclamar este chunk para el servidor
 land.unclaim_here = Soltar este chunk
