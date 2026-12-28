@@ -40,6 +40,10 @@ public final class FakeCommandPaths implements CommandPaths {
         return node;
     }
 
+    public void remove(String name) {
+        commands.remove(name);
+    }
+
     @Override
     public Optional<String> resolve(String command) {
         if (failing != null) {

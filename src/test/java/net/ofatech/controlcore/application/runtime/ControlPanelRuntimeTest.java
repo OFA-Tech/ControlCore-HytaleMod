@@ -283,6 +283,7 @@ class ControlPanelRuntimeTest extends RuntimeTestBase {
                         "controlcore:mods-hidden",
                         "controlcore:player-jump",
                         "controlcore:player-speed",
+                        "controlcore:aliases-max",
                         "controlcore:chunk-sections-per-second",
                         "controlcore:chunk-sections-per-tick",
                         "controlcore:entity-warning",

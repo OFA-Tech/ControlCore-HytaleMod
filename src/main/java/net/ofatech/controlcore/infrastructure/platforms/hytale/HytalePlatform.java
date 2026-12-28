@@ -209,6 +209,14 @@ public final class HytalePlatform implements Platform {
         binder.bind(
                 CommandRegistrar.class,
                 new HytaleCommandRegistrar(plugin.getCommandRegistry(), plugin.getBasePermission(), log));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.command.AliasRegistrar.class,
+                new net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleAliasRegistrar(
+                        plugin.getCommandRegistry()));
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.AliasFile.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonAliasFile(
+                        plugin.getDataDirectory().resolve("aliases.json")));
         binder.bind(ModLookup.class, new HytaleModLookup());
         HytaleServerConfiguration serverConfiguration = new HytaleServerConfiguration(log);
         SettingStore worldSettings =

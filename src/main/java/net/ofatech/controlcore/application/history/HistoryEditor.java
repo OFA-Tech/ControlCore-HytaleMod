@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.api.HistoryApi;
+import net.ofatech.controlcore.application.aliases.AliasService;
 import net.ofatech.controlcore.application.automation.AnnouncementService;
 import net.ofatech.controlcore.application.backups.BackupService;
 import net.ofatech.controlcore.application.bans.BansService;
@@ -80,6 +81,7 @@ public final class HistoryEditor {
     private final AnnouncementService announcements;
     private final BackupService backups;
     private final ShortcutService shortcuts;
+    private final AliasService aliases;
     private final ClaimService claims;
     private final FrequencyService frequencies;
     private volatile java.time.Duration syncWait = java.time.Duration.ofSeconds(30);
@@ -106,6 +108,7 @@ public final class HistoryEditor {
             AnnouncementService announcements,
             BackupService backups,
             ShortcutService shortcuts,
+            AliasService aliases,
             ClaimService claims,
             FrequencyService frequencies,
             ModCatalog catalog,
@@ -119,6 +122,7 @@ public final class HistoryEditor {
         this.claims = claims;
         this.frequencies = frequencies;
         this.shortcuts = shortcuts;
+        this.aliases = aliases;
         this.history = history;
         this.settings = settings;
         this.serverConfig = serverConfig;
@@ -545,6 +549,7 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.rollback(record.target(), old, who);
             case BACKUP -> backups.rollback(record.target(), old, record.newValue(), who);
             case SHORTCUT -> shortcuts.rollback(old, record.newValue(), who);
+            case ALIAS -> aliases.rollback(record.target(), old, who);
             case MOD_ACTION ->
                 Result.failure(Error.conflict(
                         "History.NoRollback",
@@ -734,6 +739,7 @@ public final class HistoryEditor {
             case BACKUP -> backups.what(target, tr);
             case SAVE -> tr.t("controlcore.history.what.save_copy", "id", target);
             case SHORTCUT -> tr.t("controlcore.history.what.shortcut", "name", target);
+            case ALIAS -> tr.t("controlcore.history.what.alias", "name", target);
             case CLAIM -> claims.what(target, tr);
             case WARP -> tr.t("controlcore.history.what.warp", "name", target);
             case SPAWN -> tr.t("controlcore.history.what.spawn", "world", target);
@@ -793,6 +799,7 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.shown(target, value, tr);
             case BACKUP -> backups.shown(value, tr);
             case SHORTCUT -> shortcuts.shown(value, tr);
+            case ALIAS -> aliases.shown(value, tr);
             case SNAPSHOT_FILE ->
                 tr.t(
                         value.equals("exported")

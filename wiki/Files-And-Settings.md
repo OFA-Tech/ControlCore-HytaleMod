@@ -105,6 +105,7 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 | `controlcore:lag-spike-tps` | `15` | a world's average tick slower than this TPS is a lag spike (strictly below; 0, negative, NaN and text are refused) |
 | `controlcore:lag-spike-tick-millis` | `250` | a single tick longer than this many milliseconds is a lag spike (strictly above; 0, negative, NaN and text are refused) |
 | `controlcore:mods-hidden` | empty | mods players don't see in the Mods tab or in History |
+| `controlcore:aliases-max` | `50` | how many command aliases there may be (1 to 500) |
 | `controlcore:history-days` | `90` | how many days the change history keeps (1 to 3650) |
 | `controlcore:keys-keep-game-action` | `true` | bound keys also do their normal game action (see [Key binds](Key-Binds)) |
 | `controlcore:pause-empty-worlds` | `false` | worlds nobody is in stop updating and resume when a player arrives |

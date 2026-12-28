@@ -147,6 +147,14 @@ public interface ControlCoreApi {
     SnapshotsApi snapshots();
 
     /**
+     * Server-wide short names for commands.
+     *
+     * @return the aliases API
+     * @since API 2.27.0
+     */
+    AliasesApi aliases();
+
+    /**
      * Profiles: snapshots to switch between, and the built-in presets.
      *
      * @return the profiles API

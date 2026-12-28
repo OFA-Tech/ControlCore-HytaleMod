@@ -291,7 +291,13 @@ public interface HistoryApi {
          *
          * @since API 2.26.0
          */
-        LAYER
+        LAYER,
+        /**
+         * A command alias added or removed.
+         *
+         * @since API 2.27.0
+         */
+        ALIAS
     }
 
     /** Where a change was made. */

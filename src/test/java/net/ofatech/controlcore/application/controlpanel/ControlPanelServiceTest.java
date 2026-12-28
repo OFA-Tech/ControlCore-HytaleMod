@@ -439,6 +439,7 @@ class ControlPanelServiceTest {
                 announcements,
                 backups,
                 shortcuts,
+                null,
                 claims,
                 frequencies,
                 catalog,

@@ -76,6 +76,7 @@ class LayeredSettingsHistoryTest {
             null,
             null,
             null,
+            null,
             null);
 
     {

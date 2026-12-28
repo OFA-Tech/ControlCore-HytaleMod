@@ -46,7 +46,9 @@ public record ChangeRecord(
         /** A world default or server default of a layered player setting was set or reset. */
         LAYER,
         /** A snapshot written to a file or saved from one; no rollback. */
-        SNAPSHOT_FILE
+        SNAPSHOT_FILE,
+        /** A command alias; the values are the command before and after. */
+        ALIAS
     }
 
     public enum Source {

@@ -85,8 +85,9 @@ class ParityRuntimeTest {
             assertThat(registered).as("registered commands").isSubsetOf(documented);
         }
 
-        /** Approved as commands only; a new control needs an approved drawing first (CC-250). */
-        private static final Set<String> SCREEN_WAITS = Set.of("cc-snapshot-export", "cc-snapshot-import");
+        /** Approved as commands only; a new control needs an approved drawing first (CC-250, CC-156). */
+        private static final Set<String> SCREEN_WAITS =
+                Set.of("cc-snapshot-export", "cc-snapshot-import", "cc-alias-add", "cc-alias-remove", "cc-aliases");
 
         @Test
         void everyRegisteredCommandHasAScreenInTheDoc() throws IOException {

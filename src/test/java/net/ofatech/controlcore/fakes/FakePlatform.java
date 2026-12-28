@@ -127,6 +127,9 @@ public final class FakePlatform implements Platform {
     public final FakeDeathGate deaths = new FakeDeathGate();
     public final FakeLandGate land = new FakeLandGate();
     public final FakeCommandPaths commandPaths = new FakeCommandPaths();
+    public final FakeAliasRegistrar aliases = new FakeAliasRegistrar();
+    public final java.nio.file.Path aliasFile =
+            java.nio.file.Path.of("build", "tmp", "aliases", java.util.UUID.randomUUID() + ".json");
     public final FakeCommandGate commandGate = new FakeCommandGate(players, commandPaths);
     public final FakeWorldBlocks blocks = new FakeWorldBlocks();
     public final FakeJoinGate joins = new FakeJoinGate();
@@ -266,6 +269,10 @@ public final class FakePlatform implements Platform {
         binder.bind(LagSpikeStore.class, lagSpikeStore);
         binder.bind(Scheduler.class, scheduler);
         binder.bind(CommandRegistrar.class, commands);
+        binder.bind(net.ofatech.controlcore.domain.ports.command.AliasRegistrar.class, aliases);
+        binder.bind(
+                net.ofatech.controlcore.domain.ports.config.AliasFile.class,
+                new net.ofatech.controlcore.infrastructure.persistence.GsonAliasFile(aliasFile));
         binder.bind(ModLookup.class, mods);
         binder.bind(ModCatalog.class, modCatalog);
         binder.bind(ServerConfiguration.class, new DeathRuleConfiguration(serverConfig, worlds.deathRules));

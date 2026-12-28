@@ -176,6 +176,9 @@ Moving a snapshot to another server:
 |---|---|---|
 | `/cc-snapshot-export <name> [--parts=...]` | admins | write it to `exports/<name>.cc-template.json` in ControlCore's folder. Settings need their mods (`settings:<mod>/<mod>`). No player data, names or passwords go in; read the file before you share it |
 | `/cc-snapshot-import <file> [--name=...] [--confirm=yes]` | admins | put the file in `imports/`, see what it would change, then `--confirm=yes` saves it as a new snapshot. Permissions, mods, player data and keys that run as the server are left out. Nothing changes until you restore it |
+| `/cc-alias-add <name> <command...>` | admins | make `/<name>` run a command for everyone, with each player's own rights. What is typed after the name is passed on. The command must exist and not be an alias |
+| `/cc-alias-remove <name>` | admins | remove an alias |
+| `/cc-aliases` | admins | list the aliases, and which are not working |
 
 ```
 /cc-snapshot-save pvp-weekend --parts=config+settings+keys

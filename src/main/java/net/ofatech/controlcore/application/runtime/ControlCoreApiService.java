@@ -273,6 +273,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     }
 
     @Override
+    public net.ofatech.controlcore.api.AliasesApi aliases() {
+        return server.aliases();
+    }
+
+    @Override
     public PlayerDataApi playerData() {
         return playerData;
     }

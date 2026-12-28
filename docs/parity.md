@@ -111,6 +111,9 @@ restore them; player overrides still use **Players**. A pre-layer file leaves la
 | Save a snapshot | History -> Snapshots: New snapshot (mods field: `a/b`) | `/cc-snapshot-save <name> --parts=...` | `snapshots().save` |
 | List the snapshots | History -> Snapshots | `/cc-snapshots` | `snapshots().list` |
 | Write a snapshot to a file (admins) | - (waits for a drawing) | `/cc-snapshot-export <name> --parts=...` | `snapshots().export` |
+| Add a command alias (admins) | - (waits for a drawing) | `/cc-alias-add <name> <command...>` | `aliases().add` |
+| Remove a command alias (admins) | - (waits for a drawing) | `/cc-alias-remove <name>` | `aliases().remove` |
+| List the command aliases (admins) | - (waits for a drawing) | `/cc-aliases` | `aliases().list` |
 | Save a file from the imports folder as a snapshot (admins) | - (waits for a drawing) | `/cc-snapshot-import <file> --name=... --confirm=yes` | `snapshots().previewImport`, `snapshots().importFile` |
 | Preview a restore | Snapshots row: Preview restore | `/cc-snapshot-diff <name>` | `snapshots().preview` |
 | Restore | Snapshots preview: Restore | `/cc-snapshot-restore <name>` | `snapshots().restore` |
