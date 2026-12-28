@@ -27,6 +27,10 @@ API 2.26.0, additions only.
   action still wins. Nothing was tried in game; every case is untested
   (docs/in-game-checks.md).
 
+### Fixed
+
+- `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.
+
 ## 0.29.0 - 2026-12-27
 
 **Beta.** For Hytale `>=0.8.0 <0.9.0`. API 2.25.0, additions only: mods built for 2.0.0 and later keep working.

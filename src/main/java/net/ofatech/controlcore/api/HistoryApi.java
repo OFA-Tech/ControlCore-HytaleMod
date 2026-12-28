@@ -273,7 +273,19 @@ public interface HistoryApi {
          *
          * @since API 2.11.0
          */
-        MOD_ACTION
+        MOD_ACTION,
+        /**
+         * An automation rule switched off by the loop breaker. Cannot be rolled back.
+         *
+         * @since API 2.26.0
+         */
+        AUTOMATION,
+        /**
+         * A world default or server default of a layered player setting.
+         *
+         * @since API 2.26.0
+         */
+        LAYER
     }
 
     /** Where a change was made. */
