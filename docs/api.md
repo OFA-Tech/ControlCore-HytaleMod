@@ -839,6 +839,8 @@ HubPage.of("vampires:clan", Text.of("Clan"), player -> List.of(
 - Admins can hide, pin and move each page with the server settings `controlcore:hub-page.<mod>.<key>.enabled`, `.pinned`
   and `.order`, or with `setEnabled`, `setPinned` and `setOrder`.
 
+A click handler may open its own page (with Hytale's `openCustomPage`) and return `HubReply.none()`: the panel then sends nothing more over it. A notice in the reply is told in chat instead.
+
 ### Adding to a page that is not yours
 
 An extension adds elements after a page's own, for another mod's page or one of ControlCore's:

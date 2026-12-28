@@ -52,8 +52,11 @@ final class HubPageTab {
     private static final int URGENT_MILLIS = 30_000;
 
     interface Host {
-        /** Sends what the tab drew, with the menu and the selected page brought up to date. */
-        void showHub(UICommandBuilder commands, UIEventBuilder events);
+        /**
+         * Sends what the tab drew, with the menu and the selected page brought up to date. The notice is in the
+         * footer; it is also given here in case another page has taken over.
+         */
+        void showHub(UICommandBuilder commands, UIEventBuilder events, String notice);
 
         /** @return false if this panel does not have the page */
         boolean showBuiltIn(ControlPanelTab tab, String notice);
@@ -183,7 +186,7 @@ final class HubPageTab {
         UIEventBuilder events = new UIEventBuilder();
         draw(next.closed() ? hub.open(MOD_HUB) : next, commands, events);
         SettingRowEditor.footer(commands, notice);
-        host.showHub(commands, events);
+        host.showHub(commands, events, notice);
     }
 
     private static String text(String sent) {
