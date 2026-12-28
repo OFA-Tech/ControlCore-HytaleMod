@@ -8,8 +8,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.ofatech.controlcore.application.keymaps.KeymapRegistry;
+import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
+import net.ofatech.controlcore.domain.model.keys.GameActionMode;
+import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
+import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
 import net.ofatech.controlcore.domain.ports.command.Reply;
 import net.ofatech.controlcore.domain.result.Result;
@@ -203,6 +209,63 @@ class TemplateRuntimeTest extends RuntimeTestBase {
         String preview = ok(run("cc-snapshot-import", Map.of("file", "keys", "name", "brought")));
 
         assertThat(preview).contains("/say n0 end", "/say n89 end").doesNotContain("\nend");
+    }
+
+    @Test
+    void secretNamedSettingsStayOutOfTheFileAndAreNotResetByARestore() throws IOException {
+        var settings = service(SettingsRegistry.class);
+        SettingId token = SettingId.of("homes:api-token");
+        SettingId hook = SettingId.of("homes:webhook-url");
+        SettingId plain = SettingId.of("homes:greeting");
+        settings.register(SettingDefinition.server("homes", "api-token", SettingType.text(30), "usual"))
+                .value();
+        settings.register(SettingDefinition.player("homes", "webhook-url", SettingType.text(30), "usual")
+                        .layered())
+                .value();
+        settings.register(SettingDefinition.server("homes", "greeting", SettingType.text(30), "usual"))
+                .value();
+        settings.write(token, Optional.empty(), "tok-first").value();
+        settings.writeServerDefault(hook, "hook-first").value();
+        settings.write(plain, Optional.empty(), "hello").value();
+        ok(run("cc-snapshot-save", Map.of("name", "homes", "parts", "settings:homes")));
+
+        String reply = ok(run("cc-snapshot-export", Map.of("name", "homes", "parts", "settings:homes")));
+        String file = Files.readString(exported("homes"));
+
+        assertThat(reply).contains("password, key or token are left out");
+        assertThat(file).contains("hello").doesNotContain("tok-first", "hook-first", "api-token", "webhook-url");
+
+        // A file edited by hand, or written before secrets were left out.
+        write(platform.snapshots.find("homes").orElseThrow());
+        offer("homes", Files.readString(exported("homes")));
+        ok(run("cc-snapshot-import", Map.of("file", "homes", "name", "brought", "confirm", "yes")));
+        Snapshot brought = platform.snapshots.find("brought").orElseThrow();
+        assertThat(brought.settings()).containsOnlyKeys("homes:greeting");
+        assertThat(brought.settingLayers().orElseThrow()).doesNotContainKey("homes:webhook-url");
+
+        settings.write(token, Optional.empty(), "tok-here").value();
+        settings.writeServerDefault(hook, "hook-here").value();
+        settings.write(plain, Optional.empty(), "bye").value();
+        ok(run("cc-snapshot-restore", Map.of("name", "brought")));
+
+        assertThat(settings.read(plain, Optional.empty()).value().value()).isEqualTo("hello");
+        assertThat(settings.read(token, Optional.empty()).value().value()).isEqualTo("tok-here");
+        assertThat(settings.serverDefault(hook)).contains("hook-here");
+    }
+
+    @Test
+    void restoringAnImportKeepsTheGameActionModeOfThisServersOwnServerKeys() throws IOException {
+        ok(run("cc-snapshot-save", Map.of("name", "keys", "parts", "keys")));
+        ok(run("cc-snapshot-export", Map.of("name", "keys")));
+        offer("keys", Files.readString(exported("keys")));
+        ok(run("cc-snapshot-import", Map.of("file", "keys", "name", "brought", "confirm", "yes")));
+        serverBind("ours", "ctrl+g", "say hi");
+        ok(run("cc-key-game-action", Map.of("id", "custom:ours", "mode", "keep")));
+
+        ok(run("cc-snapshot-restore", Map.of("name", "brought")));
+
+        assertThat(service(KeymapRegistry.class).gameAction(SettingId.of("custom:ours")))
+                .isEqualTo(GameActionMode.KEEP);
     }
 
     private void serverBind(String name, String keys, String command) {

@@ -848,6 +848,10 @@ public final class SnapshotService {
                 }
                 known.add(id);
                 String target = snapshot.settings().get(id);
+                // An import never carries these, so "missing" does not mean "back to the default".
+                if (snapshot.imported() && TemplateService.secret(id)) {
+                    continue;
+                }
                 if (target != null && !target.equals(current.value())) {
                     changes.add(new Change(
                             history.what(Kind.SETTING, id, tr),
@@ -877,7 +881,9 @@ public final class SnapshotService {
                 Set<String> known = new HashSet<>();
                 for (SettingDefinition<?> definition : settings.definitions()) {
                     SettingId id = definition.id();
-                    if (!definition.isLayered() || !snapshot.mods().contains(id.namespace())) {
+                    if (!definition.isLayered()
+                            || !snapshot.mods().contains(id.namespace())
+                            || snapshot.imported() && TemplateService.secret(id.toString())) {
                         continue;
                     }
                     known.add(id.toString());
@@ -1016,9 +1022,11 @@ public final class SnapshotService {
         snapshot.customBinds().forEach(bind -> wanted.put(bind.name(), bind));
         Map<String, CustomKeyBind> current = new LinkedHashMap<>();
         customBinds.all().forEach(bind -> current.put(bind.name(), bind));
+        Set<String> serverRun = new HashSet<>();
         if (snapshot.imported()) {
             // A file never carries keys that run as the server, so this server's own stay as they are now.
             customBinds.all().stream().filter(CustomKeyBind::runAsServer).forEach(local -> {
+                serverRun.add(KeymapRegistry.CUSTOM + ":" + local.name());
                 wanted.remove(local.name());
                 current.remove(local.name());
             });
@@ -1072,6 +1080,9 @@ public final class SnapshotService {
         }
         snapshot.gameActions().ifPresent(modes -> {
             for (KeyAction action : keymaps.actions()) {
+                if (snapshot.imported() && serverRun.contains(action.id().toString())) {
+                    continue;
+                }
                 GameActionMode now = keymaps.gameAction(action.id());
                 GameActionMode then =
                         GameActionMode.parse(modes.get(action.id().toString())).orElse(GameActionMode.SERVER_SETTING);

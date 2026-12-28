@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.ofatech.controlcore.application.history.ChangeRecorder;
+import net.ofatech.controlcore.application.mods.ConfigSecrets;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -34,7 +35,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /** Snapshots as files for another server. An import only saves a snapshot; restoring it is the usual restore. */
 public final class TemplateService {
 
-    private static final Pattern NOT_IN_A_FILE = Pattern.compile("directory|folder|path|password");
+    private static final Pattern NOT_IN_A_FILE = Pattern.compile("directory|folder|path");
     private static final Pattern PLAYER_ID = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     /** Never taken from a file: a stranger's could give rights, turn mods off or write players' data. */
     private static final Set<Part> NEVER_IMPORTED = EnumSet.of(Part.PERMISSIONS, Part.MODS, Part.PLAYERS);
@@ -169,7 +170,7 @@ public final class TemplateService {
 
     private Snapshot forExport(Snapshot snapshot, Set<Part> wanted, Set<String> mods) {
         boolean keys = wanted.contains(Part.KEYS);
-        Predicate<String> ofMods = id -> mods.contains(SettingId.of(id).namespace());
+        Predicate<String> ofMods = id -> mods.contains(SettingId.of(id).namespace()) && !secret(id);
         return new Snapshot(
                 snapshot.name(),
                 clock.now().truncatedTo(ChronoUnit.DAYS),
@@ -220,7 +221,7 @@ public final class TemplateService {
                 parts,
                 content.mods(),
                 only(content.config(), id -> !staysHere(id)),
-                content.settings(),
+                only(content.settings(), id -> !secret(id)),
                 content.serverKeys(),
                 binds,
                 content.gameActions(),
@@ -230,12 +231,17 @@ public final class TemplateService {
                 content.announcements(),
                 false,
                 content.partial(),
-                content.settingLayers(),
+                content.settingLayers().map(layers -> only(layers, id -> !secret(id))),
                 true);
     }
 
     private static boolean staysHere(String id) {
-        return NOT_IN_A_FILE.matcher(id.toLowerCase(Locale.ROOT)).find();
+        return NOT_IN_A_FILE.matcher(id.toLowerCase(Locale.ROOT)).find() || secret(id);
+    }
+
+    /** By the setting's own name, not its mod's: a mod called "auth" still shares its other settings. */
+    static boolean secret(String id) {
+        return ConfigSecrets.looksSecret(id.substring(id.indexOf(':') + 1));
     }
 
     private boolean mayUse(Optional<PlayerId> who) {

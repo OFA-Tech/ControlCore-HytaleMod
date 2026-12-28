@@ -2563,7 +2563,7 @@ diagnostics.value.spike_during.restart = durante a contagem para reiniciar
 diagnostics.value.spike_during.slowdown = durante a proteção contra lentidão
 commands.cc-snapshot-export.desc = Gravar um snapshot num arquivo para outro servidor
 commands.cc-snapshot-import.desc = Mostrar o que um arquivo da pasta imports traria e salvá-lo como snapshot
-templates.exported = {file} foi salvo na pasta exports. Leia antes de compartilhar.
+templates.exported = {file} foi salvo na pasta exports. Leia antes de compartilhar. Ajustes com nome de senha, chave ou token ficam de fora.
 templates.imported = Salvo como snapshot {name}. Nada mudou ainda; restaure quando quiser.
 templates.header = {file} mudaria {count}:
 templates.confirm = Nada foi salvo ainda. Para salvar: /cc-snapshot-import {file} --confirm=yes

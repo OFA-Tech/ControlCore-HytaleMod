@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * A name list hides some harmless values (a value called {@code maxTokens}) and misses a secret kept under a plain name
  * (a value called {@code value}); an admin reads those on disk.
  */
-final class ConfigSecrets {
+public final class ConfigSecrets {
 
     static final String HIDDEN = "******";
 
@@ -46,7 +46,7 @@ final class ConfigSecrets {
      * @param path a value's place in the file as the catalog writes it, for example {@code db.password} or
      *     {@code tokens[0].id}
      */
-    static boolean looksSecret(String path) {
+    public static boolean looksSecret(String path) {
         String[] segments = path.split("\\.", -1);
         for (int index = 0; index < segments.length; index++) {
             String name = segments[index].replaceAll("\\[\\d*]", "");

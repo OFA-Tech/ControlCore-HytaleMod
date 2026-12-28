@@ -2563,7 +2563,7 @@ diagnostics.value.spike_during.restart = during a restart countdown
 diagnostics.value.spike_during.slowdown = during slowdown protection
 commands.cc-snapshot-export.desc = Write a snapshot to a file for another server
 commands.cc-snapshot-import.desc = Show what a file in the imports folder would bring, then save it as a snapshot
-templates.exported = Saved {file} in the exports folder. Read it before you share it.
+templates.exported = Saved {file} in the exports folder. Settings named like a password, key or token are left out. Read it before you share it.
 templates.imported = Saved as snapshot {name}. Nothing changed yet; restore it when you want.
 templates.header = {file} would change {count}:
 templates.confirm = Nothing is saved yet. To save it: /cc-snapshot-import {file} --confirm=yes

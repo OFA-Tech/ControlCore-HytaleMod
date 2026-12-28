@@ -2563,7 +2563,7 @@ diagnostics.value.spike_during.restart = durante la cuenta atrás para reiniciar
 diagnostics.value.spike_during.slowdown = durante la protección contra lentitud
 commands.cc-snapshot-export.desc = Escribir una instantánea en un archivo para otro servidor
 commands.cc-snapshot-import.desc = Mostrar lo que traería un archivo de la carpeta imports y guardarlo como instantánea
-templates.exported = Se guardó {file} en la carpeta exports. Léelo antes de compartirlo.
+templates.exported = Se guardó {file} en la carpeta exports. Léelo antes de compartirlo. Los ajustes con nombre de contraseña, clave o token no se incluyen.
 templates.imported = Guardado como instantánea {name}. Aún no cambió nada; restáurala cuando quieras.
 templates.header = {file} cambiaría {count}:
 templates.confirm = Aún no se guardó nada. Para guardarlo: /cc-snapshot-import {file} --confirm=yes
