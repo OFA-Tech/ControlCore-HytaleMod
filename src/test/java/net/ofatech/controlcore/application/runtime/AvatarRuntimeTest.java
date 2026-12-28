@@ -2,11 +2,16 @@ package net.ofatech.controlcore.application.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.imageio.ImageIO;
 import net.ofatech.controlcore.api.AvatarApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.domain.model.PlayerId;
@@ -115,6 +120,53 @@ class AvatarRuntimeTest extends RuntimeTestBase {
 
         held.get(0).close();
         assertThat(head(ninth)).isPresent();
+    }
+
+    @Test
+    void aBustIsTheUpperPartOfTheFullPictureAndCostsNothingMore() {
+        AvatarRequest full = AvatarRequest.of(ana.id(), AvatarRequest.Shot.FULL).withSize(AvatarRequest.Size.LARGE);
+        Avatar whole = show(full).orElseThrow();
+        Avatar bust = show(new AvatarRequest(ana.id(), AvatarRequest.Shot.BUST, full.angle(), full.size(), full.look()))
+                .orElseThrow();
+
+        assertThat(bust.texturePath()).isEqualTo(whole.texturePath());
+        assertThat(List.of(whole.x(), whole.y(), whole.width(), whole.height())).containsExactly(0, 0, 256, 256);
+        assertThat(List.of(bust.x(), bust.y(), bust.width(), bust.height())).containsExactly(64, 16, 128, 128);
+        assertThat(platform.avatarPictures.asked).containsExactly("ana FULL 0 256");
+        assertThat(platform.avatarPictures.sent).hasSize(1);
+    }
+
+    @Test
+    void greyAndSilhouetteAreOtherPicturesWithTheSameOutline() throws IOException {
+        BufferedImage real = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
+        real.setRGB(0, 0, 0xFFFF0000);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(real, "png", bytes);
+        platform.avatarPictures.answer = bytes.toByteArray();
+        AvatarRequest head = AvatarRequest.of(ana.id(), AvatarRequest.Shot.HEAD);
+
+        String coloured = show(head).orElseThrow().texturePath();
+        String grey = show(head.withLook(AvatarRequest.Look.GREY)).orElseThrow().texturePath();
+        assertThat(grey).isNotEqualTo(coloured);
+        assertThat(sentPixels()).containsExactly(0xFF4C4C4C, 0);
+
+        show(head.withLook(AvatarRequest.Look.SILHOUETTE)).orElseThrow();
+        assertThat(sentPixels()).containsExactly(0xFF1A1A1A, 0);
+        assertThat(platform.avatarPictures.asked).hasSize(1);
+    }
+
+    @Test
+    void aPictureThatCannotBeRecolouredShowsNothingRatherThanTheRealFace() {
+        AvatarRequest head = AvatarRequest.of(ana.id(), AvatarRequest.Shot.HEAD);
+
+        assertThat(show(head.withLook(AvatarRequest.Look.SILHOUETTE))).isEmpty();
+        assertThat(platform.avatarPictures.sent).isEmpty();
+        assertThat(show(head)).isPresent();
+    }
+
+    private int[] sentPixels() throws IOException {
+        BufferedImage sent = ImageIO.read(new ByteArrayInputStream(platform.avatarPictures.lastSent));
+        return new int[] {sent.getRGB(0, 0), sent.getRGB(1, 0)};
     }
 
     @Test

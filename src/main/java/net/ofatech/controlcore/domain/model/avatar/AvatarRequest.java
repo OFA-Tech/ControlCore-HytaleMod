@@ -4,11 +4,20 @@ import net.ofatech.controlcore.domain.guard.Guard;
 import net.ofatech.controlcore.domain.model.PlayerId;
 
 /** Which picture of a player is wanted. Only a player and fixed choices: never a name or an address. */
-public record AvatarRequest(PlayerId player, Shot shot, Angle angle, Size size) {
+public record AvatarRequest(PlayerId player, Shot shot, Angle angle, Size size, Look look) {
 
     public enum Shot {
         HEAD,
+        /** The upper part of the full body. */
+        BUST,
         FULL
+    }
+
+    public enum Look {
+        NORMAL,
+        GREY,
+        /** One dark shape, for a player not yet discovered. */
+        SILHOUETTE
     }
 
     /** The player's turn in steps of 45 degrees. */
@@ -47,17 +56,22 @@ public record AvatarRequest(PlayerId player, Shot shot, Angle angle, Size size) 
         Guard.notNull(shot, "shot");
         Guard.notNull(angle, "angle");
         Guard.notNull(size, "size");
+        Guard.notNull(look, "look");
     }
 
     public static AvatarRequest of(PlayerId player, Shot shot) {
-        return new AvatarRequest(player, shot, Angle.FRONT, Size.SMALL);
+        return new AvatarRequest(player, shot, Angle.FRONT, Size.SMALL, Look.NORMAL);
     }
 
     public AvatarRequest withAngle(Angle changed) {
-        return new AvatarRequest(player, shot, changed, size);
+        return new AvatarRequest(player, shot, changed, size, look);
     }
 
     public AvatarRequest withSize(Size changed) {
-        return new AvatarRequest(player, shot, angle, changed);
+        return new AvatarRequest(player, shot, angle, changed, look);
+    }
+
+    public AvatarRequest withLook(Look changed) {
+        return new AvatarRequest(player, shot, angle, size, changed);
     }
 }

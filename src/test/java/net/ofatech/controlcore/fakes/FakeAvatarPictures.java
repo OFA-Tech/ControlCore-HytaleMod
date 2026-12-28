@@ -13,6 +13,7 @@ public final class FakeAvatarPictures implements AvatarPictures {
     public final List<String> asked = new CopyOnWriteArrayList<>();
     public final List<String> sent = new CopyOnWriteArrayList<>();
     public byte[] answer;
+    public byte[] lastSent;
 
     public static byte[] png(int width, int height) {
         return ByteBuffer.allocate(24)
@@ -31,7 +32,13 @@ public final class FakeAvatarPictures implements AvatarPictures {
     }
 
     @Override
+    public Optional<byte[]> recolour(byte[] png, AvatarRequest.Look look) {
+        return net.ofatech.controlcore.infrastructure.platforms.hytale.avatar.Recolour.apply(png, look);
+    }
+
+    @Override
     public void send(PlayerId viewer, String texturePath, byte[] png) {
+        lastSent = png;
         sent.add(viewer.value() + " " + texturePath);
     }
 }

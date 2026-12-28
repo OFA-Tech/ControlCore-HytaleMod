@@ -43,6 +43,8 @@ public final class AvatarService implements AvatarApi {
 
     private record Picture(String name, AvatarRequest.Shot shot, AvatarRequest.Angle angle, AvatarRequest.Size size) {}
 
+    private record Drawn(Picture picture, AvatarRequest.Look look) {}
+
     private record Kept(Optional<byte[]> png, Instant until) {}
 
     private static final class Slot {
@@ -56,7 +58,7 @@ public final class AvatarService implements AvatarApi {
 
     private static final class Viewer {
         private final Object connection;
-        private final Map<AvatarRequest.Shot, LinkedHashMap<Picture, Slot>> slots = new HashMap<>();
+        private final Map<AvatarRequest.Shot, LinkedHashMap<Drawn, Slot>> slots = new HashMap<>();
         private int held;
 
         private Viewer(Object connection) {
@@ -134,9 +136,16 @@ public final class AvatarService implements AvatarApi {
             if (found.isEmpty()) {
                 return CompletableFuture.completedFuture(Optional.<Avatar>empty());
             }
+            boolean head = request.shot() == AvatarRequest.Shot.HEAD;
             Picture picture = new Picture(
-                    found.get().strip().toLowerCase(Locale.ROOT), request.shot(), request.angle(), request.size());
-            return fetch(picture).thenApply(png -> png.flatMap(bytes -> place(viewer, picture, bytes, hold)));
+                    found.get().strip().toLowerCase(Locale.ROOT),
+                    head ? AvatarRequest.Shot.HEAD : AvatarRequest.Shot.FULL,
+                    request.angle(),
+                    request.size());
+            Drawn drawn = new Drawn(picture, request.look());
+            return fetch(picture)
+                    .thenApply(png -> png.flatMap(bytes -> pictures.recolour(bytes, request.look()))
+                            .flatMap(bytes -> place(viewer, request.shot(), drawn, bytes, hold)));
         });
     }
 
@@ -239,7 +248,7 @@ public final class AvatarService implements AvatarApi {
         }
     }
 
-    private Optional<Avatar> place(PlayerId to, Picture picture, byte[] png, boolean hold) {
+    private Optional<Avatar> place(PlayerId to, AvatarRequest.Shot shot, Drawn drawn, byte[] png, boolean hold) {
         Optional<Object> connection = players.connection(to);
         if (!bans.showHeads() || connection.isEmpty()) {
             return Optional.empty();
@@ -254,11 +263,11 @@ public final class AvatarService implements AvatarApi {
             if (hold && viewer.held >= HELD) {
                 return Optional.empty();
             }
-            LinkedHashMap<Picture, Slot> slots =
-                    viewer.slots.computeIfAbsent(picture.shot(), unused -> new LinkedHashMap<>());
-            boolean head = picture.shot() == AvatarRequest.Shot.HEAD;
+            LinkedHashMap<Drawn, Slot> slots =
+                    viewer.slots.computeIfAbsent(drawn.picture().shot(), unused -> new LinkedHashMap<>());
+            boolean head = drawn.picture().shot() == AvatarRequest.Shot.HEAD;
             String file = "Pages/ControlCore/Heads/" + (head ? "Head" : "Full");
-            Slot slot = slots.remove(picture);
+            Slot slot = slots.remove(drawn);
             boolean send = slot == null;
             if (send) {
                 Optional<Slot> free = free(slots, head ? 24 : 4);
@@ -267,16 +276,25 @@ public final class AvatarService implements AvatarApi {
                 }
                 slot = free.get();
             }
-            slots.put(picture, slot);
+            slots.put(drawn, slot);
             String texture = file + (slot.index + 1) + ".png";
             if (send) {
                 pictures.send(to, texture, png);
             }
-            return Optional.of(new Avatar(texture, hold ? hold(viewer, slot) : () -> {}));
+            int pixels = drawn.picture().size().pixels();
+            boolean bust = shot == AvatarRequest.Shot.BUST;
+            // Head and chest of hyvatar's full render: the middle half across, from a sixteenth down.
+            return Optional.of(new Avatar(
+                    texture,
+                    bust ? pixels / 4 : 0,
+                    bust ? pixels / 16 : 0,
+                    bust ? pixels / 2 : pixels,
+                    bust ? pixels / 2 : pixels,
+                    hold ? hold(viewer, slot) : () -> {}));
         }
     }
 
-    private static Optional<Slot> free(Map<Picture, Slot> slots, int count) {
+    private static Optional<Slot> free(Map<Drawn, Slot> slots, int count) {
         if (slots.size() < count) {
             for (int index = 0; index < count; index++) {
                 int wanted = index;

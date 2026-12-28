@@ -76,6 +76,11 @@ public final class HytaleAvatarPictures implements AvatarPictures {
         }
     }
 
+    @Override
+    public Optional<byte[]> recolour(byte[] png, AvatarRequest.Look look) {
+        return Recolour.apply(png, look);
+    }
+
     // shortcut: one rebuild for each picture; batch them if the in-game check shows it stutters.
     @Override
     public void send(PlayerId to, String texturePath, byte[] png) {

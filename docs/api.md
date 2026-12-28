@@ -67,7 +67,9 @@ is handled.
 
 `ControlCoreApi.get().avatars().show(viewer, AvatarRequest.of(player, AvatarRequest.Shot.HEAD))` (since API 2.27.0)
 sends a picture to the viewer's game and answers with its texture path, relative to `Common/UI/Custom`. `withSize`
-picks 64 or 256 pixels, `withAngle` one of eight turns. The answer is empty when `controlcore:player-heads` is off, the
+picks 64 or 256 pixels, `withAngle` one of eight turns. `Shot.BUST` is the full picture with `x`, `y`, `width` and
+`height` naming its upper part; show only that part (`PatchStyle` area). `withLook` gives `GREY` or `SILHOUETTE`; if
+that cannot be made, the answer is empty, never the coloured picture. The answer is empty when `controlcore:player-heads` is off, the
 viewer is offline, the player is not known or no place is free: draw an initial. A viewer holds at most 8 pictures, so
 `close()` each one you stop showing. The answer may come on another thread. `actingFor(player)` only sends to that
 player, unless the player is an admin. Pictures come from hyvatar.io, which gets the player's name and states no rate
