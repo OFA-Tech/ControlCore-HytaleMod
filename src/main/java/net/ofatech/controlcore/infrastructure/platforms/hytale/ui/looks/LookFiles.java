@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /** Writes the shared layouts into a look, two folders deeper than the paths inside them expect. */
@@ -71,13 +73,21 @@ final class LookFiles {
 
     static Map<String, byte[]> load(Look look) {
         String kit = kit(look);
-        return of(look.folder(), kit, layouts(), sprites(look, kit));
+        return of(look.folder(), kit, layouts(look), sprites(look, kit));
     }
 
-    static Map<String, String> layouts() {
+    /** The shared layouts, each replaced by the look's own file of that name where it has one. */
+    static Map<String, String> layouts(Look look) {
+        return layouts(look, LookFiles::find);
+    }
+
+    static Map<String, String> layouts(Look look, Function<String, Optional<String>> find) {
         Map<String, String> layouts = new HashMap<>();
         for (String name : LAYOUTS) {
-            layouts.put(name, text("/looks/layouts/" + name));
+            layouts.put(
+                    name,
+                    find.apply("/looks/" + look.folder() + "/layouts/" + name)
+                            .orElseGet(() -> text("/looks/layouts/" + name)));
         }
         return layouts;
     }
@@ -105,6 +115,10 @@ final class LookFiles {
                 OUTSIDE_THE_LOOK.matcher(layout).replaceAll("\"../../$1\"").getBytes(StandardCharsets.UTF_8)));
         sprites.forEach((name, sprite) -> files.put(look.layout(name), sprite));
         return files;
+    }
+
+    private static Optional<String> find(String resource) {
+        return LookFiles.class.getResource(resource) == null ? Optional.empty() : Optional.of(text(resource));
     }
 
     private static String text(String resource) {

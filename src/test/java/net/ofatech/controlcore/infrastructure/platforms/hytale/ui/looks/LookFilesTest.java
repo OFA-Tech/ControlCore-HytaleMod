@@ -6,9 +6,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +23,8 @@ class LookFilesTest {
     private static final Path LAYOUTS = Path.of("src/main/resources/looks/layouts");
     private static final Path SOURCES = Path.of("src/main/java");
     private static final Pattern LAYOUT_PATH = Pattern.compile("\"Pages/ControlCore/[^\"]*\\.ui\"");
+
+    private static final Pattern ELEMENT = Pattern.compile("#(\\w+)\\s*\\{");
 
     @Test
     void everyLayoutIsWrittenIntoTheLookWithPathsThatStillResolve() {
@@ -58,6 +65,52 @@ class LookFilesTest {
 
         assertThat(expected).hasSizeGreaterThan(30);
         assertThat(LookFiles.load(Look.SLATE)).containsOnlyKeys(expected);
+    }
+
+    @Test
+    void aLooksOwnFileReplacesTheSharedOneForThatLookOnly() {
+        Map<String, String> own = Map.of("/looks/Azure/layouts/MenuEntry.ui", "own");
+        Function<String, Optional<String>> find = resource -> Optional.ofNullable(own.get(resource));
+
+        assertThat(LookFiles.layouts(new Look("Azure"), find))
+                .containsEntry("MenuEntry.ui", "own")
+                .hasSameSizeAs(LookFiles.layouts(Look.SLATE));
+        assertThat(LookFiles.layouts(Look.SLATE, find)).isEqualTo(LookFiles.layouts(Look.SLATE));
+    }
+
+    @Test
+    void aReplacementHasASharedNameAndEveryIdOfTheSharedFile() throws IOException {
+        List<String> faults = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Path.of("src/main/resources/looks"))) {
+            files.filter(file -> file.toString().endsWith(".ui"))
+                    .filter(file -> file.getParent().endsWith("layouts")
+                            && !file.getParent().equals(LAYOUTS))
+                    .forEach(file -> {
+                        Path shared = LAYOUTS.resolve(file.getFileName());
+                        if (!Files.exists(shared)) {
+                            faults.add(file + " replaces nothing");
+                            return;
+                        }
+                        missingIds(read(shared), read(file)).forEach(id -> faults.add(file + " lacks #" + id));
+                    });
+        }
+
+        assertThat(faults).isEmpty();
+    }
+
+    @Test
+    void aMissingIdIsNamed() {
+        assertThat(missingIds("Group #Rows {\n  Label #Title {}\n}", "Group #Rows {}"))
+                .containsExactly("Title");
+    }
+
+    private static List<String> missingIds(String shared, String own) {
+        Set<String> kept = ids(own);
+        return ids(shared).stream().filter(id -> !kept.contains(id)).toList();
+    }
+
+    private static Set<String> ids(String layout) {
+        return ELEMENT.matcher(layout).results().map(found -> found.group(1)).collect(Collectors.toSet());
     }
 
     @Test

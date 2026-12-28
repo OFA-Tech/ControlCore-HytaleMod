@@ -44,7 +44,8 @@ public final class HytaleLooks implements LookRegistrar {
 
     @Override
     public void add(Theme theme) {
-        assets.accept(LookFiles.of(Look.of(theme.id()).folder(), theme.kit(), LookFiles.layouts(), theme.sprites()));
+        Look look = Look.of(theme.id());
+        assets.accept(LookFiles.of(look.folder(), theme.kit(), LookFiles.layouts(look), theme.sprites()));
     }
 
     @Override
