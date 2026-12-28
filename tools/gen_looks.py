@@ -273,10 +273,14 @@ def write_look(folder, look, source, slate):
         "EntryInk": text("EntryInk", ink, "Inset, Hover, Chosen"),
     }
     controls = re.sub(r"\{(\w+)\}", lambda name: colours[name[1]], STYLES)
+    if folder == "Grimoire":
+        kit.insert(next(i for i, line in enumerate(kit) if line.startswith("// Grimoire:")) + 1, '\n@Diamond = PatchStyle(TexturePath: "diamond.png");')
     body = "\n".join(kit) + CONTROLS + ", in this look's colours.\n\n" + "\n".join(patches.values()) + "\n" + SCROLL + controls
     (out / "Kit.ui").write_text(body, encoding="utf-8", newline="\n")
     drawn(out / "caret@2x.png", (26, 36), colours["ButtonInk"], [(5, 14), (21, 14), (13, 24)])
     drawn(out / "check@2x.png", (36, 36), colours["FieldInk"], [(7, 19), (15, 27), (29, 9)], width=6)
+    if folder == "Grimoire":
+        drawn(out / "diamond@2x.png", (22, 22), "#B78A3B", [(11, 0), (21, 11), (11, 21), (0, 11)])
     print(folder, "written")
 
 

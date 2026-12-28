@@ -1,0 +1,26 @@
+$C = "../../Common.ui";
+$K = "Kit.ui";
+
+Group {
+  LayoutMode: Top;
+  Anchor: (Top: 10, Bottom: 6);
+
+  Label #Text {
+    Style: (...$C.@DefaultLabelStyle, FontSize: 17, TextColor: $K.@HeadingInk, RenderBold: true, Wrap: true);
+  }
+
+  // The line under a heading, with a diamond in its middle.
+  Group {
+    Anchor: (Height: 11, Top: 2);
+
+    Group {
+      Anchor: (Height: 1, Top: 5, Left: 0, Right: 0);
+      Background: $K.@HeadingLine;
+    }
+
+    Group {
+      Anchor: (Width: 11, Height: 11);
+      Background: $K.@Diamond;
+    }
+  }
+}

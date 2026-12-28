@@ -2,6 +2,8 @@ $C = "../../../../Common.ui";
 
 // Grimoire: written by tools/gen_looks.py from Slate's kit. Change it there.
 
+@Diamond = PatchStyle(TexturePath: "diamond.png");
+
 @BadgeGood = #3f6e3c;
 @BadgeOff = #4a5866;
 @Line = #CBB985;
