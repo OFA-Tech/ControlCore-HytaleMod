@@ -14,6 +14,7 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import net.ofatech.controlcore.api.AvatarApi;
 import net.ofatech.controlcore.api.ControlCoreApi;
+import net.ofatech.controlcore.application.avatar.AvatarService;
 import net.ofatech.controlcore.domain.model.PlayerId;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.avatar.Avatar;
@@ -120,6 +121,27 @@ class AvatarRuntimeTest extends RuntimeTestBase {
 
         held.get(0).close();
         assertThat(head(ninth)).isPresent();
+    }
+
+    @Test
+    void controlCoresOwnPagesStillGetPicturesWhenModsHoldAllTheyCan() {
+        for (int i = 0; i < 12; i++) {
+            PlayerInfo other = platform.players.join("Full" + i);
+            show(AvatarRequest.of(other.id(), AvatarRequest.Shot.FULL));
+        }
+        for (int i = 0; i < 12; i++) {
+            head(platform.players.join("Head" + i));
+        }
+        AvatarService own = (AvatarService) avatars;
+        PlayerInfo ben = platform.players.join("Ben");
+
+        for (AvatarRequest.Shot shot : List.of(AvatarRequest.Shot.FULL, AvatarRequest.Shot.HEAD)) {
+            assertThat(own.forScreen(ana.id(), ben.id(), shot)
+                            .toCompletableFuture()
+                            .join())
+                    .as(shot.name())
+                    .isPresent();
+        }
     }
 
     @Test

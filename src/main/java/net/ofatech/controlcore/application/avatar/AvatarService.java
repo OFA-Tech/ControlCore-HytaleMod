@@ -36,6 +36,8 @@ public final class AvatarService implements AvatarApi {
     private static final int KEPT_BYTES = 16 * 1024 * 1024;
     private static final int MAX_BYTES = 256 * 1024;
     private static final int HELD = 8;
+    private static final int HEADS = 24;
+    private static final int FULLS = 4;
     private static final int HEADER = 24;
     private static final long PNG = 0x89504E470D0A1A0AL;
     private static final Duration KEEP = Duration.ofHours(6);
@@ -267,10 +269,17 @@ public final class AvatarService implements AvatarApi {
                     viewer.slots.computeIfAbsent(drawn.picture().shot(), unused -> new LinkedHashMap<>());
             boolean head = drawn.picture().shot() == AvatarRequest.Shot.HEAD;
             String file = "Pages/ControlCore/Heads/" + (head ? "Head" : "Full");
+            // One full-body place is never held, so that ControlCore's own pages always find one.
+            if (hold
+                    && !head
+                    && !held(slots.get(drawn))
+                    && slots.values().stream().filter(AvatarService::held).count() >= FULLS - 1) {
+                return Optional.empty();
+            }
             Slot slot = slots.remove(drawn);
             boolean send = slot == null;
             if (send) {
-                Optional<Slot> free = free(slots, head ? 24 : 4);
+                Optional<Slot> free = free(slots, head ? HEADS : FULLS);
                 if (free.isEmpty()) {
                     return Optional.empty();
                 }
@@ -292,6 +301,10 @@ public final class AvatarService implements AvatarApi {
                     bust ? pixels / 2 : pixels,
                     hold ? hold(viewer, slot) : () -> {}));
         }
+    }
+
+    private static boolean held(Slot slot) {
+        return slot != null && slot.holds > 0;
     }
 
     private static Optional<Slot> free(Map<Drawn, Slot> slots, int count) {
