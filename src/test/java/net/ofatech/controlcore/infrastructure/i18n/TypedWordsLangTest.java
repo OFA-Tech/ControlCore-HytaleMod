@@ -37,9 +37,36 @@ class TypedWordsLangTest {
                             .map(Snapshot.Part::id))
             .toList();
 
+    private static final List<String> LEVELS = List.of("success:", "warning:", "error:");
+    // What the code reads before a colon: permission targets, search fields, HUD rules, snapshot parts, key binds.
+    private static final List<String> PREFIXES = List.of(
+            "category",
+            "mod",
+            "settings",
+            "setting",
+            "world",
+            "mode",
+            "custom",
+            "item",
+            "cat",
+            "key",
+            "desc",
+            "default",
+            "is");
+    // A prefix is followed by its value or listed bare before a comma; "Error: {message}" in prose has a space.
+    private static final Pattern PREFIX =
+            Pattern.compile("(?<![\\p{L}\\p{N}_/.-])(?:" + String.join("|", PREFIXES) + "):(?=[<{a-z,])");
+
     // The commands compare most words as plain strings, so which text lists which word is written here. A new text
     // that tells the player what to type needs a row.
     private static final Map<String, List<String>> LISTED = Map.ofEntries(
+            Map.entry("panel.search_hint", List.of("is:changed")),
+            Map.entry(
+                    "settings.hud_context_rules.desc", List.of("hide", "show", "compass", "chat", "combat", "hotbar")),
+            Map.entry("automation.hint.action.toast-player", LEVELS),
+            Map.entry("automation.hint.action.toast-all", LEVELS),
+            Map.entry("automation.hint.action.warning-all", List.of("warning:", "error:")),
+            Map.entry("automation.hint.action.clear-warning", List.of("all")),
             Map.entry("commands.cc-bind.arg.keys", List.of("none")),
             Map.entry("commands.cc-bind-server.arg.keys", List.of("none")),
             Map.entry("commands.cc-perm.arg.node", List.of("everyone", "default")),
@@ -81,11 +108,13 @@ class TypedWordsLangTest {
                     }
                 }
             });
-            english.forEach((key, text) -> QUOTED.matcher(text).results().forEach(quoted -> {
-                if (!messages.getOrDefault(key, "").contains(quoted.group())) {
-                    lost.add(language + " " + key + ": " + quoted.group());
-                }
-            }));
+            english.forEach((key, text) -> Stream.of(QUOTED, PREFIX)
+                    .flatMap(pattern -> pattern.matcher(text).results())
+                    .forEach(typed -> {
+                        if (!messages.getOrDefault(key, "").contains(typed.group())) {
+                            lost.add(language + " " + key + ": " + typed.group());
+                        }
+                    }));
         }
         assertThat(lost).isEmpty();
     }
@@ -103,10 +132,15 @@ class TypedWordsLangTest {
                     })
                     .collect(Collectors.joining());
             assertThat(LISTED.values().stream()
-                            .filter(words -> words != MODES && words != TRUST && words != PARTS)
+                            .filter(words -> words != MODES && words != TRUST && words != PARTS && words != LEVELS)
                             .flatMap(List::stream)
+                            // HUD part ids come from the enum; prefixed words are checked below.
+                            .filter(word -> !word.contains(":")
+                                    && !List.of("compass", "chat", "hotbar").contains(word))
                             .distinct())
                     .allSatisfy(word -> assertThat(code).contains('"' + word + '"'));
+            assertThat(PREFIXES)
+                    .allSatisfy(prefix -> assertThat(code).containsAnyOf('"' + prefix + ":", '"' + prefix + '"'));
         }
     }
 }
