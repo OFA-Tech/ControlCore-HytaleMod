@@ -267,7 +267,7 @@ public final class HomePage implements HubHomeApi {
         HubLater.handed(click);
         return added.code()
                 .ask("onClick", () -> added.card().onClick().apply(click))
-                .orElseGet(() -> HubReply.of(added.code().problem()));
+                .orElseGet(() -> HubReply.refused(added.code().problem()));
     }
 
     private HubButton draw(PlayerId player, Shortcut shortcut, Map<String, Function<HubClick, HubReply>> actions) {
@@ -322,9 +322,10 @@ public final class HomePage implements HubHomeApi {
     }
 
     static HubReply reply(Texts texts, PlayerId player, Result<Void> result, Text done) {
-        return HubReply.of(result.fold(
-                nothing -> done,
-                error -> Text.of(texts.forPlayer(Optional.of(player)).error(error))));
+        return result.fold(
+                nothing -> HubReply.of(done),
+                error -> HubReply.refused(
+                        Text.of(texts.forPlayer(Optional.of(player)).error(error))));
     }
 
     static Result<Void> gone() {

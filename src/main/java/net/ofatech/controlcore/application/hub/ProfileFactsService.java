@@ -149,7 +149,7 @@ public final class ProfileFactsService implements HubProfileApi {
     private static HubReply press(Added added, HubClick click, PlayerId shown) {
         return added.code()
                 .ask("onClick", () -> added.facts().onClick().apply(click, shown))
-                .orElseGet(() -> HubReply.of(added.code().problem()));
+                .orElseGet(() -> HubReply.refused(added.code().problem()));
     }
 
     private static String folded(String id) {

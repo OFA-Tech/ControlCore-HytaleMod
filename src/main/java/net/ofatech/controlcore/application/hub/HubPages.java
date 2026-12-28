@@ -219,7 +219,7 @@ public final class HubPages implements HubPagesApi {
     HubReply click(Added added, HubClick click) {
         return added.code()
                 .ask("onClick", () -> added.page().onClick().apply(click))
-                .orElseGet(() -> HubReply.of(added.code().problem()));
+                .orElseGet(() -> HubReply.refused(added.code().problem()));
     }
 
     private ModCode code(String modId, HubPage page) {

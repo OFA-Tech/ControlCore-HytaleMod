@@ -50,6 +50,7 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
     private final AtomicInteger calls = new AtomicInteger();
     private HubReply waiting = HubReply.of(Text.of("Saving..."));
     private boolean throwsAfterLater;
+    private boolean answersNow;
     private PlayerId actingFor;
     private CompletableFuture<HubReply> second;
     private PlayerInfo player;
@@ -74,6 +75,9 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
                         })
                         .onClick(click -> {
                             calls.incrementAndGet();
+                            if (answersNow) {
+                                return waiting;
+                            }
                             HubApi hub = ControlCoreApi.get().hub();
                             (actingFor == null ? hub : hub.actingFor(actingFor))
                                     .later(
@@ -443,6 +447,32 @@ class HubLateAnswerRuntimeTest extends RuntimeTestBase {
 
         answer.complete(HubReply.of(Text.of("Saved")));
         assertThat(shownName()).isEqualTo("old");
+    }
+
+    @Test
+    void aRefusingReplyKeepsTheTypedText() {
+        answersNow = true;
+        waiting = HubReply.refused(Text.of("Name taken"));
+        elements = form("old");
+        session.current();
+        session.typed(CLAN, "", "name", "mine");
+
+        session.click(CLAN, "", "name", Optional.of("mine"));
+
+        assertThat(shownName()).isEqualTo("mine");
+        assertThat(waiting.opening(CLAN).refused()).isTrue();
+    }
+
+    @Test
+    void aRefusingLateAnswerKeepsTheTypedText() {
+        elements = form("old");
+        session.current();
+        session.typed(CLAN, "", "name", "mine");
+        session.click(CLAN, "", "name", Optional.of("mine"));
+
+        answer.complete(HubReply.refused(Text.of("Could not save")));
+
+        assertThat(shownName()).isEqualTo("mine");
     }
 
     private List<HubElement> form(String value) {

@@ -208,7 +208,7 @@ final class WorldPage {
                         .findFirst()
                         .orElse(people.keySet().stream().findFirst().orElse(""));
                 if (target.isEmpty()) {
-                    return HubReply.of(Text.of(tr.t("controlcore.world.spawn_pick")));
+                    return HubReply.refused(Text.of(tr.t("controlcore.world.spawn_pick")));
                 }
                 PlayerId who2 = PlayerId.of(UUID.fromString(target));
                 String name = people.get(target).fallback();
@@ -224,7 +224,7 @@ final class WorldPage {
                 String here = spawn.worldOf(player).orElse(chosen);
                 if (!asked.equals("set:" + here)) {
                     asked = "set:" + here;
-                    return HubReply.of(Text.of(tr.t("controlcore.world.spawn_ask_set", "world", here)));
+                    return HubReply.refused(Text.of(tr.t("controlcore.world.spawn_ask_set", "world", here)));
                 }
                 asked = "";
                 return laterSpawn(
@@ -444,7 +444,7 @@ final class WorldPage {
             return Optional.empty();
         }
         weatherAsked = asked;
-        return Optional.of(HubReply.of(Text.of(question.apply(saved.get()))));
+        return Optional.of(HubReply.refused(Text.of(question.apply(saved.get()))));
     }
 
     private HubReply laterWeather(CompletableFuture<Result<String>> started, String done) {
@@ -456,7 +456,10 @@ final class WorldPage {
                             "controlcore.errors.weather.failed", "That didn't work. The server log has the details.")));
         });
         if (work.isDone()) {
-            return HubReply.of(Text.of(work.join().fold(world -> tr.t(done, "world", world), tr::error)));
+            return work.join()
+                    .fold(
+                            world -> HubReply.of(Text.of(tr.t(done, "world", world))),
+                            error -> HubReply.refused(Text.of(tr.error(error))));
         }
         work.thenAccept(result -> messenger.send(player, result.fold(world -> tr.t(done, "world", world), tr::error)));
         return HubReply.none();
@@ -479,7 +482,10 @@ final class WorldPage {
                     Text.key("controlcore.errors.time.failed", "That didn't work. The server log has the details.")));
         });
         if (work.isDone()) {
-            return HubReply.of(Text.of(work.join().fold(world -> tr.t(done, "world", world), tr::error)));
+            return work.join()
+                    .fold(
+                            world -> HubReply.of(Text.of(tr.t(done, "world", world))),
+                            error -> HubReply.refused(Text.of(tr.error(error))));
         }
         work.thenAccept(result -> messenger.send(player, result.fold(world -> tr.t(done, "world", world), tr::error)));
         return HubReply.none();
@@ -494,7 +500,10 @@ final class WorldPage {
                     Text.key("controlcore.errors.spawn.failed", "That didn't work. The server log has the details.")));
         });
         if (work.isDone()) {
-            return HubReply.of(Text.of(work.join().fold(done, tr::error)));
+            return work.join()
+                    .fold(
+                            world -> HubReply.of(Text.of(done.apply(world))),
+                            error -> HubReply.refused(Text.of(tr.error(error))));
         }
         work.thenAccept(result -> messenger.send(player, result.fold(done, tr::error)));
         return HubReply.none();
@@ -560,7 +569,7 @@ final class WorldPage {
         boolean replace = taken.isPresent();
         actions.put(button, click -> {
             if (warpName.isBlank()) {
-                return HubReply.of(Text.of(tr.t("controlcore.world.name_first")));
+                return HubReply.refused(Text.of(tr.t("controlcore.world.name_first")));
             }
             return later(warps.set(Optional.of(player), player, warpName, replace), "controlcore.world.was_set");
         });
@@ -575,7 +584,8 @@ final class WorldPage {
                     Text.key("controlcore.errors.warps.failed", "That didn't work. The server log has the details.")));
         });
         if (work.isDone()) {
-            return HubReply.of(Text.of(said(work.join(), done)));
+            Text line = Text.of(said(work.join(), done));
+            return work.join().isSuccess() ? HubReply.of(line) : HubReply.refused(line);
         }
         work.thenAccept(result -> messenger.send(player, said(result, done)));
         return HubReply.none();

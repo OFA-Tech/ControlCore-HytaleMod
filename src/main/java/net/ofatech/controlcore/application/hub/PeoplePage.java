@@ -209,9 +209,11 @@ final class PeoplePage {
                     200));
             actions.put(
                     warn,
-                    click -> HubReply.of(Text.of(moderation
+                    click -> moderation
                             .warnShown(target, click.value().orElse(""), tr)
-                            .fold(text -> text, tr::error))));
+                            .fold(
+                                    text -> HubReply.of(Text.of(text)),
+                                    error -> HubReply.refused(Text.of(tr.error(error)))));
             var notes = moderation.notes(target);
             if (notes.isSuccess()) {
                 elements.add(HubElement.Paragraph.of(
@@ -240,9 +242,11 @@ final class PeoplePage {
                         HubButton.of(delete, Text.key("controlcore.moderation.delete_warning", "Delete warning"))));
                 actions.put(
                         delete,
-                        click -> HubReply.of(Text.of(moderation
+                        click -> moderation
                                 .deleteWarning(target, warning.id())
-                                .fold(done -> tr.t("controlcore.moderation.warning_deleted"), tr::error))));
+                                .fold(
+                                        done -> HubReply.of(Text.of(tr.t("controlcore.moderation.warning_deleted"))),
+                                        error -> HubReply.refused(Text.of(tr.error(error)))));
             }
         }
     }
@@ -270,9 +274,10 @@ final class PeoplePage {
             String reason = reportReason.getOrDefault(target, PlayerReport.REASONS.get(0));
             Result<PlayerReport> filed =
                     moderation.report(player, target, reason, click.value().orElse(""));
-            return HubReply.of(Text.of(filed.fold(
-                    done -> tr.t("controlcore.moderation.report_filed", "player", messages.name(target)),
-                    error -> tr.error(filed.error()))));
+            return filed.fold(
+                    done -> HubReply.of(
+                            Text.of(tr.t("controlcore.moderation.report_filed", "player", messages.name(target)))),
+                    error -> HubReply.refused(Text.of(tr.error(error))));
         });
     }
 
@@ -292,9 +297,11 @@ final class PeoplePage {
                                         .with("player", teleports.name(request.to())))));
                 actions.put(
                         "tp-cancel",
-                        click -> HubReply.of(Text.of(teleports
+                        click -> teleports
                                 .cancel(player)
-                                .fold(done -> tr.t("controlcore.teleport.cancelled"), tr::error))));
+                                .fold(
+                                        done -> HubReply.of(Text.of(tr.t("controlcore.teleport.cancelled"))),
+                                        error -> HubReply.refused(Text.of(tr.error(error)))));
             } else if (!request.accepted()) {
                 PlayerId from = request.from();
                 String name = teleports.name(from);
@@ -324,9 +331,11 @@ final class PeoplePage {
     }
 
     private HubReply ask(PlayerInfo other, boolean here) {
-        return HubReply.of(Text.of(teleports
+        return teleports
                 .ask(player, other.id(), here)
-                .fold(done -> tr.t("controlcore.teleport.asked", "player", other.name()), tr::error)));
+                .fold(
+                        done -> HubReply.of(Text.of(tr.t("controlcore.teleport.asked", "player", other.name()))),
+                        error -> HubReply.refused(Text.of(tr.error(error))));
     }
 
     private HubReply send(PlayerInfo other, String text) {
@@ -334,11 +343,15 @@ final class PeoplePage {
     }
 
     private HubReply echo(Result<PlayerId> result, String text) {
-        return HubReply.of(Text.of(result.fold(
-                done -> tr.t("controlcore.messages.to", "player", messages.name(done), "text", text), tr::error)));
+        return result.fold(
+                done -> HubReply.of(
+                        Text.of(tr.t("controlcore.messages.to", "player", messages.name(done), "text", text))),
+                error -> HubReply.refused(Text.of(tr.error(error))));
     }
 
     private HubReply reply(Result<PlayerId> result, String key) {
-        return HubReply.of(Text.of(result.fold(done -> tr.t(key, "player", messages.name(done)), tr::error)));
+        return result.fold(
+                done -> HubReply.of(Text.of(tr.t(key, "player", messages.name(done)))),
+                error -> HubReply.refused(Text.of(tr.error(error))));
     }
 }

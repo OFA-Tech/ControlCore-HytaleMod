@@ -362,7 +362,7 @@ final class GuidePage {
                 && !asked.isCompletedExceptionally()
                 && asked.join().isFailure();
         if (refused) {
-            return HubReply.of(Text.of(tr.error(asked.join().error())));
+            return HubReply.refused(Text.of(tr.error(asked.join().error())));
         }
         long mine;
         synchronized (this) {
@@ -434,7 +434,7 @@ final class GuidePage {
     }
 
     private HubReply told(Result<Void> done) {
-        return done.fold(nothing -> HubReply.none(), error -> HubReply.of(Text.of(tr.error(error))));
+        return done.fold(nothing -> HubReply.none(), error -> HubReply.refused(Text.of(tr.error(error))));
     }
 
     // ---- Helpers

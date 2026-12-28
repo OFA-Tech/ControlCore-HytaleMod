@@ -1080,7 +1080,7 @@ page.onClick(click -> {
 });
 ```
 
-The returned notice is the waiting line ("Working..." if empty) and the pressed control waits (buttons and a field's Save look disabled; toggles, sliders and dropdowns do not, but a second use does not call the handler). Text typed in a hub field and not sent is kept in memory while the player stays on the page, so a redraw does not empty it; a value you change wins over it, and the field's own answer drops it. The answer's notice and
+The returned notice is the waiting line ("Working..." if empty) and the pressed control waits (buttons and a field's Save look disabled; toggles, sliders and dropdowns do not, but a second use does not call the handler). Text typed in a hub field and not sent is kept in memory while the player stays on the page, so a redraw does not empty it; a value you change wins over it, and the field's own answer drops it, unless the reply is `HubReply.refused(text)`: return that when the click was not carried out (name taken, could not save), so the player does not type again (API 2.26.0). The answer's notice and
 `openPage` apply if the player is still on the page; otherwise the notice goes to chat, and it is dropped if the
 player left or the page was unregistered. A failed or `null` answer shows the usual failure notice. A second `later`
 for one click, or one outside its handler, is refused and logged. A mod acting for a player can only answer that

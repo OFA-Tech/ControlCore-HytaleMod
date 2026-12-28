@@ -169,21 +169,26 @@ final class ReportsPage {
                 return onReport(elementId.substring("report:warn:".length()), report -> {
                     String typed = click.value().orElse("").strip();
                     String reason = typed.isEmpty() ? tr.translate(ReportTexts.reason(report.reason())) : typed;
-                    return HubReply.of(Text.of(
-                            moderation.warnShown(report.reported(), reason, tr).fold(notice -> notice, tr::error)));
+                    return moderation
+                            .warnShown(report.reported(), reason, tr)
+                            .fold(
+                                    notice -> HubReply.of(Text.of(notice)),
+                                    error -> HubReply.refused(Text.of(tr.error(error))));
                 });
             }
             if (elementId.startsWith("report:close:")) {
                 String id = elementId.substring("report:close:".length());
                 Result<Boolean> closed = moderation.close(id, false);
-                return HubReply.of(Text.of(closed.fold(
-                        done -> tr.t("controlcore.moderation.report_closed"), error -> tr.error(closed.error()))));
+                return closed.fold(
+                        done -> HubReply.of(Text.of(tr.t("controlcore.moderation.report_closed"))),
+                        error -> HubReply.refused(Text.of(tr.error(error))));
             }
             if (elementId.startsWith("report:close-not-needed:")) {
                 String id = elementId.substring("report:close-not-needed:".length());
                 Result<Boolean> closed = moderation.close(id, true);
-                return HubReply.of(Text.of(closed.fold(
-                        done -> tr.t("controlcore.moderation.report_closed"), error -> tr.error(closed.error()))));
+                return closed.fold(
+                        done -> HubReply.of(Text.of(tr.t("controlcore.moderation.report_closed"))),
+                        error -> HubReply.refused(Text.of(tr.error(error))));
             }
             return HubReply.none();
         };
@@ -198,10 +203,10 @@ final class ReportsPage {
                                 .findFirst()
                                 .map(action)
                                 .orElseGet(ReportsPage::gone),
-                        error -> HubReply.of(Text.of(tr.error(error))));
+                        error -> HubReply.refused(Text.of(tr.error(error))));
     }
 
     private static HubReply gone() {
-        return HubReply.of(Text.key("controlcore.hub.gone", "That is no longer available."));
+        return HubReply.refused(Text.key("controlcore.hub.gone", "That is no longer available."));
     }
 }

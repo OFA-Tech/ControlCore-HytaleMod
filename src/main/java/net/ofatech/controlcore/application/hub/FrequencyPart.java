@@ -131,6 +131,6 @@ final class FrequencyPart {
     }
 
     private HubReply reply(Result<?> result) {
-        return HubReply.of(Text.of(result.fold(done -> "", tr::error)));
+        return result.fold(done -> HubReply.none(), error -> HubReply.refused(Text.of(tr.error(error))));
     }
 }

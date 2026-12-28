@@ -355,10 +355,12 @@ final class LandPage {
     }
 
     private HubReply later(CompletableFuture<Result<String>> work) {
-        return HubReply.of(Text.of(desk.now(work, Optional.of(player), tr)));
+        Text line = Text.of(desk.now(work, Optional.of(player), tr));
+        boolean failed = work.isDone() && !work.join().isSuccess();
+        return failed ? HubReply.refused(line) : HubReply.of(line);
     }
 
     private HubReply reply(Result<?> result) {
-        return HubReply.of(Text.of(result.fold(done -> "", tr::error)));
+        return result.fold(done -> HubReply.none(), error -> HubReply.refused(Text.of(tr.error(error))));
     }
 }

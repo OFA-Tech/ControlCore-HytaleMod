@@ -9,14 +9,36 @@ import net.ofatech.controlcore.domain.model.text.Text;
  *
  * @param notice a line for the player; empty text shows nothing
  * @param openPage the page to open next; empty stays on this one
+ * @param refused the click was not carried out, so what the player typed stays in its field; since API 2.26.0
  * @since API 2.8.0
  */
-public record HubReply(Text notice, Optional<String> openPage) {
+public record HubReply(Text notice, Optional<String> openPage, boolean refused) {
 
     /** Checks the values. */
     public HubReply {
         Guard.notNull(notice, "notice");
         Guard.notNull(openPage, "openPage");
+    }
+
+    /**
+     * A reply that was not refused.
+     *
+     * @param notice a line for the player; empty text shows nothing
+     * @param openPage the page to open next; empty stays on this one
+     */
+    public HubReply(Text notice, Optional<String> openPage) {
+        this(notice, openPage, false);
+    }
+
+    /**
+     * Stays on the page, says why the click was not carried out and keeps what the player typed.
+     *
+     * @param notice the line
+     * @return the reply
+     * @since API 2.26.0
+     */
+    public static HubReply refused(Text notice) {
+        return new HubReply(notice, Optional.empty(), true);
     }
 
     /**
@@ -45,6 +67,6 @@ public record HubReply(Text notice, Optional<String> openPage) {
      * @return the new reply
      */
     public HubReply opening(String pageId) {
-        return new HubReply(notice, Optional.of(pageId));
+        return new HubReply(notice, Optional.of(pageId), refused);
     }
 }

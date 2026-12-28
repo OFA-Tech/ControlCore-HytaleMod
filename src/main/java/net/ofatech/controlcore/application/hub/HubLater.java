@@ -128,7 +128,7 @@ public final class HubLater {
             if (waiting.remove(entry.key(), entry)) {
                 deliver(
                         entry,
-                        HubReply.of(
+                        HubReply.refused(
                                 Text.key("controlcore.hub.no_answer", "No answer yet. Check before you try again.")));
             }
         });
@@ -136,7 +136,7 @@ public final class HubLater {
             waiting.remove(entry.key(), entry);
             if (error != null || answered == null) {
                 entry.code().failed(error != null ? error : new NullPointerException("onClick"));
-                deliver(entry, HubReply.of(entry.code().problem()));
+                deliver(entry, HubReply.refused(entry.code().problem()));
             } else {
                 deliver(entry, answered);
             }

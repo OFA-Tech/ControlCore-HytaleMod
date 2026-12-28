@@ -8,6 +8,9 @@ API 2.26.0, additions only.
 
 ### Added
 
+- `HubReply.refused(text)`: a mod says a click was not carried out, and the typed text stays in its field.
+  ControlCore's own pages do the same. `HubReply` has a third component, so code that takes it apart with a
+  record pattern must be updated; the two-value constructor stays.
 - `hub().later(click, answer)`: a click handler can answer later, for saving or waiting for a world. The button
   waits up to 30 seconds; the answer shows on the page, or in chat if the player moved on.
 - Key actions get an optional release callback: `KeyAction.onRelease((player, cancelled) -> …)` runs when the

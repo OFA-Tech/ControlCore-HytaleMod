@@ -430,7 +430,9 @@ public final class HubSession implements HubView {
         }
         Optional<String> waiting = pages.later().await(call, clicked, elementId, tr, reply);
         if (waiting.isEmpty()) {
-            typed.remove(elementId);
+            if (!reply.refused()) {
+                typed.remove(elementId);
+            }
             return answered(reply);
         }
         View shown = follow(reply, waiting.get());
@@ -441,7 +443,9 @@ public final class HubSession implements HubView {
     /** All notices of the answers not yet drawn; the last page asked for wins. */
     private Optional<View> late() {
         List<Map.Entry<String, HubReply>> answers = pages.later().take(player, pageId);
-        answers.forEach(answer -> typed.remove(answer.getKey()));
+        answers.stream()
+                .filter(answer -> !answer.getValue().refused())
+                .forEach(answer -> typed.remove(answer.getKey()));
         List<HubReply> replies = answers.stream().map(Map.Entry::getValue).toList();
         if (replies.isEmpty()) {
             return Optional.empty();

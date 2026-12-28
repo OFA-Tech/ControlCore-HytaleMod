@@ -164,7 +164,7 @@ public final class HubExtensions implements HubExtensionsApi {
     HubReply click(Added added, HubClick click) {
         return added.code()
                 .ask("onClick", () -> added.extension().onClick().apply(click))
-                .orElseGet(() -> HubReply.of(added.code().problem()));
+                .orElseGet(() -> HubReply.refused(added.code().problem()));
     }
 
     /** The page as other mods changed it. One that fails, or that repeats an id, only gets an error of its own. */
