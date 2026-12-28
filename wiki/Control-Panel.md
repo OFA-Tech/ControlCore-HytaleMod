@@ -41,6 +41,11 @@ The page the hub opens on, unless you chose another start tab. It shows a card f
 manage: players online, the last backup, warnings on the Health tab, changes that wait for a restart, and maintenance.
 **Open** goes to the page of that card. Mods can add cards for everyone.
 
+From 0.31.0 (not released yet), Home also shows you, the world you are in and up to five players online, without
+those the game hides from you. Each block has its own heading, with **Open People** and, if you may open the World
+page, **Open World**. A waiting question for which the mod says when the wait began, and when it ends, has a bar of
+the time left.
+
 Admins also have **Shortcuts** there: buttons that run a command as the admin who presses them. Open **Change shortcuts**
 to add one: type a command and press Save. It is named after the command and asks for a second press; open it in the list
 to change the name, the command or the second press, or to remove it. The same with commands:
@@ -319,6 +324,9 @@ total entity count ("1240 entities", never "mobs"), with a warning when a world 
 reads it again. **Write report** saves a text file
 in `mods/OFATech_ControlCore/diagnostics/` with passwords, tokens and IP addresses removed, ready to attach to a bug
 report. `/cc-diagnostics` does the same from chat or the console.
+
+From 0.31.0 (not released yet), the page also draws each world's TPS of the last hour, one bar a minute, with the
+lowest and the average. It is kept in memory only, and is off with `controlcore:health-history`.
 
 **Lag spikes** lists the ten newest spikes, newest first, with **More** to see the rest up to 50; press **More**
 again (then labeled **Fewer**) to go back to ten. The same ten rows are in the report written by **Write report**

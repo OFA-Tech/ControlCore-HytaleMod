@@ -24,7 +24,7 @@ keymaps.register(KeyAction.of("homes", "go-home")          // id homes:go-home
 | `.displayName(…)`, `.describedAs(…)` | names in Keymaps and `/cc-keys` (plain text or `Text`) |
 | `.command("…")` | runs the command as the player; `{player}` and `{uuid}` are filled in; no leading `/` needed |
 | `.onPress(player -> …)` | runs your code with the player's `PlayerId` |
-| `.onRelease((player, cancelled) -> …)` | runs your code when the keys are let go, with the player and whether the client cancelled the hold (charge value -2); since API 2.26.0 |
+| `.onRelease((player, cancelled) -> …)` | runs your code when the keys are let go, with the player and whether the client cancelled the hold (charge value -2); since API 2.26.0 (0.30.0, not released yet) |
 | `.defaultKeys(…)` | inputs held together; leave out for no default |
 | `.alternativeKeys(…)` | a second combination |
 | `.defaultKeys(KeyBinds.parse("ctrl+f \| alt+3").value())` | the same from text |
@@ -53,7 +53,7 @@ work: `Key.CTRL, Key.R` or `Key.ALT, Key.NUM_3` are good choices; `Key.H` is not
 - `onPress` also runs on a virtual thread: hop to the world thread (`world.execute(…)`) before touching the world.
 - A 250 ms cooldown stops repeats.
 - `.onRelease((player, cancelled) -> …)` runs your code when the keys are let go, with the player and whether
-  the client cancelled the hold (charge value -2); since API 2.26.0. It runs on a virtual thread with the same
+  the client cancelled the hold (charge value -2); since API 2.26.0 (0.30.0, not released yet). It runs on a virtual thread with the same
   permission checks as the press and only reaches the action whose press started the hold. An ability key
   (1 to 4) charges only for a player who can use a bound action with `onRelease` on that key, under any modifier,
   and only while **Report every key with an empty hand** is on. An item with its own action on the key wins.

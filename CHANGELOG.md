@@ -20,9 +20,6 @@ API 2.27.0, additions only.
 - The log says `ControlCore started: setup ok` once it has started.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
 
-### Fixed
-
-
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.
