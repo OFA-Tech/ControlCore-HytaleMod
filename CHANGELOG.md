@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.
-- The People page no longer lists players the game hides from you.
+- The People page no longer lists players the game hides from you, and neither does the list of players to
+  send to spawn. A private message or teleport request to such a player answers that they are not online,
+  unless they wrote to you first.
 
 API 2.26.0, additions only.
 
