@@ -2,6 +2,7 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
@@ -94,6 +96,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
     private PanelTab selected;
     private boolean replied;
     private boolean playersStale;
+    private boolean dismissed;
 
     ControlPanelPage(
             Look look,
@@ -189,6 +192,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             @Nonnull UIEventBuilder events,
             @Nonnull Store<EntityStore> store) {
         playersStale = false;
+        dismissed = false;
         commands.append(look.layout(LAYOUT));
         rows.showRestartNotice(commands);
         sections.forEach((key, section) -> {
@@ -278,6 +282,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     @Override
     public void onDismiss(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
+        dismissed = true;
         stopListening();
         listener.closed();
         super.onDismiss(ref, store);
@@ -304,20 +309,56 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
     @Override
     protected void sendUpdate(UICommandBuilder commands, boolean clear) {
-        replied = true;
-        super.sendUpdate(commands, clear);
+        sendUpdate(commands, null, clear);
     }
 
     @Override
     protected void sendUpdate(UICommandBuilder commands, UIEventBuilder events, boolean clear) {
+        send(commands, events, clear, "");
+    }
+
+    /**
+     * Sends only while this page is still the open one, or the client disconnects. Hytale's own sendUpdate queues on
+     * the world without looking, so a page opened by a click handler can get there first.
+     *
+     * @param notice told in chat if the update is dropped; empty for none
+     */
+    private void send(UICommandBuilder commands, UIEventBuilder events, boolean clear, String notice) {
         replied = true;
-        super.sendUpdate(commands, events, clear);
+        Runnable dropped = () -> {
+            stopListening();
+            if (!notice.isEmpty()) {
+                playerRef.sendMessage(Messages.text(notice));
+            }
+        };
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null) {
+            dropped.run();
+            return;
+        }
+        Store<EntityStore> store = ref.getStore();
+        sendWhileOpen(
+                store.getExternalData().getWorld(),
+                () -> isOpen(ref, store),
+                () -> store.getComponent(ref, Player.getComponentType())
+                        .getPageManager()
+                        .updateLegacyCustomPage(new CustomPage(
+                                getClass().getName(),
+                                false,
+                                clear,
+                                lifetime,
+                                commands.getCommands(),
+                                events == null ? UIEventBuilder.EMPTY_EVENT_BINDING_ARRAY : events.getEvents())),
+                dropped);
     }
 
     @Override
     protected void rebuild() {
         replied = true;
-        super.rebuild();
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref != null && ref.isValid() && isOpen(ref, ref.getStore())) {
+            super.rebuild();
+        }
     }
 
     private void handle(PanelAction action) {
@@ -403,6 +444,13 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 });
     }
 
+    static void sendWhileOpen(Executor world, BooleanSupplier open, Runnable send, Runnable dropped) {
+        boolean queued = WorldTasks.run(world, () -> (open.getAsBoolean() ? send : dropped).run());
+        if (!queued) {
+            dropped.run();
+        }
+    }
+
     static Runnable onlyWhileOpen(BooleanSupplier open, Runnable work) {
         return () -> {
             if (open.getAsBoolean()) {
@@ -474,7 +522,10 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         help.show(commands, selected);
         commands.set("#HubExtras.Visible", hub.hasExtras(HubMenu.id(selected.tab)));
         search.showLegend(commands);
-        listener.shown(selected.tab);
+        // A click that opened another page has already closed this one for the listener.
+        if (!dismissed) {
+            listener.shown(selected.tab);
+        }
     }
 
     static Anchor height(int pixels) {
@@ -509,7 +560,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
         }
 
         @Override
-        public void showHub(UICommandBuilder commands, UIEventBuilder events) {
+        public void showHub(UICommandBuilder commands, UIEventBuilder events, String notice) {
             selected = HubMenu.tab(hub.pageId())
                     .map(PanelTab::of)
                     .filter(tab -> tab == PanelTab.HOME
@@ -522,7 +573,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             commands.clear("#Menu");
             menu.build(commands, events);
             showTab(commands);
-            sendUpdate(commands, events, false);
+            ControlPanelPage.this.send(commands, events, false, notice);
         }
 
         @Override
@@ -534,7 +585,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
             selectTab(tab.name());
             UICommandBuilder update = new UICommandBuilder();
             SettingRowEditor.footer(update, notice);
-            sendUpdate(update, false);
+            ControlPanelPage.this.send(update, null, false, notice);
             return true;
         }
 

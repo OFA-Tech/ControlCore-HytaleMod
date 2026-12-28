@@ -29,6 +29,8 @@ API 2.26.0, additions only.
 
 ### Fixed
 
+- A mod's Mod Hub button that opens its own page no longer disconnects the player: the control panel no longer
+  sends an update over another page.
 - A change history line that cannot be written now waits in memory and is written later, in order, instead of being lost
   (up to 1,000 lines; one more try when the server stops). A half-written line no longer hides other lines, and a
   history clean-up that fails shows on `/cc-saves`.
