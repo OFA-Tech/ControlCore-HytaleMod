@@ -792,6 +792,15 @@ HubPage clan = HubPage.of("vampires:clan", Text.of("Clan"), player -> List.of(
 Subscription page = api.hub().pages().register("vampires", 0, clan);
 ```
 
+The elements are records inside `HubElement` (`import net.ofatech.controlcore.domain.model.hub.HubElement.Heading;`, or
+write `HubElement.Heading.of(..)`). Buttons and the page's answer to them:
+
+```java
+HubPage.of("vampires:clan", Text.of("Clan"), player -> List.of(
+                Buttons.of("actions", HubButton.of("howl", Text.of("Howl")))))
+        .onClick(click -> HubReply.of(Text.of("You howl."))); // click.elementId() is "howl"
+```
+
 - Make every record with its factory (`Card.of`, then `withMark` and so on), not with `new`, so a later field does not
   break your mod.
 - A card's colour is optional and only decoration. Its mark is always shown in words too: ControlCore's own (Active, Done,

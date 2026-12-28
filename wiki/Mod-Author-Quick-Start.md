@@ -40,21 +40,39 @@ Use `compileOnly`, never `implementation`: ControlCore must not be copied into y
 it once in `mods/`. With the [hytale-tools](https://github.com/AzureDoom/Hytale-Gradle-Plugin) plugin,
 `vineImplementation` loads it in `runServer` (`vineMod` would put it in a separate class loader your code can't see).
 
+hytale-tools is not in Gradle's plugin portal, so `settings.gradle.kts` names where it comes from:
+
+```kotlin
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://maven.azuredoom.com/mods")
+    }
+}
+```
+
+and `build.gradle.kts` starts with `id("com.azuredoom.hytale-tools") version "1.0.51"` next to `java`.
+
+To compile against a ControlCore jar you already have, without a GitHub token, use
+`compileOnly(files("path/to/ControlCore-0.29.0.jar"))`.
+
 ## 2. Declare it in your manifest
 
-Required:
+With hytale-tools, in the `hytaleTools` block of `build.gradle.kts`. Required:
 
-```properties
-manifest_dependencies = OFATech:ControlCore=>=0.10.0
+```kotlin
+manifestDependencies = "OFATech:ControlCore=>=0.10.0"
 ```
 
 Or optional, if your mod should also work without ControlCore:
 
-```properties
-manifest_opt_dependencies = OFATech:ControlCore=>=0.10.0
+```kotlin
+manifestOptionalDependencies = "OFATech:ControlCore=>=0.10.0"
 ```
 
-Either way, Hytale loads ControlCore before your mod.
+If you write `manifest.json` yourself, the same goes under `Dependencies` or `OptionalDependencies`. Either way,
+Hytale loads ControlCore before your mod.
 
 ## 3. Use it
 
@@ -89,6 +107,15 @@ ControlCoreApi.find().ifPresent(api -> {
 - **Optional dependency:** keep every use of ControlCore's classes in a separate class, and only touch that class when
   `PluginManager.get().getPlugin(PluginIdentifier.fromString("OFATech:ControlCore"))` is not null. Otherwise your mod
   fails to load without ControlCore.
+- **Check the version** if you use anything added after 2.0.0, because `>=0.10.0` also lets an old ControlCore load.
+  Ask the running API, `api.apiVersion()`: the constant `ControlCoreApi.VERSION` is copied into your jar when you
+  compile it, so it tells you what you built against. Catch `LinkageError` around your setup too, for a ControlCore
+  old enough to lack a class you use.
+- **Two kinds of mod id.** Settings, keys, HUD elements, hub pages and Guide entries take a short lower-case id of your
+  choice (`homes`). `history().record` takes your plugin's `Group:Name` (`Acme:Homes`), and only from `start()` or
+  later.
+- **Your own permission nodes:** name one yourself (`acme.homes.use`) and ask `api.permissions().has(player, node)`.
+  Server owners grant it with Hytale's permissions; operators have every node.
 - Calls that can fail return a `Result`: check `isSuccess()`, or use `value()`, `onFailure(...)`, `orElse(...)`.
   Expected failures never throw.
 
@@ -97,6 +124,9 @@ ControlCoreApi.find().ifPresent(api -> {
 - [Settings](Settings-API): types, scopes, categories, permissions, change listeners.
 - [Key actions](Key-Actions-API): default keys, commands or code, running as the server.
 - [HUD elements](HUD-API): let players turn your HUD on and off.
+- [Mod Hub pages](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/docs/api.md#the-hub-api-280),
+  [History entries](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/docs/api.md#writing-into-history-api-2110)
+  and [Guide entries](https://github.com/OFA-Tech/ControlCore-HytaleMod/blob/main/docs/api.md#the-guide-api-2160).
 - [Translations](Translations-API): your names in the player's language.
 - [Control panel, events and logos](Panel-Events-And-Logos).
 
