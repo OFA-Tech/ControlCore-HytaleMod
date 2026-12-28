@@ -105,7 +105,7 @@ final class PeoplePage {
 
         String wanted = search.toLowerCase(Locale.ROOT);
         List<PlayerInfo> others = players.online().stream()
-                .filter(other -> !other.id().equals(player))
+                .filter(other -> !other.id().equals(player) && !players.hidden(player, other.id()))
                 .filter(other -> other.name().toLowerCase(Locale.ROOT).contains(wanted))
                 .sorted(Comparator.comparing(PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();

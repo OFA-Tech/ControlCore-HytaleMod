@@ -35,6 +35,12 @@ public final class HytalePlayers implements Players {
     }
 
     @Override
+    public boolean hidden(PlayerId viewer, PlayerId other) {
+        var ref = Universe.get().getPlayer(viewer.value());
+        return ref != null && ref.getHiddenPlayersManager().isPlayerHidden(other.value());
+    }
+
+    @Override
     public Collection<PlayerInfo> online() {
         return Universe.get().getPlayers().stream().map(Ids::player).toList();
     }
