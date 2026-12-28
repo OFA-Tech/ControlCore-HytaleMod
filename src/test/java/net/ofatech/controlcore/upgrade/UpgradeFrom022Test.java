@@ -221,7 +221,10 @@ class UpgradeFrom022Test {
         assertThat(Canon.of(disk.activeProfile.get()))
                 .as("ActiveProfile.json")
                 .isEqualTo(expected("ActiveProfile.json.txt"));
-        assertThat(Canon.of(disk.snapshots.all())).as("snapshots/").isEqualTo(expected("snapshots.txt"));
+        // 0.22.2's snapshots have no imported mark; strip it as for the rules' order above.
+        assertThat(Canon.of(disk.snapshots.all()).replace(", imported=false", ""))
+                .as("snapshots/")
+                .isEqualTo(expected("snapshots.txt"));
 
         StringBuilder keys = new StringBuilder();
         for (String id : List.of("upgmod:warp", "upgmod:home", "upgmod:spawn")) {

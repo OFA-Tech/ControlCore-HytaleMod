@@ -232,6 +232,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
         private JsonAnnouncementStore.FileForm announcements;
         private boolean profile;
         private boolean partial;
+        private boolean imported;
 
         static FileForm of(Snapshot snapshot) {
             FileForm form = new FileForm();
@@ -267,6 +268,7 @@ public final class JsonSnapshotStore implements SnapshotStore {
                     .orElse(null);
             form.profile = snapshot.profile();
             form.partial = snapshot.partial();
+            form.imported = snapshot.imported();
             return form;
         }
 
@@ -301,7 +303,8 @@ public final class JsonSnapshotStore implements SnapshotStore {
                         Map<String, LayerValues> parsed = new TreeMap<>();
                         values.forEach((id, layers) -> parsed.put(id, layers.toValues()));
                         return parsed;
-                    }));
+                    }),
+                    imported);
         }
 
         private static Map<String, String> sorted(Map<String, String> values) {

@@ -399,23 +399,29 @@ public final class SnapshotService {
     }
 
     public SnapshotsView.Preview preview(Plan plan, Translator tr) {
+        return preview(plan, tr, PREVIEW_LINES);
+    }
+
+    SnapshotsView.Preview preview(Plan plan, Translator tr, int most) {
         List<String> lines = new ArrayList<>();
         for (Change change : plan.changes()) {
-            if (lines.size() == PREVIEW_LINES) {
+            if (lines.size() == most) {
                 lines.add(tr.t(
                         "controlcore.snapshots.preview.more",
                         "count",
-                        plan.changes().size() - PREVIEW_LINES));
+                        plan.changes().size() - most));
                 break;
             }
             lines.add(tr.t(
-                    "controlcore.snapshots.preview.line",
-                    "what",
-                    change.what(),
-                    "current",
-                    change.current(),
-                    "target",
-                    change.target()));
+                            "controlcore.snapshots.preview.line",
+                            "what",
+                            change.what(),
+                            "current",
+                            change.current(),
+                            "target",
+                            change.target())
+                    // One change, one line: a command or a value cannot pose as another line.
+                    .replaceAll("\\R+", " "));
         }
         return new SnapshotsView.Preview(
                 plan.snapshot().name(), lines, plan.changes().size(), plan.skipped(), plan.adminOnly());
@@ -1010,6 +1016,13 @@ public final class SnapshotService {
         snapshot.customBinds().forEach(bind -> wanted.put(bind.name(), bind));
         Map<String, CustomKeyBind> current = new LinkedHashMap<>();
         customBinds.all().forEach(bind -> current.put(bind.name(), bind));
+        if (snapshot.imported()) {
+            // A file never carries keys that run as the server, so this server's own stay as they are now.
+            customBinds.all().stream().filter(CustomKeyBind::runAsServer).forEach(local -> {
+                wanted.remove(local.name());
+                current.remove(local.name());
+            });
+        }
         for (CustomKeyBind bind : wanted.values()) {
             CustomKeyBind now = current.get(bind.name());
             if (!bind.equals(now)) {

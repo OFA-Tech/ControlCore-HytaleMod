@@ -41,7 +41,7 @@ class TemplateRuntimeTest extends RuntimeTestBase {
 
         assertThat(file)
                 .contains("controlcore-template", "Template hello", "Template server")
-                .doesNotContain("\"Admin\"", admin.id().value().toString(), "Password");
+                .doesNotContain("\"Admin\"", admin.id().value().toString(), "server:password");
     }
 
     @Test
@@ -90,16 +90,19 @@ class TemplateRuntimeTest extends RuntimeTestBase {
 
     @Test
     void anImportNeverBringsAKeyThatRunsAsTheServerAndKeepsTheLocalOnes() throws IOException {
-        platform.customKeyBinds.put(new CustomKeyBind("theirs", "ctrl+f", "op add Mallory", true));
+        serverBind("theirs", "ctrl+f", "op add Mallory");
         ok(run("cc-snapshot-save", Map.of("name", "keys", "parts", "keys")));
         ok(run("cc-snapshot-export", Map.of("name", "keys")));
         offer("keys", Files.readString(exported("keys")));
-        platform.customKeyBinds.remove("theirs");
-        platform.customKeyBinds.put(new CustomKeyBind("ours", "ctrl+g", "say hi", true));
+        ok(run("cc-keybind-remove", Map.of("name", "theirs")));
+        serverBind("ours", "ctrl+g", "say hi");
 
         ok(run("cc-snapshot-import", Map.of("file", "keys", "name", "brought", "confirm", "yes")));
 
         assertThat(platform.snapshots.find("brought").orElseThrow().customBinds())
+                .isEmpty();
+        ok(run("cc-snapshot-restore", Map.of("name", "brought", "confirm", "yes")));
+        assertThat(platform.customKeyBinds.all())
                 .extracting(CustomKeyBind::name)
                 .containsExactly("ours");
     }
@@ -140,6 +143,107 @@ class TemplateRuntimeTest extends RuntimeTestBase {
 
         assertThat(platform.snapshots.find("brought").orElseThrow().config())
                 .doesNotContainKey("server:backup.directory");
+    }
+
+    @Test
+    void aSetPasswordNeverEntersASnapshotOrLeavesOrArrivesInAFile() throws IOException {
+        platform.serverConfig.setPassword();
+        assertThat(ok(run("cc-get", Map.of("id", "server:password")))).contains("Set (private server)");
+
+        ok(run("cc-snapshot-save", Map.of("name", "locked", "parts", "config")));
+        Snapshot saved = platform.snapshots.find("locked").orElseThrow();
+        assertThat(saved.config()).containsKey("server:server-name").doesNotContainKey("server:password");
+
+        // A snapshot file edited by hand.
+        Snapshot edited = withConfig(saved, "server:password", "hunter2");
+        platform.snapshots.save(edited);
+        ok(run("cc-snapshot-export", Map.of("name", "locked")));
+        assertThat(Files.readString(exported("locked"))).doesNotContain("hunter2", "server:password");
+
+        write(edited);
+        offer("locked", Files.readString(exported("locked")));
+        ok(run("cc-snapshot-import", Map.of("file", "locked", "name", "brought", "confirm", "yes")));
+
+        assertThat(platform.snapshots.find("brought").orElseThrow().config()).doesNotContainKey("server:password");
+    }
+
+    @Test
+    void aLaterRestoreOfAnImportLeavesThisServersOwnServerKeysAsTheyAreThen() throws IOException {
+        ok(run("cc-snapshot-save", Map.of("name", "keys", "parts", "keys")));
+        Snapshot saved = platform.snapshots.find("keys").orElseThrow();
+        write(withBinds(
+                saved,
+                Map.of("custom:ours", "ctrl+p"),
+                List.of(new CustomKeyBind("ours", "ctrl+k", "say theirs", false))));
+        offer("keys", Files.readString(exported("keys")));
+        serverBind("ours", "ctrl+g", "say hi");
+        serverBind("gone", "ctrl+h", "say bye");
+        ok(run("cc-snapshot-import", Map.of("file", "keys", "name", "brought", "confirm", "yes")));
+        ok(run("cc-keybind-remove", Map.of("name", "gone")));
+        serverBind("added", "ctrl+j", "say new");
+
+        String restored = ok(run("cc-snapshot-restore", Map.of("name", "brought")));
+
+        assertThat(restored).contains("0 failed");
+        assertThat(platform.customKeyBinds.all())
+                .extracting(bind -> bind.name() + " " + bind.command() + " " + bind.runAsServer())
+                .containsExactlyInAnyOrder("ours say hi true", "added say new true");
+    }
+
+    @Test
+    void theImportPreviewShowsTheCommandOfEveryNewKeyHoweverManyThereAre() throws IOException {
+        ok(run("cc-snapshot-save", Map.of("name", "keys", "parts", "keys")));
+        List<CustomKeyBind> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 90; i++) {
+            many.add(new CustomKeyBind("k" + i, "ctrl+f", "say n" + i + "\nend", false));
+        }
+        write(withBinds(platform.snapshots.find("keys").orElseThrow(), Map.of(), many));
+        offer("keys", Files.readString(exported("keys")));
+
+        String preview = ok(run("cc-snapshot-import", Map.of("file", "keys", "name", "brought")));
+
+        assertThat(preview).contains("/say n0 end", "/say n89 end").doesNotContain("\nend");
+    }
+
+    private void serverBind(String name, String keys, String command) {
+        ok(run("cc-keybind-add-server", Map.of("name", name, "keys", keys, "command", command)));
+    }
+
+    private void write(Snapshot content) {
+        new net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotTemplates(platform.templates, platform.log)
+                .write(content);
+    }
+
+    private static Snapshot withConfig(Snapshot from, String id, String value) {
+        Map<String, String> config = new java.util.HashMap<>(from.config());
+        config.put(id, value);
+        return copy(from, config, from.serverKeys(), from.customBinds());
+    }
+
+    private static Snapshot withBinds(Snapshot from, Map<String, String> serverKeys, List<CustomKeyBind> binds) {
+        return copy(from, from.config(), serverKeys, binds);
+    }
+
+    private static Snapshot copy(
+            Snapshot from, Map<String, String> config, Map<String, String> serverKeys, List<CustomKeyBind> binds) {
+        return new Snapshot(
+                from.name(),
+                from.createdAt(),
+                "",
+                from.parts(),
+                from.mods(),
+                config,
+                from.settings(),
+                serverKeys,
+                binds,
+                from.gameActions(),
+                from.permissions(),
+                from.modsEnabled(),
+                from.players(),
+                from.announcements(),
+                false,
+                from.partial(),
+                from.settingLayers());
     }
 
     @Test

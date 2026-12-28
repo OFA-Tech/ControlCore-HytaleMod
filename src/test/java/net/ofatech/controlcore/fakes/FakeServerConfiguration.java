@@ -15,12 +15,23 @@ import net.ofatech.controlcore.domain.result.Result;
 
 public final class FakeServerConfiguration implements ServerConfiguration {
 
+    private int passwordAt;
+
     public final ServerSettings settings;
     public final List<ConfigEntry> entries = new CopyOnWriteArrayList<>();
     public final List<String> writes = new CopyOnWriteArrayList<>();
     public final AtomicInteger reads = new AtomicInteger();
     public volatile boolean failWrites;
     public volatile Runnable onWrite = () -> {};
+
+    /** Shows the password as the game does once one is set: never the password itself. */
+    public void setPassword() {
+        entries.set(passwordAt, password("Set (private server)"));
+    }
+
+    private ConfigEntry password(String shown) {
+        return entry("Password", "General", "Password", ConfigValueKind.SUMMARY, shown, null, SettingAccess.READ_ONLY);
+    }
 
     public FakeServerConfiguration(ServerSettings settings) {
         this.settings = settings;
@@ -42,14 +53,8 @@ public final class FakeServerConfiguration implements ServerConfiguration {
                 Integer.toString(settings.maxViewRadius()),
                 "32",
                 SettingAccess.EDITABLE));
-        entries.add(entry(
-                "Password",
-                "General",
-                "Password",
-                ConfigValueKind.SUMMARY,
-                "None (public server)",
-                null,
-                SettingAccess.READ_ONLY));
+        passwordAt = entries.size();
+        entries.add(password("None (public server)"));
         entries.add(entry(
                 "Defaults.GameMode",
                 "Defaults",

@@ -24,7 +24,6 @@ import net.ofatech.controlcore.domain.model.snapshot.Snapshot.Part;
 import net.ofatech.controlcore.domain.model.snapshot.SnapshotsView;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.model.text.Translator;
-import net.ofatech.controlcore.domain.ports.config.CustomKeyBindStore;
 import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
 import net.ofatech.controlcore.domain.ports.config.SnapshotTemplates;
 import net.ofatech.controlcore.domain.ports.system.Clock;
@@ -35,7 +34,7 @@ import net.ofatech.controlcore.domain.result.Result;
 /** Snapshots as files for another server. An import only saves a snapshot; restoring it is the usual restore. */
 public final class TemplateService {
 
-    private static final Pattern LOCAL_PATH = Pattern.compile("directory|folder|path");
+    private static final Pattern NOT_IN_A_FILE = Pattern.compile("directory|folder|path|password");
     private static final Pattern PLAYER_ID = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     /** Never taken from a file: a stranger's could give rights, turn mods off or write players' data. */
     private static final Set<Part> NEVER_IMPORTED = EnumSet.of(Part.PERMISSIONS, Part.MODS, Part.PLAYERS);
@@ -44,7 +43,6 @@ public final class TemplateService {
     private final SnapshotStore store;
     private final SnapshotTemplates files;
     private final SettingsRegistry settings;
-    private final CustomKeyBindStore customBinds;
     private final Clock clock;
     private final ChangeRecorder history;
     private final Log log;
@@ -54,7 +52,6 @@ public final class TemplateService {
             SnapshotStore store,
             SnapshotTemplates files,
             SettingsRegistry settings,
-            CustomKeyBindStore customBinds,
             Clock clock,
             ChangeRecorder history,
             Log log) {
@@ -62,7 +59,6 @@ public final class TemplateService {
         this.store = store;
         this.files = files;
         this.settings = settings;
-        this.customBinds = customBinds;
         this.clock = clock;
         this.history = history;
         this.log = log;
@@ -109,7 +105,8 @@ public final class TemplateService {
         return files.read(file).map(read -> {
             Snapshot content = read.content();
             Snapshot kept = forImport(content, content.name());
-            SnapshotsView.Preview diff = snapshots.preview(snapshots.differences(kept, tr, who), tr);
+            // Every line: an admin must see the command of each key before saving the file.
+            SnapshotsView.Preview diff = snapshots.preview(snapshots.differences(kept, tr, who), tr, Integer.MAX_VALUE);
             List<String> lines = new ArrayList<>();
             String dropped = content.parts().stream()
                     .filter(NEVER_IMPORTED::contains)
@@ -182,9 +179,7 @@ public final class TemplateService {
                 only(
                         snapshot.config(),
                         id -> wanted.contains(ServerConfigEditor.isWorld(SettingId.of(id)) ? Part.WORLDS : Part.CONFIG)
-                                && !LOCAL_PATH
-                                        .matcher(id.toLowerCase(Locale.ROOT))
-                                        .find()),
+                                && !staysHere(id)),
                 only(snapshot.settings(), ofMods),
                 keys ? snapshot.serverKeys() : Map.of(),
                 keys ? snapshot.customBinds() : List.of(),
@@ -217,11 +212,6 @@ public final class TemplateService {
         List<CustomKeyBind> binds = new ArrayList<>();
         if (parts.contains(Part.KEYS)) {
             content.customBinds().stream().filter(bind -> !bind.runAsServer()).forEach(binds::add);
-            // This server's own stay as they are: a restore removes the ones a snapshot lacks.
-            customBinds.all().stream().filter(CustomKeyBind::runAsServer).forEach(local -> {
-                binds.removeIf(bind -> bind.name().equals(local.name()));
-                binds.add(local);
-            });
         }
         return new Snapshot(
                 name,
@@ -229,7 +219,7 @@ public final class TemplateService {
                 "",
                 parts,
                 content.mods(),
-                only(content.config(), id -> !isLocalPath(id)),
+                only(content.config(), id -> !staysHere(id)),
                 content.settings(),
                 content.serverKeys(),
                 binds,
@@ -240,11 +230,12 @@ public final class TemplateService {
                 content.announcements(),
                 false,
                 content.partial(),
-                content.settingLayers());
+                content.settingLayers(),
+                true);
     }
 
-    private static boolean isLocalPath(String id) {
-        return LOCAL_PATH.matcher(id.toLowerCase(Locale.ROOT)).find();
+    private static boolean staysHere(String id) {
+        return NOT_IN_A_FILE.matcher(id.toLowerCase(Locale.ROOT)).find();
     }
 
     private boolean mayUse(Optional<PlayerId> who) {

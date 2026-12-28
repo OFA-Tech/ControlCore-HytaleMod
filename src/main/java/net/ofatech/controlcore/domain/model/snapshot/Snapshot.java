@@ -35,7 +35,8 @@ public record Snapshot(
         Optional<Announcements> announcements,
         boolean profile,
         boolean partial,
-        Optional<Map<String, LayerValues>> settingLayers) {
+        Optional<Map<String, LayerValues>> settingLayers,
+        boolean imported) {
 
     public enum Part {
         CONFIG,
@@ -119,7 +120,47 @@ public record Snapshot(
                 announcements,
                 profile,
                 partial,
-                Optional.empty());
+                Optional.empty(),
+                false);
+    }
+
+    public Snapshot(
+            String name,
+            Instant createdAt,
+            String createdBy,
+            Set<Part> parts,
+            Set<String> mods,
+            Map<String, String> config,
+            Map<String, String> settings,
+            Map<String, String> serverKeys,
+            List<CustomKeyBind> customBinds,
+            Optional<Map<String, String>> gameActions,
+            Map<String, SettingPermission> permissions,
+            Map<String, Boolean> modsEnabled,
+            Map<String, Map<String, String>> players,
+            Optional<Announcements> announcements,
+            boolean profile,
+            boolean partial,
+            Optional<Map<String, LayerValues>> settingLayers) {
+        this(
+                name,
+                createdAt,
+                createdBy,
+                parts,
+                mods,
+                config,
+                settings,
+                serverKeys,
+                customBinds,
+                gameActions,
+                permissions,
+                modsEnabled,
+                players,
+                announcements,
+                profile,
+                partial,
+                settingLayers,
+                false);
     }
 
     public boolean has(Part part) {
@@ -144,7 +185,8 @@ public record Snapshot(
                 announcements,
                 isProfile,
                 partial,
-                settingLayers);
+                settingLayers,
+                imported);
     }
 
     public static Result<String> validName(String text) {
