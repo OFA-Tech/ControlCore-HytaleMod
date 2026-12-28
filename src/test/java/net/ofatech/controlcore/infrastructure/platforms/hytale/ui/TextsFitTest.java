@@ -57,8 +57,8 @@ class TextsFitTest {
                             ? width(text, LABEL_SIZE, true)
                             : width(text.toUpperCase(java.util.Locale.ROOT), BUTTON_SIZE, true);
                     if (!text.contains("{") && needed > room) {
-                        tooLong.add("%s #%s %s '%s' needs %.0f, has %d"
-                                .formatted(leaf.file, leaf.id, language, text, needed, room));
+                        tooLong.add("%s #%s %s '%s' needs %.0f, has %d [%s]"
+                                .formatted(leaf.file, leaf.id, language, text, needed, room, key));
                     }
                 });
             }
@@ -105,8 +105,8 @@ class TextsFitTest {
             texts(text.group(1)).forEach((language, shown) -> {
                 double needed = width(shown, LABEL_SIZE, false);
                 if (needed > leaf.width) {
-                    tooLong.add(
-                            "%s %s '%s' needs %.0f, has %d".formatted(leaf.file, language, shown, needed, leaf.width));
+                    tooLong.add("%s %s '%s' needs %.0f, has %d [%s]"
+                            .formatted(leaf.file, language, shown, needed, leaf.width, text.group(1)));
                 }
             });
         }
@@ -222,7 +222,7 @@ class TextsFitTest {
                 found.put(language, texts.get(key));
             }
         });
-        assertThat(found).as(key).hasSize(3);
+        assertThat(found).as(key).hasSize(4);
         return found;
     }
 
@@ -230,7 +230,7 @@ class TextsFitTest {
 
     private static Map<String, Map<String, String>> languages() {
         if (LOADED.isEmpty()) {
-            for (String language : List.of("en-US", "pt-BR", "es-ES")) {
+            for (String language : List.of("en-US", "pt-BR", "es-ES", "ru-RU")) {
                 Map<String, String> texts = new HashMap<>();
                 for (String line : read(LANGUAGES.resolve(language).resolve("controlcore.lang"))) {
                     int split = line.indexOf(" = ");
