@@ -14,7 +14,7 @@ import java.util.Optional;
 public interface ControlCoreApi {
 
     /** Version of this API contract (semantic versioning), for example {@code "2.0.0"}. */
-    String VERSION = "2.26.0";
+    String VERSION = "2.27.0";
 
     /**
      * Returns the running API; use it when ControlCore is a required dependency.
@@ -331,6 +331,13 @@ public interface ControlCoreApi {
      * @since API 2.16.0
      */
     GuideApi guide();
+
+    /**
+     * Pictures of players for a mod's own page or HUD.
+     *
+     * @since API 2.27.0
+     */
+    AvatarApi avatars();
 
     /**
      * Speed and jump of players: the admin's value and the factors mods put on top of it.

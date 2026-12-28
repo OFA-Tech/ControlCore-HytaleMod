@@ -31,6 +31,7 @@ import net.ofatech.controlcore.domain.ports.config.SnapshotStore;
 import net.ofatech.controlcore.domain.ports.config.WaitingText;
 import net.ofatech.controlcore.domain.ports.event.EventPublisher;
 import net.ofatech.controlcore.domain.ports.game.AccessLists;
+import net.ofatech.controlcore.domain.ports.game.AvatarPictures;
 import net.ofatech.controlcore.domain.ports.game.Bans;
 import net.ofatech.controlcore.domain.ports.game.ChatGate;
 import net.ofatech.controlcore.domain.ports.game.CommandPermissions;
@@ -98,6 +99,7 @@ import net.ofatech.controlcore.infrastructure.persistence.JsonSlowdownStore;
 import net.ofatech.controlcore.infrastructure.persistence.JsonSnapshotStore;
 import net.ofatech.controlcore.infrastructure.persistence.OwnFile;
 import net.ofatech.controlcore.infrastructure.persistence.SplitAutomationRuleStore;
+import net.ofatech.controlcore.infrastructure.platforms.hytale.avatar.HytaleAvatarPictures;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.blocks.HytaleWorldBlocks;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.command.HytaleCommandRegistrar;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.config.HytaleSettingsProvider;
@@ -256,6 +258,7 @@ public final class HytalePlatform implements Platform {
         binder.bind(InputProbe.class, inputProbe);
         binder.bind(KeyCapture.class, new HytaleKeyCapture(log, looks));
         binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks, inputProbe::holdEnded));
+        binder.bind(AvatarPictures.class, new HytaleAvatarPictures());
         binder.bind(
                 EmptyHandInput.class,
                 new HytaleEmptyHandInput(plugin.getIdentifier().toString(), plugin.getEntityStoreRegistry(), log));

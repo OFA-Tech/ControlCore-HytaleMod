@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.ofatech.controlcore.application.avatar.AvatarService;
 import net.ofatech.controlcore.application.claims.ClaimDesk;
 import net.ofatech.controlcore.application.frequencies.FrequencyService;
 import net.ofatech.controlcore.application.guide.GuideService;
@@ -55,6 +56,7 @@ public final class HubSessions {
     private final Messenger messenger;
     private final GuideService guide;
     private final Log log;
+    private final AvatarService avatars;
     private final Map<PlayerId, Shown> open = new HashMap<>();
 
     public HubSessions(
@@ -75,7 +77,9 @@ public final class HubSessions {
             WeatherService weather,
             Messenger messenger,
             GuideService guide,
-            Log log) {
+            Log log,
+            AvatarService avatars) {
+        this.avatars = avatars;
         this.guide = guide;
         this.weather = weather;
         this.warps = warps;
@@ -124,6 +128,7 @@ public final class HubSessions {
                 pages,
                 home,
                 profiles,
+                avatars,
                 new LandPage(player, desk, frequencies, tr),
                 new PeoplePage(player, messages, moderation.actingFor(player), teleports, players, tr),
                 new WorldPage(player, warps, spawn, time, weather, messenger, log, tr),

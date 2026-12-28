@@ -314,7 +314,8 @@ class ControlPanelServiceTest {
                         moderation,
                         texts,
                         new net.ofatech.controlcore.fakes.FakeClock(),
-                        log));
+                        log),
+                null);
         var maintenance = new net.ofatech.controlcore.application.maintenance.MaintenanceService(
                 new net.ofatech.controlcore.fakes.FakeMaintenanceStore(),
                 net.ofatech.controlcore.domain.ports.game.JoinGate.NONE,
@@ -741,6 +742,7 @@ class ControlPanelServiceTest {
                         null,
                         null,
                         guide,
+                        null,
                         null),
                 null,
                 guide);

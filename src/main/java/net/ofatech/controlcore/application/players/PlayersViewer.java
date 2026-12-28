@@ -4,11 +4,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
+import net.ofatech.controlcore.application.avatar.AvatarService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.text.ReportTexts;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.avatar.Avatar;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.model.moderation.PlayerReport;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayerAction;
@@ -31,6 +35,7 @@ final class PlayersViewer implements PlayersView {
     private final BansService bans;
     private final ModerationService notes;
     private final PlayersChanges changes;
+    private final AvatarService avatars;
 
     PlayersViewer(
             Optional<PlayerId> who,
@@ -43,7 +48,9 @@ final class PlayersViewer implements PlayersView {
             PlayerDeathRules deathRules,
             BansService bans,
             ModerationService notes,
-            PlayersChanges changes) {
+            PlayersChanges changes,
+            AvatarService avatars) {
+        this.avatars = avatars;
         this.notes = notes;
         this.who = who;
         this.tr = tr;
@@ -87,6 +94,14 @@ final class PlayersViewer implements PlayersView {
     @Override
     public boolean showHeads() {
         return bans.showHeads();
+    }
+
+    @Override
+    public CompletionStage<Optional<Avatar>> picture(String id, AvatarRequest.Shot shot) {
+        Optional<PlayerId> of = PlayerDirectory.parse(id);
+        return who.isPresent() && of.isPresent() && guard.maySee(who)
+                ? avatars.forScreen(who.get(), of.get(), shot)
+                : CompletableFuture.completedFuture(Optional.empty());
     }
 
     @Override

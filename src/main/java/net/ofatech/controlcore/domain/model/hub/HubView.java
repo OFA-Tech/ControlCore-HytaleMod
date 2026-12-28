@@ -3,7 +3,11 @@ package net.ofatech.controlcore.domain.model.hub;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
+import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.avatar.Avatar;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 
@@ -78,6 +82,9 @@ public interface HubView {
 
     /** Whether the server shows player heads. Their pictures come from a website that gets the player's name. */
     boolean showsHeads();
+
+    /** The player's picture, sent to the viewer; empty when the initial is to be shown. */
+    CompletionStage<Optional<Avatar>> picture(PlayerId of, AvatarRequest.Shot shot);
 
     /** Whether this player keeps the setting on Home. */
     boolean isFavourite(SettingId setting);

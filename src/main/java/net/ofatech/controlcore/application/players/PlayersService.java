@@ -1,6 +1,7 @@
 package net.ofatech.controlcore.application.players;
 
 import java.util.Optional;
+import net.ofatech.controlcore.application.avatar.AvatarService;
 import net.ofatech.controlcore.application.bans.BansService;
 import net.ofatech.controlcore.application.history.ChangeContext;
 import net.ofatech.controlcore.application.text.Texts;
@@ -36,7 +37,9 @@ public final class PlayersService {
             Texts texts,
             ChatGate chatGate,
             DeathGate deathGate,
-            ChatFilter chatFilter) {
+            ChatFilter chatFilter,
+            AvatarService avatars) {
+        this.avatars = avatars;
         this.notes = notes;
         this.changes = changes;
         this.guard = guard;
@@ -52,6 +55,8 @@ public final class PlayersService {
         chatFilter.listenTo(chatGate);
         deathGate.listen(deathRules::outcome);
     }
+
+    private final AvatarService avatars;
 
     public boolean maySee(Optional<PlayerId> who) {
         return guard.maySee(who);
@@ -95,6 +100,7 @@ public final class PlayersService {
                 deathRules,
                 bans,
                 notes.forViewer(viewer),
-                changes);
+                changes,
+                avatars);
     }
 }

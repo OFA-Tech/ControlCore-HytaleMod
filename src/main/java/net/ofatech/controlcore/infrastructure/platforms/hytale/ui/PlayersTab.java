@@ -21,6 +21,7 @@ import java.util.function.Supplier;
 import net.ofatech.controlcore.application.hub.ConfirmGate;
 import net.ofatech.controlcore.application.hub.HubMenu;
 import net.ofatech.controlcore.domain.guard.Failures;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.model.hub.HubView;
 import net.ofatech.controlcore.domain.model.players.DeathRule;
 import net.ofatech.controlcore.domain.model.players.PlayersView;
@@ -206,11 +207,11 @@ final class PlayersTab {
                         update.set(row + " #Initial.Text", name.substring(0, 1).toUpperCase(Locale.ROOT));
                         host.send(update);
                         if (heads) {
-                            showPicture(row, PlayerHeads.Kind.HEAD, name, built);
+                            showPicture(row, AvatarRequest.Shot.HEAD, entry.id(), built);
                         }
                     })));
         } else if (heads) {
-            showPicture(row, PlayerHeads.Kind.HEAD, entry.name(), built);
+            showPicture(row, AvatarRequest.Shot.HEAD, entry.id(), built);
         }
     }
 
@@ -366,7 +367,7 @@ final class PlayersTab {
             profile.build(commands, events, hub.hasExtras(HubMenu.profile(entry.id())));
             showPlayer(commands, PlayerDetailsPage.ROOT, entry);
             if (heads) {
-                showPicture(PlayerDetailsPage.ROOT, PlayerHeads.Kind.FULL, entry.name(), built);
+                showPicture(PlayerDetailsPage.ROOT, AvatarRequest.Shot.FULL, entry.id(), built);
             }
             return;
         }
@@ -385,24 +386,21 @@ final class PlayersTab {
         commands.set("#PlayerCount.Text", tr.t("controlcore.players.count", "shown", shown, "total", rows.size()));
     }
 
-    private void showPicture(String row, PlayerHeads.Kind kind, String name, int built) {
-        PlayerHeads.show(
-                host.viewer(),
-                kind,
-                name,
-                texture -> host.later(() -> {
+    private void showPicture(String row, AvatarRequest.Shot shot, String id, int built) {
+        view.picture(id, shot)
+                .thenAccept(found -> found.ifPresent(avatar -> host.later(() -> {
                     if (built != generation) {
                         return;
                     }
                     UICommandBuilder update = new UICommandBuilder();
-                    update.set(row + " #Head.Background", texture);
+                    update.set(row + " #Head.Background", avatar.texturePath());
                     update.set(row + " #Head.Visible", true);
                     update.set(row + " #Initial.Visible", false);
                     for (int shade = 0; shade < AVATAR_COLOURS; shade++) {
                         update.set(row + " #Avatar" + shade + ".Visible", false);
                     }
                     host.send(update);
-                }));
+                })));
     }
 
     boolean handle(PanelAction action) {

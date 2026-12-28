@@ -5,8 +5,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.avatar.Avatar;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.ports.game.PlayerAdmin;
 import net.ofatech.controlcore.domain.result.Error;
 import net.ofatech.controlcore.domain.result.Result;
@@ -158,6 +161,9 @@ public interface PlayersView {
     List<Choice> lengths();
 
     boolean showHeads();
+
+    /** The player's picture, sent to the viewer; empty when the initial is to be shown. */
+    CompletionStage<Optional<Avatar>> picture(String id, AvatarRequest.Shot shot);
 
     CompletableFuture<Optional<String>> resolve(String id);
 

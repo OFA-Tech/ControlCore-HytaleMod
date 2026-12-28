@@ -53,6 +53,7 @@ class ParityRuntimeTest {
                 Set.of("events", "scheduler", "sessions", "actions", "playerData");
         private static final Set<String> API_ONLY_METHODS = Set.of("actingFor", "register", "unregister");
         private static final Set<String> API_ONLY = Set.of(
+                "avatars().show",
                 "settings().setModName",
                 "settings().modName",
                 "settings().setCategoryPermission",

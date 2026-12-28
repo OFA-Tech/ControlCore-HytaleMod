@@ -22,6 +22,7 @@ import net.ofatech.controlcore.domain.event.Subscription;
 import net.ofatech.controlcore.domain.model.ControlPanelContent;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
 import net.ofatech.controlcore.domain.model.hub.HubView;
@@ -225,20 +226,17 @@ final class HubPageTab {
             return;
         }
         int drawn = generation;
-        PlayerHeads.show(
-                host.viewer(),
-                PlayerHeads.Kind.HEAD,
-                name,
-                texture -> host.later(() -> {
+        hub.picture(person.player().id(), AvatarRequest.Shot.HEAD)
+                .thenAccept(found -> found.ifPresent(avatar -> host.later(() -> {
                     if (drawn != generation) {
                         return;
                     }
                     UICommandBuilder update = new UICommandBuilder();
-                    update.set(row + " #Head.Background", texture);
+                    update.set(row + " #Head.Background", avatar.texturePath());
                     update.set(row + " #Head.Visible", true);
                     update.set(row + " #Initial.Visible", false);
                     host.send(update);
-                }));
+                })));
     }
 
     private void draw(

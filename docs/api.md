@@ -63,6 +63,17 @@ Translated game events (`PlayerJoined`, `PlayerLeft`), `SettingChanged` and `Ser
 events bus. `PlayerLeft` can arrive twice for one leave, or without a join, and the player can still show as online while it
 is handled.
 
+## Player pictures
+
+`ControlCoreApi.get().avatars().show(viewer, AvatarRequest.of(player, AvatarRequest.Shot.HEAD))` (since API 2.27.0)
+sends a picture to the viewer's game and answers with its texture path, relative to `Common/UI/Custom`. `withSize`
+picks 64 or 256 pixels, `withAngle` one of eight turns. The answer is empty when `controlcore:player-heads` is off, the
+viewer is offline, the player is not known or no place is free: draw an initial. A viewer holds at most 8 pictures, so
+`close()` each one you stop showing. The answer may come on another thread. `actingFor(player)` only sends to that
+player, unless the player is an admin. Pictures come from hyvatar.io, which gets the player's name and states no rate
+limit; they show the skin, not worn armour or a changed race body. Showing a mod's own page with the path is not tried
+in game.
+
 ## Settings registry
 
 A mod registers its settings once and reads them through the returned handle. ControlCore stores the

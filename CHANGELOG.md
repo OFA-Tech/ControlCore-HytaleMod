@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: 0.31.0
+
+API 2.27.0, additions only.
+
+### Added
+
+- `avatars()`: a mod asks ControlCore for a player's head or full body, turned in steps of 45 degrees, and gets a
+  texture path to draw. ControlCore's own pages use the same pictures, limits and `controlcore:player-heads` switch.
+
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.

@@ -8,13 +8,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.ofatech.controlcore.application.avatar.AvatarService;
 import net.ofatech.controlcore.application.hub.HubPages.Added;
 import net.ofatech.controlcore.domain.event.HubButtonPressed;
 import net.ofatech.controlcore.domain.model.ControlPanelTab;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.avatar.Avatar;
+import net.ofatech.controlcore.domain.model.avatar.AvatarRequest;
 import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubClick;
 import net.ofatech.controlcore.domain.model.hub.HubElement;
@@ -54,6 +58,7 @@ public final class HubSession implements HubView {
     private final HubPages pages;
     private final HomePage home;
     private final ProfileFactsService profiles;
+    private final AvatarService avatars;
     private final LandPage land;
     private final PeoplePage people;
     private final WorldPage world;
@@ -78,6 +83,7 @@ public final class HubSession implements HubView {
             HubPages pages,
             HomePage home,
             ProfileFactsService profiles,
+            AvatarService avatars,
             LandPage land,
             PeoplePage people,
             WorldPage world,
@@ -90,6 +96,7 @@ public final class HubSession implements HubView {
         this.pages = pages;
         this.home = home;
         this.profiles = profiles;
+        this.avatars = avatars;
         this.land = land;
         this.people = people;
         this.world = world;
@@ -217,6 +224,11 @@ public final class HubSession implements HubView {
     @Override
     public boolean showsHeads() {
         return home.showsHeads();
+    }
+
+    @Override
+    public CompletionStage<Optional<Avatar>> picture(PlayerId of, AvatarRequest.Shot shot) {
+        return avatars.forScreen(player, of, shot);
     }
 
     @Override
