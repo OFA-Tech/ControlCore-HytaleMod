@@ -25,7 +25,7 @@ a shared place for their settings, key binds and HUDs.
 - **Key binds for commands**: bind a key combination to any command, without writing a mod.
 - **HUD control**: players hide parts of the game's HUD; admins set rules.
 - **Mods tab**: every mod with its logo, version and state; turn mods on or off.
-- **Three languages**: English, Portuguese (Brazil) and Spanish, following each player's game language.
+- **Languages**: English, Portuguese (Brazil) and Spanish, following each player's game language. From 0.31.0 (not released yet) also Russian, machine-made and not checked by a native speaker.
 
 ## Server owners
 

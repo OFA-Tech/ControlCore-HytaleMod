@@ -145,7 +145,7 @@ its keys take `true` or `false` only, not `1`, `0` or `null`. At most 100 findin
 
 ## Languages
 
-Everything ControlCore shows follows each player's **game language**: English, Portuguese (Brazil) and Spanish are
+Everything ControlCore shows follows each player's **game language**: English, Portuguese (Brazil), Spanish and, from 0.31.0 (not released yet), Russian (machine-made, not checked by a native speaker) are
 included; other languages fall back to English. A player who changes their game language sees the change the next
 time a text is shown. The console is in English.
 
