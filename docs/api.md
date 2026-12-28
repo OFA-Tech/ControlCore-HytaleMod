@@ -856,6 +856,8 @@ api.hub().home().register("vampires", 0, HomeCard.of(
 - A lower `order` comes first. ControlCore's cards use -500 to -100: `controlcore:players-online`, `last-backup`,
   `server-health`, `pending-restarts` and `maintenance-mode`. Each is only shown to players with the right for it.
 - To replace a card, register the same id with a higher priority. Admins see that on the Health tab as a clash.
+- `withPlace(HomeCard.Place.YOU)`, `WHERE` or `PEOPLE` (API 2.27.0) puts a card in that place, above the other
+  cards. Without it the card goes with the rest. A mod that calls the constructor keeps working.
 - A card that fails shows an error of its own. The other cards stay.
 - `hub().extensions()` on `controlcore:home` adds other elements below the cards.
 

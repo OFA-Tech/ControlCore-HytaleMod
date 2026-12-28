@@ -1,5 +1,6 @@
 package net.ofatech.controlcore.domain.model.hub;
 
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.ofatech.controlcore.domain.guard.Guard;
@@ -14,6 +15,7 @@ import net.ofatech.controlcore.domain.model.settings.SettingId;
  * @param visibleTo who may see it, asked when Home is drawn and again on every click
  * @param card what it shows a player, asked again on every click. The id inside it is not used
  * @param onClick what its button does. The click has the button's id as the card gave it
+ * @param place the place on Home it belongs to; empty for the other cards. Since API 2.27.0
  * @since API 2.8.0
  */
 public record HomeCard(
@@ -21,7 +23,22 @@ public record HomeCard(
         int order,
         Predicate<PlayerId> visibleTo,
         Function<PlayerId, HubElement.Card> card,
-        Function<HubClick, HubReply> onClick) {
+        Function<HubClick, HubReply> onClick,
+        Optional<Place> place) {
+
+    /**
+     * The places Home keeps for what a player looks for first.
+     *
+     * @since API 2.27.0
+     */
+    public enum Place {
+        /** About the player who looks. */
+        YOU,
+        /** About where the player is. */
+        WHERE,
+        /** About other players. */
+        PEOPLE
+    }
 
     /** Checks the values. */
     public HomeCard {
@@ -29,6 +46,25 @@ public record HomeCard(
         Guard.notNull(visibleTo, "visibleTo");
         Guard.notNull(card, "card");
         Guard.notNull(onClick, "onClick");
+        Guard.notNull(place, "place");
+    }
+
+    /**
+     * A card with no place of its own, as before API 2.27.0.
+     *
+     * @param id the card's id
+     * @param order lower comes first
+     * @param visibleTo who may see it
+     * @param card what it shows a player
+     * @param onClick what its button does
+     */
+    public HomeCard(
+            String id,
+            int order,
+            Predicate<PlayerId> visibleTo,
+            Function<PlayerId, HubElement.Card> card,
+            Function<HubClick, HubReply> onClick) {
+        this(id, order, visibleTo, card, onClick, Optional.empty());
     }
 
     /**
@@ -49,7 +85,7 @@ public record HomeCard(
      * @return the new card
      */
     public HomeCard withOrder(int changed) {
-        return new HomeCard(id, changed, visibleTo, card, onClick);
+        return new HomeCard(id, changed, visibleTo, card, onClick, place);
     }
 
     /**
@@ -59,7 +95,7 @@ public record HomeCard(
      * @return the new card
      */
     public HomeCard onlyFor(Predicate<PlayerId> who) {
-        return new HomeCard(id, order, who, card, onClick);
+        return new HomeCard(id, order, who, card, onClick, place);
     }
 
     /**
@@ -69,6 +105,17 @@ public record HomeCard(
      * @return the new card
      */
     public HomeCard onClick(Function<HubClick, HubReply> action) {
-        return new HomeCard(id, order, visibleTo, card, action);
+        return new HomeCard(id, order, visibleTo, card, action, place);
+    }
+
+    /**
+     * The same card in one of Home's places.
+     *
+     * @param where the place
+     * @return the new card
+     * @since API 2.27.0
+     */
+    public HomeCard withPlace(Place where) {
+        return new HomeCard(id, order, visibleTo, card, onClick, Optional.of(Guard.notNull(where, "where")));
     }
 }

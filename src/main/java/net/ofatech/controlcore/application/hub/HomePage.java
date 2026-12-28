@@ -162,11 +162,11 @@ public final class HomePage implements HubHomeApi {
     Shown read(PlayerId player) {
         Map<String, Function<HubClick, HubReply>> actions = new HashMap<>();
         List<HubElement> elements = new ArrayList<>();
-        List<Card> cards =
-                seenBy(player).map(added -> draw(player, added, actions)).toList();
-        if (!cards.isEmpty()) {
-            elements.add(HubElement.CardGrid.of("cards", cards));
+        List<Added> seen = seenBy(player).toList();
+        for (HomeCard.Place place : HomeCard.Place.values()) {
+            addGrid(place.name().toLowerCase(Locale.ROOT), Optional.of(place), seen, player, actions, elements);
         }
+        addGrid("cards", Optional.empty(), seen, player, actions, elements);
         comingUp(player, actions).ifPresent(elements::add);
         tracking.current(player).ifPresent(what -> {
             HubButton stop = HubButton.of("tracked/stop", Text.key("controlcore.hub.tracking.stop", "Stop tracking"));
@@ -217,6 +217,22 @@ public final class HomePage implements HubHomeApi {
                 click -> Optional.ofNullable(actions.get(click.elementId()))
                         .map(action -> action.apply(click))
                         .orElseGet(HubReply::none));
+    }
+
+    private void addGrid(
+            String id,
+            Optional<HomeCard.Place> place,
+            List<Added> seen,
+            PlayerId player,
+            Map<String, Function<HubClick, HubReply>> actions,
+            List<HubElement> elements) {
+        List<Card> cards = seen.stream()
+                .filter(added -> added.card().place().equals(place))
+                .map(added -> draw(player, added, actions))
+                .toList();
+        if (!cards.isEmpty()) {
+            elements.add(HubElement.CardGrid.of(id, cards));
+        }
     }
 
     /** The next three with their times, and the whole list behind it with a Track button on each row. */

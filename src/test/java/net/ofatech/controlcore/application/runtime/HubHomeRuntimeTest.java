@@ -239,6 +239,31 @@ class HubHomeRuntimeTest extends RuntimeTestBase {
         assertThat(hub.current().elements()).noneMatch(Buttons.class::isInstance);
     }
 
+    @Test
+    void aCardWithAPlaceStandsInThatPlaceAboveTheOtherCards() {
+        home.register("vampires", 0, blood());
+        home.register(
+                "wolves",
+                0,
+                HomeCard.of("wolves:pack", who -> Card.of("any", TEXT, TEXT))
+                        .withPlace(HomeCard.Place.PEOPLE)
+                        .withOrder(5));
+        home.register(
+                "elves",
+                0,
+                HomeCard.of("elves:kin", who -> Card.of("any", TEXT, TEXT)).withPlace(HomeCard.Place.YOU));
+
+        List<CardGrid> grids = open(guest).current().elements().stream()
+                .filter(CardGrid.class::isInstance)
+                .map(CardGrid.class::cast)
+                .toList();
+
+        assertThat(grids).extracting(CardGrid::id).containsExactly("you", "people", "cards");
+        assertThat(grids)
+                .extracting(grid -> grid.cards().getFirst().id())
+                .containsExactly("elves:kin", "wolves:pack", BLOOD);
+    }
+
     private HomeCard blood() {
         return HomeCard.of(BLOOD, who -> Card.of(BLOOD, TEXT, TEXT).withButton(HubButton.of("feed", TEXT)))
                 .onClick(click -> {
