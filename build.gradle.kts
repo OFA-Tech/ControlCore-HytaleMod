@@ -138,6 +138,7 @@ tasks.register<Test>("smokeTest") {
         systemProperty("smoke.jar", jar.get().asFile.absolutePath)
         systemProperty("smoke.server", serverJars.first { it.name.startsWith("Server-") }.absolutePath)
         systemProperty("smoke.assets", assets)
+        systemProperty("smoke.resources", file("src/main/resources").absolutePath)
         systemProperty("smoke.dir", run.get().asFile.absolutePath)
     }
 }

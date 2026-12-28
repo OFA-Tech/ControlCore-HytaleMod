@@ -13,6 +13,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 
 /** Starts a real Hytale server with the built jar. It shows nothing a player sees or presses. */
@@ -27,6 +28,17 @@ class ServerSmokeTest {
         Path assets = Path.of(System.getProperty("smoke.assets"));
         Path run = Path.of(System.getProperty("smoke.dir"));
         assumeTrue(Files.isRegularFile(server) && Files.isRegularFile(assets), "No Hytale server or assets here");
+
+        // The server starts happily without our pages, texts or key files, so the jar is compared with the sources.
+        Path resources = Path.of(System.getProperty("smoke.resources"));
+        try (ZipFile zip = new ZipFile(jar.toFile());
+                Stream<Path> files = Files.walk(resources)) {
+            assertThat(files.filter(Files::isRegularFile)
+                            .map(file -> resources.relativize(file).toString().replace('\\', '/'))
+                            .filter(name -> zip.getEntry(name) == null))
+                    .as("resources missing from the jar")
+                    .isEmpty();
+        }
 
         delete(run);
         Files.createDirectories(run.resolve("mods"));
