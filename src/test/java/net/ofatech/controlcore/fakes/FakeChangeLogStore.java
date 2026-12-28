@@ -10,6 +10,13 @@ public final class FakeChangeLogStore implements ChangeLogStore {
 
     public final List<ChangeRecord> records = new CopyOnWriteArrayList<>();
 
+    public int flushes;
+
+    @Override
+    public void flush() {
+        flushes++;
+    }
+
     @Override
     public List<ChangeRecord> since(Instant from) {
         return records.stream().filter(record -> !record.at().isBefore(from)).toList();

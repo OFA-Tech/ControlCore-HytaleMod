@@ -29,6 +29,9 @@ API 2.26.0, additions only.
 
 ### Fixed
 
+- A change history line that cannot be written now waits in memory and is written later, in order, instead of being lost
+  (up to 1,000 lines; one more try when the server stops). A half-written line no longer hides other lines, and a
+  history clean-up that fails shows on `/cc-saves`.
 - A save that fails while the server runs now shows on `/cc-saves`, the Health page and the diagnostics report
   until a later write of that file works. Before, they could say every save was being kept while writes failed.
 - `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.

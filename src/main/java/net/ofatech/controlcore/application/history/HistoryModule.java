@@ -73,6 +73,11 @@ public final class HistoryModule implements FeatureModule {
         });
     }
 
+    @Override
+    public void shutdown() {
+        history.flush();
+    }
+
     /** Encodes id, layer and world into one history target string. */
     public static String encodeLayerTarget(SettingId id, SettingLayer layer, Optional<String> world) {
         StringBuilder b = new StringBuilder(id.toString());
