@@ -43,6 +43,7 @@ final class HubPageTab {
     private static final String TYPED = "HubTyped";
     private static final String BACK = "HubBack";
     private static final String LIST = "#HubList";
+    private static final String HOME = HubMenu.id(ControlPanelTab.HOME);
     private static final String MOD_HUB = HubMenu.id(ControlPanelTab.MOD_HUB);
     private static final Text GONE = Text.key("controlcore.hub.gone", "That is no longer available.");
     private static final int BAR_WIDTH = 400;
@@ -202,11 +203,20 @@ final class HubPageTab {
         generation++;
         times.clear();
         Map<String, Text> left = hub.timesLeft();
+        boolean home = view.pageId().equals(HOME) && view.cardId().isEmpty();
+        if (home) {
+            commands.append(LIST, look.layout("Home.ui"));
+        }
+        Map<String, Integer> drawn = new HashMap<>();
         for (int index = 0; index < view.elements().size(); index++) {
             HubElement element = view.elements().get(index);
-            draw(view, element, index, commands, events);
+            String place = home ? hub.placeOf(element.id()) : "";
+            String list = home ? LIST + "[0] #" + (place.isEmpty() ? "More" : place) : LIST;
+            String row = list + "[" + (drawn.merge(list, 1, Integer::sum) - 1) + "]";
+            rows.place(index, row);
+            draw(view, element, index, list, row, commands, events);
             if (left.containsKey(element.id())) {
-                times.put(element.id(), new TimeLeft(LIST + "[" + index + "]", left.get(element.id())));
+                times.put(element.id(), new TimeLeft(row, left.get(element.id())));
             }
         }
         String place = view.pageId() + "\n" + view.cardId();
@@ -240,12 +250,17 @@ final class HubPageTab {
     }
 
     private void draw(
-            HubView.View view, HubElement element, int index, UICommandBuilder commands, UIEventBuilder events) {
-        String row = LIST + "[" + index + "]";
+            HubView.View view,
+            HubElement element,
+            int index,
+            String list,
+            String row,
+            UICommandBuilder commands,
+            UIEventBuilder events) {
         if (element instanceof HubElement.SettingRow setting && drawSetting(setting, index, commands, events)) {
             return;
         }
-        commands.append(LIST, look.layout(layoutOf(element)));
+        commands.append(list, look.layout(layoutOf(element)));
         switch (element) {
             case HubElement.Heading heading -> commands.set(row + " #Text.Text", tr.translate(heading.text()));
             case HubElement.Paragraph paragraph -> commands.set(row + " #Text.Text", tr.translate(paragraph.text()));

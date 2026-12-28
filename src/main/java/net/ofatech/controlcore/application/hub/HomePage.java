@@ -52,7 +52,12 @@ public final class HomePage implements HubHomeApi {
      *
      * @param onClick for what no extension put there
      */
-    record Shown(List<HubElement> elements, Function<HubClick, HubReply> onClick) {}
+    record Shown(List<HubElement> elements, Function<HubClick, HubReply> onClick, Map<String, String> places) {
+
+        Shown(List<HubElement> elements, Function<HubClick, HubReply> onClick) {
+            this(elements, onClick, Map.of());
+        }
+    }
 
     private final AddonTable<Added> table;
     private final ModNames modNames;
@@ -174,14 +179,22 @@ public final class HomePage implements HubHomeApi {
         Map<String, Function<HubClick, HubReply>> actions = new HashMap<>();
         List<HubElement> elements = new ArrayList<>();
         List<Added> seen = seenBy(player).toList();
+        Map<String, String> places = new HashMap<>();
         for (HomeCard.Place place : HomeCard.Place.values()) {
+            int from = elements.size();
             addPlain(place, player, elements);
             String grid = place.name().toLowerCase(Locale.ROOT) + "-cards";
             addGrid(grid, Optional.of(place), seen, player, actions, elements);
+            String name = place.name().charAt(0) + place.name().substring(1).toLowerCase(Locale.ROOT);
+            mark(places, elements, from, name);
         }
         int beforeRest = elements.size();
         addGrid("cards", Optional.empty(), seen, player, actions, elements);
+        mark(places, elements, beforeRest, "Cards");
+        int from = elements.size();
         comingUp(player, actions).ifPresent(elements::add);
+        mark(places, elements, from, "ComingUp");
+        int tracked = elements.size();
         tracking.current(player).ifPresent(what -> {
             HubButton stop = HubButton.of("tracked/stop", Text.key("controlcore.hub.tracking.stop", "Stop tracking"));
             actions.put(stop.id(), click -> {
@@ -202,6 +215,8 @@ public final class HomePage implements HubHomeApi {
                             card.accent(),
                             Optional.of(stop)))));
         });
+        mark(places, elements, tracked, "Tracked");
+        int commandsFrom = elements.size();
         List<HubButton> commands = shortcuts.list(Optional.of(player)).stream()
                 .map(shortcut -> draw(player, shortcut, actions))
                 .toList();
@@ -212,16 +227,21 @@ public final class HomePage implements HubHomeApi {
             }
             elements.add(shortcutEditor.draw(player, actions));
         }
+        mark(places, elements, commandsFrom, "Shortcuts");
+        int waitingFrom = elements.size();
         List<WaitingItem> items = waiting.of(player);
         if (!items.isEmpty()) {
             elements.add(HubElement.Heading.of("waiting", Text.key("controlcore.hub.home.waiting", "Waiting for you")));
             items.forEach(item -> elements.addAll(draw(player, item, actions)));
         }
+        mark(places, elements, waitingFrom, "Waiting");
+        int favouritesFrom = elements.size();
         List<String> kept = favourites.of(player);
         if (!kept.isEmpty()) {
             elements.add(HubElement.Heading.of("favourites", Text.key("controlcore.hub.favourites", "Favourites")));
             kept.forEach(id -> elements.add(HubElement.SettingRow.of("favourite:" + id, id)));
         }
+        mark(places, elements, favouritesFrom, "Favourites");
         if (elements.size() == beforeRest) {
             elements.add(HubElement.Empty.of(
                     "nothing", Text.key("controlcore.hub.home.empty", "Nothing here yet. The menu has your pages.")));
@@ -230,7 +250,12 @@ public final class HomePage implements HubHomeApi {
                 List.copyOf(elements),
                 click -> Optional.ofNullable(actions.get(click.elementId()))
                         .map(action -> action.apply(click))
-                        .orElseGet(HubReply::none));
+                        .orElseGet(HubReply::none),
+                Map.copyOf(places));
+    }
+
+    private static void mark(Map<String, String> places, List<HubElement> elements, int from, String place) {
+        elements.subList(from, elements.size()).forEach(element -> places.put(element.id(), place));
     }
 
     /** What ControlCore itself knows for a place; mods add their cards under it. */

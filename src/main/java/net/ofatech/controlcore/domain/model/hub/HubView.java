@@ -44,6 +44,11 @@ public interface HubView {
     /** What is open now, read again. */
     View current();
 
+    /** The named place on Home an element belongs to; empty for one without a place. */
+    default String placeOf(String elementId) {
+        return "";
+    }
+
     /** Whether this control is waiting for a mod's answer. */
     default boolean pending(String elementId) {
         return false;

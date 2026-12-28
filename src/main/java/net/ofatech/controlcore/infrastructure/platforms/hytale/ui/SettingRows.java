@@ -136,7 +136,7 @@ final class SettingRows {
         String id = snapshot.id().toString();
         switch (row.kind()) {
             case KEYS -> {
-                commands.append(key.list, look.layout(KEY_ROW));
+                commands.append(listOf(element), look.layout(KEY_ROW));
                 commands.set(element + " #BindButtons.Visible", customBind);
                 if (customBind) {
                     events.addEventBinding(
@@ -186,7 +186,7 @@ final class SettingRows {
             }
             case TEXT -> {
                 if (row.color().isPresent()) {
-                    commands.append(key.list, look.layout(TEXT_COLOR_ROW));
+                    commands.append(listOf(element), look.layout(TEXT_COLOR_ROW));
                     events.addEventBinding(
                             CustomUIEventBindingType.Activating,
                             element + " #Save",
@@ -202,14 +202,14 @@ final class SettingRows {
                             event(PICK_INLINE, key, id).append(PanelAction.VALUE, element + " #Picker.Color"),
                             false);
                 } else {
-                    commands.append(key.list, look.layout(TEXT_ROW));
+                    commands.append(listOf(element), look.layout(TEXT_ROW));
                     bindSave(key, element, id, events);
                 }
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
             }
             case INTEGER, DECIMAL -> {
                 commands.append(
-                        key.list,
+                        listOf(element),
                         row.kind() == SettingsSection.Kind.INTEGER
                                 ? look.layout(INTEGER_ROW)
                                 : look.layout(DECIMAL_ROW));
@@ -231,7 +231,7 @@ final class SettingRows {
                         event(SLID, key, id).append(PanelAction.NUMBER, bar + ".Value"));
             }
             case COLOR -> {
-                commands.append(key.list, look.layout(COLOR_ROW));
+                commands.append(listOf(element), look.layout(COLOR_ROW));
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
                 bindSave(key, element, id, events);
                 events.addEventBinding(
@@ -241,7 +241,7 @@ final class SettingRows {
                         false);
             }
             case LIST -> {
-                commands.append(key.list, look.layout(LIST_ROW));
+                commands.append(listOf(element), look.layout(LIST_ROW));
                 commands.set(input + ".PlaceholderText", section.placeholder(snapshot));
                 events.addEventBinding(
                         CustomUIEventBindingType.Activating,
@@ -259,14 +259,14 @@ final class SettingRows {
                 }
             }
             case TOGGLE -> {
-                commands.append(key.list, look.layout(TOGGLE_ROW));
+                commands.append(listOf(element), look.layout(TOGGLE_ROW));
                 events.addEventBinding(
                         CustomUIEventBindingType.ValueChanged,
                         input,
                         event(CHECK, key, id).append(PanelAction.CHECKED, input + ".Value"));
             }
             case CHOICE -> {
-                commands.append(key.list, look.layout(CHOICE_ROW));
+                commands.append(listOf(element), look.layout(CHOICE_ROW));
                 commands.set(
                         input + ".Entries",
                         SettingsSection.options(snapshot).stream()
@@ -278,7 +278,7 @@ final class SettingRows {
                         input,
                         event(CHOOSE, key, id).append(PanelAction.VALUE, input + ".Value"));
             }
-            case INFO -> commands.append(key.list, look.layout(INFO_ROW));
+            case INFO -> commands.append(listOf(element), look.layout(INFO_ROW));
         }
         commands.set(element + " #Label.Text", section.name(snapshot));
         commands.set(element + " #Description.Text", section.description(snapshot));
@@ -371,7 +371,7 @@ final class SettingRows {
             UIEventBuilder events) {
         Translator tr = section.translator();
         String id = row.id().toString();
-        commands.append(key.list, look.layout(TEXT_ROW));
+        commands.append(listOf(element), look.layout(TEXT_ROW));
         commands.set(
                 element + " #Label.Text",
                 row.world().isEmpty() ? tr.t("controlcore.panel.layer.server_label") : row.world());
@@ -417,5 +417,10 @@ final class SettingRows {
         } else {
             commands.set(property, (float) value);
         }
+    }
+
+    /** The list a row is in, from the row's own selector. */
+    private static String listOf(String row) {
+        return row.substring(0, row.lastIndexOf('['));
     }
 }

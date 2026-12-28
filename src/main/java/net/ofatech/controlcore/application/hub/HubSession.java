@@ -52,6 +52,8 @@ public final class HubSession implements HubView {
      *
      * @param onClick for what no extension put there
      */
+    private Map<String, String> places = Map.of();
+
     private record Page(Text name, Result<HubContent> content, Function<HubClick, HubReply> onClick) {}
 
     private final PlayerId player;
@@ -272,6 +274,7 @@ public final class HubSession implements HubView {
         }
         if (pageId.equals(HOME)) {
             HomePage.Shown shown = home.read(player);
+            places = shown.places();
             HubContent content = pages.extensions().apply(player, HOME, shown.elements());
             return Optional.of(new Page(nameOf(ControlPanelTab.HOME), Result.success(content), shown.onClick()));
         }
@@ -517,6 +520,11 @@ public final class HubSession implements HubView {
         typed.clear();
         show("");
         return new View("", "", Text.of(""), List.of(), notice, Optional.empty(), false);
+    }
+
+    @Override
+    public synchronized String placeOf(String elementId) {
+        return places.getOrDefault(elementId, "");
     }
 
     private View view(String notice) {

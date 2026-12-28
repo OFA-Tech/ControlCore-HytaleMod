@@ -3,6 +3,7 @@ package net.ofatech.controlcore.infrastructure.platforms.hytale.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
+import com.hypixel.hytale.protocol.packets.interface_.CustomUICommandType;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import java.lang.reflect.Proxy;
@@ -12,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.runtime.ModRuntime;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
@@ -19,6 +21,7 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.settings.SettingId;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
@@ -76,6 +79,30 @@ class HubPageDrawTest {
         assertThat(lastSent()).doesNotContainKey(SCROLL);
         tab.openModHub();
         assertThat(lastSent()).containsKey(SCROLL);
+    }
+
+    @Test
+    void homeDrawsEachBlockIntoItsNamedPlace() {
+        post(Duration.ofMinutes(5));
+        HubPageTab tab = tab("controlcore:home");
+        platform.controlPanel.lastContent.hub().toggleFavourite(SettingId.of("controlcore:panel-start-tab"));
+
+        tab.redraw("");
+
+        String drawn = lastSent().keySet().toString();
+        assertThat(drawn)
+                .contains(
+                        "#HubList[0] #You[0] #",
+                        "#HubList[0] #Waiting[0] #",
+                        "#HubList[0] #Waiting[1] #",
+                        "#HubList[0] #Favourites[1] #");
+        // Every row, setting rows too, is added to its place and never to the page's one list.
+        assertThat(Arrays.stream(sent.getLast().getCommands())
+                        .filter(command -> command.type == CustomUICommandType.Append)
+                        .map(command -> command.selector))
+                .contains("#HubList", "#HubList[0] #Favourites")
+                .filteredOn("#HubList"::equals)
+                .hasSize(1);
     }
 
     @Test
@@ -170,6 +197,9 @@ class HubPageDrawTest {
                 HubPageDrawTest.class.getClassLoader(), new Class<?>[] {Host.class}, (proxy, method, args) -> {
                     if (method.getName().equals("send") || method.getName().equals("showHub")) {
                         sent.add((UICommandBuilder) args[0]);
+                    }
+                    if (method.getReturnType() == Optional.class) {
+                        return Optional.empty();
                     }
                     return method.getReturnType() == boolean.class ? false : null;
                 });

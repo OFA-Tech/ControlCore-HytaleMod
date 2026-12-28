@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -76,6 +77,7 @@ final class SettingRowEditor {
     }
 
     private final Look look;
+    private final Map<Integer, String> placed = new HashMap<>();
     private final Map<PanelSection, SettingsSection> sections;
     private final Map<PanelSection, SectionState> states;
     private final Supplier<List<Text>> pendingRestart;
@@ -120,7 +122,7 @@ final class SettingRowEditor {
         List<SettingsSection.Entry> entries = section.entries();
         state.built(entries);
         for (int index = 0; index < entries.size(); index++) {
-            String element = key.row(index);
+            String element = row(key, index);
             switch (entries.get(index)) {
                 case SettingsSection.Heading heading ->
                     SettingRows.heading(
@@ -139,6 +141,16 @@ final class SettingRowEditor {
         }
     }
 
+    /** Where the hub drew this position; its pages may hold rows in more than one list. */
+    void place(int index, String row) {
+        placed.put(index, row);
+    }
+
+    private String row(PanelSection key, int index) {
+        boolean hub = key == PanelSection.HUB_SERVER || key == PanelSection.HUB_PLAYER;
+        return hub ? placed.getOrDefault(index, key.row(index)) : key.row(index);
+    }
+
     void buildRow(
             PanelSection key,
             SettingsSection section,
@@ -147,7 +159,7 @@ final class SettingRowEditor {
             UICommandBuilder commands,
             UIEventBuilder events) {
         SectionState state = states.get(key);
-        String element = key.row(index);
+        String element = row(key, index);
         state.index(row.id(), index);
         state.remember(row.snapshot());
         row.color().ifPresent(color -> {
@@ -215,7 +227,8 @@ final class SettingRowEditor {
     void favouriteChanged(PanelSection key, SettingId id, UICommandBuilder update) {
         Integer index = states.get(key).index(id);
         if (index != null) {
-            host.favourite(key, id).ifPresent(on -> update.set(key.row(index) + " #Favourite.Text", favouriteText(on)));
+            host.favourite(key, id)
+                    .ifPresent(on -> update.set(row(key, index) + " #Favourite.Text", favouriteText(on)));
         }
     }
 
@@ -241,7 +254,7 @@ final class SettingRowEditor {
 
     private void showState(PanelSection key, int index, SettingSnapshot snapshot, UICommandBuilder update) {
         SectionState state = states.get(key);
-        String row = key.row(index);
+        String row = row(key, index);
         String error = state.error(snapshot.id());
         update.set(row + " #State.Background", state(key, snapshot).icon());
         update.set(row + " #Error.Visible", error != null);
@@ -497,7 +510,7 @@ final class SettingRowEditor {
             footer(update, section.saved(saved));
             Integer index = state.index(saved.id());
             if (index != null) {
-                SettingRows.showValue(section, SettingsSection.Kind.TEXT, key.row(index), saved, update);
+                SettingRows.showValue(section, SettingsSection.Kind.TEXT, row(key, index), saved, update);
             }
             succeeded(key, null, saved, false, update);
         } else {
@@ -508,7 +521,7 @@ final class SettingRowEditor {
             state.remember(saved);
             Integer index = state.index(saved.id());
             if (index != null) {
-                SettingRows.showPicker(key.row(index), saved, update);
+                SettingRows.showPicker(row(key, index), saved, update);
             }
         } else if (color != null) {
             footer(update, tr.error(color.error()));
@@ -552,7 +565,7 @@ final class SettingRowEditor {
         }
         UICommandBuilder update = new UICommandBuilder();
         if (fillField) {
-            update.set(key.row(index) + " #Input.Value", hex);
+            update.set(row(key, index) + " #Input.Value", hex);
             SettingSnapshot snapshot = latestOf(key, action.id);
             if (snapshot != null) {
                 markTyped(
@@ -575,7 +588,7 @@ final class SettingRowEditor {
             return;
         }
         UICommandBuilder update = new UICommandBuilder();
-        update.set(key.row(index) + " #Input.Value", value.get());
+        update.set(row(key, index) + " #Input.Value", value.get());
         SettingSnapshot snapshot = latestOf(key, action.id);
         if (snapshot != null) {
             markTyped(
@@ -704,7 +717,7 @@ final class SettingRowEditor {
                 }
                 showRowValue(key, section, index, snapshot, update);
                 if (!state.isInlineColor(id)) {
-                    update.set(key.row(index) + " #Description.Text", section.description(snapshot));
+                    update.set(row(key, index) + " #Description.Text", section.description(snapshot));
                 }
                 state.clearUnsaved(id);
                 showState(key, index, snapshot, update);
@@ -721,9 +734,9 @@ final class SettingRowEditor {
     private void showRowValue(
             PanelSection key, SettingsSection section, int index, SettingSnapshot snapshot, UICommandBuilder update) {
         if (states.get(key).isInlineColor(snapshot.id())) {
-            SettingRows.showPicker(key.row(index), snapshot, update);
+            SettingRows.showPicker(row(key, index), snapshot, update);
         } else {
-            SettingRows.showValue(section, section.kind(snapshot), key.row(index), snapshot, update);
+            SettingRows.showValue(section, section.kind(snapshot), row(key, index), snapshot, update);
         }
     }
 

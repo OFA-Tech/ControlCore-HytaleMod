@@ -1,0 +1,43 @@
+Group {
+  LayoutMode: Top;
+
+  Group #You {
+    LayoutMode: Top;
+  }
+
+  Group #Where {
+    LayoutMode: Top;
+  }
+
+  Group #People {
+    LayoutMode: Top;
+  }
+
+  Group #Cards {
+    LayoutMode: Top;
+  }
+
+  Group #ComingUp {
+    LayoutMode: Top;
+  }
+
+  Group #Tracked {
+    LayoutMode: Top;
+  }
+
+  Group #Shortcuts {
+    LayoutMode: Top;
+  }
+
+  Group #Waiting {
+    LayoutMode: Top;
+  }
+
+  Group #Favourites {
+    LayoutMode: Top;
+  }
+
+  Group #More {
+    LayoutMode: Top;
+  }
+}
