@@ -266,6 +266,9 @@ api.settings().setCategoryPermission("Homes", SettingPermission.of("homes.staff"
 
 `<base>` is ControlCore's base permission; operators have every node.
 
+Start a setting's id with your own mod id. `register` does not know which mod calls it, so if two mods register the
+same id with a different definition, the one that registers last wins (load order) and a warning goes to the log.
+
 ## Translations (API 1.5.0)
 
 ControlCore shows its panel, command replies, errors and command help in each player's **game language**

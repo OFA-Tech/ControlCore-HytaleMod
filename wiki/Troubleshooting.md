@@ -48,6 +48,11 @@ can't be bound.
 A saved value that no longer fits (for example a mod narrowed a range) falls back to the default, and the server log
 has a warning naming the setting.
 
+## "Skipping pack at OFATech_ControlCore" in the server log
+
+Harmless. That folder holds ControlCore's settings; Hytale looks for an asset pack in every folder under `mods` and
+says so when there is none.
+
 ## Reporting a bug
 
 [Open an issue](https://github.com/OFA-Tech/ControlCore-HytaleMod/issues) with: ControlCore version, Hytale server
