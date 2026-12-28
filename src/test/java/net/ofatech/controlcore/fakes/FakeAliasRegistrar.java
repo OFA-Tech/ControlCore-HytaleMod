@@ -10,10 +10,11 @@ public final class FakeAliasRegistrar implements AliasRegistrar {
 
     public final Map<String, String> targets = new ConcurrentHashMap<>();
     public volatile BiPredicate<PlayerId, String> mayRun;
+    public volatile boolean refuses;
 
     @Override
     public Runnable register(String name, String command, BiPredicate<PlayerId, String> check) {
-        if (targets.putIfAbsent(name, command) != null) {
+        if (refuses || targets.putIfAbsent(name, command) != null) {
             throw new IllegalStateException("Duplicate alias " + name);
         }
         mayRun = check;

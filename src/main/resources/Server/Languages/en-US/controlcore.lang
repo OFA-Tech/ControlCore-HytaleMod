@@ -2595,6 +2595,7 @@ errors.aliases.too_many = There are already {max} aliases.
 errors.aliases.unknown = There is no alias /{name}.
 errors.aliases.unreadable = {file} has a mistake in it, so aliases can't be changed. Fix or delete it and restart.
 errors.aliases.forbidden = Only admins can use command aliases.
+errors.aliases.refused = The game would not add the command /{name}.
 alias.added = Added /{name}.
 alias.removed = Removed /{name}.
 alias.none = There are no command aliases.

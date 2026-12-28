@@ -148,7 +148,15 @@ public final class AliasService {
                             .with("max", String.valueOf(settings.max()))));
         }
         Alias alias = new Alias(name, command, who, clock.now());
-        register(alias);
+        try {
+            register(alias);
+        } catch (RuntimeException e) {
+            log.error("Could not add the command alias /" + name, e);
+            return Result.failure(Error.conflict(
+                    "Aliases.Refused",
+                    Text.key("controlcore.errors.aliases.refused", "The game would not add the command /{name}.")
+                            .with("name", name)));
+        }
         List<Alias> next = new ArrayList<>(now);
         next.add(alias);
         Result<Void> saved = store(next);

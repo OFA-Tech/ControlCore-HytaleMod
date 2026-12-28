@@ -53,6 +53,14 @@ class AliasRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aNameTheGameRefusesIsAnErrorAndIsNotSaved() {
+        platform.aliases.refuses = true;
+
+        assertThat(code(add("h", "warp go"))).isEqualTo("Aliases.Refused");
+        assertThat(api().list()).isEmpty();
+    }
+
+    @Test
     void onlyAdminsMayUseTheCommandsAndTheApi() {
         ok(add("h", "warp go"));
         PlayerInfo keeper = platform.players.join("Keeper");

@@ -2595,6 +2595,7 @@ errors.aliases.too_many = Ya hay {max} alias.
 errors.aliases.unknown = No existe el alias /{name}.
 errors.aliases.unreadable = {file} tiene un error, así que no se pueden cambiar los alias. Corrígelo o bórralo y reinicia.
 errors.aliases.forbidden = Solo los admins pueden usar alias de comandos.
+errors.aliases.refused = El juego no quiso añadir el comando /{name}.
 alias.added = Se añadió /{name}.
 alias.removed = Se quitó /{name}.
 alias.none = No hay alias de comandos.

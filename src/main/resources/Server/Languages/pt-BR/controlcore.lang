@@ -2595,6 +2595,7 @@ errors.aliases.too_many = Já existem {max} atalhos.
 errors.aliases.unknown = O atalho /{name} não existe.
 errors.aliases.unreadable = {file} tem um erro, então os atalhos não podem ser mudados. Corrija ou apague o arquivo e reinicie.
 errors.aliases.forbidden = Só admins podem usar atalhos de comandos.
+errors.aliases.refused = O jogo não aceitou o comando /{name}.
 alias.added = /{name} foi adicionado.
 alias.removed = /{name} foi removido.
 alias.none = Não há atalhos de comandos.
