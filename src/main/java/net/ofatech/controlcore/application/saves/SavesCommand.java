@@ -45,9 +45,11 @@ public final class SavesCommand implements ModCommand {
         List<String> lines = new ArrayList<>();
         List<ProtectedSave> blocked = saves.protectedSaves(who);
         List<DamagedSave> damaged = saves.damagedSaves(who);
-        if (blocked.isEmpty() && damaged.isEmpty()) {
+        List<String> failing = saves.unsaved(who);
+        if (blocked.isEmpty() && damaged.isEmpty() && failing.isEmpty()) {
             lines.add(tr.t("controlcore.saves.all_kept"));
         }
+        failing.forEach(file -> lines.add("- " + tr.t("controlcore.saves.failing_line", "save", file)));
         if (!blocked.isEmpty()) {
             lines.add(tr.t("controlcore.saves.protected_header"));
             blocked.forEach(save -> lines.add("- " + save.modId() + ": " + saves.describe(save, save.save(), tr)));

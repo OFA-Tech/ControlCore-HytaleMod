@@ -46,6 +46,10 @@ public final class SaveAdmin {
         return mayManage(who) ? saves.damagedSaves() : List.of();
     }
 
+    public List<String> unsaved(Optional<PlayerId> who) {
+        return mayManage(who) ? saves.unsaved() : List.of();
+    }
+
     public List<SaveCopy> copies(Optional<PlayerId> who) {
         return mayManage(who) ? saves.copies() : List.of();
     }

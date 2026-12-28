@@ -50,6 +50,8 @@ API 2.26.0, additions only.
 
 ### Fixed
 
+- A save that fails while the server runs now shows on `/cc-saves`, the Health page and the diagnostics report
+  until a later write of that file works. Before, they could say every save was being kept while writes failed.
 - `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.
 
 ## 0.29.0 - 2026-12-27

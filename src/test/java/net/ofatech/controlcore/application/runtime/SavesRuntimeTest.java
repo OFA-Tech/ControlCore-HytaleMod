@@ -251,6 +251,23 @@ class SavesRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aFailedWriteIsSaidByTheCommandAndTheHealthPage() {
+        platform.unsavedFiles.add(folder.resolve("players.json"));
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("players.json could not be saved")
+                .doesNotContain("Every save is being kept");
+        HealthApi.Section section = ControlCoreApi.get().health().sections().stream()
+                .filter(one -> one.title().equals("Saves"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(section.lines()).singleElement().satisfies(line -> {
+            assertThat(line.value()).contains("players.json could not be saved");
+            assertThat(line.warning()).isTrue();
+        });
+    }
+
+    @Test
     void theCommandListsBothAndSaysWhenThereIsNothing() throws IOException {
         assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
 

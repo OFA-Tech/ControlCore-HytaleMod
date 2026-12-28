@@ -3,7 +3,6 @@ package net.ofatech.controlcore.infrastructure.persistence;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonIOException;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
@@ -240,6 +239,7 @@ final class JsonFile {
         try {
             String json = escapeLoneSurrogates(gson.toJson(value, type));
             if (keep && !keepHandEdit(acceptHandEdit)) {
+                SafeFile.failed(file);
                 return false;
             }
             SafeFile.write(file, writer -> writer.write(json));
@@ -247,7 +247,8 @@ final class JsonFile {
             copyFailed = false;
             saves.succeeded();
             return true;
-        } catch (IOException | JsonIOException e) {
+        } catch (IOException | RuntimeException e) {
+            SafeFile.failed(file);
             saves.log(log, "Could not save " + contents + " to " + file, e);
             return false;
         }
