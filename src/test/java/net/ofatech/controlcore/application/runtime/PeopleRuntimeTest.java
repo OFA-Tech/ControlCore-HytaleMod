@@ -68,6 +68,13 @@ class PeopleRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void aPlayerTheGameHidesHasNoCard() {
+        platform.players.hidden.put(alice.id(), bob.id());
+
+        assertThat(cards(open(alice))).containsExactly("Admin");
+    }
+
+    @Test
     void aMessageIsWrittenFromThePageWithoutTheLogNote() {
         HubView hub = open(alice);
         click(alice, hub, bob.id().toString(), null);

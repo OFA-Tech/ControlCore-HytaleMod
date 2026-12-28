@@ -20,6 +20,7 @@ API 2.27.0, additions only.
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.
+- The People page no longer lists players the game hides from you.
 
 API 2.26.0, additions only.
 
