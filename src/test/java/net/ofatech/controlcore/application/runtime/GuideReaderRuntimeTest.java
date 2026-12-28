@@ -222,6 +222,16 @@ class GuideReaderRuntimeTest extends RuntimeTestBase {
     }
 
     @Test
+    void theGuideSearchBoxSaysSearchNotSave() {
+        content();
+        assertThat(open(ana).current().elements())
+                .filteredOn(e -> e.id().equals("search"))
+                .singleElement()
+                .satisfies(e -> assertThat(((HubElement.Field) e).submitLabel().map(Text::fallback))
+                        .contains("Search"));
+    }
+
+    @Test
     void withNoChaptersThereIsNoTabAndTheCommandSaysSo() {
         assertThat(tabs(ana)).doesNotContain(ControlPanelTab.GUIDE);
         var refused = platform.commands.run("cc-guide", ana, Map.of());
