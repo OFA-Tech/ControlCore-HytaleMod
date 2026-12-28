@@ -92,6 +92,25 @@ final class StoredSave implements Save {
     }
 
     @Override
+    public synchronized void notMade() {
+        if (state == null) {
+            read();
+        }
+        if (isProtected()) {
+            return;
+        }
+        if (!lastWriteFailed) {
+            log.warn(label + " was not written: its mod could not turn the new content into text.");
+        }
+        lastWriteFailed = true;
+        slot.notMade();
+    }
+
+    synchronized boolean lastWriteFailed() {
+        return lastWriteFailed;
+    }
+
+    @Override
     public synchronized Result<Void> flush() {
         if (state == null) {
             read();

@@ -23,6 +23,11 @@ record LockableSaveFiles(SaveFiles real, Set<String> locked) implements SaveFile
     }
 
     @Override
+    public void notMade(Path file) {
+        real.notMade(file);
+    }
+
+    @Override
     public boolean copy(Path file, int version) {
         return !locked(file) && real.copy(file, version);
     }

@@ -123,7 +123,16 @@ public final class SavesService {
 
     /** ControlCore's and mods' files whose last write failed. */
     public List<String> unsaved() {
-        return ownFiles.unsaved().stream().map(SavesService::slashed).toList();
+        List<String> found = new ArrayList<>(
+                ownFiles.unsaved().stream().map(SavesService::slashed).toList());
+        // A player save has no file of its own, and players.json reaching the disk does not bring back what is missing.
+        playerSaves.values().stream()
+                .filter(opened -> opened.save().lastWriteFailed())
+                .map(opened -> opened.modId() + ": " + opened.name())
+                .distinct()
+                .sorted()
+                .forEach(found::add);
+        return List.copyOf(found);
     }
 
     public List<DamagedSave> damagedSaves() {

@@ -80,6 +80,9 @@ public final class FakePlatform implements Platform {
     public final List<net.ofatech.controlcore.domain.ports.config.OwnFiles.Problem> ownFileProblems =
             new java.util.concurrent.CopyOnWriteArrayList<>();
     public final List<Path> unsavedFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Also report the real failed writes under this folder. The list behind them is shared by all tests. */
+    public Path diskFolder;
+
     public final BundledTranslations translations = new BundledTranslations();
     public volatile java.util.function.Consumer<String> onTranslationLookup = key -> {};
     public final FakeMessenger messenger = new FakeMessenger();
@@ -275,7 +278,11 @@ public final class FakePlatform implements Platform {
 
                     @Override
                     public List<Path> unsaved() {
-                        return List.copyOf(unsavedFiles);
+                        return java.util.stream.Stream.concat(
+                                        unsavedFiles.stream(),
+                                        net.ofatech.controlcore.infrastructure.persistence.SafeFile.unsaved().stream()
+                                                .filter(file -> diskFolder != null && file.startsWith(diskFolder)))
+                                .toList();
                     }
                 });
         binder.bind(SettingStore.class, settingStore);

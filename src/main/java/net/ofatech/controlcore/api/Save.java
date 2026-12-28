@@ -43,6 +43,16 @@ public interface Save {
     Result<Void> flush();
 
     /**
+     * Says that there was something to write but your mod could not turn it into text, so {@link #write} is never
+     * reached. Nothing is written and the old content stays. Until a later {@link #write} of this save works,
+     * {@link #flush()} fails and admins see it on {@code /cc-saves}, the Health page and the diagnostics report.
+     * Does nothing for a protected save, which they already see.
+     *
+     * @since API 2.27.0
+     */
+    default void notMade() {}
+
+    /**
      * How the save was found. Reads it first if nothing was read yet.
      *
      * @return the state

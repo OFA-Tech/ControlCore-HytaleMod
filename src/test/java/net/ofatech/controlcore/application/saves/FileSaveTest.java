@@ -330,6 +330,9 @@ class FileSaveTest {
         }
 
         @Override
+        public void notMade(Path file) {}
+
+        @Override
         public boolean copy(Path path, int version) {
             return !failCopy && real.copy(path, version);
         }

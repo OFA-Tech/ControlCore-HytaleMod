@@ -12,6 +12,9 @@ public interface SaveFiles {
     /** Replaces the file in one go, so a failure leaves the old one. */
     boolean write(Path file, String text);
 
+    /** Lists the file with the failed writes until one works, without writing anything. */
+    void notMade(Path file);
+
     /** Keeps a copy next to the file, without replacing an earlier copy. */
     boolean copy(Path file, int version);
 

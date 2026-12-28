@@ -361,6 +361,59 @@ class SavesRuntimeTest extends RuntimeTestBase {
         return found;
     }
 
+    @Test
+    void aFileItsModCouldNotMakeIsShownUntilAWriteWorks() throws IOException {
+        platform.diskFolder = folder;
+        Save save = saves.file("helixcore", folder.resolve("groups.json"), V1);
+        assertThat(save.write("[1]").isSuccess()).isTrue();
+        String old = Files.readString(folder.resolve("groups.json"));
+        assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
+
+        save.notMade();
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("groups.json could not be saved")
+                .doesNotContain("Every save is being kept");
+        assertThat(save.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(folder.resolve("groups.json")).hasContent(old);
+
+        assertThat(save.write("[2]").isSuccess()).isTrue();
+
+        assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
+        assertThat(save.flush().isSuccess()).isTrue();
+    }
+
+    @Test
+    void aPlayerSaveItsModCouldNotMakeIsShownAlsoAfterPlayerDataReachesTheDisk() {
+        Save save = saves.player(admin.id(), "helixcore", "skills", V1);
+        assertThat(save.write("[1]").isSuccess()).isTrue();
+
+        save.notMade();
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("helixcore: skills could not be saved")
+                .doesNotContain("Every save is being kept");
+        assertThat(save.flush().error().code()).isEqualTo("Saves.Failed");
+        assertThat(save.read()).contains("[1]");
+        assertThat(reply("cc-saves", Map.of())).contains("helixcore: skills could not be saved");
+
+        assertThat(save.write("[2]").isSuccess()).isTrue();
+
+        assertThat(reply("cc-saves", Map.of())).contains("Every save is being kept");
+    }
+
+    @Test
+    void aProtectedSaveIsNotListedTwiceForNotBeingMade() throws IOException {
+        platform.diskFolder = folder;
+        Save save = saves.file("helixcore", Files.writeString(folder.resolve("newer.json"), NEWER), V1);
+
+        save.notMade();
+
+        assertThat(reply("cc-saves", Map.of()))
+                .contains("newer version of the mod")
+                .doesNotContain("could not be saved");
+    }
+
     private void file(String name, String text, SaveFormat format) throws IOException {
         saves.file("helixcore", Files.writeString(folder.resolve(name), text), format)
                 .read();

@@ -49,6 +49,11 @@ public final class DiskSaveFiles implements SaveFiles {
     }
 
     @Override
+    public void notMade(Path file) {
+        SafeFile.failed(file);
+    }
+
+    @Override
     public boolean copy(Path file, int version) {
         String name = file.getFileName() + ".v" + version;
         Path temporary = file.resolveSibling(name + ".tmp");

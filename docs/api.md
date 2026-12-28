@@ -548,6 +548,11 @@ Optional<String> json = groups.read();
 Result<Void> saved = groups.write(newJson);
 ```
 
+If your mod cannot turn its data into text (your own code throws before you have the JSON), catch that and call
+`notMade()` (API 2.27.0). Nothing is written, `flush()` fails and admins see the save on `/cc-saves`, the Health page and
+the diagnostics report until a later `write` of it works. Without it the old content stays and nobody is told. For a
+player save the list shows the mod and key, not the player, and is forgotten at a restart.
+
 `saves().player(player, modId, key, format)` does the same for a value of `playerData()`. Before an upgrade a copy is kept
 (`groups.json.v1`). A save that is newer than your mod, can't be opened or fails to upgrade is left untouched: `write`
 fails with `Saves.Protected`, so tell the player that nothing is being kept.

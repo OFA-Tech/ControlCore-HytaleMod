@@ -16,6 +16,9 @@ interface SaveSlot {
 
     boolean write(String text);
 
+    /** The new content never got as far as {@link #write}. */
+    default void notMade() {}
+
     /** Puts what was written on disk, if {@link #write} did not do that yet. */
     boolean flush();
 
@@ -34,6 +37,11 @@ interface SaveSlot {
         @Override
         public boolean write(String text) {
             return files.write(file, text);
+        }
+
+        @Override
+        public void notMade() {
+            files.notMade(file);
         }
 
         @Override
