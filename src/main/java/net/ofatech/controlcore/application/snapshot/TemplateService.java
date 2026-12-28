@@ -11,9 +11,11 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import net.ofatech.controlcore.application.history.ChangeRecorder;
 import net.ofatech.controlcore.application.serverconfig.ServerConfigEditor;
 import net.ofatech.controlcore.application.settings.SettingsRegistry;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.history.ChangeRecord;
 import net.ofatech.controlcore.domain.model.history.ChangeRecord.Actor;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.settings.SettingId;
@@ -44,6 +46,7 @@ public final class TemplateService {
     private final SettingsRegistry settings;
     private final CustomKeyBindStore customBinds;
     private final Clock clock;
+    private final ChangeRecorder history;
     private final Log log;
 
     public TemplateService(
@@ -53,6 +56,7 @@ public final class TemplateService {
             SettingsRegistry settings,
             CustomKeyBindStore customBinds,
             Clock clock,
+            ChangeRecorder history,
             Log log) {
         this.snapshots = snapshots;
         this.store = store;
@@ -60,6 +64,7 @@ public final class TemplateService {
         this.settings = settings;
         this.customBinds = customBinds;
         this.clock = clock;
+        this.history = history;
         this.log = log;
     }
 
@@ -90,6 +95,7 @@ public final class TemplateService {
                 return refuse("Snapshots.TemplateNotHeld", "not_held", "That snapshot does not hold all of those.");
             }
             return files.write(forExport(snapshot, wanted, named)).map(file -> {
+                history.record(ChangeRecord.Kind.SNAPSHOT_FILE, snapshot.name(), "", "exported", false);
                 log.info(actor.name() + " exported snapshot " + snapshot.name() + " to " + file);
                 return file;
             });
@@ -157,6 +163,7 @@ public final class TemplateService {
                                                 .with("name", name)));
                             }
                             return store.save(forImport(read.content(), name)).map(saved -> {
+                                history.record(ChangeRecord.Kind.SNAPSHOT_FILE, name, "", "imported", false);
                                 log.info(actor.name() + " imported " + file + " as snapshot " + name);
                                 return name;
                             });

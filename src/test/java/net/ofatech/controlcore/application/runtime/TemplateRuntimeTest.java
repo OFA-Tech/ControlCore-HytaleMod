@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
 import net.ofatech.controlcore.domain.model.keys.CustomKeyBind;
 import net.ofatech.controlcore.domain.model.snapshot.Snapshot;
@@ -80,6 +81,11 @@ class TemplateRuntimeTest extends RuntimeTestBase {
         assertThat(ok(run("cc-get", Map.of("id", WELCOME)))).contains("Live hello");
         assertThat(code(run("cc-snapshot-import", Map.of("file", "full", "name", "brought", "confirm", "yes"))))
                 .isEqualTo("Snapshots.TemplateExists");
+        assertThat(net.ofatech.controlcore.api.ControlCoreApi.get()
+                        .history()
+                        .list(Optional.of(net.ofatech.controlcore.api.HistoryApi.Kind.SNAPSHOT_FILE), "", 9))
+                .extracting(entry -> entry.who() + " " + entry.after())
+                .containsExactlyInAnyOrder("Admin Exported to a file", "Admin Imported from a file");
     }
 
     @Test

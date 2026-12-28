@@ -44,7 +44,9 @@ public record ChangeRecord(
         /** An automation rule was turned off by the loop breaker; shown by its name, no rollback. */
         AUTOMATION,
         /** A world default or server default of a layered player setting was set or reset. */
-        LAYER
+        LAYER,
+        /** A snapshot written to a file or saved from one; no rollback. */
+        SNAPSHOT_FILE
     }
 
     public enum Source {

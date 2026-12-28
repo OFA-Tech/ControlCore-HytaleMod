@@ -7,7 +7,7 @@ API 2.27.0, additions only.
 ### Added
 
 - `/cc-snapshot-export` and `/cc-snapshot-import` (admins), and `snapshots().export`, `previewImport` and
-  `importFile`: move a snapshot to another server as a checked file. An import only saves a new snapshot.
+  `importFile`: move a snapshot to another server as a checked file. An import only saves a new snapshot. Each shows in History.
 - `avatars()`: a mod asks ControlCore for a player's head or full body, turned in steps of 45 degrees, and gets a
   texture path to draw, also as a bust, in grey or as a silhouette. ControlCore's own pages use the same pictures, limits and `controlcore:player-heads` switch.
 - Home shows you, the world you are in and up to five players online. Players the game hides from you are left out.
@@ -17,6 +17,10 @@ API 2.27.0, additions only.
 - The Health tab draws each world's TPS of the last hour, one bar a minute, with the lowest and the average. Kept in memory only, and off with `controlcore:health-history`.
 - The log says `ControlCore started: setup ok` once it has started.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
+
+### Fixed
+
+- `history().list()` no longer fails for every mod once History holds an automation rule switched off by the loop breaker or a change to a layered setting's default.
 
 ## Unreleased
 

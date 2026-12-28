@@ -2581,3 +2581,7 @@ errors.templates.too_big = El archivo {file} es demasiado grande.
 errors.templates.not_one = El archivo {file} no es una plantilla de ControlCore.
 errors.templates.damaged = El archivo {file} está dañado.
 errors.templates.newer = El archivo {file} es de formato {format}; este ControlCore lee hasta {known}. Actualízalo.
+history.what.snapshot_file = Archivo de la instantánea {name}
+history.value.snapshot_exported = Exportada a un archivo
+history.value.snapshot_imported = Importada de un archivo
+errors.history.snapshot_file = Un archivo escrito o leído no se puede deshacer; borra la instantánea.

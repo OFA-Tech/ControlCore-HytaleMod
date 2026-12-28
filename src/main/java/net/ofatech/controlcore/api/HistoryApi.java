@@ -273,7 +273,25 @@ public interface HistoryApi {
          *
          * @since API 2.11.0
          */
-        MOD_ACTION
+        MOD_ACTION,
+        /**
+         * A snapshot exported to a file or imported from one. These cannot be rolled back.
+         *
+         * @since API 2.27.0
+         */
+        SNAPSHOT_FILE,
+        /**
+         * An automation rule switched off by the loop breaker. Cannot be rolled back.
+         *
+         * @since API 2.27.0
+         */
+        AUTOMATION,
+        /**
+         * A world default or server default of a layered player setting.
+         *
+         * @since API 2.27.0
+         */
+        LAYER
     }
 
     /** Where a change was made. */

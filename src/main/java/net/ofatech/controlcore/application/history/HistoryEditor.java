@@ -559,6 +559,12 @@ public final class HistoryEditor {
                                 "A loop breaker switched this rule off; turn it on again on the Automation page.")));
             case CLAIM -> claims.rollback(record.target(), old, who);
             case FREQUENCY -> frequencies.rollback(record.target(), old, who);
+            case SNAPSHOT_FILE ->
+                Result.failure(Error.conflict(
+                        "History.NoRollback",
+                        Text.key(
+                                "controlcore.errors.history.snapshot_file",
+                                "A file that was written or read can't be rolled back; delete the snapshot instead.")));
             case SLOWDOWN ->
                 Result.failure(Error.conflict(
                         "Slowdown.NoRollback",
@@ -748,6 +754,7 @@ public final class HistoryEditor {
                                         ? "controlcore.history.what.slowdown_pause"
                                         : "controlcore.history.what.slowdown_view");
             case AUTOMATION -> tr.t("controlcore.history.what.automation", "rule", target);
+            case SNAPSHOT_FILE -> tr.t("controlcore.history.what.snapshot_file", "name", target);
         };
     }
 
@@ -786,6 +793,11 @@ public final class HistoryEditor {
             case ANNOUNCEMENT -> announcements.shown(target, value, tr);
             case BACKUP -> backups.shown(value, tr);
             case SHORTCUT -> shortcuts.shown(value, tr);
+            case SNAPSHOT_FILE ->
+                tr.t(
+                        value.equals("exported")
+                                ? "controlcore.history.value.snapshot_exported"
+                                : "controlcore.history.value.snapshot_imported");
             case CLAIM -> claims.shown(target, value, tr);
             case FREQUENCY -> frequencies.shown(value, tr);
             case SLOWDOWN ->

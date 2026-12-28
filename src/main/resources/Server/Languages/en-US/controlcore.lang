@@ -2581,3 +2581,7 @@ errors.templates.too_big = The file {file} is too big.
 errors.templates.not_one = The file {file} is not a ControlCore template.
 errors.templates.damaged = The file {file} is damaged.
 errors.templates.newer = The file {file} is format {format}; this ControlCore reads up to {known}. Update it.
+history.what.snapshot_file = Snapshot file {name}
+history.value.snapshot_exported = Exported to a file
+history.value.snapshot_imported = Imported from a file
+errors.history.snapshot_file = A file that was written or read can't be rolled back; delete the snapshot instead.
