@@ -72,6 +72,17 @@ still there and read again when the world returns, and is removed only by an adm
 mod's data stays after the mod is gone; `controlcore` refused; `actingFor` of a non-admin refused.
 In-game: write to a creature, move away so its chunk unloads, come back, read it; kill it, confirm it is gone.
 
+## Proposed, not approved (2026-12-28)
+
+Neither point is covered by the owner's yes. Nothing is to be built from them until they are settled.
+
+1. `put` answers `Result<Void>`: section 5 already says a too-large `put` fails, but section 2 writes it as `void`.
+2. Answers come later (`CompletionStage`), a creature is `creature(worldId, uuid)`, and a chunk or creature that is not
+   loaded answers `DataStore.NotLoaded`. Components are only reachable while it is loaded, on its world's thread.
+
+The spike in section 3, by reading the 0.8.3 source only (nothing run): a mod can register a component on both stores,
+and chunk and entity saves both go through the registry that keeps unknown components and revives them.
+
 ## 8. Owner choices
 
 1. One API, three owners, text values. **[call]**
