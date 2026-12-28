@@ -17,6 +17,8 @@ put back to English.
 | `ui.keymaps.serverIntro` | Server defaults: the keys every player gets until they choose their own. Default goes back to the mod's keys. New bind adds a command of your own. | Клавиши сервера по умолчанию: клавиши, которые получает каждый игрок, пока не выберет свои. «По умолчанию» возвращается к клавишам мода. «Новая привязка» добавляет вашу собственную команду. | Клавиши сервера по умолчанию: клавиши, которые получает каждый игрок, пока не выберет свои. «Стандарт» возвращается к клавишам мода. «Новая привязка» добавляет вашу собственную команду. |
 | `ui.save` | Save | Сохранить | Сохр. |
 | `panel.bind.editing` | Editing custom:{name}: change it above and click Save bind. | Редактирование custom:{name}: измените выше и нажмите «Сохранить привязку». | Редактирование custom:{name}: измените выше и нажмите «Сохранить». |
+| `commands.cc-bind-server.arg.keys` | Keys joined with +, alternatives with \|, or none | Клавиши, соединенные через +, альтернативы через \|, или ничего | Клавиши, соединенные через +, альтернативы через \|, или none |
+| `commands.cc-bind.arg.keys` | Keys joined with +, alternatives with \|, or none | Клавиши, соединенные через +, альтернативы через \|, или ничего | Клавиши, соединенные через +, альтернативы через \|, или none |
 | `ui.mods.config` | Config files | Конфигурационные файлы | Файлы настроек |
 | `ui.permissions.intro` | Who may see and change each setting, a whole category or a whole mod. Leave a field empty to inherit, or write a permission node or everyone. Save stores your rule; Default removes it. ControlCore admins always see and change everything. Changed only shows the rules you set. | Кто может видеть и менять каждую настройку, всю категорию или весь мод. Оставьте поле пустым, чтобы наследовать, или укажите узел разрешения или everyone. «Сохранить» сохраняет ваше правило; «По умолчанию» удаляет его. Администраторы ControlCore всегда видят и меняют всё. «Измененные» показывает только правила, которые вы установили. | Кто может видеть и менять каждую настройку, всю категорию или весь мод. Оставьте поле пустым, чтобы наследовать, или укажите узел разрешения или everyone. «Сохр.» сохраняет ваше правило; «Стандарт» удаляет его. Администраторы ControlCore всегда видят и меняют всё. «Измененные» показывает только правила, которые вы установили. |
 | `ui.snapshots.partKeys` | Keys and binds | Клавиши и привязки | Клавиши |
@@ -29,6 +31,7 @@ put back to English.
 | `ui.profiles.switch` | Save current state, then switch | Сохранить текущее состояние, затем переключиться | Сохранить и переключиться |
 | `panel.snapshots.make_profile` | Use as profile | Использовать как профиль | Сделать профилем |
 | `panel.snapshots.is_profile` | Profile (click to remove) | Профиль (нажмите, чтобы убрать) | Профиль (убрать) |
+| `errors.history.invalid_age` | '{age}' is not a number of days (1 to 3650) or all. | '{age}' не является количеством дней (1–3650) или всё. | '{age}' не является количеством дней (1–3650) или all. |
 | `ui.automation.save` | Save rule | Сохранить правило | Сохранить |
 | `ui.automation.close` | Close form | Закрыть форму | Закрыть |
 | `ui.players.teleportTo` | Teleport to | Телепортироваться к | К игроку |
@@ -54,6 +57,7 @@ put back to English.
 | `ui.hub.open` | Open | Открыть | Откр. |
 | `claims.level` | Write use or build. | Напишите «использовать» или «строить». | Напишите use или build. |
 | `land.accept` | Go on with what is left | Продолжить с тем, что осталось | Принять остаток |
+| `commands.cc-claim-trust.arg.level` | use or build | использовать или строить | use или build |
 
 ## German (de-DE)
 
@@ -70,6 +74,9 @@ put back to English.
 | `tabs.server_configs` | Server Configs | Server-Konfiguration | Server-Setup |
 | `settings.list.no_player` | No player preferences. | Keine Spieler-Einstellungen. | Keine Spieler-Optionen. |
 | `settings.list.player_defaults` | Player preferences (defaults) | Spieler-Einstellungen (Standardwerte) | Spieler-Optionen (Standardwerte) |
+| `commands.cc-bind-server.arg.keys` | Keys joined with +, alternatives with \|, or none | Tasten mit + verbunden, Alternativen mit \|, oder keine | Tasten mit + verbunden, Alternativen mit \|, oder none |
+| `commands.cc-bind.arg.keys` | Keys joined with +, alternatives with \|, or none | Tasten mit + verbunden, Alternativen mit \|, oder keine | Tasten mit + verbunden, Alternativen mit \|, oder none |
+| `commands.cc-perm.arg.node` | Permission node, everyone, or default to remove the rule | Berechtigungsknoten, jeder, oder Standard zum Entfernen der Regel | Berechtigungsknoten, everyone, oder default zum Entfernen der Regel |
 | `commands.cc-perm.arg.side` | view, edit or both | einsehen, ändern oder beides | view, edit oder both |
 | `errors.settings.invalid_permission` | Give a permission node, everyone or default. | Gib einen Berechtigungsknoten, jeden oder Standard. | Gib einen Berechtigungsknoten, everyone oder default an. |
 | `errors.settings.invalid_permission_side` | Choose view, edit or both, not '{side}'. | Wähle einsehen, ändern oder beides, nicht {side}. | Wähle view, edit oder both, nicht '{side}'. |
@@ -93,6 +100,7 @@ put back to English.
 | `ui.profiles.switch` | Save current state, then switch | Aktuellen Zustand speichern, dann umstellen | Speichern und wechseln |
 | `ui.profiles.unmark` | Remove from profiles | Aus den Profilen entfernen | Kein Profil mehr |
 | `panel.snapshots.is_profile` | Profile (click to remove) | Profil (klicken zum Entfernen) | Profil (entfernen) |
+| `errors.history.invalid_age` | '{age}' is not a number of days (1 to 3650) or all. | {age} ist keine Zahl von Tagen (1 bis 3650) oder alles. | {age} ist keine Zahl von Tagen (1 bis 3650) oder all. |
 | `ui.automation.close` | Close form | Formular schließen | Schließen |
 | `ui.players.bring` | Bring | Herbringen | Holen |
 | `ui.players.closeForm` | Close form | Formular schließen | Schließen |
@@ -108,6 +116,7 @@ put back to English.
 | `ui.announce.order` | Order | Reihenfolge | Folge |
 | `claims.level` | Write use or build. | Schreibe benutzen oder bauen. | Schreibe use oder build. |
 | `land.accept` | Go on with what is left | Mit dem Übriggebliebenen fortfahren | Rest annehmen |
+| `commands.cc-claim-trust.arg.level` | use or build | benutzen oder bauen | use oder build |
 
 ## French (fr-FR)
 
@@ -117,6 +126,9 @@ put back to English.
 | `ui.edit` | Edit | Modifier | Éditer |
 | `ui.save` | Save | Enregistrer | Valider |
 | `panel.bind.editing` | Editing custom:{name}: change it above and click Save bind. | Modification de custom:{name} : modifiez-la ci-dessus et cliquez sur «Enregistrer la liaison». | Modification de custom:{name} : modifiez-la ci-dessus et cliquez sur «Enregistrer». |
+| `commands.cc-bind-server.arg.keys` | Keys joined with +, alternatives with \|, or none | Touches jointes avec +, alternatives avec \|, ou aucune | Touches jointes avec +, alternatives avec \|, ou none |
+| `commands.cc-bind.arg.keys` | Keys joined with +, alternatives with \|, or none | Touches jointes avec +, alternatives avec \|, ou aucune | Touches jointes avec +, alternatives avec \|, ou none |
+| `commands.cc-perm.arg.node` | Permission node, everyone, or default to remove the rule | Nœud de permission, tout le monde, ou défaut pour supprimer la règle | Nœud de permission, everyone, ou default pour supprimer la règle |
 | `commands.cc-perm.arg.side` | view, edit or both | voir, modifier ou les deux | view, edit ou both |
 | `errors.keys.not_detectable` | Hytale does not tell servers about {missing} yet. Give it a game action in Hytale's Controls and use Detect key. | Hytale ne dit pas encore aux serveurs ce qui concerne {missing}. Donnez-lui une action de jeu dans les Contrôles de Hytale et utilisez «Détecter la touche». | Hytale ne dit pas encore aux serveurs ce qui concerne {missing}. Donnez-lui une action de jeu dans les Contrôles de Hytale et utilisez «Détecter». |
 | `errors.settings.invalid_permission` | Give a permission node, everyone or default. | Donnez un nœud de permission, tout le monde ou défaut. | Donnez un nœud de permission, everyone ou default. |
@@ -137,6 +149,7 @@ put back to English.
 | `ui.snapshots.deleteAll` | Delete all snapshots | Supprimer tous les instantanés | Tout supprimer |
 | `panel.confirm` | Press again | Appuyez de nouveau | Confirmez |
 | `panel.snapshots.is_profile` | Profile (click to remove) | Profil (cliquez pour retirer) | Profil (retirer) |
+| `errors.history.invalid_age` | '{age}' is not a number of days (1 to 3650) or all. | '{age}' n'est pas un nombre de jours (1 à 3650) ou tout. | '{age}' n'est pas un nombre de jours (1 à 3650) ou all. |
 | `ui.automation.save` | Save rule | Enregistrer la règle | Enregistrer |
 | `ui.automation.close` | Close form | Fermer le formulaire | Fermer |
 | `ui.players.teleportTo` | Teleport to | Téléportation vers | Aller à |
