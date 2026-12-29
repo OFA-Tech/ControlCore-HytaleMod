@@ -68,8 +68,10 @@ class RecolourRuntimeTest extends RuntimeTestBase {
         assertThat(((net.ofatech.controlcore.domain.model.settings.SettingType.ChoiceType) type).options())
                 .hasSize(17)
                 .startsWith("default");
-        assertThat(net.ofatech.controlcore.domain.model.Palette.COLOURS.values())
-                .contains(0xB0713A, 0xE0B43C, 0x9AA0A8, 0xC8552D, 0x7A2E24);
+        assertThat(java.util.List.copyOf(net.ofatech.controlcore.domain.model.Palette.COLOURS.values()))
+                .contains(0xB0713A, 0xE0B43C, 0x9AA0A8, 0xC8552D, 0x7A2E24)
+                .isSortedAccordingTo(java.util.Comparator.comparingInt(
+                        (Integer rgb) -> -(299 * (rgb >> 16) + 587 * (rgb >> 8 & 0xFF) + 114 * (rgb & 0xFF))));
     }
 
     @Test
