@@ -323,7 +323,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
      *
      * @param notice told in chat if the update is dropped; empty for none
      */
-    private void send(UICommandBuilder commands, UIEventBuilder events, boolean clear, String notice) {
+    void send(UICommandBuilder commands, UIEventBuilder events, boolean clear, String notice) {
         replied = true;
         Runnable dropped = () -> {
             stopListening();

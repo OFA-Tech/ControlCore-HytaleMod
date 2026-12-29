@@ -68,6 +68,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.assertj:assertj-core:3.27.7")
+    // Only for PanelPageSelectorsTest: it has to intercept a final page, and every class here stays final.
+    testImplementation("org.mockito:mockito-core:5.20.0")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testCompileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
     testAnnotationProcessor("com.google.auto.service:auto-service:1.1.1")
