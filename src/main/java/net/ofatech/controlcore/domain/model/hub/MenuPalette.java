@@ -15,6 +15,10 @@ public final class MenuPalette {
     private static final double FLOOR = 4.5;
     /** Luminance of CIE L* 10: on a darker fill no frame can be seen. */
     private static final double DARKEST = 0.0113;
+    /** A fill with a channel above this gets a darker frame, any other a lighter one. */
+    public static final int LIT_LIMIT = 144;
+    /** How far apart in CIE L* a button's hover and pressed fills stay from its normal one. */
+    private static final double SHOWS = 4;
 
     private static final String BLACK = "#000000";
     private static final String WHITE = "#ffffff";
@@ -53,14 +57,29 @@ public final class MenuPalette {
         String label = stronger(visible(button));
         String behind = label.equals(WHITE) ? BLACK : WHITE;
         own.put("ButtonNormal", button);
-        own.put("ButtonHover", mix(button, behind, 0.15));
-        own.put("ButtonPressed", mix(button, behind, 0.30));
+
         own.put("ButtonDisabled", own.get("Body"));
         own.put("ButtonInk", label);
         own.put("PrimaryNormal", accent);
-        own.put("PrimaryHover", mix(accent, WHITE, 0.15));
-        own.put("PrimaryPressed", mix(accent, BLACK, 0.20));
         own.replaceAll((name, colour) -> name.equals("ButtonInk") ? colour : visible(colour));
+        // The ordinary button's normal fill moves away from its text until both states have room beside it.
+        for (int percent = 0; percent <= 100; percent++) {
+            String normal = visible(mix(button, behind, percent / 100.0));
+            String hover = state(normal, behind, label, 0.15, label);
+            String pressed = state(normal, behind, label, 0.30, label);
+            own.put("ButtonNormal", normal);
+            own.put("ButtonHover", hover);
+            own.put("ButtonPressed", pressed);
+            if (lit(hover) == lit(normal)
+                    && lit(pressed) == lit(normal)
+                    && apart(hover, normal)
+                    && apart(pressed, normal)) {
+                break;
+            }
+        }
+        String primary = own.get("PrimaryNormal");
+        own.put("PrimaryHover", state(primary, WHITE, BLACK, 0.15, null));
+        own.put("PrimaryPressed", state(primary, BLACK, WHITE, 0.20, null));
         own.put("PrimaryInk", stronger(own.get("PrimaryNormal")));
         own.put("PrimaryHoverInk", stronger(own.get("PrimaryHover")));
         own.put("PrimaryPressedInk", stronger(own.get("PrimaryPressed")));
@@ -86,6 +105,45 @@ public final class MenuPalette {
             }
         }
         return own;
+    }
+
+    /**
+     * A button's hover or pressed fill: {@code part} of the way from its normal fill towards {@code first}, or the
+     * nearest step that shows, keeps the frame of the normal fill and keeps {@code ink} readable. {@code other} is
+     * tried when nothing towards {@code first} does.
+     */
+    private static String state(String normal, String first, String other, double part, String ink) {
+        int wanted = (int) Math.round(part * 100);
+        for (String towards : List.of(first, other)) {
+            for (int off = 0; off < 100; off++) {
+                for (int percent : new int[] {wanted - off, wanted + off}) {
+                    if (percent <= 0 || percent > 100) {
+                        continue;
+                    }
+                    String fill = visible(mix(normal, towards, percent / 100.0));
+                    if (lit(fill) == lit(normal)
+                            && apart(fill, normal)
+                            && (ink == null || contrast(ink, fill) >= FLOOR)) {
+                        return fill;
+                    }
+                }
+            }
+        }
+        return visible(mix(normal, first, part));
+    }
+
+    private static boolean apart(String one, String other) {
+        return Math.abs(lightness(one) - lightness(other)) >= SHOWS;
+    }
+
+    private static boolean lit(String colour) {
+        int rgb = Integer.parseInt(colour.substring(1), 16);
+        return Math.max(rgb >> 16, Math.max(rgb >> 8 & 0xff, rgb & 0xff)) <= LIT_LIMIT;
+    }
+
+    private static double lightness(String colour) {
+        double y = luminance(colour);
+        return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
     }
 
     private static String visible(String colour) {

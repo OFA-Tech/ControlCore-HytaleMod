@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import javax.imageio.ImageIO;
+import net.ofatech.controlcore.domain.model.hub.MenuPalette;
 
 /**
  * The grey art a player's own colours are tinted onto. A tint only darkens, so each picture of a look comes twice:
@@ -14,7 +15,7 @@ import javax.imageio.ImageIO;
  */
 final class OwnArt {
 
-    private static final int LIT_MIDDLE = 144;
+    private static final int LIT_MIDDLE = MenuPalette.LIT_LIMIT;
     private static final int FLAT = 8;
     private static final int SHADED_FRAME = 64;
 

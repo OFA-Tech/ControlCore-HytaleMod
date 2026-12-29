@@ -104,6 +104,48 @@ class OwnArtTest {
         assertThat(faults).isEmpty();
     }
 
+    @Test
+    void theThreeStatesOfAButtonKeepOneFrameAndHoverShows() throws IOException {
+        String kit = kit("BloodMoon");
+        List<String> accents = new ArrayList<>(GRID);
+        for (int grey = 0; grey < 256; grey++) {
+            accents.add("#%02x%02x%02x".formatted(grey, grey, grey));
+        }
+        for (int red = 0; red < 256; red += 16) {
+            for (int green = 0; green < 256; green += 16) {
+                for (int blue = 0; blue < 256; blue += 16) {
+                    accents.add("#%02x%02x%02x".formatted(red, green, blue));
+                }
+            }
+        }
+        List<String> faults = new ArrayList<>();
+        for (String accent : accents) {
+            // The accent doubles as the panel, so ordinary buttons see the same spread.
+            Map<String, String> own = MenuPalette.of(kit, accent, accent, "#808080");
+            if (lightness(accent) >= 10.5) {
+                assertThat(own.get("PrimaryNormal")).isEqualTo(accent);
+            }
+            for (String family : List.of("Button", "Primary")) {
+                String normal = own.get(family + "Normal");
+                for (String state : List.of("Hover", "Pressed")) {
+                    String fill = own.get(family + state);
+                    String where = "%s%s %s beside %s (%s)".formatted(family, state, fill, normal, accent);
+                    if (OwnArt.tint(fill).lit() != OwnArt.tint(normal).lit()) {
+                        faults.add(where + " flips the frame");
+                    }
+                    if (Math.abs(lightness(fill) - lightness(normal)) < 4) {
+                        faults.add(where + " does not show");
+                    }
+                    String ink = family.equals("Button") ? own.get("ButtonInk") : own.get("Primary" + state + "Ink");
+                    if (contrast(ink, fill) < 4.5) {
+                        faults.add(where + " hides its text");
+                    }
+                }
+            }
+        }
+        assertThat(faults).isEmpty();
+    }
+
     private static String kit(String look) throws IOException {
         return Files.readString(Path.of("src/main/resources/looks", look, "Kit.ui"), UTF_8)
                 .replace("\r\n", "\n");
