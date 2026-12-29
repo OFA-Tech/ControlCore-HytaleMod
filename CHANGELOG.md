@@ -23,6 +23,11 @@ API 2.27.0, additions only.
 - `HomeCard.withPlace`: a mod's card can stand in Home's You, Where or People place.
 - Russian, German and French texts, machine translations not yet checked by a native speaker.
 
+### Changed
+
+- The pictures of the looks Grimoire, Blood Moon and Azure are grey art, coloured when the server starts. They look the
+  same (checked pixel by pixel in a test; not seen in game).
+
 ## Unreleased
 
 - Text typed in a hub field and not yet sent stays there when the page is drawn again.

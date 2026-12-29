@@ -101,8 +101,10 @@ class KitTest {
         int pictures = 0;
         for (Path kit : kits()) {
             for (MatchResult picture : all(PICTURE, read(kit))) {
-                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(
-                        kit.resolveSibling(picture.group(2) + "@2x.png").toFile());
+                Look look = new Look(kit.getParent().getFileName().toString());
+                byte[] painted = LookFiles.load(look).get(look.layout(picture.group(2) + "@2x.png"));
+                java.awt.image.BufferedImage image =
+                        javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(painted));
                 int middle = image.getRGB(image.getWidth() / 2, image.getHeight() / 2);
 
                 assertThat("#%06X".formatted(middle & 0xffffff))

@@ -1,15 +1,21 @@
 package net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 
 /** Writes the shared layouts into a look, two folders deeper than the paths inside them expect. */
 final class LookFiles {
@@ -104,14 +110,66 @@ final class LookFiles {
         return text("/looks/" + look.folder() + "/Kit.ui");
     }
 
-    /** The pictures a kit names; Hytale finds {@code panel@2x.png} when a kit says {@code panel.png}. */
+    /**
+     * The pictures a kit names, painted from the look's grey art; Hytale finds {@code panel@2x.png} when a kit says
+     * {@code panel.png}.
+     */
     static Map<String, byte[]> sprites(Look look, String kit) {
         Map<String, byte[]> sprites = new HashMap<>();
+        Properties colours = colours(look);
         TEXTURE.matcher(kit)
                 .results()
                 .map(name -> name.group(1) + "@2x.png")
-                .forEach(name -> sprites.computeIfAbsent(name, file -> read("/looks/" + look.folder() + "/" + file)));
+                .forEach(name -> sprites.computeIfAbsent(
+                        name,
+                        file -> paint(read("/looks/" + look.folder() + "/" + file), colours.getProperty(file, ""))));
         return sprites;
+    }
+
+    /** A look without pictures of its own, such as Slate, has no table. */
+    private static Properties colours(Look look) {
+        Properties colours = new Properties();
+        find("/looks/" + look.folder() + "/colours.properties").ifPresent(table -> {
+            try {
+                colours.load(new StringReader(table));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        return colours;
+    }
+
+    /** Gives each grey of the picture the colour the table names for its level and alpha. */
+    static byte[] paint(byte[] grey, String table) {
+        Map<Integer, Integer> colours = new HashMap<>();
+        for (String entry : table.split(" ")) {
+            if (!entry.isEmpty()) {
+                String[] parts = entry.split(":");
+                colours.put(Integer.parseInt(parts[0], 16), Integer.parseInt(parts[1], 16));
+            }
+        }
+        try {
+            BufferedImage source = ImageIO.read(new ByteArrayInputStream(grey));
+            BufferedImage painted =
+                    new BufferedImage(source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < source.getHeight(); y++) {
+                for (int x = 0; x < source.getWidth(); x++) {
+                    int argb = source.getRGB(x, y);
+                    int level = argb & 0xff;
+                    int alpha = argb >>> 24;
+                    Integer colour = colours.get(level << 8 | alpha);
+                    if (colour == null) {
+                        throw new IllegalStateException("No colour for grey " + level + " with alpha " + alpha);
+                    }
+                    painted.setRGB(x, y, alpha << 24 | colour);
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(painted, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not paint a picture of a look", e);
+        }
     }
 
     static Map<String, byte[]> of(String folder, String kit, Map<String, String> layouts, Map<String, byte[]> sprites) {

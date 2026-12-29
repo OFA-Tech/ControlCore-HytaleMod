@@ -1,4 +1,4 @@
-"""Writes the looks Grimoire, Blood Moon and Azure: a Kit.ui and its sprites each.
+"""Writes the looks Grimoire, Blood Moon and Azure: a Kit.ui, its sprites in grey and their colour table each.
 
 The pixel art is the sprite kit of SupernaturalBloodlines (same owner, MIT); that repository is only read.
 Names, styles and the "on:" lists come from looks/Slate/Kit.ui, so a look never lacks a name that Slate has.
@@ -212,27 +212,52 @@ def readable(what, colour, inks, surfaces):
     raise SystemExit(f"{what}: no colour from {colour} reads on {surfaces}")
 
 
-def drawn(path, size, colour, points, width=0):
+def save_grey(path, image, table):
+    """Writes the picture as pure grey art and adds what each grey stands for to the look's table.
+
+    A grey is the pixel's lightness, stretched so that the brightest visible one is white.
+    ControlCore paints the colours back when the server starts.
+    """
+    def lightness(p):
+        return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]
+
+    pixels = list(image.convert("RGBA").getdata())
+    top = max(lightness(p) for p in pixels if p[3]) or 1
+    greys, colours = [], {}
+    for pixel in pixels:
+        level, alpha = min(255, round(lightness(pixel) * 255 / top)), pixel[3]
+        if colours.setdefault((level, alpha), pixel[:3]) != pixel[:3]:
+            raise SystemExit(f"{path.name}: two colours share the grey {level}; they could not be told apart")
+        greys.append((level, level, level, alpha))
+    grey = Image.new("RGBA", image.size)
+    grey.putdata(greys)
+    grey.save(path)
+    entries = (f"{level:02x}{alpha:02x}:{hexed(colour)[1:]}" for (level, alpha), colour in sorted(colours.items()))
+    table[path.name] = " ".join(entries)
+
+
+def drawn(path, size, colour, points, table, width=0):
     image = Image.new("RGBA", size)
     pen = ImageDraw.Draw(image)
     if width:
         pen.line(points, fill=colour, width=width, joint="curve")
     else:
         pen.polygon(points, fill=colour)
-    image.save(path)
+    save_grey(path, image, table)
 
 
 def write_look(folder, look, source, slate):
     out = LOOKS / folder
     out.mkdir(parents=True, exist_ok=True)
-    fills, patches = {}, {}
+    fills, patches, table = {}, {}, {}
     for name, (sprite, texel, border) in SPRITES.items():
         image = Image.open(source / look["source"] / f"{sprite}.png").convert("RGBA")
         middle = image.getpixel((image.width // 2, image.height // 2))
         if middle[3] != 255:
             raise SystemExit(f"{folder}/{sprite}: its middle is see-through, so text on it cannot be checked")
         scale = texel * 2  # written as @2x
-        image.resize((image.width * scale, image.height * scale), Image.NEAREST).save(out / f"{sprite}@2x.png")
+        image = image.resize((image.width * scale, image.height * scale), Image.NEAREST)
+        save_grey(out / f"{sprite}@2x.png", image, table)
         fills[name] = hexed(middle)
         patches[name] = f'@{name} = PatchStyle(TexturePath: "{sprite}.png", Border: {texel * border}); // fill: {hexed(middle)}'
 
@@ -277,10 +302,14 @@ def write_look(folder, look, source, slate):
         kit.insert(next(i for i, line in enumerate(kit) if line.startswith("// Grimoire:")) + 1, '\n@Diamond = PatchStyle(TexturePath: "diamond.png");')
     body = "\n".join(kit) + CONTROLS + ", in this look's colours.\n\n" + "\n".join(patches.values()) + "\n" + SCROLL + controls
     (out / "Kit.ui").write_text(body, encoding="utf-8", newline="\n")
-    drawn(out / "caret@2x.png", (26, 36), colours["ButtonInk"], [(5, 14), (21, 14), (13, 24)])
-    drawn(out / "check@2x.png", (36, 36), colours["FieldInk"], [(7, 19), (15, 27), (29, 9)], width=6)
+    drawn(out / "caret@2x.png", (26, 36), colours["ButtonInk"], [(5, 14), (21, 14), (13, 24)], table)
+    drawn(out / "check@2x.png", (36, 36), colours["FieldInk"], [(7, 19), (15, 27), (29, 9)], table, width=6)
     if folder == "Grimoire":
-        drawn(out / "diamond@2x.png", (22, 22), "#B78A3B", [(11, 0), (21, 11), (11, 21), (0, 11)])
+        drawn(out / "diamond@2x.png", (22, 22), "#B78A3B", [(11, 0), (21, 11), (11, 21), (0, 11)], table)
+    lines = "".join(f"{name}={table[name]}\n" for name in sorted(table))
+    (out / "colours.properties").write_text(
+        "# Written by tools/gen_looks.py: the colour behind each grey (level, alpha) of each picture.\n" + lines,
+        encoding="utf-8", newline="\n")
     print(folder, "written")
 
 
