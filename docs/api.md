@@ -84,6 +84,20 @@ player, unless the player is an admin. Pictures come from hyvatar.io, which gets
 limit; they show the skin, not worn armour or a changed race body. Showing a mod's own page with the path is not tried
 in game.
 
+## Recoloured pictures (API 2.27.0)
+
+`ControlCoreApi.get().recolour()` gives an item icon, or a block or model texture, a colour the server owner chooses. Call it while your mod is being set up:
+
+```java
+RecolourApi recolour = ControlCoreApi.get().recolour();
+recolour.colour("mymod:cable", 0xC8552D);
+recolour.register("Items/MyMod_Cable.png", "Items/MyMod_CableGrey.png", null, "mymod:cable");
+```
+
+- `recolour().colour(name, defaultRgb)` declares a colour. It becomes a server setting of your mod: `default` or one of ControlCore's sixteen colours.
+- `recolour().register(target, source, mask, colourNames...)` asks for one picture. The source is turned grey, repeated across the mask and coloured. The mask's grey level names the part: 0, 128 and 255 for the first, second and third colour, the nearest one wins. Without a mask the whole source takes one colour.
+
+Pictures are PNG files named by their path under `Common/`. A source or mask may be at most 256 x 256 pixels and 64 KB, and all mods together may register 512 targets. Ship a placeholder under the target's name; never use one of Hytale's names. Pictures are painted when the server starts, so a changed colour applies after a restart. A refused call is logged with your mod's name. Not yet checked in game.
 ## Settings registry
 
 A mod registers its settings once and reads them through the returned handle. ControlCore stores the

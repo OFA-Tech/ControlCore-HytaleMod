@@ -348,6 +348,13 @@ public interface ControlCoreApi {
     AvatarApi avatars();
 
     /**
+     * Item icons and textures in a colour the server owner chooses.
+     *
+     * @since API 2.27.0
+     */
+    RecolourApi recolour();
+
+    /**
      * Speed and jump of players: the admin's value and the factors mods put on top of it.
      *
      * @return the player movement API

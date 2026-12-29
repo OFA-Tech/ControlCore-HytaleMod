@@ -263,6 +263,11 @@ public final class ControlCoreApiService implements ControlCoreApi {
     }
 
     @Override
+    public net.ofatech.controlcore.api.RecolourApi recolour() {
+        return server.recolour();
+    }
+
+    @Override
     public net.ofatech.controlcore.api.PlayerMovementApi playerMovement() {
         return server.playerMovement();
     }

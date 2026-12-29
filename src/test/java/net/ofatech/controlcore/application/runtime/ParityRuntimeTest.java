@@ -54,6 +54,8 @@ class ParityRuntimeTest {
         private static final Set<String> API_ONLY_METHODS = Set.of("actingFor", "register", "unregister");
         private static final Set<String> API_ONLY = Set.of(
                 "avatars().show",
+                // A mod declares its own colour; the owner picks it in Mod Settings or with /cc-set.
+                "recolour().colour",
                 "settings().setModName",
                 "settings().modName",
                 "settings().setCategoryPermission",

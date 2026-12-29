@@ -282,6 +282,14 @@ public final class HytalePlatform implements Platform {
         binder.bind(PlayerInput.class, new HytalePlayerInput(log, inboundHooks, inputProbe::holdEnded));
         binder.bind(AvatarPictures.class, new HytaleAvatarPictures());
         binder.bind(
+                net.ofatech.controlcore.domain.ports.game.RecolourPictures.class,
+                new net.ofatech.controlcore.infrastructure.platforms.hytale.recolour.HytaleRecolourPictures(
+                        LookAssets::read,
+                        LookAssets::hytales,
+                        LookAssets::add,
+                        plugin.getDataDirectory().resolve("recolour"),
+                        log));
+        binder.bind(
                 EmptyHandInput.class,
                 new HytaleEmptyHandInput(plugin.getIdentifier().toString(), plugin.getEntityStoreRegistry(), log));
         binder.bind(CommandRunner.class, new HytaleCommandRunner(log));

@@ -160,6 +160,7 @@ public final class FakePlatform implements Platform {
     public final FakePlayerTuning tuning = new FakePlayerTuning();
     public final FakeBans bans = new FakeBans();
     public final FakeAvatarPictures avatarPictures = new FakeAvatarPictures();
+    public final FakeRecolourPictures recolourPictures = new FakeRecolourPictures();
     public volatile Boolean emptyHandKeys;
     public volatile BiPredicate<PlayerId, KeySignal> charges;
     public InputProbe probe;
@@ -316,6 +317,7 @@ public final class FakePlatform implements Platform {
         binder.bind(PlayerTuning.class, tuning);
         binder.bind(Bans.class, bans);
         binder.bind(net.ofatech.controlcore.domain.ports.game.AvatarPictures.class, avatarPictures);
+        binder.bind(net.ofatech.controlcore.domain.ports.game.RecolourPictures.class, recolourPictures);
         binder.bind(EmptyHandInput.class, new EmptyHandInput() {
             @Override
             public void reportAllKeys(boolean on) {

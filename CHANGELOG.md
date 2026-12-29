@@ -6,6 +6,7 @@ API 2.27.0, additions only.
 
 ### Added
 
+- Mods can have item icons and textures painted in a colour the server owner picks from sixteen, under Mod Settings; a change applies after a restart (`recolour()`, API 2.27.0). Not seen in game.
 - `/cc-snapshot-export` and `/cc-snapshot-import` (admins), and `snapshots().export`, `previewImport` and
   `importFile`: move a snapshot to another server as a checked file. An import only saves a new snapshot. Each shows in History.
 - Command aliases (admins): `/cc-alias-add`, `/cc-alias-remove`, `/cc-aliases` and `aliases()` make short names for

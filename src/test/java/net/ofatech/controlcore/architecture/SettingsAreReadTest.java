@@ -54,7 +54,9 @@ class SettingsAreReadTest {
             "HubExtensions.java",
             new Generated(1, "enabled.get(added.extension().id()).get()"),
             "LinksService.java",
-            new Generated(1, "entry.wanted.get()"));
+            new Generated(1, "entry.wanted.get()"),
+            "RecolourService.java",
+            new Generated(1, "colour.choice().get()"));
 
     private record Generated(int sites, String... reads) {}
 
