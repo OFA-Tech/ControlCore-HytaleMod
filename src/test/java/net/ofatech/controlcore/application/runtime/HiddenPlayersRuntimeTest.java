@@ -63,6 +63,8 @@ class HiddenPlayersRuntimeTest extends RuntimeTestBase {
                 ghost.id(),
                 new net.ofatech.controlcore.domain.ports.game.PlayerContext.Context("default", "Adventure", true));
         platform.spawns.inWorld.put(ghost.id(), "default");
+        platform.connectedPublisher.publish(
+                new net.ofatech.controlcore.domain.event.PlayerEnteredWorld(ghost, "default"));
         platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(5));
         platform.chat.say(ghost.id(), "Ghost", "still here");
     }
