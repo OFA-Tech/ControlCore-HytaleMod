@@ -59,6 +59,9 @@ class HiddenPlayersRuntimeTest extends RuntimeTestBase {
                 ghost.id(),
                 List.of(new net.ofatech.controlcore.domain.ports.game.PlayerAdmin.Item("hotbar", 0, "Rock", 3)));
         platform.tuning.worlds.put(ghost.id(), "default");
+        platform.context.put(
+                ghost.id(),
+                new net.ofatech.controlcore.domain.ports.game.PlayerContext.Context("default", "Adventure", true));
         platform.spawns.inWorld.put(ghost.id(), "default");
         platform.clock.now = platform.clock.now.plus(Duration.ofMinutes(5));
         platform.chat.say(ghost.id(), "Ghost", "still here");
@@ -234,6 +237,8 @@ class HiddenPlayersRuntimeTest extends RuntimeTestBase {
         var asSeer = sessions.actingFor(seer.id());
         assertThat(asSeer.find(ghost.id()).orElseThrow().onlineSince()).isPresent();
         assertThat(asSeer.online()).extracting(session -> session.name()).contains("Ghost");
+        assertThat(asSeer.world(ghost.id())).isPresent();
+        assertThat(asSeer.inCombat(ghost.id())).isTrue();
     }
 
     @Test
