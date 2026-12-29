@@ -13,6 +13,9 @@ import java.util.regex.Pattern;
 public final class MenuPalette {
 
     private static final double FLOOR = 4.5;
+    /** Luminance of CIE L* 10: on a darker fill no frame can be seen. */
+    private static final double DARKEST = 0.0113;
+
     private static final String BLACK = "#000000";
     private static final String WHITE = "#ffffff";
 
@@ -47,7 +50,7 @@ public final class MenuPalette {
         own.put("BannerMark", accent);
 
         String button = mix(panel, ink, 0.15);
-        String label = stronger(button);
+        String label = stronger(visible(button));
         String behind = label.equals(WHITE) ? BLACK : WHITE;
         own.put("ButtonNormal", button);
         own.put("ButtonHover", mix(button, behind, 0.15));
@@ -57,7 +60,8 @@ public final class MenuPalette {
         own.put("PrimaryNormal", accent);
         own.put("PrimaryHover", mix(accent, WHITE, 0.15));
         own.put("PrimaryPressed", mix(accent, BLACK, 0.20));
-        own.put("PrimaryInk", stronger(accent));
+        own.replaceAll((name, colour) -> name.equals("ButtonInk") ? colour : visible(colour));
+        own.put("PrimaryInk", stronger(own.get("PrimaryNormal")));
         own.put("PrimaryHoverInk", stronger(own.get("PrimaryHover")));
         own.put("PrimaryPressedInk", stronger(own.get("PrimaryPressed")));
 
@@ -82,6 +86,14 @@ public final class MenuPalette {
             }
         }
         return own;
+    }
+
+    private static String visible(String colour) {
+        String raised = colour;
+        for (int step = 1; step <= 20 && luminance(raised) < DARKEST; step++) {
+            raised = mix(colour, WHITE, step / 100.0);
+        }
+        return raised;
     }
 
     private static java.util.Optional<String> definition(String kit, String name) {
