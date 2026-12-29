@@ -123,6 +123,10 @@ public final class PlayerDirectory {
         return players.find(id).isPresent();
     }
 
+    public boolean online(Optional<PlayerId> viewer, PlayerId id) {
+        return online(id) && !players.concealed(viewer, id);
+    }
+
     public String nameOf(PlayerId id) {
         return players.find(id)
                 .map(PlayerInfo::name)

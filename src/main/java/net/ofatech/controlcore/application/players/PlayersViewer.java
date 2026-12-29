@@ -76,7 +76,7 @@ final class PlayersViewer implements PlayersView {
 
     @Override
     public List<Entry> list() {
-        return guard.maySee(who) ? listing.list(tr) : List.of();
+        return guard.maySee(who) ? listing.list(who, tr) : List.of();
     }
 
     @Override
@@ -115,7 +115,7 @@ final class PlayersViewer implements PlayersView {
             return CompletableFuture.completedFuture(Optional.empty());
         }
         return PlayerDirectory.parse(id)
-                .map(found -> listing.live(found, tr))
+                .map(found -> listing.live(who, found, tr))
                 .orElse(CompletableFuture.completedFuture(Optional.empty()));
     }
 
@@ -340,7 +340,7 @@ final class PlayersViewer implements PlayersView {
         if (!guard.mayInspect(who)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
-        return listing.details(found.get(), guard.mayInspectInventoryOf(who, found.get()), tr)
+        return listing.details(who, found.get(), guard.mayInspectInventoryOf(who, found.get()), tr)
                 .thenApply(result -> result.map(details -> withWarnings(withNotes(details, found.get()), found.get())));
     }
 
@@ -390,6 +390,7 @@ final class PlayersViewer implements PlayersView {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.forbidden()));
         }
         return listing.profile(
+                        who,
                         found.get(),
                         deathRules,
                         guard.mayChangeDeathRules(who),
@@ -407,7 +408,7 @@ final class PlayersViewer implements PlayersView {
         if (!guard.mayInspect(who)) {
             return Result.failure(PlayerErrors.forbidden());
         }
-        return listing.movement(found.get(), tr)
+        return listing.movement(who, found.get(), tr)
                 .<Result<List<String>>>map(Result::success)
                 .orElseGet(() -> Result.failure(PlayerErrors.notOnline(listing.nameOf(found.get()))));
     }
@@ -415,7 +416,7 @@ final class PlayersViewer implements PlayersView {
     @Override
     public Details chat() {
         return guard.mayInspect(who)
-                ? listing.chatView(tr)
+                ? listing.chatView(who, tr)
                 : new Details(tr.t("controlcore.players.chat.title"), List.of());
     }
 
@@ -428,7 +429,7 @@ final class PlayersViewer implements PlayersView {
         Optional<Error> refused = inventoryRefusal(found.get());
         return refused.isPresent()
                 ? PlayerDirectory.completed(Result.failure(refused.get()))
-                : listing.inventory(found.get());
+                : listing.inventory(who, found.get());
     }
 
     @Override
@@ -456,7 +457,7 @@ final class PlayersViewer implements PlayersView {
 
     @Override
     public List<ChatLine> recentChat() {
-        return guard.mayInspect(who) ? listing.recentChat() : List.of();
+        return guard.mayInspect(who) ? listing.recentChat(who) : List.of();
     }
 
     @Override

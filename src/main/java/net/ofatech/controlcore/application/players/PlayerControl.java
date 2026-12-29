@@ -106,7 +106,7 @@ public final class PlayerControl {
             return Optional.of(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(target);
-        if (!directory.online(target)) {
+        if (!directory.online(who, target)) {
             return Optional.of(PlayerErrors.notOnline(name));
         }
         return who.filter(target::equals).isPresent() ? Optional.empty() : guard.protects(who, target, name);
@@ -138,7 +138,7 @@ public final class PlayerControl {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.self()));
         }
         for (PlayerId needed : List.of(mover, to)) {
-            if (!directory.online(needed)) {
+            if (!directory.online(who, needed)) {
                 return PlayerDirectory.completed(Result.failure(PlayerErrors.notOnline(directory.nameOf(needed))));
             }
         }
@@ -179,7 +179,7 @@ public final class PlayerControl {
             return Optional.of(PlayerErrors.forbidden());
         }
         String name = directory.nameOf(mover);
-        if (!directory.online(mover)) {
+        if (!directory.online(who, mover)) {
             return Optional.of(PlayerErrors.notOnline(name));
         }
         return self ? Optional.empty() : guard.protects(who, mover, name);
@@ -207,7 +207,7 @@ public final class PlayerControl {
 
     CompletableFuture<Result<String>> openInventory(PlayerId viewer, PlayerId owner, Translator tr) {
         String name = directory.nameOf(owner);
-        if (!directory.online(owner)) {
+        if (!directory.online(Optional.of(viewer), owner)) {
             return PlayerDirectory.completed(Result.failure(PlayerErrors.notOnline(name)));
         }
         ChangeContext.Attribution attribution = ChangeContext.current();

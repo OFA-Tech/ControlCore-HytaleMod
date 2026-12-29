@@ -378,7 +378,9 @@ public final class ModerationService implements ModerationApi {
                     actions.muteNoShorter(player, step.duration(), tr)
                             .map(muted -> outcome(muted.isSuccess()))
                             .orElse(PlayerWarning.StepStatus.KEPT);
-                case "kick" -> outcome(actions.kick(server, player, "", tr).isSuccess());
+                case "kick" ->
+                    outcome(!players.concealed(who, player)
+                            && actions.kick(server, player, "", tr).isSuccess());
                 case "ban" ->
                     outcome(bans.commitBan(server, player, step.duration(), "", tr)
                             .isSuccess());

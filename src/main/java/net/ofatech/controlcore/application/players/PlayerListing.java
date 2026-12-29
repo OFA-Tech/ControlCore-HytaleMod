@@ -74,7 +74,7 @@ public final class PlayerListing {
         this.clock = clock;
     }
 
-    List<Entry> list(Translator tr) {
+    List<Entry> list(Optional<PlayerId> viewer, Translator tr) {
         Map<PlayerId, String> names = new LinkedHashMap<>();
         Set<PlayerId> online = new HashSet<>();
         for (PlayerInfo player : players.online()) {
@@ -100,8 +100,8 @@ public final class PlayerListing {
         Instant now = clock.now();
         List<Entry> entries = new ArrayList<>();
         names.forEach((id, name) -> {
-            entries.add(
-                    entry(id, name, online.contains(id), Optional.ofNullable(banned.get(id)), whitelisted, now, tr));
+            boolean shown = online.contains(id) && !players.concealed(viewer, id);
+            entries.add(entry(viewer, id, name, shown, Optional.ofNullable(banned.get(id)), whitelisted, now, tr));
         });
         entries.sort(Comparator.comparing((Entry entry) -> !entry.online())
                 .thenComparing(entry -> entry.name().isEmpty())
@@ -110,6 +110,7 @@ public final class PlayerListing {
     }
 
     private Entry entry(
+            Optional<PlayerId> viewer,
             PlayerId id,
             String name,
             boolean online,
@@ -127,43 +128,53 @@ public final class PlayerListing {
                 groups.contains(access.operatorGroup()),
                 moderation.activeMute(id).isPresent(),
                 moderation.frozen(id),
-                status(id, online, tr) + groupsText(groups, tr),
+                status(viewer, id, online, tr) + groupsText(groups, tr),
                 ban.map(found -> banText(found, now, tr)).orElse(""));
     }
 
     CompletableFuture<PlayersView.Profile> profile(
-            PlayerId id, PlayerDeathRules deathRules, boolean mayChangeRule, boolean maySeeInventory, Translator tr) {
-        boolean online = directory.online(id);
+            Optional<PlayerId> viewer,
+            PlayerId id,
+            PlayerDeathRules deathRules,
+            boolean mayChangeRule,
+            boolean maySeeInventory,
+            Translator tr) {
+        boolean online = directory.online(viewer, id);
         Optional<Ban> ban = bans.find(id);
-        Entry entry = entry(id, directory.nameOf(id), online, ban, access.whitelisted(), clock.now(), tr);
+        Entry entry = entry(viewer, id, directory.nameOf(id), online, ban, access.whitelisted(), clock.now(), tr);
         List<String> notes = new ArrayList<>();
         ban.ifPresent(found -> notes.add(bans.details(found, tr)));
         moderation.activeMute(id).ifPresent(until -> notes.add(moderation.shownMute(until, tr)));
         if (moderation.frozen(id)) {
             notes.add(tr.t("controlcore.players.details.frozen"));
         }
-        movement(id, tr).ifPresent(notes::addAll);
+        movement(viewer, id, tr).ifPresent(notes::addAll);
         Optional<String> world = online ? sessions.world(id) : Optional.empty();
         CompletableFuture<Optional<String>> mode =
                 online ? admin.gameMode(id) : CompletableFuture.completedFuture(Optional.empty());
         return mode.thenApply(foundMode -> new PlayersView.Profile(
                 entry,
-                facts(id, online, world, foundMode, tr),
+                facts(viewer, id, online, world, foundMode, tr),
                 deathRules.of(id),
                 deathRules.now(id, world, tr),
                 mayChangeRule,
                 maySeeInventory,
                 notes,
-                chatLines(chat.of(id, RecentChat.PER_PLAYER))));
+                chatLines(chatOf(viewer, id))));
     }
 
     /** Speed and jump of an online player, one line each, for an admin; empty when the player is not online. */
-    Optional<List<String>> movement(PlayerId id, Translator tr) {
-        return worlds.movementLines(id, tr);
+    Optional<List<String>> movement(Optional<PlayerId> viewer, PlayerId id, Translator tr) {
+        return players.concealed(viewer, id) ? Optional.empty() : worlds.movementLines(id, tr);
     }
 
     private List<PlayersView.Fact> facts(
-            PlayerId id, boolean online, Optional<String> world, Optional<String> mode, Translator tr) {
+            Optional<PlayerId> viewer,
+            PlayerId id,
+            boolean online,
+            Optional<String> world,
+            Optional<String> mode,
+            Translator tr) {
         List<PlayersView.Fact> facts = new ArrayList<>();
         if (online) {
             facts.add(fact("world", world.orElse("-"), tr));
@@ -173,9 +184,12 @@ public final class PlayerListing {
             facts.add(
                     fact("ping", ping.isPresent() ? tr.t("controlcore.players.ping", "ms", ping.getAsInt()) : "-", tr));
         } else {
-            facts.add(fact("last_seen", when(id, SessionService.LAST_SEEN), tr));
+            facts.add(fact(
+                    "last_seen",
+                    sessions.lastSeen(viewer, id).map(PlainText::when).orElse("-"),
+                    tr));
         }
-        facts.add(fact("played", playtime(id), tr));
+        facts.add(fact("played", playtime(viewer, id), tr));
         facts.add(fact("first_join", when(id, SessionService.FIRST_JOIN), tr));
         Set<String> groups = access.groupsOf(id);
         facts.add(fact("groups", groups.isEmpty() ? "-" : labels(groups), tr));
@@ -197,8 +211,8 @@ public final class PlayerListing {
                 bans.details(ban, tr));
     }
 
-    private String status(PlayerId id, boolean online, Translator tr) {
-        String played = playtime(id);
+    private String status(Optional<PlayerId> viewer, PlayerId id, boolean online, Translator tr) {
+        String played = playtime(viewer, id);
         if (online) {
             return tr.t(
                     "controlcore.players.status.online",
@@ -214,7 +228,7 @@ public final class PlayerListing {
         return tr.t(
                 "controlcore.players.status.offline",
                 "when",
-                instant(id, SessionService.LAST_SEEN)
+                sessions.lastSeen(viewer, id)
                         .or(() -> first)
                         .map(PlainText::when)
                         .orElse("-"),
@@ -222,8 +236,8 @@ public final class PlayerListing {
                 played);
     }
 
-    CompletableFuture<Optional<String>> live(PlayerId id, Translator tr) {
-        if (!directory.online(id)) {
+    CompletableFuture<Optional<String>> live(Optional<PlayerId> viewer, PlayerId id, Translator tr) {
+        if (!directory.online(viewer, id)) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
         OptionalInt ping = admin.ping(id);
@@ -240,7 +254,7 @@ public final class PlayerListing {
                                         ? tr.t("controlcore.players.ping", "ms", ping.getAsInt())
                                         : tr.t("controlcore.players.ping_unknown"),
                                 "played",
-                                playtime(id))
+                                playtime(viewer, id))
                         + groupsText(access.groupsOf(id), tr)));
     }
 
@@ -252,14 +266,15 @@ public final class PlayerListing {
         return String.join(", ", groups.stream().map(access::label).toList());
     }
 
-    CompletableFuture<Result<Details>> details(PlayerId id, boolean inventory, Translator tr) {
+    CompletableFuture<Result<Details>> details(
+            Optional<PlayerId> viewer, PlayerId id, boolean inventory, Translator tr) {
         List<Line> lines = new ArrayList<>();
-        boolean online = directory.online(id);
+        boolean online = directory.online(viewer, id);
         String name = directory.nameOf(id);
         lines.add(new Line(tr.t("controlcore.players.details.about"), true));
         lines.add(new Line(
                 tr.t("controlcore.players.details.uuid", "uuid", id.value().toString()), false));
-        lines.add(new Line(status(id, online, tr), false));
+        lines.add(new Line(status(viewer, id, online, tr), false));
         Set<String> groups = access.groupsOf(id);
         lines.add(new Line(
                 tr.t("controlcore.players.details.groups", "groups", groups.isEmpty() ? "-" : labels(groups)), false));
@@ -281,7 +296,7 @@ public final class PlayerListing {
             lines.add(new Line(tr.t("controlcore.players.details.frozen"), false));
         }
         lines.add(new Line(tr.t("controlcore.players.details.chat"), true));
-        List<RecentChat.Line> theirs = chat.of(id, RecentChat.PER_PLAYER);
+        List<RecentChat.Line> theirs = chatOf(viewer, id);
         if (theirs.isEmpty()) {
             lines.add(new Line(tr.t("controlcore.players.details.no_chat"), false));
         }
@@ -310,9 +325,9 @@ public final class PlayerListing {
         });
     }
 
-    CompletableFuture<Result<PlayersView.Inventory>> inventory(PlayerId id) {
+    CompletableFuture<Result<PlayersView.Inventory>> inventory(Optional<PlayerId> viewer, PlayerId id) {
         PlayersView.Inventory offline = new PlayersView.Inventory(false, List.of());
-        if (!directory.online(id)) {
+        if (!directory.online(viewer, id)) {
             return CompletableFuture.completedFuture(Result.success(offline));
         }
         return admin.inventory(id)
@@ -324,12 +339,22 @@ public final class PlayerListing {
         return directory.nameOf(id);
     }
 
-    boolean online(PlayerId id) {
-        return directory.online(id);
+    boolean online(Optional<PlayerId> viewer, PlayerId id) {
+        return directory.online(viewer, id);
     }
 
-    List<PlayersView.ChatLine> recentChat() {
-        return chatLines(chat.last(RecentChat.SHOWN));
+    List<PlayersView.ChatLine> recentChat(Optional<PlayerId> viewer) {
+        return chatLines(seenChat(viewer));
+    }
+
+    private List<RecentChat.Line> seenChat(Optional<PlayerId> viewer) {
+        return chat.last(RecentChat.SHOWN).stream()
+                .filter(line -> !players.concealed(viewer, line.player()))
+                .toList();
+    }
+
+    private List<RecentChat.Line> chatOf(Optional<PlayerId> viewer, PlayerId id) {
+        return players.concealed(viewer, id) ? List.of() : chat.of(id, RecentChat.PER_PLAYER);
     }
 
     private static List<PlayersView.ChatLine> chatLines(List<RecentChat.Line> lines) {
@@ -338,8 +363,8 @@ public final class PlayerListing {
                 .toList();
     }
 
-    Details chatView(Translator tr) {
-        List<RecentChat.Line> recent = chat.last(RecentChat.SHOWN);
+    Details chatView(Optional<PlayerId> viewer, Translator tr) {
+        List<RecentChat.Line> recent = seenChat(viewer);
         List<Line> lines = new ArrayList<>();
         if (recent.isEmpty()) {
             lines.add(new Line(tr.t("controlcore.players.chat.empty"), false));
@@ -349,8 +374,9 @@ public final class PlayerListing {
         return new Details(tr.t("controlcore.players.chat.title"), lines);
     }
 
-    private String playtime(PlayerId id) {
-        Duration played = sessions.find(id).map(session -> session.playtime()).orElse(Duration.ZERO);
+    private String playtime(Optional<PlayerId> viewer, PlayerId id) {
+        Duration played =
+                sessions.find(viewer, id).map(session -> session.playtime()).orElse(Duration.ZERO);
         long minutes = played.toMinutes();
         return minutes >= 60 ? (minutes / 60) + "h " + (minutes % 60) + "m" : minutes + "m";
     }

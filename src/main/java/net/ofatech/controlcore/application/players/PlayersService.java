@@ -79,7 +79,7 @@ public final class PlayersService {
     }
 
     void readInventory(Optional<PlayerId> viewer, PlayerId owner, ChangeContext.Attribution attribution) {
-        if (listing.online(owner)) {
+        if (listing.online(viewer, owner)) {
             control.recordLook(viewer, owner, attribution);
         }
     }

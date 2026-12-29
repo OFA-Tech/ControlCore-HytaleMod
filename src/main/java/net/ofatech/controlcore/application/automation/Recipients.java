@@ -167,11 +167,12 @@ public final class Recipients {
         };
     }
 
-    List<AutomationView.Choice> targets(Translator tr) {
+    List<AutomationView.Choice> targets(Optional<PlayerId> who, Translator tr) {
         List<AutomationView.Choice> choices = new ArrayList<>();
         choices.add(new AutomationView.Choice("everyone", tr.t("controlcore.panel.notice.everyone")));
         choices.add(new AutomationView.Choice("admins", tr.t("controlcore.panel.notice.admins")));
-        players.online()
+        players.online().stream()
+                .filter(player -> !players.concealed(who, player.id()))
                 .forEach(player -> choices.add(
                         new AutomationView.Choice(player.id().value().toString(), player.name())));
         return choices;
@@ -195,6 +196,7 @@ public final class Recipients {
         if (found.isEmpty()) {
             found = uuid(wanted).flatMap(id -> players.find(PlayerId.of(id)));
         }
+        found = found.filter(player -> !players.concealed(who, player.id()));
         if (found.isEmpty()) {
             return Result.failure(Error.validation(
                     "Notify.NotOnline",

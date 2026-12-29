@@ -24,6 +24,14 @@ public interface Players {
         return false;
     }
 
+    /**
+     * Whether {@code other} must look offline to whoever is asking. Never for themselves, nor when no
+     * player is asking (the console, the server, automation).
+     */
+    default boolean concealed(Optional<PlayerId> viewer, PlayerId other) {
+        return viewer.filter(id -> !id.equals(other) && hidden(id, other)).isPresent();
+    }
+
     default Optional<String> language(PlayerId id) {
         return Optional.empty();
     }

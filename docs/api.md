@@ -32,6 +32,10 @@ disabled. It returns errors such as `ControlPanel.Disabled`, `ControlPanel.Playe
 
 ### `actingFor` on every section that needs it (API 2.14.0)
 
+A player the game hides from the acting player looks offline through `actingFor` (`sessions()`, `players()` and the
+acts by name, 0.31.0): offline in lists, no world, combat state or recent chat, and acts answer as for someone who is
+not on the server. Without `actingFor` nothing is hidden.
+
 `section.actingFor(playerId)` gives the same section with that player's rights, as the same act by command or screen
 would have. Rights are checked at each call, not when the handle is made, and the sections you get from an acting
 handle (`hub().actingFor(p).pages()` and the rest) act for that player too. "Own" is the acting player. A refused

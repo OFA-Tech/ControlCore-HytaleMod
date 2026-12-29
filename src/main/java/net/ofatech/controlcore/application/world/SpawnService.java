@@ -236,7 +236,9 @@ public final class SpawnService {
         if (!available()) {
             return failed(unavailable());
         }
-        Optional<String> name = resolve(world, mover);
+        // Someone who may not be seen is in no world, as when offline.
+        boolean unseen = (world == null || world.isBlank()) && !directory.online(who, mover);
+        Optional<String> name = unseen ? Optional.empty() : resolve(world, mover);
         if (name.isEmpty()) {
             return failed(unknownWorld(world == null || world.isBlank() ? "" : world));
         }

@@ -279,7 +279,7 @@ public final class PlayerModeration {
                         notices.actor(who, theirs)));
         changes.fire();
         String key = add
-                ? directory.online(id) ? "controlcore.players.frozen" : "controlcore.players.frozen_on_join"
+                ? directory.online(who, id) ? "controlcore.players.frozen" : "controlcore.players.frozen_on_join"
                 : "controlcore.players.unfrozen";
         return Result.success(tr.t(key, "player", name));
     }
@@ -293,7 +293,7 @@ public final class PlayerModeration {
         if (refused.isPresent()) {
             return Result.failure(refused.get());
         }
-        if (!directory.online(target)) {
+        if (!directory.online(who, target)) {
             return Result.failure(PlayerErrors.notOnline(name));
         }
         String cleaned = PlainText.oneLine(reason, PlainText.MAX_REASON);

@@ -18,22 +18,26 @@ record ActingSessions(SessionService sessions, Acting who) implements SessionsAp
 
     @Override
     public Optional<PlayerSession> find(PlayerId player) {
-        return sees(player) ? sessions.find(player) : Optional.empty();
+        return sees(player) ? sessions.find(Optional.of(who.who()), player) : Optional.empty();
     }
 
     @Override
     public Collection<PlayerSession> online() {
-        return who.seesPlayers() ? sessions.online() : List.of();
+        return who.seesPlayers()
+                ? sessions.online().stream()
+                        .filter(session -> !sessions.concealed(who.who(), session.player()))
+                        .toList()
+                : List.of();
     }
 
     @Override
     public Optional<String> world(PlayerId player) {
-        return sees(player) ? sessions.world(player) : Optional.empty();
+        return sees(player) && !sessions.concealed(who.who(), player) ? sessions.world(player) : Optional.empty();
     }
 
     @Override
     public boolean inCombat(PlayerId player) {
-        return sees(player) && sessions.inCombat(player);
+        return sees(player) && !sessions.concealed(who.who(), player) && sessions.inCombat(player);
     }
 
     private boolean sees(PlayerId player) {

@@ -1279,7 +1279,7 @@ public final class AutomationService implements CommandGate.Observer {
 
             @Override
             public List<Choice> noticeTargets() {
-                return recipients.targets(tr);
+                return recipients.targets(who, tr);
             }
 
             @Override

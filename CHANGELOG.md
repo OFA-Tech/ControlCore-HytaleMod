@@ -29,6 +29,9 @@ API 2.27.0, additions only.
 - The People page no longer lists players the game hides from you, and neither does the list of players to
   send to spawn. A private message or teleport request to such a player answers that they are not online,
   unless they wrote to you first.
+- The same now holds for the Players page, profiles, recent chat, `sessions().actingFor`, staff actions by name, warp
+  and spawn by name, the recipient list and sending by name: a player the game hides from you looks offline. The
+  console, automation and API calls without `actingFor` see them as before.
 
 API 2.26.0, additions only.
 

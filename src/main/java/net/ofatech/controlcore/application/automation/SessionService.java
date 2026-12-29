@@ -27,6 +27,7 @@ public final class SessionService implements SessionsApi {
     public static final String FIRST_JOIN = "session.first-join";
     public static final String LAST_SEEN = "session.last-seen";
     static final String PLAYTIME = "session.playtime-seconds";
+    static final String PREVIOUS_SEEN = "session.previous-seen";
     public static final String NAME = "session.name";
 
     private final PlayerData data;
@@ -69,6 +70,7 @@ public final class SessionService implements SessionsApi {
         if (first) {
             data.put(player.id(), FIRST_JOIN, now.toString());
         }
+        data.get(player.id(), LAST_SEEN).ifPresent(seen -> data.put(player.id(), PREVIOUS_SEEN, seen));
         data.put(player.id(), LAST_SEEN, now.toString());
         data.put(player.id(), NAME, player.name());
         return first;
@@ -111,6 +113,29 @@ public final class SessionService implements SessionsApi {
                 player, name, first.get(), instant(player, LAST_SEEN).orElse(first.get()), since, playtime));
     }
 
+    /** As {@link #find(PlayerId)}, with a player the viewer may not see shown as they were while offline. */
+    public Optional<PlayerSession> find(Optional<PlayerId> viewer, PlayerId player) {
+        Optional<PlayerSession> found = find(player);
+        if (!players.concealed(viewer, player)) {
+            return found;
+        }
+        return found.map(session -> new PlayerSession(
+                player,
+                session.name(),
+                session.firstJoin(),
+                lastSeen(viewer, player).orElse(session.firstJoin()),
+                Optional.empty(),
+                Duration.ofSeconds(storedPlaytime(player))));
+    }
+
+    /** When the player was last on the server, as the viewer may know it. */
+    public Optional<Instant> lastSeen(Optional<PlayerId> viewer, PlayerId player) {
+        if (!players.concealed(viewer, player)) {
+            return instant(player, LAST_SEEN);
+        }
+        return instant(player, PREVIOUS_SEEN).or(() -> instant(player, FIRST_JOIN));
+    }
+
     @Override
     public Collection<PlayerSession> online() {
         List<PlayerSession> sessions = new ArrayList<>();
@@ -118,6 +143,10 @@ public final class SessionService implements SessionsApi {
             find(player).ifPresent(sessions::add);
         }
         return sessions;
+    }
+
+    boolean concealed(PlayerId viewer, PlayerId other) {
+        return players.concealed(Optional.of(viewer), other);
     }
 
     @Override
