@@ -154,7 +154,8 @@ public final class MenuPalette {
         return raised;
     }
 
-    private static java.util.Optional<String> definition(String kit, String name) {
+    /** The colour a kit gives a name: its own, or the fill colour of its picture. */
+    public static java.util.Optional<String> definition(String kit, String name) {
         return Pattern.compile("(?m)^@" + name + " = (?:(#[0-9a-fA-F]{6});|PatchStyle\\(.*// fill: (#[0-9A-F]{6}))")
                 .matcher(kit)
                 .results()
@@ -162,7 +163,7 @@ public final class MenuPalette {
                 .findFirst();
     }
 
-    private static String stronger(String surface) {
+    public static String stronger(String surface) {
         return contrast(WHITE, surface) >= contrast(BLACK, surface) ? WHITE : BLACK;
     }
 

@@ -87,4 +87,14 @@ class HytaleLooksTest {
             throw new java.io.UncheckedIOException(e);
         }
     }
+
+    @Test
+    void aBuiltInLookShipsTheGreyPicturesOwnColoursName() {
+        looks.add(looks.load("blood-moon", net.ofatech.controlcore.domain.model.text.Text.of("Blood Moon")));
+
+        org.assertj.core.api.Assertions.assertThat(sent.getLast())
+                .containsKeys(
+                        "Pages/ControlCore/Looks/BloodMoon/own/panel@2x.png",
+                        "Pages/ControlCore/Looks/BloodMoon/own/panel_lit@2x.png");
+    }
 }

@@ -51,6 +51,18 @@ public final class HytaleOverlayDisplay implements OverlayDisplay {
     public HytaleOverlayDisplay(Log log, HytaleLooks looks) {
         this.log = log;
         this.looks = looks;
+        looks.onTint(this::redraw);
+    }
+
+    private void redraw(PlayerId player) {
+        onPlayer(player, (playerRef, hud) -> {
+            for (String key : List.of(KEY, TRACKED_KEY)) {
+                CustomUIHud shown = hud.getCustomHud(key);
+                if (shown != null) {
+                    shown.show();
+                }
+            }
+        });
     }
 
     @Override

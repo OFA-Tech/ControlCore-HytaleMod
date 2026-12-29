@@ -8,10 +8,12 @@ import java.util.List;
 import java.util.Map;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.api.ThemesApi;
+import net.ofatech.controlcore.domain.event.PlayerJoined;
 import net.ofatech.controlcore.domain.event.ServerStarted;
 import net.ofatech.controlcore.domain.event.ThemeChosen;
 import net.ofatech.controlcore.domain.guard.DomainException;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.MenuColors;
 import net.ofatech.controlcore.domain.model.hub.Theme;
 import net.ofatech.controlcore.domain.model.text.Text;
 import net.ofatech.controlcore.domain.result.Result;
@@ -33,6 +35,93 @@ class ThemesRuntimeTest extends RuntimeTestBase {
         runtime.start();
         ana = platform.players.join("Ana");
         themes = ControlCoreApi.get().themes();
+    }
+
+    private void set(String id, String value) {
+        platform.commands.run("cc-pref", ana, Map.of("id", "controlcore:" + id, "value", value));
+    }
+
+    @Test
+    void withoutOwnColoursThePlayerHasTheColoursOfTheirLookAndNothingIsSent() {
+        platform.connectedPublisher.publish(new PlayerJoined(ana));
+
+        assertThat(themes.colors(ana.id())).isEqualTo(new MenuColors("#000000", "#ffffff", "#ffffff", "#000000"));
+        assertThat(platform.looks.tints).isEmpty();
+    }
+
+    @Test
+    void turningOwnColoursOnStartsFromTheLookAndSendsEveryBuiltInLookOnce() {
+        List<ThemeChosen> heard = new ArrayList<>();
+        ControlCoreApi.get().events().subscribe(ThemeChosen.class, heard::add);
+
+        set("own-colors", "true");
+
+        assertThat(platform.looks.tints).hasSize(1);
+        assertThat(platform.looks.tints.getFirst())
+                .containsOnlyKeys("slate", "grimoire", "blood-moon", "azure")
+                .allSatisfy((look, palette) -> assertThat(palette).containsEntry("Panel", "#1c1c1c"));
+        assertThat(heard).hasSize(1);
+    }
+
+    @Test
+    void aPickedColourIsSentAndReadByMods() {
+        set("own-colors", "true");
+
+        set("color-panel", "#202060");
+
+        assertThat(platform.looks.tints.getLast().get("azure")).containsEntry("Panel", "#202060");
+        assertThat(themes.colors(ana.id()).panel()).isEqualTo("#202060");
+    }
+
+    @Test
+    void aColourThePlayerPickedBeforeIsNotReplacedByTheLooks() {
+        set("color-panel", "#202060");
+
+        set("own-colors", "true");
+
+        assertThat(themes.colors(ana.id()).panel()).isEqualTo("#202060");
+    }
+
+    @Test
+    void aPickedColourSendsNothingWhileOwnColoursAreOff() {
+        set("color-panel", "#202060");
+
+        assertThat(platform.looks.tints).isEmpty();
+    }
+
+    @Test
+    void turningOwnColoursOffSendsTheSharedKitsBack() {
+        set("own-colors", "true");
+        set("color-panel", "#202060");
+
+        set("own-colors", "false");
+
+        assertThat(platform.looks.tints.getLast())
+                .allSatisfy((look, palette) -> assertThat(palette).isEmpty());
+        assertThat(themes.colors(ana.id()).panel()).isEqualTo("#000000");
+    }
+
+    @Test
+    void theColoursAreSentAgainOnEveryJoin() {
+        set("own-colors", "true");
+        platform.looks.tints.clear();
+
+        platform.connectedPublisher.publish(new PlayerJoined(ana));
+        platform.connectedPublisher.publish(new PlayerJoined(ana));
+
+        assertThat(platform.looks.tints).hasSize(2);
+    }
+
+    @Test
+    void anotherModsLookKeepsItsOwnColours() {
+        themes.register(MOD, Theme.of("night", Text.of("Night"), "@Ink = #eeeeee;\n@Panel = #111111;\n", Map.of()));
+        set("own-colors", "true");
+        set("color-panel", "#202060");
+
+        themes.choose(ana.id(), "night");
+
+        assertThat(platform.looks.tints.getLast()).doesNotContainKey("night");
+        assertThat(themes.colors(ana.id()).panel()).isEqualTo("#111111");
     }
 
     @Test

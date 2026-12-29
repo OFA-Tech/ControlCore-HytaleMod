@@ -2,6 +2,7 @@ package net.ofatech.controlcore.api;
 
 import java.util.List;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.MenuColors;
 import net.ofatech.controlcore.domain.model.hub.Theme;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -62,6 +63,17 @@ public interface ThemesApi {
      * @return their choice, or the server's default
      */
     Theme of(PlayerId player);
+
+    /**
+     * The menu colours a player sees, for a mod to paint its own pages with. A player with their own colours gets
+     * those; everyone else gets the colours of their look, so one code path serves both. {@code ThemeChosen} is
+     * sent when they change.
+     *
+     * @param player the player
+     * @return the colours, already readable
+     * @since 2.27.0
+     */
+    MenuColors colors(PlayerId player);
 
     /**
      * Chooses a look for a player.

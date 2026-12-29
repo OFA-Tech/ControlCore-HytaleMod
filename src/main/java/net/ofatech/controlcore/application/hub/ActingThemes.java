@@ -5,6 +5,7 @@ import net.ofatech.controlcore.api.ThemesApi;
 import net.ofatech.controlcore.application.players.ActingPlayers;
 import net.ofatech.controlcore.application.players.ActingPlayers.Acting;
 import net.ofatech.controlcore.domain.model.PlayerId;
+import net.ofatech.controlcore.domain.model.hub.MenuColors;
 import net.ofatech.controlcore.domain.model.hub.Theme;
 import net.ofatech.controlcore.domain.result.Result;
 
@@ -38,6 +39,11 @@ record ActingThemes(ThemeService themes, Acting who) implements ThemesApi {
     @Override
     public Theme of(PlayerId player) {
         return themes.of(player);
+    }
+
+    @Override
+    public MenuColors colors(PlayerId player) {
+        return themes.colors(player);
     }
 
     @Override

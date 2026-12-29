@@ -424,6 +424,7 @@ Banning and unbanning also appear in **Players & moderation** as buttons on the 
 | Ask a player something, change it or take it back | - | - (mods do this) | `hub().waiting` |
 | See the looks, and which one a player has | Player Prefs: ControlCore, Look | `/cc-prefs` | `themes().all`, `themes().of` |
 | Choose a look | Player Prefs: ControlCore, Look | `/cc-pref controlcore:theme <look>` | `themes().choose` |
+| Pick own menu colours | Player Prefs: ControlCore, Own menu colours and the three colours | `/cc-pref controlcore:own-colors true`, `/cc-pref controlcore:color-panel <#rrggbb>` | `themes().colors` (read) |
 | Choose the look of players who did not choose | Mod Settings: ControlCore, Default look | `/cc-set controlcore:default-theme <look>` | `themes().serverDefault`, `themes().setServerDefault` |
 | Open one mod's settings | Mods row: Settings | `/cc-config <mod>` | `controlPanel().openForMod` |
 

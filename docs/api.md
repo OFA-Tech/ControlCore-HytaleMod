@@ -1068,7 +1068,15 @@ and adds yours:
 ```java
 api.themes().choose(player, "blood-moon");
 api.themes().register("vampires", Theme.of("crypt", Text.of("Crypt"), kit, Map.of("panel@2x.png", picture)));
+MenuColors colors = api.themes().colors(player); // panel, text, accent, onAccent as #rrggbb
 ```
+
+- A player can turn on their own menu colours (`controlcore:own-colors`, then `color-panel`, `color-accent`,
+  `color-text`). `colors(player)` gives the colours they see, already readable, and the look's colours for everyone else,
+  so paint your own pages with it and you need one code path. `ThemeChosen` is sent when they change.
+- Own colours repaint ControlCore's own four looks. A look you add keeps its colours. They are sent to that player only,
+  again on every join. A colour may show a little lighter or darker than picked, so text stays readable.
+- Seen in game with one player only: freezes, a second player and rejoining a server that stayed up are unseen.
 
 - Add a look while your mod is being set up. Later it is refused with `Themes.TooLate`, because players' games load looks
   when they join.
