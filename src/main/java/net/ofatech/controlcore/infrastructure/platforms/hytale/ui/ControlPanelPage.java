@@ -352,6 +352,16 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
                 dropped);
     }
 
+    void later(Runnable work) {
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) {
+            return;
+        }
+        Store<EntityStore> store = ref.getStore();
+        // A page closed or replaced meanwhile would draw over whatever is open now.
+        WorldTasks.run(store.getExternalData().getWorld(), onlyWhileOpen(() -> isOpen(ref, store), work));
+    }
+
     @Override
     protected void rebuild() {
         replied = true;
@@ -606,13 +616,7 @@ final class ControlPanelPage extends InteractiveCustomUIPage<PanelAction> {
 
         @Override
         public void later(Runnable work) {
-            Ref<EntityStore> ref = playerRef.getReference();
-            if (ref == null || !ref.isValid()) {
-                return;
-            }
-            Store<EntityStore> store = ref.getStore();
-            // A page closed or replaced meanwhile would draw over whatever is open now.
-            WorldTasks.run(store.getExternalData().getWorld(), onlyWhileOpen(() -> isOpen(ref, store), work));
+            ControlPanelPage.this.later(work);
         }
 
         @Override

@@ -14,10 +14,15 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,9 +30,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.ControlCoreApi;
@@ -39,13 +47,22 @@ import net.ofatech.controlcore.domain.model.hub.HubElement.*;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
 import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.hub.Tracked;
+import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
+import net.ofatech.controlcore.domain.model.hud.Overlay;
+import net.ofatech.controlcore.domain.model.hud.ToastLevel;
+import net.ofatech.controlcore.domain.model.hud.TrackedBox;
+import net.ofatech.controlcore.domain.model.settings.SettingDefinition;
+import net.ofatech.controlcore.domain.model.settings.SettingType;
 import net.ofatech.controlcore.domain.model.text.Text;
+import net.ofatech.controlcore.domain.model.text.Translator;
 import net.ofatech.controlcore.fakes.FakePlatform;
 import net.ofatech.controlcore.infrastructure.platforms.hytale.ui.looks.Look;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
 
@@ -59,24 +76,48 @@ class PanelPageSelectorsTest {
     private final ModRuntime runtime = new ModRuntime(platform, PanelPageSelectorsTest.class.getClassLoader());
     private final Set<String> faults = new TreeSet<>();
     private PlayerInfo ana;
-    private static final int MINIMUM_CONTROLS = 200;
-    /** How many presses deep from a freshly opened panel. Three finds about 30 more in each look and adds a few seconds. */
-    private static final int DEPTH = 2;
+    private PlayerInfo ben;
+    /** Every layout file a test drew, so that a screen it stops reaching fails instead of passing unchecked. */
+    private final Set<String> drawn = new TreeSet<>();
+
+    /** What was written into boxes, to see that each seeded entry reached a screen. */
+    private final StringBuilder written = new StringBuilder();
+
+    @TempDir
+    Path files;
+
+    private static final int MINIMUM_CONTROLS = 220;
+    /** How many presses deep from a freshly opened panel. */
+    private static final int DEPTH = 3;
 
     private static final Map<String, Element> LAYOUTS = new HashMap<>();
 
     @BeforeEach
-    void start() {
+    void start() throws IOException {
         platform.modCatalog.add("Someone:Vampires", false);
+        platform.commandPaths.command("warp").sub("go");
+        platform.backups.universe = Files.createDirectories(files.resolve("universe/worlds/default"));
+        Files.writeString(platform.backups.universe.resolve("a.txt"), "a");
+        platform.backups.directory = Optional.of(files.resolve("backups"));
         runtime.setup();
         runtime.start();
         ana = platform.players.join("Ana");
-        platform.players.join("Ben");
-        ControlCoreApi.get().hub().shortcuts().add(Shortcut.of("Day", "time set day"));
-        platform.commands.run("cc-snapshot-save", ana, Map.of("name", "one"));
+        ben = platform.players.join("Ben");
+        // Ben can be warned and reported only while he is not an admin
+        platform.deniedNodesFor.put(ben.id(), List.of("admin", "settings"));
+        var api = ControlCoreApi.get();
+        api.hub().shortcuts().add(Shortcut.of("Day", "time set day"));
+        assertThat(api.settings()
+                        .register(SettingDefinition.server("vampires", "ratio", SettingType.decimal(0, 1), 0.5))
+                        .isSuccess())
+                .isTrue();
         seedHub();
         for (String[] seed : new String[][] {
+            {"cc-snapshot-save", "name", "one"},
+            {"cc-profile-mark", "snapshot", "one"},
+            {"cc-report", "player", "Ben", "reason", "cheating"},
             {"cc-ban", "player", "Ben", "length", "1d", "reason", "no"},
+            {"cc-alias-add", "name", "d", "command", "warp go"},
             {"cc-announce-add", "name", "hi", "text", "hi", "minutes", "5"},
             {"cc-rule-add", "rule", "name=hi;when=join;do=toast-all:hi"}
         }) {
@@ -88,6 +129,9 @@ class PanelPageSelectorsTest {
                     .as(seed[0])
                     .startsWith("Success");
         }
+        assertThat(api.moderation().actingFor(ana.id()).warn(ben.id(), "first").isSuccess())
+                .isTrue();
+        assertThat(api.backups().create().join().isSuccess()).isTrue();
     }
 
     private void seedHub() {
@@ -126,6 +170,10 @@ class PanelPageSelectorsTest {
                         ana.id(),
                         Tracked.of("vampires:trunks", Text.of("Trunks"), Text.of("Cut"))
                                 .withProgress(14, 20));
+        assertThat(hub.upcoming()
+                        .post(Upcoming.of("vampires:moon", Text.of("Moon"), platform.clock.now.plusSeconds(2400)))
+                        .isSuccess())
+                .isTrue();
         hub.waiting()
                 .post(ana.id(), WaitingItem.of("vampires:invite", "Someone:Vampires", Text.of("Invite"), Text.of("")));
     }
@@ -135,38 +183,128 @@ class PanelPageSelectorsTest {
         runtime.shutdown();
     }
 
-    @Test
-    void everySelectorFindsOneBoxInEveryLook() throws Exception {
-        for (String id : List.of("slate", "grimoire", "blood-moon", "azure")) {
-            Look look = Look.of(id);
-            Set<String> seen = new TreeSet<>();
-            Deque<List<String>> paths = new ArrayDeque<>(List.of(List.of()));
-            while (!paths.isEmpty()) {
-                List<String> path = paths.remove();
-                Drawn page = new Drawn(look);
-                Map<String, String> offered = page.open();
-                for (String press : path) {
-                    offered = page.press(press);
-                }
-                page.close();
-                if (path.size() < DEPTH) {
-                    offered.forEach((data, selector) -> {
-                        String kind = selector.replaceAll("\\[\\d+]", "")
-                                + (data.contains("HubClick") || data.contains("Tab:") || data.contains("Page")
-                                        ? data.replaceAll("[0-9a-f-]{36}", "")
-                                        : action(data));
-                        if (seen.add(kind)) {
-                            List<String> next = new ArrayList<>(path);
-                            next.add(data);
-                            paths.add(next);
-                        }
-                    });
-                }
+    @ParameterizedTest
+    @ValueSource(strings = {"slate", "grimoire", "blood-moon", "azure"})
+    void everySelectorOfThePanelFindsOneBox(String id) throws Exception {
+        Look look = Look.of(id);
+        Set<String> seen = new TreeSet<>();
+        Deque<List<String>> paths = new ArrayDeque<>(List.of(List.of()));
+        while (!paths.isEmpty()) {
+            List<String> path = paths.remove();
+            Drawn page = new Drawn(look);
+            Map<String, String> offered = page.open();
+            for (String press : path) {
+                offered = page.press(press);
             }
-            assertThat(seen).as(id + " controls reached").hasSizeGreaterThan(MINIMUM_CONTROLS);
+            page.close();
+            if (path.size() < DEPTH) {
+                offered.forEach((data, selector) -> {
+                    String kind = selector.replaceAll("\\[\\d+]", "")
+                            + (data.contains("HubClick") || data.contains("Tab:") || data.contains("Page")
+                                    ? data.replaceAll("[0-9a-f-]{36}", "")
+                                    : action(data));
+                    if (seen.add(kind)) {
+                        List<String> next = new ArrayList<>(path);
+                        next.add(data);
+                        paths.add(next);
+                    }
+                });
+            }
+        }
+        assertThat(seen).as("controls reached").hasSizeGreaterThan(MINIMUM_CONTROLS);
+        for (String seeded : new String[] {"first", "cheating", "warp go"}) {
+            assertThat(written.toString())
+                    .as("the warning, report and alias seeds")
+                    .contains(seeded);
+        }
+        assertThat(drawn)
+                .contains("PlayerProfile.ui", "PlayerFact.ui", "BackupRow.ui", "RuleRow.ui", "SettingDecimalRow.ui");
+        if (!look.equals(Look.SLATE)) {
+            assertThat(drawn).contains("HomeTracked.ui", "HomeLine.ui", "HomeOpen.ui", "HomeWaiting.ui");
         }
         assertThat(platform.log.lines).noneMatch(line -> line.startsWith("ERROR"));
         assertThat(faults).isEmpty();
+    }
+
+    /** The pages and boxes the panel never opens itself. Their classes are not visible from here. */
+    @ParameterizedTest
+    @ValueSource(strings = {"slate", "grimoire", "blood-moon", "azure"})
+    void everySelectorOfTheKeyPagesAndTheOnScreenBoxesFindsOneBox(String id) throws Exception {
+        Look look = Look.of(id);
+        PlayerRef viewer = viewer();
+        platform.commands.run("cc-hub", ana, Map.of());
+        Translator tr = platform.controlPanel.lastContent.translator();
+        String input = "input.KeyProbePage";
+        for (Object target : type(input + "$Target").getEnumConstants()) {
+            Drawn screen = new Drawn(look);
+            screen.page(make(input, look, viewer, target, platform.log));
+        }
+        for (boolean anyKey : new boolean[] {true, false}) {
+            BooleanSupplier any = () -> anyKey;
+            Consumer<Optional<String>> done = key -> {};
+            new Drawn(look).page(make("input.KeyCapturePage", look, viewer, tr, any, done));
+        }
+        List<Overlay.Line> lines = Arrays.stream(ToastLevel.values())
+                .map(level -> new Overlay.Line("t", "x", level))
+                .toList();
+        for (String corner : List.of(Overlay.TOP_RIGHT, Overlay.TOP_LEFT, Overlay.BOTTOM_RIGHT)) {
+            for (String place : List.of(Overlay.UNDER_COMPASS, Overlay.BOTTOM)) {
+                Overlay overlay = new Overlay(lines, corner, lines, place);
+                Drawn screen = new Drawn(look);
+                screen.hud(make("player.HytaleOverlayDisplay$OverlayHud", viewer, look, overlay));
+                screen.update("fill", look, overlay);
+            }
+        }
+        Optional<TrackedBox> box = Optional.of(new TrackedBox("t", "l", "1 of 2", 0.5, "1 min"));
+        Drawn screen = new Drawn(look);
+        screen.hud(make("player.HytaleOverlayDisplay$BoxHud", viewer, look, box));
+        screen.update("fillBox", box);
+        screen.update("fillBox", Optional.empty());
+        assertThat(drawn)
+                .contains(
+                        "KeyProbe.ui",
+                        "KeyCapture.ui",
+                        "Overlay.ui",
+                        "OverlayToast.ui",
+                        "OverlayWarning.ui",
+                        "TrackedBox.ui");
+        assertThat(faults).isEmpty();
+    }
+
+    private static Class<?> type(String name) throws ClassNotFoundException {
+        return Class.forName("net.ofatech.controlcore.infrastructure.platforms.hytale." + name);
+    }
+
+    private static Object make(String name, Object... args) throws Exception {
+        Constructor<?> constructor = type(name).getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        return constructor.newInstance(args);
+    }
+
+    private static void call(Class<?> owner, Object target, String name, Object... args) throws Exception {
+        Method method = Arrays.stream(owner.getDeclaredMethods())
+                .filter(found -> found.getName().equals(name) && found.getParameterCount() == args.length)
+                .findFirst()
+                .orElseThrow();
+        method.setAccessible(true);
+        method.invoke(target, args);
+    }
+
+    private PlayerRef viewer() throws Exception {
+        Field unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        Object raw = unsafe.get(null);
+        PlayerRef viewer = (PlayerRef)
+                raw.getClass().getMethod("allocateInstance", Class.class).invoke(raw, PlayerRef.class);
+        set(viewer, "uuid", UUID.fromString(ana.id().toString().replaceAll(".*?([0-9a-f]{8}-[0-9a-f-]{27}).*", "$1")));
+        set(viewer, "username", "Ana");
+        return viewer;
+    }
+
+    private static void set(Object target, String name, Object value) throws Exception {
+        Field field = PlayerRef.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(target, value);
     }
 
     private static String action(String data) {
@@ -178,29 +316,24 @@ class PanelPageSelectorsTest {
         private final Look look;
         private final Element root = new Element("");
         private final Map<String, Set<Element>> index = new HashMap<>();
-        private final ControlPanelPage page;
+        private ControlPanelPage page;
         private final Map<String, String> offered = new LinkedHashMap<>();
         private String at = "open";
+        /** What the page put on the world's queue; it runs after what is being sent has arrived. */
+        private final Deque<Runnable> queued = new ArrayDeque<>();
 
-        Drawn(Look look) throws Exception {
+        Drawn(Look look) {
             this.look = look;
+        }
+
+        Map<String, String> open() throws Exception {
             platform.commands.run("cc-hub", ana, Map.of());
-            Field unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
-            unsafe.setAccessible(true);
-            Object raw = unsafe.get(null);
-            PlayerRef viewer = (PlayerRef)
-                    raw.getClass().getMethod("allocateInstance", Class.class).invoke(raw, PlayerRef.class);
-            set(
-                    viewer,
-                    "uuid",
-                    UUID.fromString(ana.id().toString().replaceAll(".*?([0-9a-f]{8}-[0-9a-f-]{27}).*", "$1")));
-            set(viewer, "username", "Ana");
             page = mock(
                     ControlPanelPage.class,
                     withSettings()
                             .useConstructor(
                                     look,
-                                    viewer,
+                                    viewer(),
                                     platform.controlPanel.lastRequest,
                                     platform.controlPanel.lastContent,
                                     platform.controlPanel.lastTab,
@@ -208,17 +341,39 @@ class PanelPageSelectorsTest {
                                     platform.log)
                             .stubOnly()
                             .defaultAnswer(this::answer));
-        }
-
-        private void set(Object target, String name, Object value) throws Exception {
-            Field field = PlayerRef.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        }
-
-        Map<String, String> open() {
             redraw();
+            runQueued();
             return new LinkedHashMap<>(offered);
+        }
+
+        private void runQueued() {
+            while (!queued.isEmpty()) {
+                queued.remove().run();
+            }
+        }
+
+        /** A page other than the panel, drawn once. */
+        void page(Object other) throws Exception {
+            UICommandBuilder commands = new UICommandBuilder();
+            UIEventBuilder events = new UIEventBuilder();
+            call(other.getClass(), other, "build", null, commands, events, null);
+            apply(commands, events);
+        }
+
+        void hud(Object hud) throws Exception {
+            UICommandBuilder commands = new UICommandBuilder();
+            call(hud.getClass(), hud, "build", commands);
+            apply(commands, null);
+        }
+
+        /** What a box already on screen is sent afterwards. */
+        void update(String method, Object... args) throws Exception {
+            UICommandBuilder commands = new UICommandBuilder();
+            Object[] all = new Object[args.length + 1];
+            all[0] = commands;
+            System.arraycopy(args, 0, all, 1, args.length);
+            call(type("player.HytaleOverlayDisplay"), null, method, all);
+            apply(commands, null);
         }
 
         Map<String, String> press(String data) throws IOException {
@@ -227,6 +382,7 @@ class PanelPageSelectorsTest {
             PanelAction action =
                     PanelAction.CODEC.decodeJson(new RawJsonReader(typed(data).toCharArray()), new ExtraInfo());
             page.handleDataEvent(null, null, action);
+            runQueued();
             return new LinkedHashMap<>(offered);
         }
 
@@ -238,6 +394,7 @@ class PanelPageSelectorsTest {
                 case "sendUpdate" ->
                     apply((UICommandBuilder) args[0], args.length == 3 ? (UIEventBuilder) args[1] : null);
                 case "rebuild" -> redraw();
+                case "later" -> queued.add((Runnable) args[0]);
                 case "close" -> {}
                 default -> {
                     return call.callRealMethod();
@@ -274,7 +431,10 @@ class PanelPageSelectorsTest {
                 switch (command.type) {
                     case Append, InsertBefore -> place(command, layout(command.text));
                     case AppendInline, InsertBeforeInline -> place(command, parse(command.text));
-                    case Set -> find(selector.substring(0, idEnd(selector)), command.type.name());
+                    case Set -> {
+                        written.append(command.data);
+                        find(selector.substring(0, idEnd(selector)), command.type.name());
+                    }
                     case Clear -> {
                         Element box = find(selector, command.type.name());
                         if (box != null) {
@@ -324,6 +484,7 @@ class PanelPageSelectorsTest {
 
         private Element layout(String path) {
             String name = path.substring(path.lastIndexOf('/') + 1);
+            drawn.add(name);
             return LAYOUTS.computeIfAbsent(look.folder() + "/" + name, key -> read(name))
                     .copy();
         }
