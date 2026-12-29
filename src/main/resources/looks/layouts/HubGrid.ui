@@ -10,7 +10,7 @@ Group {
     Style: $K.@CountStyle;
   }
 
-  Group #Cards {
+  Group #Grid {
     LayoutMode: LeftCenterWrap;
   }
 }

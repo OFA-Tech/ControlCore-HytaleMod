@@ -6,20 +6,32 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommandType;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.ofatech.controlcore.api.ControlCoreApi;
 import net.ofatech.controlcore.application.runtime.ModRuntime;
 import net.ofatech.controlcore.domain.model.PlayerInfo;
+import net.ofatech.controlcore.domain.model.hub.HomeCard;
+import net.ofatech.controlcore.domain.model.hub.HubButton;
 import net.ofatech.controlcore.domain.model.hub.HubElement.Card;
 import net.ofatech.controlcore.domain.model.hub.HubElement.CardGrid;
 import net.ofatech.controlcore.domain.model.hub.HubPage;
+import net.ofatech.controlcore.domain.model.hub.Shortcut;
 import net.ofatech.controlcore.domain.model.hub.Tracked;
 import net.ofatech.controlcore.domain.model.hub.Upcoming;
 import net.ofatech.controlcore.domain.model.hub.WaitingItem;
@@ -293,6 +305,129 @@ class HubPageDrawTest {
         assertThat(lastSent().entrySet())
                 .anyMatch(
                         e -> e.getKey().endsWith("#Value.Text") && e.getValue().contains("3 / 10"));
+    }
+
+    /** The client binds after it has applied every command, so a selector must still find the same element then. */
+    @Test
+    void everyClickOnHomeIsStillFoundOnceThePageIsDrawn() {
+        for (HomeCard.Place place : HomeCard.Place.values()) {
+            ControlCoreApi.get()
+                    .hub()
+                    .home()
+                    .register(
+                            "vampires",
+                            0,
+                            HomeCard.of("vampires:" + place.name().toLowerCase(Locale.ROOT), who -> button())
+                                    .withPlace(place));
+        }
+        ControlCoreApi.get().hub().home().register("vampires", 0, HomeCard.of("vampires:rest", who -> button()));
+        ControlCoreApi.get().hub().shortcuts().add(Shortcut.of("Day", "time set day"));
+        post(Duration.ofMinutes(5));
+
+        for (String id : List.of("slate", "grimoire", "blood-moon", "azure")) {
+            Look look = Look.of(id);
+            platform.commands.run("cc-hub", ana, Map.of("page", "controlcore:home"));
+            HubPageTab tab = new HubPageTab(look, platform.controlPanel.lastContent, ana.id(), host(), platform.log);
+            UICommandBuilder commands = new UICommandBuilder();
+            UIEventBuilder events = new UIEventBuilder();
+            tab.build(commands, events);
+
+            Element page = new Element("");
+            page.children.add(new Element("HubList"));
+            Map<String, Element> setOn = new HashMap<>();
+            for (CustomUICommand command : commands.getCommands()) {
+                if (command.type == CustomUICommandType.Append) {
+                    Element into = page.find(command.selector);
+                    assertThat(into).as(id + " append into " + command.selector).isNotNull();
+                    into.children.addAll(parse(look, command.text).children);
+                } else if (command.type == CustomUICommandType.Set && command.selector.startsWith("#HubList")) {
+                    String element = command.selector.substring(0, command.selector.lastIndexOf('.'));
+                    // A property of a property, such as an anchor's width, is not an element.
+                    setOn.put(element, page.find(element));
+                }
+            }
+            assertThat(events.getEvents()).hasSizeGreaterThan(5);
+            for (var event : events.getEvents()) {
+                if (event.selector.startsWith("#HubList")) {
+                    assertThat(page.find(event.selector))
+                            .as(id + " " + event.selector)
+                            .isNotNull();
+                }
+            }
+            setOn.forEach((selector, element) ->
+                    assertThat(page.find(selector)).as(id + " " + selector).isSameAs(element));
+        }
+    }
+
+    private static Card button() {
+        return Card.of("card", Text.of("Card"), Text.of("")).withButton(HubButton.of("go", Text.of("Go")));
+    }
+
+    /** As much of a .ui file as a selector needs: which element with which id holds which. */
+    private static final class Element {
+        final String id;
+        final List<Element> children = new ArrayList<>();
+
+        Element(String id) {
+            this.id = id;
+        }
+
+        Element find(String selector) {
+            Element at = this;
+            for (String step : selector.split(" ")) {
+                Matcher part = Pattern.compile("#(\\w+)(?:\\[(\\d+)])?").matcher(step);
+                if (!part.matches()) {
+                    return null;
+                }
+                at = at.first(part.group(1));
+                if (at != null && part.group(2) != null) {
+                    int child = Integer.parseInt(part.group(2));
+                    at = child < at.children.size() ? at.children.get(child) : null;
+                }
+                if (at == null) {
+                    return null;
+                }
+            }
+            return at;
+        }
+
+        private Element first(String wanted) {
+            for (Element child : children) {
+                Element found = child.id.equals(wanted) ? child : child.first(wanted);
+                if (found != null) {
+                    return found;
+                }
+            }
+            return null;
+        }
+    }
+
+    private static Element parse(Look look, String layout) {
+        String name = layout.substring(layout.lastIndexOf('/') + 1);
+        InputStream own = Element.class.getResourceAsStream("/looks/" + look.folder() + "/layouts/" + name);
+        try (InputStream in = own != null ? own : Element.class.getResourceAsStream("/looks/layouts/" + name)) {
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?m)//.*$", "");
+            Deque<Element> open = new ArrayDeque<>(List.of(new Element("")));
+            Element root = open.peek();
+            int line = 0;
+            for (int at = 0; at < text.length(); at++) {
+                char c = text.charAt(at);
+                if (c == '{') {
+                    Matcher id = Pattern.compile("#(\\w+)\\s*$").matcher(text.substring(line, at));
+                    Element element = new Element(id.find() ? id.group(1) : "");
+                    open.peek().children.add(element);
+                    open.push(element);
+                } else if (c == '}') {
+                    open.pop();
+                }
+                if (c == '{' || c == '}' || c == ';') {
+                    line = at + 1;
+                }
+            }
+            return root;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void post(Duration left) {

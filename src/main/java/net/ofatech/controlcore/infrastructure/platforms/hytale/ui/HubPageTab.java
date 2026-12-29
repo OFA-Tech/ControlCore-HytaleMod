@@ -448,9 +448,9 @@ final class HubPageTab {
                                         total)));
                 for (int card = 0; card < grid.cards().size(); card++) {
                     HubElement.Card shown = grid.cards().get(card);
-                    commands.append(row + " #Cards", look.layout("HubCard.ui"));
+                    commands.append(row + " #Grid", look.layout("HubCard.ui"));
                     boolean opens = grid.details().containsKey(shown.id());
-                    drawCard(view, shown, opens, row + " #Cards[" + card + "]", commands, events);
+                    drawCard(view, shown, opens, row + " #Grid[" + card + "]", commands, events);
                 }
             }
             case HubElement.Buttons buttons -> {
